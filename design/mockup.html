@@ -811,8 +811,10 @@ const catalog={
   },
   ww:{
     ini:"WW",name:"Wuthering Waves",short:"Wuthering Waves",pub:"Kuro Games",unit:"Lunite",
-    cover:null,avatar:null,
-    events:[]
+    cover:IMG+"wuthering%20wave.jpg",avatar:IMG+"wuthering%20wave.jpg",
+    events:[
+      {img:IMG+"wuthering%20wave.jpg",tag:"Update",title:"Lunite Subscription & Resonator Convene"}
+    ]
   },
   df:{
     ini:"DF",name:"Delta Force",short:"Delta Force",pub:"Team Jade",unit:"Delta Coin",
@@ -1265,7 +1267,13 @@ function update(changed){
 $("#items").onclick=e=>{const b=e.target.closest(".item");if(!b)return;$$(".item").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");S.item=+b.dataset.i;renderPays();update("#rSub")};
 $("#pays").onclick=e=>{const h=e.target.closest(".pg-h");if(h){h.parentElement.classList.toggle("open");return}const p=e.target.closest(".po");if(!p||p.disabled)return;S.method=p.dataset.m;renderPays();update("#rFee")};
 $("#missing").onclick=e=>{const a=e.target.closest("a");if(a)$("#"+a.dataset.to).scrollIntoView({behavior:"smooth",block:"center"})};
-let idT;
+let idT,typeTimers=[];
+const randNicks=["KuroBlade","Aetherion","ZephyrID","NyxValkyrie","KenjiPro","SoraX","ArkaNova","ReiSenpai","Vexel77","DracoID","LuminaStar","Vortex99","KazuhaID","LyraMoon","FajarAce","BimaStrike","CaelusTrail","MikoRin","ShadowRex","OrionPulse","HanaKiri","ToraZero","RakaGG","ValenSky"];
+function pickNick(){
+  let n;
+  do{n=randNicks[Math.floor(Math.random()*randNicks.length)]}while(n===S.nick&&randNicks.length>1);
+  return n;
+}
 function checkId(instant=false){
   const u=$("#uid").value.trim(),z=$("#zid").value.trim();
   $("#idres").classList.remove("open");S.id=false;update();
@@ -1278,12 +1286,15 @@ function checkId(instant=false){
       $("#s1").classList.remove("checking");
       if(u==="00000000"){$("#uidBox").classList.add("err");$("#idHint").textContent="ID tidak ditemukan. Periksa User ID dan Zone ID.";$("#idHint").classList.add("peach");return}
       $("#idHint").textContent="Pastikan nama akun di bawah sesuai.";
-      const nick=userNick||"RakaGG";S.nick=nick;S.uid=u;S.zid=z;
+      const nick=pickNick();S.nick=nick;S.uid=u;S.zid=z;
       $("#idres").classList.add("open");type($("#nick"),nick);S.id=true;$("#sAcc").textContent=`${nick} · ${u} (${z})`;update();
     },instant?220:700);
   },instant?50:450);
 }
-function type(el,txt){el.textContent="";[...txt].forEach((c,i)=>setTimeout(()=>el.textContent+=c,18*i+80))}
+function type(el,txt){
+  typeTimers.forEach(clearTimeout);typeTimers=[];el.textContent="";
+  [...txt].forEach((c,i)=>typeTimers.push(setTimeout(()=>el.textContent+=c,18*i+80)));
+}
 $("#uid").oninput=()=>checkId(false);$("#zid").oninput=()=>checkId(false);
 $("#wa").oninput=e=>{S.wa=/^(\+?62|0)8\d{8,11}$/.test(e.target.value.replace(/[\s-]/g,""));update()};
 function applyPromo(code){
