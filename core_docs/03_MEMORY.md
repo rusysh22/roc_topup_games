@@ -1,0 +1,73 @@
+# 03 — MEMORY: Rusydani Diamond (ingatan proyek yang tahan lama)
+
+> File ini adalah "otak jangka panjang" agent. Dibaca pertama di setiap sesi. Diperbarui di akhir setiap batch. Ringkas, faktual, tanpa rahasia.
+
+## Identitas produk (tidak berubah)
+
+- Nama: **Rusydani Diamond**. Platform top up game & produk digital, pasar Indonesia.
+- Bahasa: `id` default, `en` opsional. Mata uang IDR, zona waktu bisnis Asia/Jakarta, DB UTC.
+- Visual: dark-only storefront; hijau neon `#39FF7A` (aksi/sukses), hitam `#0A0B0A`, putih `#F2F5EF`, merah peach `#FF6B5C` (diskon/error). Font **Lexend** (mono JetBrains Mono untuk kode). Chamfer, tanpa pill/gradien/glass/emoji. Detail: `07_DESIGN_SYSTEM.md`.
+- CMS: pola Odoo-style dari `roc_tax` (ListPage/FormPage/Wizard + Kanban). Detail: `09_CMS_SPEC.md`.
+- Stack: Next.js App Router, TS strict, Tailwind v4, Postgres + Prisma, Better Auth, pg-boss, Vitest, Playwright.
+
+## Aturan bisnis permanen
+
+- Uang = `BigInt` Rupiah, persen = basis poin. Harga dikunci di `OrderLine` saat order dibuat.
+- Tier harga: PUBLIC, MEMBER, RESELLER.
+- Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
+- Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
+- Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
+- Gateway & supplier lewat adapter; belum dipilih → `SANDBOX_FAKE` non-production.
+- Tidak menyimpan password akun game; produk "login akun" di luar MVP.
+
+## Fakta terverifikasi
+
+- 2026-12-11: Referensi UI yang dipelajari: maplecgg.com (beranda, halaman gift skin), codashop.com (halaman Mobile Legends). Kelemahan yang dihindari tercatat di `02_PRD.md` §1.
+- 2026-12-11 (npm registry, terpasang & teruji Batch 00): next 16.5.1, react 19.3.1, tailwindcss 4.3.5, prisma/@prisma/client 7.10.1 (tag `latest` = 8.0.0-rc → dihindari), zod 4.6.7, typescript 5.9.3, eslint 10.16.0, eslint-config-next 16.5.1, prettier 3.10.2, vitest 5.1.2, @playwright/test 1.66.0, node lokal 24.15.0.
+- 2026-12-11 (terpasang Batch 01): @fontsource-variable/lexend 5.3.1, @fontsource/jetbrains-mono 5.3.1, lucide-react 1.90.0, @axe-core/playwright 4.14.1.
+- 2026-12-11 (dicatat, belum diinstal): better-auth 1.7.30 (Batch 04), pg-boss 12.41.0 (Batch 05/06). Cek ulang versi saat dipasang.
+- 2026-12-11 (fontTools, file woff2): Lexend tidak punya `tnum` → D-013.
+- (Isi di sini hanya hal yang sudah dicek dari sumber resmi. Sertakan tanggal & sumber.)
+
+## Status saat ini
+
+### Fase sekarang
+
+- 2026-12-11: Batch 01 selesai — design system (token, font self-host, 11 komponen UI), store shell, beranda dari fixture, `/dev/ui`. Belum ada DB/model bisnis. Dikerjakan Claude Opus 5.5 (D-010).
+
+### Batch selesai
+
+- **00 Bootstrap & guardrails** (2026-12-11) — semua gerbang hijau, E2E 24/24. Laporan: `progress/batch_reports/00_BATCH_REPORT.md`.
+- **01 Design system & storefront shell** (2026-12-11) — gerbang hijau, unit 34/34, E2E 58/58 (termasuk axe & reduced motion). Laporan: `progress/batch_reports/01_BATCH_REPORT.md`.
+
+### Batch berikutnya
+
+- **Batch 02 — Katalog + CMS shell** (`12_BATCH_PROMPTS.md`). Butuh Postgres lokal → OI-11 harus diputuskan dulu.
+
+### Blocker / menunggu keputusan pemilik
+
+- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–04.
+- OI-11 Postgres lokal (Docker / native / `prisma dev`) — harus diputuskan sebelum Batch 02.
+
+## Catatan kerja (gotcha) — tambahkan saat ditemukan
+
+- `2026-12-11` — DeepSeek via Aria Router pernah disiapkan (`scripts/claude-deepseek.ps1`) tapi **tidak dipakai lagi** (D-010). Mode auto Claude Code tidak bisa jalan lewat router pihak ketiga. Jangan pernah menampilkan/menyalin isi `key-deepsek`.
+- `2026-12-11` — Next 16: middleware bernama `src/proxy.ts` (export `proxy`). `params`/`cookies()`/`headers()` asinkron. Dokumentasi versi terpasang ada di `node_modules/next/dist/docs/` — baca itu, bukan ingatan.
+- `2026-12-11` — Root layout = `app/[locale]/layout.tsx` (D-011). Jangan tambah `app/layout.tsx`. Locale di server component: `import { locale } from "next/root-params"`. Tipe root-params dibuat `next typegen` → skrip `typecheck` web menjalankannya dulu.
+- `2026-12-11` — Halaman `/id` `/en` SSG. Hook `useSearchParams` di komponen klien memaksa Suspense/CSR dan menggagalkan build; baca `window.location.search` di event handler bila cukup.
+- `2026-12-11` — Prisma 7: konfigurasi CLI di `prisma.config.ts` (tidak memuat `.env` otomatis; dimuat manual di file itu). Client di-generate ke `apps/web/src/generated/prisma` (di-gitignore) → jalankan `npm run db:generate` setelah clone.
+- `2026-12-11` — Worker dijalankan langsung `node src/index.ts` (Node 24 strip types), tanpa tsx/build. Hanya sintaks TS yang bisa di-strip (tanpa enum/namespace).
+- `2026-12-11` — Komponen UI di `apps/web/src/components/ui/`, store di `components/store/`, layout di `components/layout/`. Katalog semua state: `/id/dev/ui` (404 di production). Data beranda dari `src/fixtures/home.ts` — Batch 02 ganti sumbernya, bentuk tipe dipertahankan.
+- `2026-12-11` — Token: `globals.css` = salinan literal `design/tokens.css` + `@theme inline` (palet default Tailwind DIHAPUS lewat `--color-*: initial`, jadi `text-white`/`bg-black` tidak ada; pakai `text-bone`, `bg-void`, dst.). Keyframes di `motion.css`. Utilitas: `.cf/.in`, `.chamfer-btn`, `.chamfer-cover` (12px), `.digit-cell`, `.art-1…6` (placeholder sampul), `.grid-texture`, `.skeleton`.
+- `2026-12-11` — Tautan ke rute yang belum ada lewat `localePath()` (`src/lib/routes.ts`) — satu-satunya cast `Route` untuk typedRoutes. Di production, prefetch ke rute itu memberi 404 di konsol sampai rutenya dibuat (wajar).
+- `2026-12-11` — Uang di UI diformat `formatMoney(bigint, locale)` (`src/lib/format.ts`, manual tanpa Intl agar server = klien). Karakter ★ ✓ terblokir guard emoji → pakai ikon lucide (`Star`, `Check`).
+- `2026-12-11` — Komponen JS yang beranimasi wajib cek reduced motion sendiri bila memakai timer/`animationend` (CSS global memendekkan animasi jadi 1ms → event datang instan). Contoh: Toast memakai timer, bukan `animationend`.
+- `2026-12-11` — Playwright mengirim `Accept-Language: en-US` → redirect dari `/` mengarah ke `/en` kecuali tes mengatur header/cookie sendiri.
+
+- (contoh format) `2026-12-xx` — Setelah `prisma generate`, restart dev server (client di-cache di `globalThis`). Sumber: pengalaman roc_tax.
+
+## Kebersihan memori (WAJIB)
+
+- Jangan simpan password, API key, token, nomor WA/email pelanggan asli, atau data transaksi nyata di file ini maupun dokumen lain.
+- Hapus/ubah catatan yang terbukti salah; jangan menumpuk duplikat.
+- Detail panjang ditaruh di batch report; di sini cukup 1–2 baris + rujukan.

@@ -1,0 +1,68 @@
+import type { Locale } from "@/i18n/config";
+
+/**
+ * Bentuk data tampilan storefront. Batch 01 diisi fixture; mulai Batch 02 dipetakan dari
+ * DB oleh `server/catalog/storefront.ts`. Teks konten bilingual (I18N-03) → `L10n`.
+ * Uang = bigint Rupiah.
+ */
+
+export type L10n = Record<Locale, string>;
+export type ArtIndex = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type Banner = {
+  id: string;
+  tag: L10n;
+  /** Judul dipecah: [sebelum, kata aksen hijau, sesudah] — maks satu aksen (07 §2). */
+  title: Record<Locale, readonly [string, string, string]>;
+  cta: L10n;
+  href: string;
+  /** Angka besar bergaris di kanan bawah banner, mis. "-20%". */
+  big: string;
+  /** Gambar latar dari CMS; tanpa gambar → pola placeholder `.art-banner`. */
+  imageUrl?: string;
+};
+
+export type Product = {
+  slug: string;
+  name: string;
+  /** Nama EN (opsional; kosong → `name`). */
+  nameEn?: string;
+  publisher?: string;
+  /** Inisial pada sampul placeholder sampai aset resmi tersedia (OI-05). */
+  initials: string;
+  art: ArtIndex;
+  region?: string;
+  /** Slug kategori. */
+  category: string;
+  coverUrl?: string;
+};
+
+export type CategoryTab = { key: string; label: L10n };
+
+export type ContinueItem = { slug: string; name: string; initials: string; account: L10n };
+
+export type FlashItem = {
+  slug: string;
+  game: string;
+  item: L10n;
+  price: bigint;
+  compareAt: bigint;
+  stockLeft: number;
+  stockTotal: number;
+};
+
+export type HotItem = { slug: string; name: string; initials: string; detail: L10n };
+
+/** Angka kepercayaan (H9). Rating berskala ×10 agar tanpa float. */
+export type TrustData = {
+  transactions: number;
+  avgDeliverySeconds: number;
+  ratingX10: number;
+  reviews: number;
+  paymentMethods: number;
+};
+
+/** Nama tampil sesuai locale dengan fallback ke ID (I18N-03). */
+export function localized(locale: Locale, id: string, en: string | undefined): string {
+  return locale === "en" && en ? en : id;
+}

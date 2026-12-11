@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Smoke — 12_BATCH_PROMPTS §BATCH 00 AC (diperbarui Batch 01 untuk beranda nyata):
+ * app jalan, switch id/en, tanpa rahasia di /api/health, tanpa overflow horizontal.
+ */
+
+test("GET /api/health mengembalikan status ok tanpa rahasia", async ({ request }) => {
+  const res = await request.get("/api/health");
+  expect(res.status()).toBe(200);
+
+  const body = await res.json();
+  expect(body).toEqual({ status: "ok" });
+
+  const raw = JSON.stringify(body).toLowerCase();
+  for (const leak of ["database", "url", "secret", "password", "token", "postgres", "version"]) {
+    expect(raw).not.toContain(leak);
+  }
+});
+
+test("/ dialihkan ke locale (default id)", async ({ request }) => {
+  const res = await request.get("/", { maxRedirects: 0 });
+  expect([307, 308]).toContain(res.status());
+  expect(res.headers()["location"]).toMatch(/\/id\/?$/);
+});
+
+test("/ dengan Accept-Language en dialihkan ke /en", async ({ request }) => {
+  const res = await request.get("/", {
+    maxRedirects: 0,
+    headers: { "accept-language": "en-US,en;q=0.9" },
+  });
+  expect([307, 308]).toContain(res.status());
+  expect(res.headers()["location"]).toMatch(/\/en\/?$/);
+});
+
+test("cookie rd_locale menang atas Accept-Language", async ({ request }) => {
+  const res = await request.get("/", {
+    maxRedirects: 0,
+    headers: { "accept-language": "en-US,en;q=0.9", cookie: "rd_locale=id" },
+  });
+  expect(res.headers()["location"]).toMatch(/\/id\/?$/);
+});
+
+test("/id merender teks Indonesia dari kamus", async ({ page }) => {
+  await page.goto("/id");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Rusydani Diamond/);
+  await expect(page.getByRole("heading", { name: "Terlaris bulan ini" })).toBeVisible();
+});
+
+test("/en merender teks Inggris dari kamus", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: "Best sellers this month" })).toBeVisible();
+});
+
+test("pindah bahasa mempertahankan halaman & query (I18N-02)", async ({ page }) => {
+  await page.goto("/id?ref=smoke");
+  await page.getByRole("button", { name: /switch to english/i }).click();
+
+  await expect(page).toHaveURL(/\/en\?ref=smoke$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: "Best sellers this month" })).toBeVisible();
+});
+
+test("tidak ada overflow horizontal di 390px", async ({ page }) => {
+  await page.goto("/id");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, "overflow horizontal > 0").toBeLessThanOrEqual(0);
+});
+
+test("latar halaman memakai token --void, bukan putih", async ({ page }) => {
+  await page.goto("/id");
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // #0a0b0a → rgb(10, 11, 10)
+  expect(bg).toBe("rgb(10, 11, 10)");
+});
+
+test("halaman tidak dikenal memberi 404", async ({ page }) => {
+  const res = await page.goto("/id/halaman-tidak-ada");
+  expect(res?.status()).toBe(404);
+});
+
+test("metadata judul mengikuti bahasa", async ({ page }) => {
+  await page.goto("/id");
+  await expect(page).toHaveTitle(/Top up game cepat/);
+  await page.goto("/en");
+  await expect(page).toHaveTitle(/Fast, automated game top-ups/);
+});
+
+test("locale tidak dikenal (/fr) tidak pernah merender kamus", async ({ page }) => {
+  // /fr bukan locale → proxy mengalihkan ke /{id|en}/fr (sesuai Accept-Language) → 404.
+  const res = await page.goto("/fr");
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/(id|en)\/fr$/);
+});

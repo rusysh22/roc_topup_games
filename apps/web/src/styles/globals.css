@@ -1,0 +1,333 @@
+@import "tailwindcss";
+@import "./motion.css";
+
+/* =========================================================================
+   Rusydani Diamond — token visual.
+   Salinan LITERAL dari design/tokens.css (sumber kebenaran). Jangan mengubah
+   nilai tanpa keputusan D-xxx di 13_DECISIONS_AND_OPEN_ITEMS.md.
+   Keyframes & token gerak ada di motion.css.
+   ========================================================================= */
+
+:root {
+  /* Permukaan & teks */
+  --void: #0a0b0a; /* latar halaman */
+  --carbon: #121412; /* kartu, panel */
+  --graphite: #1a1d1a; /* input, hover, header saat scroll */
+  --steel: #2a2f2a; /* border, divider */
+  --ash: #5e665e; /* teks nonaktif, placeholder (kontras 3,3:1 — bukan info penting) */
+  --fog: #9aa39a; /* teks sekunder */
+  --bone: #f2f5ef; /* teks utama */
+  --white: #ffffff;
+
+  /* Aksi & sinyal */
+  --volt: #39ff7a; /* hijau neon: aksi utama, aktif, sukses, fokus */
+  --volt-press: #24e063;
+  --volt-ink: #06210f; /* teks di atas hijau */
+  --volt-tint: color-mix(in srgb, #39ff7a 8%, #121412);
+  --peach: #ff6b5c; /* merah peach: diskon, flash sale, error, urgensi */
+  --peach-press: #f0503f;
+  --peach-tint: color-mix(in srgb, #ff6b5c 10%, #121412);
+
+  /* Tipografi */
+  --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Bentuk */
+  --cut: 10px; /* chamfer kartu */
+  --cut-sm: 6px; /* chamfer tombol */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Overlay dialog (07 §7: rgba(0,0,0,.72) tanpa blur) */
+  --overlay: rgba(0, 0, 0, 0.72);
+
+  color-scheme: dark;
+}
+
+/* Peta token → utilitas Tailwind (bg-void, text-volt, border-steel, font-mono, …).
+   `inline` = utilitas menunjuk ke variabel di atas, bukan menyalin nilai. */
+@theme inline {
+  --color-*: initial;
+  --color-void: var(--void);
+  --color-carbon: var(--carbon);
+  --color-graphite: var(--graphite);
+  --color-steel: var(--steel);
+  --color-ash: var(--ash);
+  --color-fog: var(--fog);
+  --color-bone: var(--bone);
+  --color-white: var(--white);
+  --color-volt: var(--volt);
+  --color-volt-press: var(--volt-press);
+  --color-volt-ink: var(--volt-ink);
+  --color-volt-tint: var(--volt-tint);
+  --color-peach: var(--peach);
+  --color-peach-press: var(--peach-press);
+  --color-peach-tint: var(--peach-tint);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
+  --ease-snap: var(--ease-snap);
+}
+
+/* ---------- dasar ---------- */
+html,
+body {
+  background: var(--void);
+  color: var(--bone);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--volt);
+  color: var(--volt-ink);
+}
+
+/* ---------- skala tipe (07 §4) ---------- */
+.t-display {
+  font: 700 38px/44px var(--font-sans);
+  letter-spacing: -0.02em;
+}
+.t-h1 {
+  font: 700 28px/36px var(--font-sans);
+  letter-spacing: -0.015em;
+}
+.t-h2 {
+  font: 600 20px/28px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.t-h3 {
+  font: 600 16px/24px var(--font-sans);
+}
+.t-body {
+  font: 400 15px/24px var(--font-sans);
+}
+.t-small {
+  font: 400 13px/20px var(--font-sans);
+}
+.t-micro {
+  font: 600 11px/14px var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.t-num-xl {
+  font: 700 26px/32px var(--font-sans);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.t-mono {
+  font: 500 18px/24px var(--font-mono);
+}
+@media (max-width: 600px) {
+  .t-display {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .t-h1 {
+    font-size: 22px;
+    line-height: 30px;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sel digit lebar tetap (D-013): Lexend tidak punya `tnum`; digit terlebar = 0,62em.
+   Dipakai RollingNumber & Countdown agar angka tidak bergeser saat berubah. */
+.digit-cell {
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
+}
+
+/* ---------- chamfer (07 §5): outer = warna border, inner = permukaan ---------- */
+.cf {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  background: var(--steel);
+  padding: 1px;
+  transition: background var(--dur-base) var(--ease-out);
+}
+.cf > .in {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  background: var(--carbon);
+  height: 100%;
+  transition: background var(--dur-base) var(--ease-out);
+}
+.cf-sm {
+  --cut: var(--cut-sm);
+}
+.cf.is-selected {
+  background: var(--volt);
+}
+.cf.is-selected > .in {
+  background: var(--volt-tint);
+}
+
+.chamfer-cover {
+  /* Sampul game memakai potongan 12px (mockup `.gc .cv`), sedikit lebih besar dari --cut kartu. */
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.chamfer-btn {
+  clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, 0 100%);
+}
+
+/* ---------- tekstur grid tipis: hanya hero banner & layar sukses ---------- */
+.grid-texture {
+  background-image:
+    linear-gradient(rgba(242, 245, 239, 0.03) 1px, transparent 1px),
+    /* design-allow: tekstur grid 1px, bukan gradien dekoratif */
+    linear-gradient(90deg, rgba(242, 245, 239, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ---------- placeholder sampul game (mockup.html `pats`) ----------
+   Aset resmi game belum ada (OI-05). Pola garis diagonal dari mockup; warna
+   dipilih lewat kelas `.art-1` … `.art-6`. Diganti gambar CMS di Batch 02. */
+.art {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--art-a) 0 18px,
+    var(--art-b) 18px 36px
+  ); /* design-allow: pola placeholder sampul dari mockup */
+}
+.art-1 {
+  --art-a: #1d2a20;
+  --art-b: #101310;
+}
+.art-2 {
+  --art-a: #2a1d1d;
+  --art-b: #101310;
+}
+.art-3 {
+  --art-a: #1d222a;
+  --art-b: #101310;
+}
+.art-4 {
+  --art-a: #24201a;
+  --art-b: #101310;
+}
+.art-5 {
+  --art-a: #1f1d2a;
+  --art-b: #101310;
+}
+.art-6 {
+  --art-a: #1a2626;
+  --art-b: #101310;
+}
+.art-banner {
+  --art-a: #141814;
+  --art-b: #101310;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--art-a) 0 22px,
+    var(--art-b) 22px 44px
+  ); /* design-allow: pola banner placeholder dari mockup */
+}
+
+/* Teks garis (outline) untuk inisial sampul & angka besar banner (mockup `.ini`, `.big`). */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(242, 245, 239, 0.25);
+}
+.text-outline-steel {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--steel);
+}
+
+/* Garis chamfer menyala di pojok kanan-atas sampul saat hover (H6, mockup `.gc .cv::after`). */
+.cut-glow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  background: linear-gradient(
+    45deg,
+    transparent 49%,
+    var(--volt) 49% 56%,
+    transparent 56%
+  ); /* design-allow: garis diagonal 1px pada potongan sudut */
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.group:hover .cut-glow::after,
+.group:focus-visible .cut-glow::after {
+  opacity: 1;
+}
+
+/* ---------- Skeleton (G7): blok graphite + sapuan cahaya ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--graphite);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(242, 245, 239, 0.04) 50%,
+    transparent 70%
+  ); /* design-allow: sapuan shimmer G7 */
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* ---------- Dialog (07 §7, C16) ---------- */
+.rd-dialog::backdrop {
+  background: var(--overlay);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.rd-dialog[open] {
+  animation: dialog-in var(--dur-base) var(--ease-out);
+}
+
+/* ---------- tombol utama: sapuan "siap" sekali (C12) ---------- */
+.btn-ready {
+  position: relative;
+  overflow: hidden;
+}
+.btn-ready::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: -40%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: skewX(-20deg);
+  animation: sweep 600ms var(--ease-out) 1;
+}
+
+/* Hanya untuk pembaca layar. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

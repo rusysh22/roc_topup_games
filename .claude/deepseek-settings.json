@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-v4.1-flash-1017",
+  "availableModels": ["deepseek-v4.1-flash-1017", "deepseek-v4.1-flash:fast"],
+  "permissions": {
+    "allow": [
+      "Bash(npm *)", "Bash(npx *)", "Bash(pnpm *)", "Bash(node *)",
+      "Bash(ls *)", "Bash(cat *)", "Bash(mkdir *)",
+      "Bash(git status*)", "Bash(git diff*)", "Bash(git add *)", "Bash(git commit *)", "Bash(git log*)",
+      "PowerShell(Get-ChildItem *)", "PowerShell(npm *)", "PowerShell(npx *)"
+    ],
+    "deny": [
+      "Read(./key-deepsek)",
+      "Edit(./key-deepsek)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/*.pem)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ed25519*)",
+      "Read(//c/Users/MShubkhi/Downloads/dani_coding/ssh_key/**)",
+      "Read(//c/Users/MShubkhi/.ssh/**)",
+      "Bash(*key-deepsek*)",
+      "Bash(*ANTHROPIC_AUTH_TOKEN*)",
+      "Bash(*ssh_key*)",
+      "Bash(rm -rf *)",
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)"
+    ],
+    "defaultMode": "bypassPermissions"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/context-anchor.mjs\"", "timeout": 15 }]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/precompact-brief.mjs\"", "timeout": 15 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/prompt-reminder.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/design-guard.mjs\"", "timeout": 15 }]
+      }
+    ]
+  }
+}

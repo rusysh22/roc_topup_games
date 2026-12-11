@@ -1,0 +1,95 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+import { cx } from "@/lib/cx";
+
+/**
+ * Dialog — 07 §7, C16. Lebar maks 520, latar carbon, border steel,
+ * overlay rgba(0,0,0,.72) TANPA blur. Memakai <dialog> native: fokus terkunci,
+ * Esc menutup, fokus kembali ke pemicu secara otomatis.
+ */
+type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: ReactNode;
+  closeLabel: string;
+  children?: ReactNode;
+  /** Tombol aksi di kanan bawah. */
+  footer?: ReactNode;
+  className?: string;
+};
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  closeLabel,
+  children,
+  footer,
+  className,
+}: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
+      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        // Klik di overlay (di luar panel) menutup dialog.
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className={cx(
+        "rd-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(520px,calc(100vw-32px))] overflow-visible bg-transparent p-0 text-bone",
+        className,
+      )}
+    >
+      <div className="border border-steel bg-carbon">
+        <div className="flex items-start gap-4 px-6 pt-5">
+          <h2 id={titleId} className="t-h2 flex-1">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="-mr-2 grid size-9 place-items-center text-fog transition-colors duration-[140ms] hover:bg-graphite hover:text-bone"
+          >
+            <X size={20} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="px-6 pt-2 pb-6">
+          {description ? (
+            <p id={descId} className="text-fog">
+              {description}
+            </p>
+          ) : null}
+          {children}
+        </div>
+        {footer ? (
+          <div className="flex flex-wrap justify-end gap-3 border-t border-steel px-6 py-4">
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}

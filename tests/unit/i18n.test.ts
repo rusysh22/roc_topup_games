@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DEFAULT_LOCALE,
+  createTranslator,
+  getMessages,
+  isLocale,
+  matchAcceptLanguage,
+  resolveLocale,
+} from "../../apps/web/src/i18n";
+import en from "../../apps/web/src/i18n/messages/en";
+import id from "../../apps/web/src/i18n/messages/id";
+
+/**
+ * Kamus i18n — 02_PRD §6.10 (I18N-01…04).
+ * Kunci `id` & `en` harus sinkron; bila tidak, tipe `Messages` pun gagal saat typecheck.
+ * Tes ini menangkapnya saat runtime juga (mis. objek yang disusun dinamis).
+ */
+
+type Flat = Map<string, string>;
+
+function flatten(node: unknown, prefix = "", acc: Flat = new Map()): Flat {
+  if (typeof node === "string") {
+    acc.set(prefix, node);
+    return acc;
+  }
+  if (typeof node === "object" && node !== null) {
+    for (const [key, value] of Object.entries(node)) {
+      flatten(value, prefix ? `${prefix}.${key}` : key, acc);
+    }
+  }
+  return acc;
+}
+
+const idFlat = flatten(id);
+const enFlat = flatten(en);
+
+describe("kamus id & en", () => {
+  it("punya kunci yang persis sama", () => {
+    expect([...enFlat.keys()].sort()).toEqual([...idFlat.keys()].sort());
+  });
+
+  it("tidak punya nilai kosong", () => {
+    for (const [key, value] of [...idFlat, ...enFlat]) {
+      expect(value.trim(), `kunci kosong: ${key}`).not.toBe("");
+    }
+  });
+
+  it("memakai placeholder yang sama di kedua bahasa", () => {
+    const placeholders = (value: string) =>
+      [...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+    for (const [key, value] of idFlat) {
+      expect(placeholders(enFlat.get(key) ?? ""), `placeholder beda: ${key}`).toEqual(
+        placeholders(value),
+      );
+    }
+  });
+
+  it("en tidak sama persis dengan id untuk string yang tampil (deteksi lupa terjemah)", () => {
+    // Beberapa kunci memang sama di dua bahasa: nama merek, nama bahasa tujuan,
+    // dan kata yang tidak diterjemahkan ("ok").
+    const sharedByDesign = new Set([
+      "brand.first",
+      "brand.second",
+      "home.title",
+      "health.ok",
+      "common.toEnglish",
+      "common.toIndonesian",
+      // Kata serapan yang dipakai apa adanya di kedua bahasa.
+      "footer.faq",
+      "home.flashSale",
+      "category.games",
+      "category.ewallet",
+      "category.live",
+      // CMS: istilah yang sama di kedua bahasa (Menu, Edit, Total, Item, Status, Tier, Margin, Markup).
+      "cms.brand",
+      "cms.menu",
+      "cms.palette.shortcut",
+      "cms.list.total",
+      "cms.form.edit",
+      "cms.sku.sections.item",
+      "cms.sku.sections.status",
+      "cms.sku.steps.item",
+      "cms.sku.tier",
+      "cms.sku.markupBp",
+      "cms.sku.markupFlat",
+      "cms.sku.margin",
+    ]);
+    const identical = [...idFlat.keys()].filter(
+      (key) => !sharedByDesign.has(key) && idFlat.get(key) === enFlat.get(key),
+    );
+    expect(identical).toEqual([]);
+  });
+});
+
+describe("penerjemah", () => {
+  it("mengembalikan teks locale yang diminta", () => {
+    expect(createTranslator("id")("home.hotTitle")).toBe("Terlaris bulan ini");
+    expect(createTranslator("en")("home.hotTitle")).toBe("Best sellers this month");
+  });
+
+  it("mengisi placeholder {nama} dan membiarkan yang tidak diberikan", () => {
+    expect(createTranslator("id")("home.stock", { left: 28, total: 100 })).toBe("Sisa 28 dari 100");
+    expect(createTranslator("en")("home.stock", { left: 28, total: 100 })).toBe("28 of 100 left");
+    expect(createTranslator("id")("home.stock", { left: 3 })).toBe("Sisa 3 dari {total}");
+  });
+
+  it("menerjemahkan tanpa merusak placeholder yang tidak diberikan", () => {
+    const t = createTranslator("id");
+    expect(t("brand.first")).toBe("Rusydani");
+    expect(t("common.retry")).toBe("Coba lagi");
+  });
+
+  it("memberi nilai default yang benar untuk locale en", () => {
+    expect(createTranslator("en")("common.retry")).toBe("Try again");
+    expect(getMessages(DEFAULT_LOCALE)).toBe(id);
+  });
+});
+
+describe("deteksi locale", () => {
+  it("hanya menerima id & en", () => {
+    expect(isLocale("id")).toBe(true);
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("fr")).toBe(false);
+    expect(isLocale(undefined)).toBe(false);
+  });
+
+  it("membaca Accept-Language sesuai bobot q", () => {
+    expect(matchAcceptLanguage("en-US,en;q=0.9,id;q=0.8")).toBe("en");
+    expect(matchAcceptLanguage("id-ID,id;q=0.9,en;q=0.8")).toBe("id");
+    expect(matchAcceptLanguage("fr-FR,fr;q=0.9")).toBeNull();
+    expect(matchAcceptLanguage("")).toBeNull();
+    expect(matchAcceptLanguage(null)).toBeNull();
+  });
+
+  it("memberi prioritas cookie → Accept-Language → default (I18N-01)", () => {
+    expect(resolveLocale({ cookieValue: "en", acceptLanguage: "id-ID,id;q=0.9" })).toBe("en");
+    expect(resolveLocale({ cookieValue: undefined, acceptLanguage: "en-GB" })).toBe("en");
+    expect(resolveLocale({ cookieValue: "xx", acceptLanguage: "fr" })).toBe("id");
+    expect(resolveLocale({})).toBe("id");
+  });
+});

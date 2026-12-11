@@ -1,0 +1,49 @@
+{
+  "name": "rusydani-diamond",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rusydani Diamond — platform top up game & produk digital (storefront + CMS)",
+  "packageManager": "npm@11.12.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @rd/web",
+    "build": "npm run build -w @rd/web",
+    "start": "npm run start -w @rd/web",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck -w @rd/web && npm run typecheck -w @rd/worker",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed:dev": "node --env-file-if-exists=.env --import tsx prisma/seed-dev.ts",
+    "db:studio": "prisma studio"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "1.66.0",
+    "@prisma/client": "^7.10.1",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "3.10.2",
+    "prisma": "7.10.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

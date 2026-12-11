@@ -1,0 +1,37 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { LOCALE_COOKIE, isLocale, resolveLocale } from "@/i18n/config";
+
+/**
+ * Next 16: berkas ini adalah pengganti `middleware.ts` (PROXY_FILENAME = "proxy").
+ *
+ * Tanggung jawab (02_PRD §6.10 I18N-01):
+ * 1. `/` → `/{locale}` dengan urutan cookie `rd_locale` → `Accept-Language` → `id`.
+ * 2. URL tanpa prefiks locale (mis. `/topup/x`) → `/{locale}/topup/x`.
+ * URL yang sudah berprefiks locale diteruskan apa adanya; `<html lang>` ditulis oleh
+ * root layout `app/[locale]/layout.tsx` dari segmen URL.
+ */
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const first = pathname.split("/").filter(Boolean)[0];
+
+  if (isLocale(first)) return NextResponse.next();
+
+  const locale = resolveLocale({
+    cookieValue: request.cookies.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+
+  const target = request.nextUrl.clone();
+  target.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
+  target.search = search;
+
+  return NextResponse.redirect(target);
+}
+
+export const config = {
+  // Lewati aset statis, API, dan berkas Next agar tidak ada redirect tak perlu.
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$).*)",
+  ],
+};

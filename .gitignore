@@ -1,0 +1,31 @@
+# Secrets — jangan pernah di-commit
+key-deepsek
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Build
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Prisma
+apps/web/src/generated/
+prisma/migrations/dev.db*
+
+# Test
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

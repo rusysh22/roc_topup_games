@@ -1,0 +1,38 @@
+import "server-only";
+
+import { PrismaPg } from "@prisma/adapter-pg";
+
+import { PrismaClient } from "@/generated/prisma/client";
+
+/**
+ * Prisma client tunggal (Prisma 7 + driver adapter pg).
+ * Dibuat MALAS saat query pertama — impor modul tidak butuh DB, sehingga `next build`
+ * di CI tanpa Postgres tetap jalan. Di dev, instance disimpan di `globalThis` agar hot
+ * reload tidak membuka koneksi baru terus.
+ * `DATABASE_SCHEMA` opsional memilih schema Postgres (tes integrasi memakai `rd_test`,
+ * karena `prisma dev` hanya punya satu database fisik — lihat 03_MEMORY).
+ */
+export function createPrisma(url = process.env.DATABASE_URL, schema = process.env.DATABASE_SCHEMA) {
+  if (!url) throw new Error("DATABASE_URL belum diisi (lihat .env.example)");
+  const adapter = new PrismaPg({ connectionString: url }, schema ? { schema } : undefined);
+  return new PrismaClient({ adapter });
+}
+
+const globalForPrisma = globalThis as unknown as { rdPrisma?: PrismaClient };
+
+function client(): PrismaClient {
+  if (!globalForPrisma.rdPrisma) globalForPrisma.rdPrisma = createPrisma();
+  return globalForPrisma.rdPrisma;
+}
+
+export const db: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const c = client();
+    const value = Reflect.get(c, prop, c) as unknown;
+    return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(c) : value;
+  },
+});
+
+export type Db = PrismaClient;
+/** Klien transaksi interaktif (`db.$transaction(async (tx) => …)`). */
+export type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];

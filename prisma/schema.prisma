@@ -1,0 +1,257 @@
+// Skema Prisma — Rusydani Diamond (core_docs/05_ARCHITECTURE.md §3).
+//
+// Aturan uang: semua nominal Rupiah memakai BigInt, tidak pernah Float.
+// Persen memakai basis poin (Int, 10000 = 100%).
+// Teks konten bilingual: kolom `...Id` (Indonesia, wajib) + `...En` (opsional; kosong → tampil Id, I18N-03).
+// Tabel append-only (AuditLog) dijaga trigger DB di migrasi `audit_append_only`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../apps/web/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- enum
+
+enum CmsRole {
+  OWNER
+  OPS
+  CS
+  FINANCE
+  CONTENT
+}
+
+enum DeliveryType {
+  AUTO
+  MANUAL
+}
+
+enum PublishStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum PriceTier {
+  PUBLIC
+  MEMBER
+  RESELLER
+}
+
+enum PricingMode {
+  MANUAL
+  MARKUP
+}
+
+// ---------------------------------------------------------------- katalog
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameId    String
+  nameEn    String   @default("")
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  games     Game[]
+}
+
+/// Skema field data akun yang diminta di checkout (User ID, Zone ID, server, …).
+/// `fields` = array JSON [{ key, labelId, labelEn, type: "text"|"number"|"select", regex?, options?, placeholder? }].
+model AccountSchema {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  fields    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  games     Game[]
+}
+
+model Game {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  nameId          String
+  nameEn          String        @default("")
+  publisher       String        @default("")
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id])
+  accountSchemaId String?
+  accountSchema   AccountSchema? @relation(fields: [accountSchemaId], references: [id])
+  deliveryType    DeliveryType  @default(AUTO)
+  supportsIdCheck Boolean       @default(false)
+  region          String        @default("")
+  /// Kunci objek di storage (bukan URL penuh); URL dibentuk saat render.
+  coverKey        String?
+  iconKey         String?
+  /// Inisial pada sampul placeholder bila belum ada cover (07 §6, OI-05).
+  initials        String        @default("")
+  termsId         String        @default("")
+  termsEn         String        @default("")
+  howToId         String        @default("")
+  howToEn         String        @default("")
+  status          PublishStatus @default(DRAFT)
+  sortOrder       Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  groups          SkuGroup[]
+  skus            Sku[]
+
+  @@index([categoryId, status, sortOrder])
+}
+
+/// Grup nominal dalam satu game: "Diamond", "Weekly Pass", …
+model SkuGroup {
+  id        String   @id @default(cuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  nameId    String
+  nameEn    String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  skus      Sku[]
+
+  @@index([gameId, sortOrder])
+}
+
+model Sku {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  gameId       String
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  groupId      String?
+  group        SkuGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  nameId       String
+  nameEn       String        @default("")
+  iconKey      String?
+  baseQty      Int           @default(0)
+  bonusQty     Int           @default(0)
+  deliveryType DeliveryType  @default(AUTO)
+  bestSeller   Boolean       @default(false)
+  active       Boolean       @default(true)
+  pricingMode  PricingMode   @default(MANUAL)
+  /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.
+  roundTo      Int           @default(100)
+  /// Alasan nonaktif otomatis (mis. guard rugi), kosong bila nonaktif manual.
+  inactiveReason String      @default("")
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  prices       SkuPrice[]
+  suppliers    SkuSupplier[]
+
+  @@index([gameId, active, sortOrder])
+}
+
+/// Harga jual per tier (D-015). Mode MANUAL: `price` diisi admin.
+/// Mode MARKUP: `price` dihitung dari modal + markupBp + markupFlat lalu dibulatkan (roundTo).
+model SkuPrice {
+  skuId      String
+  sku        Sku       @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  tier       PriceTier
+  price      BigInt
+  markupBp   Int       @default(0)
+  markupFlat BigInt    @default(0)
+  updatedAt  DateTime  @updatedAt
+
+  @@id([skuId, tier])
+}
+
+model Supplier {
+  id                  String        @id @default(cuid())
+  code                String        @unique
+  name                String
+  /// Nama adapter di server/fulfillment (mis. "SANDBOX_FAKE").
+  adapter             String
+  /// NAMA variabel env yang menyimpan kredensial — bukan nilainya (05 §5).
+  secretRef           String        @default("")
+  balance             BigInt        @default(0)
+  lowBalanceThreshold BigInt        @default(0)
+  active              Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  skus                SkuSupplier[]
+}
+
+model SkuSupplier {
+  skuId        String
+  sku          Sku       @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  supplierId   String
+  supplier     Supplier  @relation(fields: [supplierId], references: [id])
+  supplierCode String
+  costPrice    BigInt
+  /// 1 = utama, 2+ = cadangan.
+  priority     Int       @default(1)
+  active       Boolean   @default(true)
+  syncedAt     DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@id([skuId, supplierId])
+}
+
+// ---------------------------------------------------------------- konten
+
+model Banner {
+  id        String        @id @default(cuid())
+  tagId     String        @default("")
+  tagEn     String        @default("")
+  /// Judul: teks sebelum aksen, kata aksen hijau (maks satu, 07 §2), teks sesudah.
+  titleId   String
+  accentId  String        @default("")
+  afterId   String        @default("")
+  titleEn   String        @default("")
+  accentEn  String        @default("")
+  afterEn   String        @default("")
+  ctaId     String        @default("")
+  ctaEn     String        @default("")
+  /// Path relatif storefront tanpa locale, mis. "/topup/arena-legends".
+  href      String        @default("/")
+  big       String        @default("")
+  imageKey  String?
+  status    PublishStatus @default(DRAFT)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- CMS & audit
+
+/// Pengguna back office. Batch 04 menghubungkan ke akun Better Auth + 2FA.
+model CmsUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      CmsRole
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Append-only: trigger menolak UPDATE/DELETE (05 §3).
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorName String   @default("")
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  reason    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+}

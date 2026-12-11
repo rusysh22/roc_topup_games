@@ -1,0 +1,17 @@
+node_modules
+.next
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+apps/web/src/generated
+apps/web/next-env.d.ts
+
+# Dokumen & konfigurasi milik pemilik — jangan diformat ulang oleh Prettier.
+*.md
+.claude
+core_docs
+design
+progress
+key-deepsek

@@ -1,0 +1,95 @@
+import Link from "next/link";
+
+import type { Locale } from "@/i18n/config";
+import { cx } from "@/lib/cx";
+import { localePath } from "@/lib/routes";
+
+import { localized, type Product } from "./types";
+
+/**
+ * Sampul game placeholder (mockup `.gc .cv`): rasio 3:4, chamfer 12px, pola garis + inisial
+ * bergaris, label region `micro` di kiri bawah. Diganti gambar resmi setelah OI-05.
+ */
+export function GameCover({
+  product,
+  className,
+  zoomOnHover = true,
+}: {
+  product: Pick<Product, "art" | "initials" | "region" | "coverUrl">;
+  className?: string;
+  zoomOnHover?: boolean;
+}) {
+  return (
+    <div
+      className={cx(
+        "cut-glow chamfer-cover relative aspect-[3/4] overflow-hidden bg-carbon",
+        className,
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className={cx(
+          `art art-${product.art} absolute inset-0 transition-transform duration-[220ms] ease-out`,
+          zoomOnHover && "group-hover:scale-[1.04]",
+        )}
+      />
+      {product.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- media CMS lokal, ukuran sudah dibatasi saat unggah
+        <img
+          src={product.coverUrl}
+          alt=""
+          loading="lazy"
+          className={cx(
+            "absolute inset-0 size-full object-cover transition-transform duration-[220ms] ease-out",
+            zoomOnHover && "group-hover:scale-[1.04]",
+          )}
+        />
+      ) : null}
+      <div
+        aria-hidden="true"
+        hidden={Boolean(product.coverUrl)}
+        className="text-outline absolute inset-0 grid place-items-center text-[44px] font-bold tracking-[-0.03em] max-[600px]:text-[32px]"
+      >
+        {product.initials}
+      </div>
+      {product.region ? (
+        <span className="t-micro absolute bottom-2 left-2 bg-void px-1.5 py-0.5">
+          {product.region}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * GameCard — 07 §7, H5–H7. Nama di BAWAH gambar (bukan overlay). Hover: gambar zoom 1.04,
+ * chamfer kanan-atas menyala hijau, nama jadi hijau. Tap mobile: scale 0.97.
+ * `index` mengatur stagger masuk 30ms (maks 12 kartu).
+ */
+export function GameCard({
+  product,
+  locale,
+  index = 0,
+}: {
+  product: Product;
+  locale: Locale;
+  index?: number;
+}) {
+  return (
+    <Link
+      href={localePath(locale, `/topup/${product.slug}`)}
+      className="group block opacity-0 animate-[rise_280ms_var(--ease-out)_forwards] active:scale-[0.97] active:transition-transform active:duration-[80ms]"
+      style={{ animationDelay: `${Math.min(index, 11) * 30}ms` }}
+    >
+      <GameCover product={product} />
+      <p className="mt-2.5 text-[15px] leading-5 font-semibold transition-colors duration-[140ms] group-hover:text-volt max-[600px]:text-[13px]">
+        {localized(locale, product.name, product.nameEn)}
+      </p>
+      {product.publisher ? (
+        <p className="mt-0.5 truncate text-[13px] leading-5 text-fog max-[600px]:text-[12px]">
+          {product.publisher}
+        </p>
+      ) : null}
+    </Link>
+  );
+}

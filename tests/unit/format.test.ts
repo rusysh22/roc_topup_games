@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  discountPercent,
+  formatInteger,
+  formatMoney,
+  formatScaled,
+  splitDuration,
+} from "../../apps/web/src/lib/format";
+
+describe("formatMoney — I18N-04", () => {
+  it("id: Rp dengan titik ribuan", () => {
+    expect(formatMoney(12500n, "id")).toBe("Rp 12.500");
+    expect(formatMoney(1248310n, "id")).toBe("Rp 1.248.310");
+  });
+
+  it("en: IDR dengan koma ribuan", () => {
+    expect(formatMoney(12500n, "en")).toBe("IDR 12,500");
+  });
+
+  it("nol, ratusan, dan negatif", () => {
+    expect(formatMoney(0n, "id")).toBe("Rp 0");
+    expect(formatMoney(240n, "id")).toBe("Rp 240");
+    expect(formatMoney(-2000n, "id")).toBe("−Rp 2.000");
+  });
+
+  it("nominal di luar batas aman number tetap tepat (bigint)", () => {
+    expect(formatMoney(9007199254740993n, "id")).toBe("Rp 9.007.199.254.740.993");
+  });
+});
+
+describe("formatInteger & formatScaled", () => {
+  it("mengelompokkan ribuan", () => {
+    expect(formatInteger(18204, "id")).toBe("18.204");
+    expect(formatInteger(18204, "en")).toBe("18,204");
+    expect(formatInteger(999, "id")).toBe("999");
+  });
+
+  it("rating berskala tanpa float", () => {
+    expect(formatScaled(49, 1, "id")).toBe("4,9");
+    expect(formatScaled(49, 1, "en")).toBe("4.9");
+    expect(formatScaled(50, 1, "id")).toBe("5,0");
+  });
+});
+
+describe("discountPercent", () => {
+  it("dibulatkan ke bawah, tidak pernah negatif", () => {
+    expect(discountPercent(39900n, 47000n)).toBe(15);
+    expect(discountPercent(23590n, 25300n)).toBe(6);
+    expect(discountPercent(50000n, 40000n)).toBe(0);
+    expect(discountPercent(100n, 0n)).toBe(0);
+  });
+});
+
+describe("splitDuration", () => {
+  it("HH MM SS dua digit", () => {
+    expect(splitDuration(2 * 3600 + 14 * 60 + 9)).toEqual(["02", "14", "09"]);
+    expect(splitDuration(0)).toEqual(["00", "00", "00"]);
+    expect(splitDuration(-5)).toEqual(["00", "00", "00"]);
+  });
+});

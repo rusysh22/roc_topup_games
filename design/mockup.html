@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rusydani Diamond — Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Mockup only. Di aplikasi, font di-self-host (lihat 07_DESIGN_SYSTEM.md §4). */
+:root{
+  --void:#0A0B0A;--carbon:#121412;--graphite:#1A1D1A;--steel:#2A2F2A;--ash:#5E665E;--fog:#9AA39A;--bone:#F2F5EF;
+  --volt:#39FF7A;--volt-press:#24E063;--volt-ink:#06210F;--peach:#FF6B5C;
+  --volt-tint:color-mix(in srgb,#39FF7A 8%,#121412);--peach-tint:color-mix(in srgb,#FF6B5C 10%,#121412);
+  --dur-fast:140ms;--dur-base:220ms;--dur-slow:360ms;
+  --ease-out:cubic-bezier(.2,.8,.2,1);--ease-snap:cubic-bezier(.3,1.3,.5,1);
+  --cut:10px;--cut-sm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--void)}
+body{font-family:Lexend,system-ui,sans-serif;color:var(--bone);background:var(--void);font-size:15px;line-height:24px;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:"JetBrains Mono",monospace}
+.micro{font-size:11px;line-height:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.small{font-size:13px;line-height:20px}
+.fog{color:var(--fog)}.ash{color:var(--ash)}.volt{color:var(--volt)}.peach{color:var(--peach)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:2px solid var(--volt);outline-offset:2px}
+
+/* chamfer: outer = border colour, inner = surface */
+.cf{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%);background:var(--steel);padding:1px;transition:background var(--dur-base) var(--ease-out)}
+.cf>.in{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%);background:var(--carbon);height:100%;transition:background var(--dur-base) var(--ease-out)}
+.cf-sm{--cut:var(--cut-sm)}
+
+/* ---------- mockup switcher (bukan bagian produk) ---------- */
+.mk{position:sticky;top:0;z-index:50;background:#000;border-bottom:1px dashed var(--ash);font-size:12px}
+.mk .wrap{display:flex;gap:4px;align-items:center;height:36px;overflow-x:auto}
+.mk span{color:var(--ash);margin-right:8px;white-space:nowrap}
+.mk button{padding:4px 10px;color:var(--fog);border:1px solid transparent;white-space:nowrap}
+.mk button[aria-pressed=true]{color:var(--bone);border-color:var(--steel)}
+.screen{display:none}.screen.on{display:block;animation:pagein var(--dur-base) var(--ease-out)}
+@keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- header ---------- */
+.hdr{position:sticky;top:36px;z-index:40;background:var(--void);border-bottom:1px solid transparent;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.hdr.scrolled{background:var(--graphite);border-color:var(--steel)}
+.hdr .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+.logo i{width:12px;height:12px;background:var(--volt);transform:rotate(45deg);display:inline-block}
+.logo b{color:var(--volt);font-weight:700}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;background:var(--graphite);border:1px solid var(--steel)}
+.search input{flex:1;background:none;border:0;outline:0}
+.search input::placeholder{color:var(--ash)}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:16px}
+.lang{display:flex;border:1px solid var(--steel)}
+.lang button{padding:4px 10px;font-size:13px;color:var(--fog)}
+.lang button.on{color:var(--bone);background:var(--graphite)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;font-weight:600;white-space:nowrap;transition:background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast),transform 80ms}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--volt);color:var(--volt-ink);clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)}
+.btn-p:hover{background:var(--volt-press)}
+.btn-s{border:1px solid var(--steel)}
+.btn-s:hover{border-color:var(--bone)}
+.btn[disabled]{background:var(--graphite);color:var(--ash);cursor:not-allowed}
+.btn-sm{height:36px;padding:0 14px;font-size:14px}
+.ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;flex:none}
+
+/* ---------- home ---------- */
+.hero{display:grid;grid-template-columns:1fr 280px;gap:16px;margin-top:24px}
+.banner{position:relative;aspect-ratio:16/6;overflow:hidden;background:var(--carbon);border:1px solid var(--steel)}
+.banner .art{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#141814 0 22px,#101310 22px 44px);animation:kb 6s linear infinite alternate}
+.banner .art img{width:100%;height:100%;object-fit:cover;display:block}
+.banner .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,11,10,.92) 0%,rgba(10,11,10,.72) 52%,rgba(10,11,10,.22) 100%)}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.03)}}
+.banner .grid-tex{position:absolute;inset:0;background-image:linear-gradient(rgba(242,245,239,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(242,245,239,.03) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+.banner .copy{position:absolute;left:40px;top:50%;transform:translateY(-50%);max-width:58%;z-index:2}
+.banner h1{font-size:38px;line-height:44px;letter-spacing:-.02em;font-weight:700;margin:10px 0 12px}
+.banner h1 em{font-style:normal;color:var(--volt)}
+.banner .big{position:absolute;right:40px;bottom:24px;font-size:120px;line-height:1;font-weight:700;color:transparent;-webkit-text-stroke:1px rgba(242,245,239,.22);letter-spacing:-.04em;z-index:1;pointer-events:none}
+.tag{display:inline-block;padding:3px 8px;border:1px solid currentColor}
+.segs{display:flex;gap:6px;margin-top:10px}
+.segs button{flex:0 0 56px;height:4px;background:var(--steel);position:relative;overflow:hidden;cursor:pointer}
+.segs button.on::after{content:"";position:absolute;inset:0;background:var(--volt);transform-origin:left;animation:fill 6s linear infinite}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cont .in{padding:18px}
+.cont h3{font-size:16px;font-weight:600;margin-bottom:12px}
+.cont a{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--steel)}
+.cont a:hover .nm{color:var(--volt)}
+.thumb{width:40px;height:40px;flex:none;background:var(--graphite);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--fog);overflow:hidden;border:1px solid var(--steel)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+.sec{margin-top:40px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.sec-h h2{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+.flash{border:1px solid var(--steel);background:var(--carbon);padding:20px}
+.cd{display:flex;align-items:center;gap:4px}
+.cd b{display:inline-block;min-width:38px;text-align:center;padding:4px 0;background:var(--graphite);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow:hidden}
+.cd b.dtick{animation:digit 180ms var(--ease-out)}
+@keyframes digit{from{transform:translateY(6px);opacity:.2}to{transform:none;opacity:1}}
+.cd.hot b{color:var(--peach)}
+.fl-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fl{display:block}
+.fl .in{padding:14px}
+.fl .fl-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fl .fl-hd .thumb{width:34px;height:34px}
+.fl .p{font-size:18px;font-weight:700;margin-top:6px}
+.strike{text-decoration:line-through;color:var(--ash)}
+.bar{height:4px;background:var(--steel);margin-top:10px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--peach)}
+.ev-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ev-card{display:block}
+.ev-card .in{display:flex;flex-direction:column}
+.ev-card .ev-img{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--graphite);border-bottom:1px solid var(--steel)}
+.ev-card .ev-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform var(--dur-base) var(--ease-out)}
+.ev-card:hover .ev-img img{transform:scale(1.04)}
+.ev-card .ev-tag{position:absolute;left:10px;top:10px;background:rgba(10,11,10,.88);padding:2px 7px;border:1px solid var(--steel)}
+.ev-card .ev-body{padding:12px 14px}
+.ev-card .ev-title{font-weight:600;font-size:14px;line-height:20px;margin-top:4px;transition:color var(--dur-fast)}
+.ev-card:hover .ev-title{color:var(--volt)}
+.hot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hot-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--carbon);border:1px solid var(--steel);border-left:2px solid var(--steel);transition:border-color var(--dur-fast)}
+.hot-row:hover{border-left-color:var(--volt)}
+.hot-row .ico{margin-left:auto;color:var(--ash)}
+.tabs{display:flex;border:1px solid var(--steel);width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{white-space:nowrap}
+.tabs button{position:relative;height:40px;padding:0 18px;color:var(--fog);border-right:1px solid var(--steel);font-size:14px;font-weight:500}
+.tabs button:last-child{border-right:0}
+.tabs button.on{color:var(--bone);background:var(--graphite)}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--volt);animation:grow var(--dur-base) var(--ease-snap)}
+@keyframes grow{from{transform:scaleX(.3)}to{transform:none}}
+.games{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.gc{display:block;opacity:0;animation:rise 280ms var(--ease-out) forwards}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.gc .cv{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--carbon);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.gc .cv .pat{position:absolute;inset:0;transition:transform var(--dur-base) var(--ease-out)}
+.gc .cv .pat img{width:100%;height:100%;object-fit:cover;display:block}
+.gc .cv .pat.has-img::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,11,10,.78) 0%,transparent 48%)}
+.gc .cv .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:700;color:transparent;-webkit-text-stroke:1px rgba(242,245,239,.25);letter-spacing:-.03em}
+.gc .cv .rg{position:absolute;left:8px;bottom:8px;background:var(--void);padding:2px 6px;z-index:2}
+.gc .cv::after{content:"";position:absolute;right:0;top:0;width:17px;height:17px;background:linear-gradient(45deg,transparent 49%,var(--volt) 49% 56%,transparent 56%);opacity:0;transition:opacity var(--dur-base);z-index:2}
+.gc:hover .cv .pat{transform:scale(1.04)}
+.gc:hover .cv::after{opacity:1}
+.gc .nm{font-size:15px;font-weight:600;margin-top:10px;transition:color var(--dur-fast)}
+.gc:hover .nm{color:var(--volt)}
+.trust{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--steel);margin-top:48px}
+.trust div{padding:20px 24px;border-right:1px solid var(--steel)}
+.trust div:last-child{border-right:0}
+.trust b{display:block;font-size:26px;line-height:32px;font-weight:700;font-variant-numeric:tabular-nums}
+footer{margin-top:64px;border-top:1px solid var(--steel);padding:32px 0 96px;color:var(--fog);font-size:13px}
+
+/* ---------- checkout ---------- */
+.ph{display:flex;gap:20px;align-items:flex-end;margin-top:24px;padding-bottom:24px;border-bottom:1px solid var(--steel)}
+.ph .cv{width:96px;aspect-ratio:3/4;flex:none;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);animation:reveal var(--dur-slow) var(--ease-out);overflow:hidden;background:var(--graphite)}
+.ph .cv img,.sum .prod .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.co-events{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.co-ev{border:1px solid var(--steel);background:var(--carbon);overflow:hidden;display:flex;align-items:center;gap:12px;padding:8px}
+.co-ev img{width:96px;aspect-ratio:16/9;object-fit:cover;flex:none;display:block;border:1px solid var(--steel)}
+.co-ev .t{font-size:13px;font-weight:600;line-height:18px}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.ph h1{font-size:28px;line-height:36px;font-weight:700;letter-spacing:-.015em}
+.ph .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;color:var(--fog);font-size:13px}
+.ph .meta .volt{display:flex;align-items:center;gap:6px}
+.guar{margin-left:auto;display:flex;gap:20px;color:var(--fog);font-size:13px}
+.guar span{display:flex;align-items:center;gap:6px}
+.co{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:24px;margin-top:24px;align-items:start}
+.step{border-left:2px solid var(--steel);padding:4px 0 28px 24px;position:relative;transition:border-color var(--dur-base)}
+.step.done{border-left-color:var(--volt)}
+.step-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.step-n{width:28px;height:28px;display:grid;place-items:center;background:var(--graphite);border:1px solid var(--steel);font-weight:700;font-size:14px}
+.step.done .step-n{background:var(--volt);color:var(--volt-ink);border-color:var(--volt)}
+.step-h h2{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+.step-h .ok{margin-left:auto;color:var(--volt);font-size:13px;display:none;align-items:center;gap:6px}
+.step.done .ok{display:flex;animation:pop var(--dur-base) var(--ease-snap)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.fields{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.fld label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.fld label .req{color:var(--peach)}
+.inp{position:relative;display:flex;align-items:center;height:48px;background:var(--graphite);border:1px solid var(--steel);transition:border-color var(--dur-fast)}
+.inp:focus-within{border-color:var(--bone)}
+.inp input{flex:1;height:100%;padding:0 14px;background:none;border:0;outline:0;min-width:0}
+.inp input::placeholder{color:var(--ash)}
+.inp .help{width:44px;height:100%;display:grid;place-items:center;color:var(--fog);border-left:1px solid var(--steel)}
+.inp.err{border-color:var(--peach);animation:shake 300ms}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.inp .scan{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden;display:none}
+.inp .scan::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:var(--volt);animation:scan 900ms linear infinite}
+.checking .inp .scan{display:block}
+@keyframes scan{from{left:-30%}to{left:100%}}
+.hint{font-size:13px;color:var(--fog);margin-top:6px}
+.idres{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-base) var(--ease-out);margin-top:12px}
+.idres>div{overflow:hidden}
+.idres.open{grid-template-rows:1fr}
+.idbox{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--volt-tint);border:1px solid color-mix(in srgb,var(--volt) 40%,transparent)}
+.idbox .ico{color:var(--volt)}
+.idbox b{font-size:16px;font-weight:600}
+.subtabs{display:flex;border-bottom:1px solid var(--steel);margin-bottom:16px;overflow-x:auto}
+.subtabs button{height:40px;padding:0 16px;color:var(--fog);font-size:14px;font-weight:500;position:relative;white-space:nowrap}
+.subtabs button.on{color:var(--bone)}
+.subtabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--volt)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.item{text-align:left;display:block;width:100%}
+.item .in{padding:14px;display:flex;flex-direction:column;gap:2px;position:relative;min-height:128px}
+.item:hover{background:var(--fog)}
+.item .top{display:flex;align-items:center;gap:10px}
+.gem{width:26px;height:26px;flex:none;position:relative;transition:transform var(--dur-fast)}
+.gem::before{content:"";position:absolute;inset:4px;background:var(--bone);transform:rotate(45deg);opacity:.9}
+.gem.many::after{content:"";position:absolute;width:12px;height:12px;right:-4px;top:-2px;background:var(--fog);transform:rotate(45deg)}
+.item:hover .gem{transform:translateY(-2px)}
+.item .q{font-size:22px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.item .bn{font-size:12px;color:var(--fog)}
+.item .pr{margin-top:auto;padding-top:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.item .pr .small{margin-left:6px}
+.item .lbl{position:absolute;right:16px;top:12px;color:var(--fog)}
+.item .chk{position:absolute;right:14px;bottom:14px;width:20px;height:20px;background:var(--volt);color:var(--volt-ink);display:grid;place-items:center;transform:scale(0);transition:transform var(--dur-base) var(--ease-snap)}
+.item.sel{background:var(--volt)}
+.item.sel .in{background:var(--volt-tint)}
+.item.sel .chk{transform:scale(1)}
+.item .best{color:var(--volt)}
+.pg{border:1px solid var(--steel);margin-bottom:8px;background:var(--carbon)}
+.pg-h{width:100%;display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;font-weight:600;text-align:left}
+.pg-h .logos{margin-left:auto;display:flex;gap:6px;color:var(--ash);font-size:11px;font-weight:600}
+.pg-h .ico{transition:transform var(--dur-base)}
+.pg.open .pg-h .chev{transform:rotate(180deg)}
+.pg-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-base) var(--ease-out)}
+.pg.open .pg-b{grid-template-rows:1fr}
+.pg-b>div{overflow:hidden}
+.po{width:100%;display:flex;align-items:center;gap:14px;height:64px;padding:0 16px;border-top:1px solid var(--steel);text-align:left;transition:background var(--dur-fast)}
+.po:hover{background:var(--graphite)}
+.po .rd{width:18px;height:18px;border:1.5px solid var(--fog);display:grid;place-items:center;flex:none}
+.po .rd::after{content:"";width:8px;height:8px;background:var(--volt);transform:scale(0);transition:transform var(--dur-fast)}
+.po.sel .rd{border-color:var(--volt)}
+.po.sel .rd::after{transform:scale(1)}
+.po .lg{width:52px;height:28px;border:1px solid var(--steel);display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--fog);flex:none;transition:color var(--dur-fast),border-color var(--dur-fast)}
+.po.sel .lg{color:var(--bone);border-color:var(--bone)}
+.po .nm{font-weight:500}
+.po .tot{margin-left:auto;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.po .tot .micro{display:block}
+.po[disabled]{opacity:.45;cursor:not-allowed}
+.promo{display:flex;gap:8px}
+.promo .inp{flex:1}
+.sugg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sugg button{border:1px dashed var(--steel);padding:4px 10px;font-size:13px;color:var(--fog)}
+.sugg button:hover{border-color:var(--volt);color:var(--volt)}
+.info-tabs{margin-top:8px;border:1px solid var(--steel);background:var(--carbon)}
+.info-tabs .subtabs{margin:0;padding:0 8px}
+.info-tabs ol{padding:16px 20px 20px 36px;color:var(--fog);font-size:14px}
+.info-tabs li{margin:4px 0}
+.sum{position:sticky;top:120px}
+.sum .in{padding:20px}
+.sum h3{margin-bottom:16px;color:var(--fog)}
+.sum .prod{display:flex;gap:12px;padding-bottom:16px;border-bottom:1px dashed var(--steel)}
+.sum .prod .cv{width:44px;aspect-ratio:3/4;flex:none}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:5px 0}
+.row span:first-child{color:var(--fog)}
+.row b{font-weight:500;font-variant-numeric:tabular-nums}
+.row.flash{animation:hl 800ms var(--ease-out)}
+@keyframes hl{from{background:var(--volt-tint)}to{background:transparent}}
+.total{display:flex;justify-content:space-between;align-items:flex-end;padding:14px 0 6px;margin-top:10px;border-top:1px dashed var(--steel)}
+.total b{font-size:26px;line-height:32px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.missing{margin:14px 0 12px;font-size:13px;color:var(--fog)}
+.missing a{color:var(--peach);border-bottom:1px solid currentColor;margin-right:8px;cursor:pointer}
+.missing.blink a{animation:blink 220ms 2}
+@keyframes blink{50%{opacity:.2}}
+.sum .btn{width:100%;height:52px;font-size:16px}
+.btn-p.ready{position:relative;overflow:hidden}
+.btn-p.ready::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-40%;background:rgba(255,255,255,.45);transform:skewX(-20deg);animation:sweep 600ms var(--ease-out) 1}
+@keyframes sweep{to{left:120%}}
+.mbar{display:none}
+
+/* ---------- payment ---------- */
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);margin:28px 0}
+.stepper div{position:relative;padding-top:22px;font-size:13px;color:var(--fog)}
+.stepper div::before{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;background:var(--steel)}
+.stepper div::after{content:"";position:absolute;left:18px;right:6px;top:11px;height:2px;background:var(--steel)}
+.stepper div:last-child::after{display:none}
+.stepper div.done{color:var(--bone)}
+.stepper div.done::before{background:var(--volt)}
+.stepper div.done::after{background:var(--volt)}
+.stepper div.now{color:var(--bone)}
+.stepper div.now::before{background:var(--bone);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.pay{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;align-items:start}
+.qrbox .in{padding:28px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.qr{position:relative;width:260px;height:260px;background:var(--bone);padding:14px}
+.qr .cells{display:grid;grid-template-columns:repeat(29,1fr);width:100%;height:100%;clip-path:inset(0 0 100% 0);animation:qr 600ms linear forwards}
+.qr .cells i{background:var(--void)}
+.qr .cells i.o{background:transparent}
+@keyframes qr{to{clip-path:inset(0 0 0 0)}}
+.qr .corner{position:absolute;width:22px;height:22px;border-color:var(--volt);border-style:solid;animation:pulse 1.6s ease-in-out infinite}
+.qr .c1{left:-8px;top:-8px;border-width:2px 0 0 2px}.qr .c2{right:-8px;top:-8px;border-width:2px 2px 0 0}
+.qr .c3{left:-8px;bottom:-8px;border-width:0 0 2px 2px}.qr .c4{right:-8px;bottom:-8px;border-width:0 2px 2px 0}
+.amt{font-size:38px;line-height:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:6px 0 16px}
+.va{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--graphite);border:1px solid var(--steel)}
+.va .mono{font-size:18px}
+.acc{border-top:1px solid var(--steel)}
+.acc summary{list-style:none;display:flex;justify-content:space-between;align-items:center;height:52px;cursor:pointer;font-weight:500}
+.acc summary::-webkit-details-marker{display:none}
+.acc[open] summary .ico{transform:rotate(180deg)}
+.acc ol{padding:0 0 16px 20px;color:var(--fog);font-size:14px}
+
+/* ---------- success ---------- */
+.succ{max-width:560px;margin:48px auto 0;position:relative}
+.succ .in{padding:36px;text-align:center;background-image:linear-gradient(rgba(242,245,239,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(242,245,239,.03) 1px,transparent 1px);background-size:32px 32px;background-color:var(--carbon)}
+.succ.play .cf{animation:open var(--dur-slow) var(--ease-out)}
+@keyframes open{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
+.tick{width:64px;height:64px;margin:0 auto 18px;border:2px solid var(--volt);display:grid;place-items:center;position:relative}
+.tick svg{width:34px;height:34px;stroke:var(--volt);stroke-width:2.5;fill:none;stroke-dasharray:40;stroke-dashoffset:40}
+.succ.play .tick svg{animation:draw 400ms 300ms var(--ease-out) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.succ h1{font-size:28px;line-height:36px;font-weight:700;letter-spacing:-.015em}
+.succ .qty{font-size:56px;line-height:60px;font-weight:700;color:var(--volt);font-variant-numeric:tabular-nums;margin:18px 0 4px;letter-spacing:-.02em}
+.succ .dl{margin:24px 0;text-align:left;border-top:1px dashed var(--steel);padding-top:12px}
+.succ .acts{display:flex;gap:10px;justify-content:center}
+.burst{position:absolute;left:50%;top:68px;pointer-events:none}
+.burst i{position:absolute;width:6px;height:6px;background:var(--volt);opacity:0}
+.succ.play .burst i{animation:part 700ms 500ms var(--ease-out) forwards}
+@keyframes part{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(90deg)}}
+.pts{display:inline-block;margin-top:10px;color:var(--volt);font-weight:600;opacity:0}
+.succ.play .pts{animation:up 600ms 1s var(--ease-out) forwards}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- CMS ---------- */
+.cms{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:calc(100vh - 36px)}
+.cms-nav{grid-column:1/-1;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;border-bottom:1px solid var(--steel);background:var(--carbon);font-size:14px}
+.cms-nav .bc{color:var(--fog)}.cms-nav .bc b{color:var(--bone);font-weight:500}
+.cmdk{margin-left:auto;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--steel);color:var(--ash);width:300px;white-space:nowrap;overflow:hidden}
+.cmdk kbd{margin-left:auto;font-family:inherit;font-size:11px;border:1px solid var(--steel);padding:0 5px}
+.side{border-right:1px solid var(--steel);padding:12px 0;font-size:14px}
+.side .mod{display:flex;align-items:center;gap:10px;padding:8px 16px;color:var(--fog);font-weight:500}
+.side .mod.on{color:var(--bone)}
+.side .mod.on .ico{color:var(--volt)}
+.side a.it{display:flex;justify-content:space-between;padding:7px 16px 7px 44px;color:var(--fog)}
+.side a.it.on{color:var(--bone);background:var(--graphite);box-shadow:inset 2px 0 0 var(--volt)}
+.side a.it .cnt{color:var(--peach);font-variant-numeric:tabular-nums}
+.main{padding:0 20px 20px;min-width:0}
+.cp{display:flex;align-items:center;gap:12px;height:60px;border-bottom:1px solid var(--steel)}
+.cp h1{font-size:18px;font-weight:600}
+.facet{flex:1;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:6px;height:36px;padding:0 8px;border:1px solid var(--steel);background:var(--graphite);font-size:13px}
+.facet .fc{display:inline-flex;align-items:center;gap:6px;padding:2px 6px;background:var(--steel)}
+.facet .fc b{font-weight:500;color:var(--fog)}
+.facet input{flex:1;background:none;border:0;outline:0;min-width:60px}
+.pager{font-size:13px;color:var(--fog);display:flex;align-items:center;gap:8px}
+.tbl-wrap{margin-top:12px;border:1px solid var(--steel);max-height:520px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{position:sticky;top:0;background:var(--carbon);text-align:left;font-weight:500;color:var(--fog);padding:10px 12px;border-bottom:1px solid var(--steel);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--steel);white-space:nowrap}
+tr:hover td{background:var(--graphite)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.grp td{background:var(--carbon);font-weight:600}
+tfoot td{position:sticky;bottom:0;background:var(--carbon);font-weight:700;border-top:1px solid var(--steel)}
+.bd{display:inline-flex;align-items:center;gap:6px;padding:1px 7px;border:1px solid currentColor;font-size:12px;font-weight:500}
+.bd.ok{color:var(--volt)}.bd.bad{color:var(--peach)}.bd.mute{color:var(--fog)}.bd.wait{color:var(--bone)}
+.bd.wait::before{content:"";width:6px;height:6px;background:currentColor;animation:pulse 1.2s infinite}
+.cb{width:14px;height:14px;border:1px solid var(--fog);display:inline-grid;place-items:center;vertical-align:middle;cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.cb.on{background:var(--volt);border-color:var(--volt)}
+.cb.on::after{content:"";width:7px;height:4px;border-left:2px solid var(--volt-ink);border-bottom:2px solid var(--volt-ink);transform:rotate(-45deg) translateY(-1px)}
+tr.sel td{background:var(--volt-tint)}
+.side .mod,.side a.it,.cmdk,.fc{cursor:pointer}
+.modal-bg{position:fixed;inset:0;z-index:80;background:rgba(10,11,10,.78);backdrop-filter:blur(4px);display:none;place-items:center;padding:16px}
+.modal-bg.open{display:grid;animation:pagein var(--dur-fast) var(--ease-out)}
+.modal{width:100%;max-width:440px}
+.modal .in{padding:24px}
+.modal-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.modal-h h3{font-size:18px;font-weight:600}
+.modal-x{width:32px;height:32px;border:1px solid var(--steel);display:grid;place-items:center;color:var(--fog)}
+.modal-x:hover{border-color:var(--bone);color:var(--bone)}
+.stars{display:flex;gap:6px;margin:10px 0 14px}
+.stars button{width:36px;height:36px;border:1px solid var(--steel);font-size:18px;color:var(--ash)}
+.stars button.on{border-color:var(--volt);color:var(--volt);background:var(--volt-tint)}
+.cmd-list{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:260px;overflow:auto}
+.cmd-list button{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--steel);background:var(--graphite);text-align:left;font-size:13.5px}
+.cmd-list button:hover{border-color:var(--volt);color:var(--volt)}
+.toast{position:fixed;right:20px;bottom:20px;z-index:90;background:var(--graphite);border:1px solid var(--volt);padding:10px 16px;font-size:13px;color:var(--bone);display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.show{display:block;animation:pagein var(--dur-fast) var(--ease-out)}
+.note{max-width:1200px;margin:24px auto;padding:0 24px;color:var(--ash);font-size:12px}
+
+/* ---------- responsive ---------- */
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr}.cont{display:none}
+  .games{grid-template-columns:repeat(4,1fr)}
+  .hot-grid,.fl-row,.ev-grid{grid-template-columns:repeat(2,1fr)}
+  .co-events{grid-template-columns:1fr}
+  .co,.pay{grid-template-columns:minmax(0,1fr)}
+  .sum{display:none}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;height:72px;align-items:center;gap:12px;padding:0 16px;background:var(--graphite);border-top:1px solid var(--steel);animation:barup 260ms var(--ease-out)}
+  .mbar .t{flex:1}.mbar .t b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  @keyframes barup{from{transform:translateY(100%)}to{transform:none}}
+  .guar{display:none}
+  .cms{grid-template-columns:minmax(0,1fr)}.side{display:none}.cmdk{width:auto}
+  .cp{flex-wrap:wrap;height:auto;padding:12px 0;gap:8px}.facet{max-width:none;flex-basis:100%;order:3;min-width:0;overflow-x:auto}.facet .fc{white-space:nowrap}
+  .main>div[style*='display:flex']{flex-wrap:wrap}
+  .qrbox .in{grid-template-columns:1fr;justify-items:center;text-align:center}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .search{display:none}
+  .hdr .wrap{gap:12px}.hdr-r{gap:8px}.hdr-r .btn span,.hdr-r .btn .lbl{display:none}.hdr-r .btn{padding:0 10px}
+  .cms-nav .lang,.cmdk kbd,.cms-nav .bc{display:none}.cmdk{margin-left:auto}
+  .banner{aspect-ratio:4/3}.banner .copy{left:20px;max-width:80%}.banner h1{font-size:28px;line-height:34px}.banner .big{font-size:72px;right:16px}
+  .games{grid-template-columns:repeat(3,1fr);gap:10px}.gc .nm{font-size:13px}
+  .items{grid-template-columns:repeat(2,1fr)}
+  .fields{grid-template-columns:1fr}
+  .trust{grid-template-columns:repeat(2,1fr)}.trust div:nth-child(2){border-right:0}.trust div:nth-child(-n+2){border-bottom:1px solid var(--steel)}
+  .hot-grid,.ev-grid{grid-template-columns:1fr}
+  .step{padding-left:16px}
+  .ph h1{font-size:22px;line-height:30px}
+  .amt{font-size:30px}
+  .qr{width:220px;height:220px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+  .burst{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="mk" aria-label="Mockup screens">
+  <div class="wrap">
+    <span>MOCKUP — pilih layar:</span>
+    <button data-s="home" aria-pressed="true">1 · Beranda</button>
+    <button data-s="checkout" aria-pressed="false">2 · Halaman produk & checkout</button>
+    <button data-s="payment" aria-pressed="false">3 · Pembayaran</button>
+    <button data-s="success" aria-pressed="false">4 · Sukses</button>
+    <button data-s="cms" aria-pressed="false">5 · CMS — Pesanan</button>
+  </div>
+</nav>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7.5 7 9 4-1.5 7-5 7-9V6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4 1c0 1.6-2.2 2-2.2 3.3M12 17h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.5 5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+</svg>
+
+<!-- ===================== HEADER (store) ===================== -->
+<header class="hdr" id="hdr">
+  <div class="wrap">
+    <a class="logo" href="#" data-go="home"><i></i>Rusydani <b>Diamond</b></a>
+    <label class="search"><svg class="ico fog"><use href="#i-search"/></svg><input id="searchInp" placeholder="Cari game, voucher, pulsa…" aria-label="Cari"></label>
+    <div class="hdr-r">
+      <div class="lang" role="group" aria-label="Bahasa"><button class="on" data-lang="id">ID</button><button data-lang="en">EN</button></div>
+      <button class="btn btn-s btn-sm" id="loginBtn" type="button"><svg class="ico"><use href="#i-user"/></svg><span class="lbl">Masuk</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== 1. HOME ===================== -->
+<main class="screen on" id="home">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="banner" id="heroBanner">
+          <div class="art"><img id="heroImg" src="../static/img/mlbb-event-1.png" alt="Event Mobile Legends"></div><div class="grid-tex"></div>
+          <div class="copy">
+            <span class="tag micro peach" id="heroTag">Promo minggu ini</span>
+            <h1 id="heroTitle">Weekly Pass <em>hemat 20%</em> untuk member baru</h1>
+            <a class="btn btn-p" id="heroCta" href="#" data-go="checkout" data-game="mlbb">Top up sekarang</a>
+          </div>
+          <div class="big" id="heroBig">-20%</div>
+        </div>
+        <div class="segs" id="heroSegs" aria-label="Pilih slide event">
+          <button class="on" data-slide="0" aria-label="Event 1"></button>
+          <button data-slide="1" aria-label="Event 2"></button>
+          <button data-slide="2" aria-label="Event 3"></button>
+          <button data-slide="3" aria-label="Event 4"></button>
+        </div>
+      </div>
+      <aside class="cf cont"><div class="in">
+        <h3>Lanjutkan top up</h3>
+        <a href="#" data-go="checkout" data-game="mlbb" data-uid="12345678" data-zid="7890"><span class="thumb"><img src="../static/img/mlbb-avatar-2026.jpg" alt="Mobile Legends"></span><span><span class="nm">Mobile Legends</span><br><span class="small fog">ID 1234•••• (7890)</span></span></a>
+        <a href="#" data-go="checkout" data-game="ff" data-uid="55667788" data-zid="0101"><span class="thumb"><img src="../static/img/freefire-avatar.jpg" alt="Free Fire"></span><span><span class="nm">Free Fire</span><br><span class="small fog">ID 5566••••</span></span></a>
+        <a href="#" data-go="checkout" data-game="gi" data-uid="80012345" data-zid="Asia"><span class="thumb"><img src="../static/img/genshin-avatar.jpg" alt="Genshin Impact"></span><span><span class="nm">Genshin Impact</span><br><span class="small fog">UID 8001•••• · Asia</span></span></a>
+      </div></aside>
+    </section>
+
+    <section class="sec flash">
+      <div class="sec-h">
+        <h2><span class="micro peach tag">Flash sale</span> Berakhir dalam</h2>
+        <div class="cd" id="cd1"><b>02</b>:<b>14</b>:<b>09</b></div>
+      </div>
+      <div class="fl-row">
+        <a class="cf fl" href="#" data-go="checkout" data-game="mlbb"><div class="in"><div class="fl-hd"><span class="thumb"><img src="../static/img/mlbb-avatar-2026.jpg" alt="Mobile Legends"></span><div><div class="small fog">Mobile Legends</div><div>172 Diamond</div></div></div><div class="p num">Rp 39.900 <span class="small strike">Rp 47.000</span></div><div class="bar"><i style="width:72%"></i></div><div class="small fog" style="margin-top:4px">Sisa 28 dari 100</div></div></a>
+        <a class="cf fl" href="#" data-go="checkout" data-game="ff"><div class="in"><div class="fl-hd"><span class="thumb"><img src="../static/img/freefire-avatar.jpg" alt="Free Fire"></span><div><div class="small fog">Free Fire</div><div>140 Diamond</div></div></div><div class="p num">Rp 17.500 <span class="small strike">Rp 20.000</span></div><div class="bar"><i style="width:45%"></i></div><div class="small fog" style="margin-top:4px">Sisa 55 dari 100</div></div></a>
+        <a class="cf fl" href="#" data-go="checkout" data-game="val"><div class="in"><div class="fl-hd"><span class="thumb"><img src="../static/img/valorant-avatar.webp" alt="Valorant"></span><div><div class="small fog">Valorant</div><div>475 VP</div></div></div><div class="p num">Rp 52.000 <span class="small strike">Rp 57.000</span></div><div class="bar"><i style="width:88%"></i></div><div class="small fog" style="margin-top:4px">Sisa 6 dari 50</div></div></a>
+        <a class="cf fl" href="#" data-go="checkout" data-game="pubg"><div class="in"><div class="fl-hd"><span class="thumb"><img src="../static/img/pubg-avatar.jpg" alt="PUBG Mobile"></span><div><div class="small fog">PUBG Mobile</div><div>325 UC</div></div></div><div class="p num">Rp 71.000 <span class="small strike">Rp 79.000</span></div><div class="bar"><i style="width:30%"></i></div><div class="small fog" style="margin-top:4px">Sisa 70 dari 100</div></div></a>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><h2>Event &amp; promo game</h2><span class="small fog">Klik event untuk langsung top up</span></div>
+      <div class="ev-grid" id="events"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><h2>Terlaris bulan ini</h2></div>
+      <div class="hot-grid" id="hot"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h">
+        <div class="tabs" role="tablist" id="cats">
+          <button class="on" role="tab" data-cat="games">Games</button><button role="tab" data-cat="voucher">Voucher</button><button role="tab" data-cat="pulsa">Pulsa &amp; Data</button><button role="tab" data-cat="ewallet">E-Wallet</button><button role="tab" data-cat="live">Live Streaming</button>
+        </div>
+        <span class="small fog" id="catInfo"></span>
+      </div>
+      <div class="games" id="games"></div>
+      <div style="text-align:center;margin-top:24px"><button class="btn btn-s" id="showMoreBtn" type="button">Tampilkan lebih banyak</button></div>
+    </section>
+
+    <section class="trust" aria-label="Fakta">
+      <div><b class="cu" data-v="1248310">0</b><span class="small fog">transaksi sukses</span></div>
+      <div><b><span class="cu" data-v="38">0</span> dtk</b><span class="small fog">rata-rata waktu kirim</span></div>
+      <div><b>4,9 / 5</b><span class="small fog">dari 18.204 ulasan</span></div>
+      <div><b class="cu" data-v="32">0</b><span class="small fog">metode pembayaran</span></div>
+    </section>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-info="faq">FAQ</a> · <a href="#" data-info="cs">Hubungi CS</a></div></footer>
+</main>
+
+<!-- ===================== 2. CHECKOUT ===================== -->
+<main class="screen" id="checkout">
+  <div class="wrap">
+    <section class="ph">
+      <div class="cv" id="phCover"><img src="../static/img/mlbb-cover.jpg" alt="Mobile Legends: Bang Bang"></div>
+      <div>
+        <h1 id="phTitle">Mobile Legends: Bang Bang</h1>
+        <div class="meta"><span id="phPub">Moonton</span><span class="volt"><svg class="ico" style="width:14px;height:14px"><use href="#i-bolt"/></svg>Otomatis · ±1 menit</span><span>4,9 ★ · 120 rb terjual</span></div>
+      </div>
+      <div class="guar">
+        <span><svg class="ico"><use href="#i-shield"/></svg>Pembayaran aman</span>
+        <span><svg class="ico"><use href="#i-clock"/></svg>CS 24 jam</span>
+      </div>
+    </section>
+    <section class="co-events" id="coEvents" aria-label="Event aktif game"></section>
+
+    <div class="co">
+      <div>
+        <section class="step" id="s1">
+          <div class="step-h"><span class="step-n">1</span><h2>Data akun</h2><span class="ok"><svg class="ico"><use href="#i-check"/></svg>Lengkap</span></div>
+          <div class="fields">
+            <div class="fld"><label for="uid">User ID <span class="req">*</span></label>
+              <div class="inp" id="uidBox"><input id="uid" inputmode="numeric" placeholder="Contoh: 12345678"><button class="help" id="helpIdBtn" type="button" aria-label="Cara menemukan User ID"><svg class="ico"><use href="#i-help"/></svg></button><span class="scan"></span></div></div>
+            <div class="fld"><label for="zid">Zone ID <span class="req">*</span></label>
+              <div class="inp" id="zidBox"><input id="zid" inputmode="numeric" placeholder="1234"></div></div>
+          </div>
+          <p class="hint" id="idHint">Buka profil di game, User ID dan Zone ID ada di bawah nama. Ketik 12345678 / 1234 untuk mencoba.</p>
+          <div class="idres" id="idres"><div><div class="idbox"><svg class="ico"><use href="#i-check"/></svg><div><div class="small fog">Akun ditemukan</div><b id="nick"></b></div></div></div></div>
+        </section>
+
+        <section class="step" id="s2">
+          <div class="step-h"><span class="step-n">2</span><h2>Pilih nominal</h2><span class="ok"><svg class="ico"><use href="#i-check"/></svg>Lengkap</span></div>
+          <div class="subtabs" id="nomTabs"><button class="on" data-nt="main">Diamond</button><button data-nt="weekly">Weekly Pass</button><button data-nt="bonus">Recharge Bonus 2×</button><button data-nt="twilight">Twilight Pass</button></div>
+          <div class="items" id="items"></div>
+        </section>
+
+        <section class="step" id="s3">
+          <div class="step-h"><span class="step-n">3</span><h2>Metode pembayaran</h2><span class="ok"><svg class="ico"><use href="#i-check"/></svg>Lengkap</span></div>
+          <div id="pays"></div>
+        </section>
+
+        <section class="step done" id="s4">
+          <div class="step-h"><span class="step-n">4</span><h2>Kode promo</h2><span class="small fog" style="margin-left:auto">Opsional</span></div>
+          <div class="promo"><div class="inp"><input id="promo" placeholder="Masukkan kode"></div><button class="btn btn-s" id="applyPromo">Pakai</button></div>
+          <div class="sugg"><button data-code="HEMAT2K">HEMAT2K · potong Rp 2.000</button><button data-code="QRISAJA">QRISAJA · biaya QRIS gratis</button></div>
+          <p class="hint" id="promoMsg"></p>
+        </section>
+
+        <section class="step" id="s5">
+          <div class="step-h"><span class="step-n">5</span><h2>Kontak</h2><span class="ok"><svg class="ico"><use href="#i-check"/></svg>Lengkap</span></div>
+          <div class="fld"><label for="wa">Nomor WhatsApp <span class="req">*</span></label>
+            <div class="inp"><input id="wa" inputmode="tel" placeholder="08xxxxxxxxxx"></div></div>
+          <p class="hint">Bukti pembayaran dan status pesanan dikirim ke nomor ini.</p>
+        </section>
+
+        <section class="info-tabs">
+          <div class="subtabs" id="infoTabs"><button class="on" data-it="how">Cara top up</button><button data-it="terms">Syarat &amp; ketentuan</button><button data-it="reviews">Ulasan (<span id="revCount">1.204</span>)</button></div>
+          <div id="infoBody"></div>
+        </section>
+      </div>
+
+      <aside class="cf sum"><div class="in">
+        <h3 class="micro">Ringkasan pesanan</h3>
+        <div class="prod"><div class="cv" id="sumCover"><img src="../static/img/mlbb-cover.jpg" alt="Mobile Legends"></div>
+          <div><b style="font-weight:600" id="sumGame">Mobile Legends</b><div class="small fog" id="sItem">Belum pilih nominal</div><div class="small fog" id="sAcc">ID belum diisi</div></div></div>
+        <div style="padding-top:10px">
+          <div class="row" id="rSub"><span>Subtotal</span><b id="vSub">–</b></div>
+          <div class="row" id="rFee"><span>Biaya <span id="vMethod"></span></span><b id="vFee">–</b></div>
+          <div class="row" id="rPromo" style="display:none"><span>Promo</span><b class="peach" id="vPromo"></b></div>
+        </div>
+        <div class="total"><span class="fog">Total</span><b id="vTotal">Rp 0</b></div>
+        <div class="small volt" id="vPts" style="text-align:right"></div>
+        <div class="missing" id="missing"></div>
+        <button class="btn btn-p" id="buy" disabled>Beli Sekarang</button>
+      </div></aside>
+    </div>
+  </div>
+  <div class="mbar"><div class="t"><span class="small fog">Total</span><b id="mTotal">Rp 0</b></div><button class="btn btn-p" id="mBuy" disabled>Beli Sekarang</button></div>
+  <footer><div class="wrap">Rusydani Diamond</div></footer>
+</main>
+
+<!-- ===================== 3. PAYMENT ===================== -->
+<main class="screen" id="payment">
+  <div class="wrap">
+    <div style="margin-top:28px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:end">
+      <div><div class="small fog">Invoice</div><div class="mono" style="font-size:20px" id="payInv">INV-26121100042</div></div>
+      <div style="text-align:right"><div class="small fog">Bayar sebelum</div><div class="cd" id="cd2"><b>00</b>:<b>59</b>:<b>41</b></div></div>
+    </div>
+    <div class="stepper"><div class="now">Menunggu pembayaran</div><div>Dibayar</div><div>Diproses</div><div>Selesai</div></div>
+    <div class="pay">
+      <div class="cf qrbox"><div class="in">
+        <div class="qr"><div class="cells" id="qr"></div><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span></div>
+        <div>
+          <span class="micro fog" id="payMethodTag">QRIS</span>
+          <div class="amt" id="payAmt">Rp 23.830</div>
+          <p class="small fog" style="margin-bottom:16px" id="payInstr">Scan dengan aplikasi e-wallet atau m-banking apa pun. Nominal harus sama persis.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" id="dlQrBtn" type="button">Unduh QR</button><button class="btn btn-p btn-sm" data-go="success">Saya sudah bayar</button></div>
+          <p class="small ash" style="margin-top:14px">Halaman ini diperbarui otomatis.</p>
+        </div>
+      </div></div>
+      <div>
+        <div class="cf"><div class="in" style="padding:20px">
+          <h3 class="micro fog" style="margin-bottom:12px">Detail pesanan</h3>
+          <div class="row"><span>Produk</span><b id="payProd">86 Diamond · Mobile Legends</b></div>
+          <div class="row"><span>Akun</span><b id="payAcc">RakaGG · 12345678 (1234)</b></div>
+          <div class="row"><span>Subtotal</span><b id="paySub">Rp 23.590</b></div>
+          <div class="row"><span id="payFeeLbl">Biaya QRIS</span><b id="payFee">Rp 240</b></div>
+          <div class="row" id="payPromoRow" style="display:none"><span>Promo</span><b class="peach" id="payPromo">-Rp 0</b></div>
+          <div class="total"><span class="fog">Total</span><b id="payTotal">Rp 23.830</b></div>
+        </div></div>
+        <div style="margin-top:16px">
+          <p class="small fog" style="margin-bottom:8px">Instruksi Virtual Account / Gerai:</p>
+          <div class="va"><span class="small fog" id="vaBank">BCA VA</span><span class="mono num" id="vaNum">8808 1234 5678 9012</span><button class="btn btn-s btn-sm" style="margin-left:auto" id="copyVa"><svg class="ico"><use href="#i-copy"/></svg><span>Salin</span></button></div>
+          <details class="acc" open><summary>m-BCA <svg class="ico"><use href="#i-chev"/></svg></summary><ol><li>Buka m-BCA › m-Transfer › BCA Virtual Account.</li><li>Masukkan nomor VA di atas, cek nama “Rusydani Diamond”.</li><li>Masukkan PIN. Selesai.</li></ol></details>
+          <details class="acc"><summary>ATM BCA <svg class="ico"><use href="#i-chev"/></svg></summary><ol><li>Transaksi lainnya › Transfer › ke Rek BCA Virtual Account.</li></ol></details>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond</div></footer>
+</main>
+
+<!-- ===================== 4. SUCCESS ===================== -->
+<main class="screen" id="success">
+  <div class="wrap">
+    <div class="stepper"><div class="done">Menunggu pembayaran</div><div class="done">Dibayar</div><div class="done">Diproses</div><div class="done">Selesai</div></div>
+    <div class="succ" id="succ">
+      <div class="burst" id="burst"></div>
+      <div class="cf"><div class="in">
+        <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></div>
+        <h1>Berhasil! Item sudah masuk</h1>
+        <p class="fog small">Dikirim dalam 34 detik setelah pembayaran diterima.</p>
+        <div class="qty num" id="sQty">0</div>
+        <div class="fog" id="sUnitGame">Diamond · Mobile Legends</div>
+        <span class="pts" id="sPts">+23 poin</span>
+        <div class="dl">
+          <div class="row"><span>Akun</span><b id="sAccDone">RakaGG · 12345678 (1234)</b></div>
+          <div class="row"><span>Invoice</span><b class="mono" id="sInvDone">INV-26121100042</b></div>
+          <div class="row"><span>Total dibayar</span><b id="sTotDone">Rp 23.830</b></div>
+        </div>
+        <div class="acts"><button class="btn btn-p" data-go="checkout">Beli lagi</button><button class="btn btn-s" id="reviewBtn" type="button">Beri ulasan</button></div>
+      </div></div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond</div></footer>
+</main>
+
+<!-- ===================== 5. CMS ===================== -->
+<main class="screen" id="cms">
+  <div class="cms">
+    <div class="cms-nav">
+      <svg class="ico"><use href="#i-grid"/></svg>
+      <span class="logo" style="font-size:15px;cursor:pointer" data-go="home"><i></i>RD <b>CMS</b></span>
+      <span class="bc" id="cmsBc">Pesanan › <b>Perlu tindakan</b></span>
+      <div class="cmdk" id="cmdkBtn" role="button" tabindex="0"><svg class="ico"><use href="#i-search"/></svg>Cari invoice, no. WA, menu…<kbd>Ctrl K</kbd></div>
+      <div class="lang"><button class="on" data-lang="id">ID</button><button data-lang="en">EN</button></div>
+    </div>
+    <nav class="side" id="cmsSide">
+      <div class="mod on" data-mod="orders"><svg class="ico"><use href="#i-box"/></svg>Pesanan</div>
+      <a class="it" href="#" data-view="all">Semua pesanan</a>
+      <a class="it on" href="#" data-view="action">Perlu tindakan <span class="cnt" id="cntAction">7</span></a>
+      <a class="it" href="#" data-view="manual">Antrean manual <span class="cnt" id="cntManual">3</span></a>
+      <a class="it" href="#" data-view="topup">Isi saldo</a>
+      <div class="mod" data-mod="catalog"><svg class="ico"><use href="#i-grid"/></svg>Katalog</div>
+      <div class="mod" data-mod="payment"><svg class="ico"><use href="#i-card"/></svg>Pembayaran</div>
+      <div class="mod" data-mod="customers"><svg class="ico"><use href="#i-users"/></svg>Pelanggan</div>
+      <div class="mod" data-mod="promos"><svg class="ico"><use href="#i-tag"/></svg>Promosi</div>
+    </nav>
+    <div class="main">
+      <div class="cp">
+        <h1 id="cmsTitle">Perlu tindakan</h1>
+        <div class="facet" id="cmsFacet"><svg class="ico fog"><use href="#i-filter"/></svg><span id="cmsChips"></span><input id="cmsSearch" placeholder="Cari invoice, produk, WA…"></div>
+        <div class="pager" id="cmsPager">1–7 / 7</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-p btn-sm" id="cmsRetryBtn" type="button">Proses ulang</button><button class="btn btn-s btn-sm" id="cmsRefundBtn" type="button" style="color:var(--peach);border-color:var(--peach)">Refund ke saldo</button><button class="btn btn-s btn-sm" id="cmsCsvBtn" type="button">Ekspor CSV</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th><span class="cb" id="cbAll"></span></th><th>Invoice</th><th>Waktu</th><th>Produk</th><th>Pembeli</th><th>Metode</th><th>Status</th><th>Catatan</th><th class="r">Total</th></tr></thead>
+          <tbody id="rows"></tbody>
+          <tfoot><tr><td></td><td colspan="7">Total</td><td class="r" id="ftot"></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg" aria-hidden="true">
+  <div class="cf modal"><div class="in">
+    <div class="modal-h"><h3 id="mTitle">Info</h3><button class="modal-x" id="mClose" type="button" aria-label="Tutup">✕</button></div>
+    <div id="mBody"></div>
+  </div></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<p class="note">Mockup statis untuk acuan desain dengan aset gambar &amp; event dari <code>static/img/</code>. Harga, angka, dan nama akun hanya ilustrasi. Font di mockup dimuat dari Google Fonts; aplikasi wajib self-host.</p>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rp=n=>"Rp "+n.toLocaleString("id-ID");
+const IMG="../static/img/";
+
+/* game & event catalog mapped to static/img */
+const catalog={
+  mlbb:{
+    ini:"ML",name:"Mobile Legends: Bang Bang",short:"Mobile Legends",pub:"Moonton",unit:"Diamond",
+    cover:IMG+"mlbb-cover.jpg",avatar:IMG+"mlbb-avatar-2026.jpg",
+    events:[
+      {img:IMG+"mlbb-event-1.png",tag:"Promo",title:"Weekly Diamond Pass Hemat 20%"},
+      {img:IMG+"mlbb-event-2.png",tag:"Event",title:"Top Up Bonus & Skin Eksklusif"},
+      {img:IMG+"mlbb-event-3.jpg",tag:"Turnamen",title:"M-Series & Starlight Fest"}
+    ]
+  },
+  "mlbb-my":{
+    ini:"ML",name:"Mobile Legends (Malaysia)",short:"Mobile Legends MY",pub:"Moonton · MY",unit:"Diamond",
+    cover:IMG+"mlbb-avatarevent-malaysia.jpg",avatar:IMG+"mlbb-avatarevent-malaysia.jpg",
+    events:[
+      {img:IMG+"mlbb-event-my.jpg",tag:"Malaysia",title:"Promo Top Up Server Malaysia"},
+      {img:IMG+"mlbb-avatarevent-malaysia.jpg",tag:"Event MY",title:"Special Bundle MY Region"}
+    ]
+  },
+  ff:{
+    ini:"FF",name:"Free Fire",short:"Free Fire",pub:"Garena",unit:"Diamond",
+    cover:IMG+"freefire-avatar.jpg",avatar:IMG+"freefire-avatar.jpg",
+    events:[
+      {img:IMG+"freefire-event.jpg",tag:"Event",title:"Booyah Pass & Mystery Shop"},
+      {img:IMG+"freefire-event-2.jpg",tag:"Bonus",title:"Top Up Bonus Diamond FF"}
+    ]
+  },
+  val:{
+    ini:"VAL",name:"Valorant",short:"Valorant",pub:"Riot Games",unit:"VP",
+    cover:IMG+"valorant-avatar.webp",avatar:IMG+"valorant-avatar.webp",
+    events:[
+      {img:IMG+"valorant-event.png",tag:"Night Market",title:"Diskon Bundle Senjata & VP"},
+      {img:IMG+"valorant-event-2.jpg",tag:"Act Baru",title:"Battlepass & Radiant Points"},
+      {img:IMG+"valorant-event-3.jpg",tag:"Promo",title:"Valorant Points Instant Delivery"}
+    ]
+  },
+  gi:{
+    ini:"GI",name:"Genshin Impact",short:"Genshin Impact",pub:"HoYoverse",unit:"Genesis Crystal",
+    cover:IMG+"genshin-avatar.jpg",avatar:IMG+"genshin-avatar.jpg",
+    events:[
+      {img:IMG+"genshin-event.jpg",tag:"Banner Baru",title:"Welkin Moon & Bonus 2x Crystal"},
+      {img:IMG+"genshin-event-2.jpg",tag:"Event",title:"Version Update Wish Bundle"}
+    ]
+  },
+  pubg:{
+    ini:"PUBG",name:"PUBG Mobile",short:"PUBG Mobile",pub:"Level Infinite",unit:"UC",
+    cover:IMG+"pubg-avatar.jpg",avatar:IMG+"pubg-avatar.jpg",
+    events:[
+      {img:IMG+"pubg-event.jpg",tag:"Royale Pass",title:"UC Cashback & Royale Pass"},
+      {img:IMG+"pubg-event-2.png",tag:"Collab",title:"Crate & Lucky Spin Event"}
+    ]
+  },
+  hok:{
+    ini:"HOK",name:"Honor of Kings",short:"Honor of Kings",pub:"TiMi Studio",unit:"Token",
+    cover:IMG+"hok-event-2.jpg",avatar:IMG+"hok-event-2.jpg",
+    events:[
+      {img:IMG+"hok-event-2.jpg",tag:"Event",title:"Token Bonus & Skin Kolaborasi"},
+      {img:IMG+"honor-of-king-event",tag:"Promo",title:"Honor Pass & Weekly Card"}
+    ]
+  },
+  codm:{
+    ini:"CODM",name:"Call of Duty: Mobile",short:"Call of Duty Mobile",pub:"Garena / Activision",unit:"CP",
+    cover:IMG+"codm-avatar.png",avatar:IMG+"codm-avatar.png",
+    events:[
+      {img:IMG+"codm-event.jpg",tag:"Season Baru",title:"Battle Pass & Mythic Draw CP"}
+    ]
+  },
+  hsr:{
+    ini:"HSR",name:"Honkai: Star Rail",short:"Honkai: Star Rail",pub:"HoYoverse",unit:"Oneiric Shard",
+    cover:IMG+"honkai-avatar.png",avatar:IMG+"honkai-avatar.png",
+    events:[
+      {img:IMG+"honkai-event.png",tag:"Warp Event",title:"Express Supply Pass & Shards"}
+    ]
+  },
+  ww:{
+    ini:"WW",name:"Wuthering Waves",short:"Wuthering Waves",pub:"Kuro Games",unit:"Lunite",
+    cover:null,avatar:null,
+    events:[]
+  },
+  df:{
+    ini:"DF",name:"Delta Force",short:"Delta Force",pub:"Team Jade",unit:"Delta Coin",
+    cover:IMG+"delta-force-avatar.jpg",avatar:IMG+"delta-force-avatar.jpg",
+    events:[
+      {img:IMG+"delta-force-event.jpg",tag:"Operasi",title:"Delta Coin & Tactical Bundle"},
+      {img:IMG+"delta-force-event2.jpg",tag:"Season",title:"Extraction & Warfare Pass"},
+      {img:IMG+"delta-force-event.jfif",tag:"Event",title:"Weapon Skin & Operator Drop"}
+    ]
+  },
+  ab:{
+    ini:"AB",name:"Arena Breakout",short:"Arena Breakout",pub:"MoreFun Studios",unit:"Bonds",
+    cover:IMG+"arena-breakout-event.jpeg",avatar:IMG+"arena-breakout-event.jpeg",
+    events:[
+      {img:IMG+"arena-breakout-event.jpeg",tag:"Dark Zone",title:"Bonds Bonus & Battle Pass"},
+      {img:IMG+"arena-breakout-event-2.jpeg",tag:"Event",title:"Secure Container & Gear Pack"}
+    ]
+  },
+  rbx:{
+    ini:"RBX",name:"Roblox",short:"Roblox",pub:"Roblox Corp",unit:"Robux",
+    cover:IMG+"roblox-avatar.jpeg",avatar:IMG+"roblox-avatar.jpeg",
+    events:[
+      {img:IMG+"roblox-event.jpeg",tag:"Voucher",title:"Roblox Gift Card & Robux Instan"},
+      {img:IMG+"roblox-event-2.jpeg",tag:"Promo",title:"Bonus Item Avatar Eksklusif"}
+    ]
+  },
+  al:{
+    ini:"AL",name:"Arena Legend",short:"Arena Legend",pub:"Arena Studio",unit:"Gem",
+    cover:IMG+"arena-legend.jpg",avatar:IMG+"arena-legend.jpg",
+    events:[
+      {img:IMG+"arena-legend.jpg",tag:"Launch Event",title:"Starter Pack & Bonus Gem Arena Legend"}
+    ]
+  },
+  sr:{
+    ini:"SR",name:"Sky Raider",short:"Sky Raider",pub:"Skyline Interactive",unit:"Credit",
+    cover:IMG+"sky-raider.jpeg",avatar:IMG+"sky-raider.jpeg",
+    events:[
+      {img:IMG+"sky-raider.jpeg",tag:"Event",title:"Sky Squadron Pass & Bonus Credit"}
+    ]
+  },
+  mq:{
+    ini:"MQ",name:"Mythic Quest",short:"Mythic Quest",pub:"Mythic Works",unit:"Crystal",
+    cover:IMG+"mythicquest_art.jpg",avatar:IMG+"mythicquest_art.jpg",
+    events:[
+      {img:IMG+"mythicquest_art.jpg",tag:"Season Baru",title:"Mythic Summon & Crystal Bundle"}
+    ]
+  },
+  nd:{
+    ini:"ND",name:"Neon Drift",short:"Neon Drift",pub:"Overdrive Studio",unit:"Nitro Coin",
+    cover:IMG+"neon%20drift-game.jpeg",avatar:IMG+"neon%20drift-game.jpeg",
+    events:[
+      {img:IMG+"neon%20drift-game.jpeg",tag:"Turismo",title:"Neon Drift Racing Pass & Coin"}
+    ]
+  },
+  pk:{
+    ini:"PK",name:"Pixel Kingdom",short:"Pixel Kingdom",pub:"Bitcraft Games",unit:"Crown",
+    cover:IMG+"pixel-kingdom.jpg",avatar:IMG+"pixel-kingdom.jpg",
+    events:[
+      {img:IMG+"pixel-kingdom.jpg",tag:"Kingdom Fest",title:"Pixel Kingdom Crown & Hero Pack"}
+    ]
+  }
+};
+
+let activeGame="mlbb",activeCat="games",showAllGames=false,searchQ="",curLang="id",userNick=null,activeNomTab="main",activeInfoTab="how";
+
+/* toast & modal helpers */
+let toastT;
+function toast(msg){
+  const t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function openModal(title,html){
+  $("#mTitle").textContent=title;$("#mBody").innerHTML=html;
+  $("#modalBg").classList.add("open");$("#modalBg").setAttribute("aria-hidden","false");
+}
+function closeModal(){
+  $("#modalBg").classList.remove("open");$("#modalBg").setAttribute("aria-hidden","true");
+}
+$("#mClose").onclick=closeModal;
+$("#modalBg").onclick=e=>{if(e.target===$("#modalBg"))closeModal()};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeModal();
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCmdPalette()}
+});
+
+function selectGame(key,opts={}){
+  const g=catalog[key]||catalog.mlbb;
+  activeGame=catalog[key]?key:"mlbb";
+  $("#phTitle").textContent=g.name;
+  $("#phPub").textContent=g.pub;
+  $("#sumGame").textContent=g.short;
+  const covHtml=g.cover?`<img src="${g.cover}" alt="${g.name}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;font-weight:700;color:var(--fog);background:repeating-linear-gradient(135deg,#1d2a20 0 14px,#152018 14px 28px)">${g.ini}</div>`;
+  $("#phCover").innerHTML=covHtml;
+  $("#sumCover").innerHTML=covHtml;
+  const mainTab=$('#nomTabs [data-nt="main"]');
+  if(mainTab)mainTab.textContent=g.unit;
+  const evWrap=$("#coEvents");
+  if(g.events.length){
+    evWrap.style.display="";
+    evWrap.innerHTML=g.events.map(ev=>`<div class="co-ev"><img src="${ev.img}" alt="${ev.title}"><div><span class="micro volt">${ev.tag}</span><div class="t">${ev.title}</div></div></div>`).join("");
+  }else{
+    evWrap.style.display="none";
+    evWrap.innerHTML="";
+  }
+  if(opts.uid){
+    $("#uid").value=opts.uid;$("#zid").value=opts.zid||"1234";
+    checkId(true);
+  }
+  if(typeof renderItems==="function")renderItems();
+  if(typeof renderInfoTab==="function")renderInfoTab();
+  if(typeof update==="function")update();
+}
+
+/* screen switcher */
+function go(id,gameKey,opts){
+  if(id==="checkout"&&gameKey)selectGame(gameKey,opts);
+  $$(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  $$(".mk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
+  $("#hdr").style.display=id==="cms"?"none":"";
+  scrollTo({top:0});
+  if(id==="payment"){syncPaymentScreen();drawQR()}
+  if(id==="success"){syncSuccessScreen();playSuccess()}
+}
+$$(".mk button").forEach(b=>b.onclick=()=>go(b.dataset.s));
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");
+  if(g){e.preventDefault();go(g.dataset.go,g.dataset.game,g.dataset.uid?{uid:g.dataset.uid,zid:g.dataset.zid}:{});return}
+  const inf=e.target.closest("[data-info]");
+  if(inf){e.preventDefault();showFooterInfo(inf.dataset.info)}
+});
+addEventListener("scroll",()=>$("#hdr").classList.toggle("scrolled",scrollY>8));
+
+/* hero carousel */
+const heroSlides=[
+  {game:"mlbb",img:IMG+"mlbb-event-1.png",tag:"Promo minggu ini",title:'Weekly Pass <em>hemat 20%</em> untuk member baru',big:"-20%"},
+  {game:"ff",img:IMG+"freefire-event.jpg",tag:"Event Free Fire",title:'Mystery Shop & <em>bonus 15%</em> Diamond FF',big:"BOOYAH"},
+  {game:"val",img:IMG+"valorant-event.png",tag:"Night Market",title:'Top up Valorant Points <em>kilat 15 detik</em>',big:"VP"},
+  {game:"gi",img:IMG+"genshin-event.jpg",tag:"Update Version",title:'Blessing of Welkin Moon <em>bonus 2×</em> Crystal',big:"2X"}
+];
+let heroIdx=0,heroTimer;
+function setSlide(i){
+  heroIdx=(i+heroSlides.length)%heroSlides.length;
+  const sl=heroSlides[heroIdx];
+  $("#heroImg").src=sl.img;$("#heroImg").alt=sl.tag;
+  $("#heroTag").textContent=sl.tag;$("#heroTitle").innerHTML=sl.title;
+  $("#heroBig").textContent=sl.big;$("#heroCta").dataset.game=sl.game;
+  $$("#heroSegs button").forEach((b,bi)=>{b.classList.remove("on");if(bi===heroIdx){b.offsetWidth;b.classList.add("on")}});
+}
+function startHero(){clearInterval(heroTimer);heroTimer=setInterval(()=>setSlide(heroIdx+1),6000)}
+$$("#heroSegs button").forEach(b=>b.onclick=()=>{setSlide(+b.dataset.slide);startHero()});
+startHero();
+
+/* home catalog categories + search + show more */
+const pats=["#1d2a20","#2a1d1d","#1d222a","#24201a","#1f1d2a","#1a2626"];
+const catItems={
+  games:[
+    ["ML","Mobile Legends","ID","mlbb"],
+    ["FF","Free Fire","ID","ff"],
+    ["VAL","Valorant","ID","val"],
+    ["GI","Genshin Impact","","gi"],
+    ["PUBG","PUBG Mobile","ID","pubg"],
+    ["HOK","Honor of Kings","","hok"],
+    ["CODM","Call of Duty Mobile","","codm"],
+    ["HSR","Honkai: Star Rail","","hsr"],
+    ["ML","Mobile Legends","MY","mlbb-my"],
+    ["WW","Wuthering Waves","","ww"],
+    ["DF","Delta Force","","df"],
+    ["AB","Arena Breakout","","ab"],
+    ["RBX","Roblox","","rbx"],
+    ["AL","Arena Legend","","al"],
+    ["SR","Sky Raider","","sr"],
+    ["MQ","Mythic Quest","","mq"],
+    ["ND","Neon Drift","","nd"],
+    ["PK","Pixel Kingdom","","pk"]
+  ],
+  voucher:[
+    ["RBX","Roblox Gift Card","Voucher","rbx",IMG+"roblox-event.jpeg"],
+    ["GP","Google Play","ID","",""],
+    ["STM","Steam Wallet","IDR","",""],
+    ["PSN","PlayStation Store","ID","",""],
+    ["GRN","Garena Shells","Voucher","",""],
+    ["UNI","UniPin Credits","Voucher","",""]
+  ],
+  pulsa:[
+    ["TSEL","Telkomsel","Pulsa & Data","",""],
+    ["ISAT","Indosat Ooredoo","Pulsa & Data","",""],
+    ["XL","XL Axiata","Pulsa & Data","",""],
+    ["TRI","Tri (3)","Pulsa & Data","",""],
+    ["SF","Smartfren","Pulsa & Data","",""],
+    ["AXIS","Axis","Pulsa & Data","",""]
+  ],
+  ewallet:[
+    ["DANA","DANA Saldo","E-Wallet","",""],
+    ["OVO","OVO Cash","E-Wallet","",""],
+    ["GPY","GoPay","E-Wallet","",""],
+    ["SPAY","ShopeePay","E-Wallet","",""],
+    ["LA","LinkAja","E-Wallet","",""]
+  ],
+  live:[
+    ["PL","Poppo Live","Koin","",""],
+    ["BGO","Bigo Live","Diamonds","",""],
+    ["TTK","TikTok Coins","Koin","",""],
+    ["NIMO","Nimo TV","Diamonds","",""]
+  ]
+};
+function registerExtraCatalog(){
+  ["voucher","pulsa","ewallet","live"].forEach(c=>{
+    catItems[c].forEach(it=>{
+      const k="cat_"+it[0].toLowerCase();
+      if(!catalog[k]){
+        catalog[k]={ini:it[0],name:it[1],short:it[1],pub:it[2]||"Instant Digital",unit:c==="pulsa"?"Nominal":c==="ewallet"?"Saldo":"Voucher",cover:it[4]||null,avatar:it[4]||null,events:[]};
+      }
+      it[3]=it[3]||k;
+    });
+  });
+}
+registerExtraCatalog();
+
+function renderCatalog(){
+  const q=searchQ.trim().toLowerCase();
+  let list=q?Object.values(catItems).flat():catItems[activeCat]||[];
+  if(q){
+    const seen=new Set();
+    list=list.filter(it=>{const key=it[1]+it[2];if(seen.has(key))return false;seen.add(key);return it[1].toLowerCase().includes(q)||it[0].toLowerCase().includes(q)||(it[2]||"").toLowerCase().includes(q)});
+  }
+  const canLimit=!q&&activeCat==="games"&&list.length>12;
+  const visible=canLimit&&!showAllGames?list.slice(0,12):list;
+  const btn=$("#showMoreBtn");
+  btn.style.display=canLimit?"":"none";
+  btn.textContent=showAllGames?(curLang==="en"?"Show less":"Tampilkan lebih sedikit"):(curLang==="en"?`Show all (${list.length})`:`Tampilkan lebih banyak (${list.length})`);
+  $("#catInfo").textContent=q?`${list.length} hasil untuk “${searchQ}”`:`${visible.length} / ${list.length} produk`;
+  if(!visible.length){
+    $("#games").innerHTML=`<div style="grid-column:1/-1;padding:28px;border:1px dashed var(--steel);text-align:center;color:var(--fog)">Tidak ada hasil untuk “<b>${searchQ}</b>”. <button class="btn btn-s btn-sm" id="resetSearchBtn" style="margin-left:10px" type="button">Reset pencarian</button></div>`;
+    $("#resetSearchBtn").onclick=()=>{$("#searchInp").value="";searchQ="";renderCatalog()};
+    return;
+  }
+  $("#games").innerHTML=visible.map((g,i)=>{
+    const c=pats[i%pats.length],cat=catalog[g[3]],imgSrc=g[4]||(cat&&cat.avatar);
+    const media=imgSrc?`<div class="pat has-img"><img src="${imgSrc}" alt="${g[1]}"></div>`:`<div class="pat" style="background:repeating-linear-gradient(135deg,${c} 0 18px,#101310 18px 36px)"></div><div class="ini">${g[0]}</div>`;
+    return `<a class="gc" href="#" data-go="checkout" data-game="${g[3]}" style="animation-delay:${i*22}ms"><div class="cv">${media}${g[2]?`<span class="rg micro">${g[2]}</span>`:""}</div><div class="nm">${g[1]}</div></a>`;
+  }).join("");
+}
+renderCatalog();
+
+$("#showMoreBtn").onclick=()=>{showAllGames=!showAllGames;renderCatalog()};
+$$("#cats button").forEach(b=>b.onclick=()=>{
+  $$("#cats button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  activeCat=b.dataset.cat||"games";showAllGames=false;searchQ="";$("#searchInp").value="";
+  renderCatalog();
+});
+$("#searchInp").oninput=e=>{
+  searchQ=e.target.value;
+  if(!$("#home").classList.contains("on"))go("home");
+  renderCatalog();
+};
+
+const homeEvents=[
+  {game:"mlbb",img:IMG+"mlbb-event-2.png",tag:"MLBB",title:"Diamond Bonus & Collector Skin"},
+  {game:"ff",img:IMG+"freefire-event-2.jpg",tag:"Free Fire",title:"Top Up Bonus Evo Gun & Pass"},
+  {game:"val",img:IMG+"valorant-event-2.jpg",tag:"Valorant",title:"Act Baru Battlepass & Skin Bundle"},
+  {game:"gi",img:IMG+"genshin-event-2.jpg",tag:"Genshin Impact",title:"Promo Primogem & Genesis Crystal"},
+  {game:"pubg",img:IMG+"pubg-event.jpg",tag:"PUBG Mobile",title:"Royale Pass UC Diskon Spesial"},
+  {game:"hok",img:IMG+"honor-of-king-event",tag:"Honor of Kings",title:"Event Kolaborasi & Token Bonus"},
+  {game:"hsr",img:IMG+"honkai-event.png",tag:"Star Rail",title:"Warp Event & Express Supply Pass"},
+  {game:"codm",img:IMG+"codm-event.jpg",tag:"COD Mobile",title:"Mythic Draw & Battle Pass CP"},
+  {game:"df",img:IMG+"delta-force-event.jpg",tag:"Delta Force",title:"Tactical Operator & Delta Coin"},
+  {game:"ab",img:IMG+"arena-breakout-event-2.jpeg",tag:"Arena Breakout",title:"Dark Zone Bonds & Season Pass"},
+  {game:"rbx",img:IMG+"roblox-event.jpeg",tag:"Roblox",title:"Gift Card & Bonus Item Avatar"},
+  {game:"mlbb-my",img:IMG+"mlbb-event-my.jpg",tag:"MLBB MY",title:"Promo Top Up Server Malaysia"},
+  {game:"al",img:IMG+"arena-legend.jpg",tag:"Arena Legend",title:"Starter Pack & Bonus Gem"},
+  {game:"sr",img:IMG+"sky-raider.jpeg",tag:"Sky Raider",title:"Sky Squadron Pass & Credit"},
+  {game:"mq",img:IMG+"mythicquest_art.jpg",tag:"Mythic Quest",title:"Mythic Summon & Crystal"},
+  {game:"pk",img:IMG+"pixel-kingdom.jpg",tag:"Pixel Kingdom",title:"Kingdom Fest & Hero Pack"}
+];
+$("#events").innerHTML=homeEvents.map(ev=>`<a class="cf ev-card" href="#" data-go="checkout" data-game="${ev.game}"><div class="in"><div class="ev-img"><img src="${ev.img}" alt="${ev.title}"><span class="ev-tag micro volt">${ev.tag}</span></div><div class="ev-body"><div class="ev-title">${ev.title}</div><div class="small fog">Top up instan sekarang →</div></div></div></a>`).join("");
+
+const hot=[
+  ["ML","Mobile Legends","Indonesia","mlbb",IMG+"mlbb-avatar-2026.jpg"],
+  ["RBX","Roblox","Username","rbx",IMG+"roblox-avatar.jpeg"],
+  ["GI","Genshin Impact","Semua server","gi",IMG+"genshin-avatar.jpg"],
+  ["VAL","Valorant","Indonesia","val",IMG+"valorant-avatar.webp"],
+  ["ML","Mobile Legends","Malaysia","mlbb-my",IMG+"mlbb-avatarevent-malaysia.jpg"],
+  ["ML","Mobile Legends","Global","mlbb",IMG+"mlbb-cover.jpg"],
+  ["RBX","Roblox Gift Card","Voucher","rbx",IMG+"roblox-event-2.jpeg"],
+  ["PL","Poppo Live","Koin","cat_pl",null]
+];
+$("#hot").innerHTML=hot.map(h=>`<a class="hot-row" href="#" data-go="checkout" data-game="${h[3]}"><span class="thumb">${h[4]?`<img src="${h[4]}" alt="${h[1]}">`:h[0]}</span><span><b style="font-weight:600">${h[1]}</b><br><span class="small fog">${h[2]}</span></span><svg class="ico"><use href="#i-right"/></svg></a>`).join("");
+
+/* login & footer info & i18n */
+$("#loginBtn").onclick=()=>{
+  if(userNick){
+    openModal("Akun Member",`<p class="small fog" style="margin-bottom:14px">Masuk sebagai <b style="color:var(--bone)">${userNick}</b> · 1.420 poin</p><div style="display:flex;gap:8px"><button class="btn btn-s btn-sm" id="logoutConfirm" type="button">Keluar</button><button class="btn btn-p btn-sm" onclick="closeModal()" type="button">Lanjut belanja</button></div>`);
+    $("#logoutConfirm").onclick=()=>{userNick=null;$("#loginBtn .lbl").textContent=curLang==="en"?"Sign in":"Masuk";closeModal();toast("Berhasil keluar akun")};
+    return;
+  }
+  openModal("Masuk ke Rusydani Diamond",`<div class="fld" style="margin-bottom:12px"><label>Nomor WhatsApp / Username</label><div class="inp"><input id="loginInp" value="RakaGG" placeholder="08xxxxxxxxxx"></div></div><button class="btn btn-p" style="width:100%" id="loginSubmit" type="button">Masuk sekarang</button>`);
+  $("#loginSubmit").onclick=()=>{userNick=($("#loginInp").value||"RakaGG").trim();$("#loginBtn .lbl").textContent=userNick;closeModal();toast(`Selamat datang, ${userNick}!`)};
+};
+
+function showFooterInfo(k){
+  const map={
+    about:["Tentang Rusydani Diamond","<p class='small fog'>Platform top up game & voucher digital otomatis 24 jam dengan harga transparan, proses ±1 menit, dan 32 metode pembayaran.</p>"],
+    terms:["Syarat & Ketentuan","<ol class='small fog' style='padding-left:18px'><li>Pastikan User ID dan Zone ID benar sebelum membayar.</li><li>Transaksi sukses bersifat final dan tidak dapat dibatalkan.</li><li>Jika gangguan supplier > 30 menit, saldo dikembalikan otomatis.</li></ol>"],
+    privacy:["Kebijakan Privasi","<p class='small fog'>Nomor WhatsApp hanya digunakan untuk pengiriman bukti transaksi dan notifikasi status pesanan.</p>"],
+    faq:["FAQ","<p class='small fog'><b>Berapa lama proses masuk?</b> Rata-rata 38 detik setelah pembayaran diterima.<br><br><b>Bagaimana jika salah ID?</b> Sistem mengecek nickname akun sebelum pembayaran.</p>"],
+    cs:["Hubungi CS 24 Jam","<p class='small fog'>WhatsApp CS: <b class='volt'>0811-2233-4455</b><br>Email: support@rusydanidiamond.id<br>Rata-rata balas: &lt; 3 menit.</p>"]
+  };
+  const d=map[k]||map.about;openModal(d[0],d[1]);
+}
+
+const i18n={
+  id:{search:"Cari game, voucher, pulsa…",login:"Masuk",cont:"Lanjutkan top up",cta:"Top up sekarang",s1:"Data akun",s2:"Pilih nominal",s3:"Metode pembayaran",s4:"Kode promo",s5:"Kontak",buy:"Beli Sekarang"},
+  en:{search:"Search games, vouchers, credit…",login:"Sign in",cont:"Continue top up",cta:"Top up now",s1:"Account details",s2:"Select amount",s3:"Payment method",s4:"Promo code",s5:"Contact",buy:"Buy Now"}
+};
+function setLang(lang){
+  curLang=lang;const t=i18n[lang];
+  $$(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  $("#searchInp").placeholder=t.search;
+  if(!userNick)$("#loginBtn .lbl").textContent=t.login;
+  $(".cont h3").textContent=t.cont;
+  $("#heroCta").textContent=t.cta;
+  $("#s1 h2").textContent=t.s1;$("#s2 h2").textContent=t.s2;$("#s3 h2").textContent=t.s3;$("#s4 h2").textContent=t.s4;$("#s5 h2").textContent=t.s5;
+  $("#buy").textContent=t.buy;$("#mBuy").textContent=t.buy;
+  renderCatalog();
+  toast(lang==="en"?"Language switched to English":"Bahasa diubah ke Indonesia");
+}
+$$(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+
+/* count up */
+function countUp(el,to,dur=900){const t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e).toLocaleString("id-ID");if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){countUp(e.target,+e.target.dataset.v);io.unobserve(e.target)}}));
+$$(".cu").forEach(el=>io.observe(el));
+
+/* countdowns */
+function countdown(el,secs,hotAt){const tick=()=>{secs=Math.max(0,secs-1);const v=[Math.floor(secs/3600),Math.floor(secs%3600/60),secs%60].map(n=>String(n).padStart(2,"0"));[...el.querySelectorAll("b")].forEach((b,i)=>{if(b.textContent!==v[i]){b.textContent=v[i];b.classList.remove("dtick");b.offsetWidth;b.classList.add("dtick")}});if(hotAt)el.classList.toggle("hot",secs<hotAt)};setInterval(tick,1000)}
+countdown($("#cd1"),2*3600+14*60+9);countdown($("#cd2"),59*60+41,300);
+
+/* checkout nominal tabs + items + info tabs */
+const itemSets={
+  main:[
+    [86,"78 + 8 bonus",23590,25300,true],
+    [172,"156 + 16 bonus",46100,50000,true],
+    [257,"234 + 23 bonus",68900,null,false],
+    [344,"312 + 32 bonus",91700,99000,false],
+    [429,"390 + 39 bonus",114500,null,false],
+    [514,"468 + 46 bonus",137300,148000,false],
+    [706,"625 + 81 bonus",183900,null,false],
+    [878,"781 + 97 bonus",228500,null,false],
+    [2195,"1860 + 335 bonus",549000,601000,false]
+  ],
+  weekly:[
+    [1,"Weekly Pass ×1 (220 total)",27500,32000,true,"Weekly Pass"],
+    [2,"Weekly Pass ×2 (440 total)",54500,64000,true,"Weekly Pass"],
+    [3,"Weekly Pass ×3 (660 total)",81500,96000,false,"Weekly Pass"],
+    [5,"Weekly Pass ×5 (1100 total)",135000,160000,false,"Weekly Pass"]
+  ],
+  bonus:[
+    [100,"50 + 50 First Recharge 2×",14900,28000,true,"Bonus 2×"],
+    [300,"150 + 150 First Recharge 2×",43900,82000,true,"Bonus 2×"],
+    [500,"250 + 250 First Recharge 2×",72500,138000,false,"Bonus 2×"],
+    [1000,"500 + 500 First Recharge 2×",144000,275000,false,"Bonus 2×"]
+  ],
+  twilight:[
+    [1,"Twilight Pass (Instant Unlock)",139000,155000,true,"Twilight Pass"],
+    [1,"Starlight Member Card",85000,95000,false,"Starlight"],
+    [1,"Starlight Member Plus",189000,210000,false,"Starlight+"]
+  ]
+};
+let items=itemSets.main;
+const methods={"QRIS":[["QRIS","QRIS",0,70]],"E-Wallet":[["DANA","DANA",0,150],["OVO","OVO",0,150],["GOPAY","GoPay",0,200],["SPAY","ShopeePay",0,200]],"Virtual Account":[["BCA","BCA Virtual Account",4000,0],["BNI","BNI Virtual Account",3500,0],["BRI","BRIVA",3500,0],["MDR","Mandiri VA",3500,0]],"Gerai Retail":[["ALFA","Alfamart",2500,0,20000],["INDO","Indomaret",2500,0,20000]]};
+const S={item:null,method:null,id:false,wa:false,promo:0,promoCode:null,nick:"RakaGG",uid:"",zid:""};
+
+function renderItems(){
+  items=itemSets[activeNomTab]||itemSets.main;
+  const g=catalog[activeGame]||catalog.mlbb;
+  $("#items").innerHTML=items.map((it,i)=>{
+    const disc=it[3]?Math.round((1-it[2]/it[3])*100):0;
+    const label=it[5]?`${it[5]} (${it[0]})`:`${it[0].toLocaleString("id-ID")}`;
+    return `<button class="cf item ${S.item===i?"sel":""}" data-i="${i}"><div class="in"><span class="lbl micro">${it[4]?'<span class="best">Terlaris</span>':"Otomatis"}</span><div class="top"><span class="gem ${it[0]>300?"many":""}"></span><span class="q">${it[5]?it[5]:label}</span></div><span class="bn">${it[5]?it[1]:`${it[1]} · ${g.unit}`}</span><span class="pr">${rp(it[2])}${disc?`<span class="small strike">${rp(it[3])}</span> <span class="small peach">-${disc}%</span>`:""}</span><span class="chk"><svg class="ico" style="width:14px;height:14px;stroke-width:2.5"><use href="#i-check"/></svg></span></div></button>`;
+  }).join("");
+}
+$$("#nomTabs button").forEach(b=>b.onclick=()=>{
+  $$("#nomTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  activeNomTab=b.dataset.nt;S.item=null;renderItems();renderPays();update();
+});
+
+const reviewsList=[
+  {user:"DimasP",stars:5,game:"Mobile Legends",text:"Weekly Pass masuk 25 detik setelah QRIS dibayar!"},
+  {user:"Nadia_K",stars:5,game:"Genshin Impact",text:"Harga lebih hemat dari toko sebelah, ID langsung ke-detect."},
+  {user:"FajarVP",stars:5,game:"Valorant",text:"Langganan tiap Night Market, proses otomatis tengah malam lancar."}
+];
+function renderInfoTab(){
+  const g=catalog[activeGame]||catalog.mlbb;
+  if(activeInfoTab==="how"){
+    $("#infoBody").innerHTML=`<ol><li>Isi User ID dan Zone ID ${g.short}, tunggu nama akun muncul.</li><li>Pilih nominal ${g.unit} atau pass yang diinginkan.</li><li>Pilih metode pembayaran, total sudah termasuk biaya.</li><li>Isi nomor WhatsApp, klik Beli Sekarang, lalu bayar.</li><li>Item masuk otomatis dalam ±1 menit setelah pembayaran diterima.</li></ol>`;
+  }else if(activeInfoTab==="terms"){
+    $("#infoBody").innerHTML=`<ol><li>Pastikan ID akun sesuai sebelum melakukan pembayaran.</li><li>Promo <code>HEMAT2K</code> &amp; <code>QRISAJA</code> berlaku 1× per transaksi.</li><li>Pesanan gagal otomatis diproses ulang atau refund ke saldo.</li></ol>`;
+  }else{
+    $("#infoBody").innerHTML=`<div style="padding:14px 20px">${reviewsList.map(r=>`<div style="padding:10px 0;border-bottom:1px solid var(--steel)"><div style="display:flex;justify-content:space-between"><b>${r.user} · <span class="volt">${"★".repeat(r.stars)}</span></b><span class="small fog">${r.game}</span></div><div class="small fog" style="margin-top:4px">${r.text}</div></div>`).join("")}</div>`;
+  }
+}
+$$("#infoTabs button").forEach(b=>b.onclick=()=>{
+  $$("#infoTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  activeInfoTab=b.dataset.it;renderInfoTab();
+});
+
+$("#helpIdBtn").onclick=()=>{
+  const g=catalog[activeGame]||catalog.mlbb;
+  openModal(`Cara menemukan ID (${g.short})`,`<ol class="small fog" style="padding-left:18px;margin-bottom:14px"><li>Buka aplikasi <b>${g.name}</b>.</li><li>Ketuk foto profil di pojok kiri atas.</li><li>Catat angka <b>User ID</b> dan <b>Zone/Server ID</b> di bawah nickname.</li></ol><button class="btn btn-s btn-sm" id="fillDemoId" type="button">Isi ID demo (12345678 / 1234)</button>`);
+  $("#fillDemoId").onclick=()=>{$("#uid").value="12345678";$("#zid").value="1234";closeModal();checkId(true)};
+};
+
+function fee(m,sub){return m[2]+Math.ceil(sub*m[3]/10000)}
+function renderPays(){
+  const sub=S.item!=null?items[S.item][2]:0;
+  let cheapest=null;
+  if(sub)Object.values(methods).flat().forEach(m=>{if(m[4]&&sub<m[4])return;const f=fee(m,sub);if(!cheapest||f<cheapest[1])cheapest=[m[0],f]});
+  $("#pays").innerHTML=Object.entries(methods).map(([g,ms],gi)=>`<div class="pg ${gi===0||ms.some(m=>m[0]===S.method)?"open":""}"><button class="pg-h">${g}<span class="logos">${ms.map(m=>m[0]).join(" · ")}</span><svg class="ico chev"><use href="#i-chev"/></svg></button><div class="pg-b"><div>${ms.map(m=>{const dis=sub&&m[4]&&sub<m[4];const tot=sub?sub+fee(m,sub):null;return `<button class="po ${S.method===m[0]?"sel":""}" data-m="${m[0]}" ${dis?"disabled":""}><span class="rd"></span><span class="lg">${m[0]}</span><span class="nm">${m[1]}</span><span class="tot">${dis?`<span class="small peach">Minimal ${rp(m[4])}</span>`:tot?rp(tot)+(cheapest&&cheapest[0]===m[0]?'<span class="micro volt">Termurah</span>':""):'<span class="small fog">Pilih nominal dulu</span>'}</span></button>`}).join("")}</div></div></div>`).join("");
+}
+function findM(c){return Object.values(methods).flat().find(m=>m[0]===c)}
+let shown=0;
+function roll(el,to){const from=shown,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/400),e=1-Math.pow(1-p,3),v=Math.round(from+(to-from)*e);el.textContent=rp(v);$("#mTotal").textContent=rp(v);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);shown=to}
+function flash(id){const r=$(id);r.classList.remove("flash");r.offsetWidth;r.classList.add("flash")}
+function calcOrder(){
+  const it=S.item!=null?items[S.item]:null,m=S.method?findM(S.method):null;
+  const sub=it?it[2]:0,f=it&&m?fee(m,sub):0;
+  const promo=S.promoCode==="QRISAJA"?(S.method==="QRIS"?f:0):S.promo;
+  const total=Math.max(0,sub+f-promo);
+  return {it,m,sub,f,promo,total,pts:it?Math.floor(sub/1000):0};
+}
+function update(changed){
+  const {it,m,sub,f,promo,total,pts}=calcOrder();
+  const unit=(catalog[activeGame]||catalog.mlbb).unit;
+  $("#sItem").textContent=it?(it[5]?`${it[5]} (${it[0]}×)`:`${it[0].toLocaleString("id-ID")} ${unit}`):"Belum pilih nominal";
+  $("#vSub").textContent=it?rp(sub):"–";
+  $("#vMethod").textContent=m?"("+m[1]+")":"";
+  $("#vFee").textContent=it&&m?rp(f):"–";
+  $("#rPromo").style.display=promo?"":"none";$("#vPromo").textContent="−"+rp(promo);
+  $("#vPts").textContent=it?"+"+pts+" poin":"";
+  if(changed)flash(changed);
+  roll($("#vTotal"),total);
+  const steps=[["s1","Data akun",S.id],["s2","Nominal",S.item!=null],["s3","Pembayaran",!!S.method],["s5","Kontak",S.wa]];
+  steps.forEach(s=>$("#"+s[0]).classList.toggle("done",s[2]));
+  const miss=steps.filter(s=>!s[2]);
+  $("#missing").innerHTML=miss.length?"Lengkapi dulu: "+miss.map(s=>`<a data-to="${s[0]}">${s[1]}</a>`).join(""):"";
+  const ready=!miss.length;
+  [$("#buy"),$("#mBuy")].forEach(b=>{const was=!b.disabled;b.disabled=!ready;if(ready&&!was){b.classList.remove("ready");b.offsetWidth;b.classList.add("ready")}});
+  $(".mbar").style.display=it||window.innerWidth>960?"":"none";
+}
+$("#items").onclick=e=>{const b=e.target.closest(".item");if(!b)return;$$(".item").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");S.item=+b.dataset.i;renderPays();update("#rSub")};
+$("#pays").onclick=e=>{const h=e.target.closest(".pg-h");if(h){h.parentElement.classList.toggle("open");return}const p=e.target.closest(".po");if(!p||p.disabled)return;S.method=p.dataset.m;renderPays();update("#rFee")};
+$("#missing").onclick=e=>{const a=e.target.closest("a");if(a)$("#"+a.dataset.to).scrollIntoView({behavior:"smooth",block:"center"})};
+let idT;
+function checkId(instant=false){
+  const u=$("#uid").value.trim(),z=$("#zid").value.trim();
+  $("#idres").classList.remove("open");S.id=false;update();
+  $("#uidBox").classList.remove("err");$("#idHint").classList.remove("peach");
+  clearTimeout(idT);
+  if(u.length<4||z.length<2)return;
+  idT=setTimeout(()=>{
+    $("#s1").classList.add("checking");$("#idHint").textContent="Mengecek ID…";
+    setTimeout(()=>{
+      $("#s1").classList.remove("checking");
+      if(u==="00000000"){$("#uidBox").classList.add("err");$("#idHint").textContent="ID tidak ditemukan. Periksa User ID dan Zone ID.";$("#idHint").classList.add("peach");return}
+      $("#idHint").textContent="Pastikan nama akun di bawah sesuai.";
+      const nick=userNick||"RakaGG";S.nick=nick;S.uid=u;S.zid=z;
+      $("#idres").classList.add("open");type($("#nick"),nick);S.id=true;$("#sAcc").textContent=`${nick} · ${u} (${z})`;update();
+    },instant?220:700);
+  },instant?50:450);
+}
+function type(el,txt){el.textContent="";[...txt].forEach((c,i)=>setTimeout(()=>el.textContent+=c,18*i+80))}
+$("#uid").oninput=()=>checkId(false);$("#zid").oninput=()=>checkId(false);
+$("#wa").oninput=e=>{S.wa=/^(\+?62|0)8\d{8,11}$/.test(e.target.value.replace(/[\s-]/g,""));update()};
+function applyPromo(code){
+  code=(code||$("#promo").value).trim().toUpperCase();$("#promo").value=code;
+  const msg=$("#promoMsg");
+  if(code==="HEMAT2K"){S.promo=2000;S.promoCode=code;msg.innerHTML='<span class="volt">Promo dipakai: potong Rp 2.000.</span>'}
+  else if(code==="QRISAJA"){S.promo=0;S.promoCode=code;msg.innerHTML='<span class="volt">Promo dipakai: biaya QRIS gratis (hanya metode QRIS).</span>'}
+  else{S.promo=0;S.promoCode=null;msg.innerHTML='<span class="peach">Kode tidak berlaku atau sudah habis.</span>'}
+  update("#rPromo");
+}
+$("#applyPromo").onclick=()=>applyPromo();
+$$(".sugg button").forEach(b=>b.onclick=()=>applyPromo(b.dataset.code));
+[$("#buy"),$("#mBuy")].forEach(b=>b.addEventListener("click",()=>{if(!b.disabled)go("payment")}));
+$(".sum .in").addEventListener("click",e=>{if(e.target.closest("#buy")&&$("#buy").disabled){const m=$("#missing");m.classList.remove("blink");m.offsetWidth;m.classList.add("blink")}});
+renderItems();renderInfoTab();renderPays();selectGame("mlbb");
+
+/* payment + success sync */
+function getActiveOrder(){
+  const g=catalog[activeGame]||catalog.mlbb;
+  const o=calcOrder();
+  const it=o.it||itemSets.main[0];
+  const m=o.m||["QRIS","QRIS",0,70];
+  const sub=o.it?o.sub:it[2];
+  const f=o.it?o.f:fee(m,sub);
+  const promo=o.it?o.promo:0;
+  const total=Math.max(0,sub+f-promo);
+  const pts=Math.floor(sub/1000);
+  const acc=S.id?`${S.nick} · ${S.uid} (${S.zid})`:"RakaGG · 12345678 (1234)";
+  const prod=it[5]?`${it[5]} · ${g.short}`:`${it[0].toLocaleString("id-ID")} ${g.unit} · ${g.short}`;
+  return {g,it,m,sub,f,promo,total,pts,acc,prod,qty:it[0],inv:"INV-26121100042"};
+}
+function syncPaymentScreen(){
+  const d=getActiveOrder();
+  $("#payInv").textContent=d.inv;
+  $("#payMethodTag").textContent=d.m[1];
+  $("#payAmt").textContent=rp(d.total);
+  $("#payProd").textContent=d.prod;
+  $("#payAcc").textContent=d.acc;
+  $("#paySub").textContent=rp(d.sub);
+  $("#payFeeLbl").textContent=`Biaya ${d.m[0]}`;
+  $("#payFee").textContent=rp(d.f);
+  $("#payPromoRow").style.display=d.promo?"":"none";
+  $("#payPromo").textContent="−"+rp(d.promo);
+  $("#payTotal").textContent=rp(d.total);
+  $("#vaBank").textContent=d.m[1];
+}
+function syncSuccessScreen(){
+  const d=getActiveOrder();
+  $("#sUnitGame").textContent=d.it[5]?`${d.it[5]} · ${d.g.short}`:`${d.g.unit} · ${d.g.short}`;
+  $("#sPts").textContent=`+${d.pts} poin`;
+  $("#sAccDone").textContent=d.acc;
+  $("#sInvDone").textContent=d.inv;
+  $("#sTotDone").textContent=rp(d.total);
+}
+function drawQR(){
+  const n=29,cells=[];
+  const finder=(r,c)=>{for(const[R,C]of[[0,0],[0,n-7],[n-7,0]]){if(r>=R&&r<R+7&&c>=C&&c<C+7){const y=r-R,x=c-C;return(y===0||y===6||x===0||x===6||(y>=2&&y<=4&&x>=2&&x<=4))?1:0}}return-1};
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const f=finder(r,c);cells.push(`<i class="${(f===-1?rnd()<.5:f===1)?"":"o"}"></i>`)}
+  const q=$("#qr");q.innerHTML=cells.join("");q.style.animation="none";q.offsetHeight;q.style.animation="";
+}
+drawQR();
+$("#dlQrBtn").onclick=()=>{
+  const n=29,cell=10,pad=20,size=n*cell+pad*2;
+  const cv=document.createElement("canvas");cv.width=size;cv.height=size;
+  const ctx=cv.getContext("2d");ctx.fillStyle="#F2F5EF";ctx.fillRect(0,0,size,size);
+  ctx.fillStyle="#0A0B0A";
+  [...$("#qr").children].forEach((el,i)=>{if(!el.classList.contains("o")){ctx.fillRect(pad+(i%n)*cell,pad+Math.floor(i/n)*cell,cell,cell)}});
+  const a=document.createElement("a");a.download=`qris-${$("#payInv").textContent}.png`;a.href=cv.toDataURL();a.click();
+  toast("QRIS diunduh sebagai PNG");
+};
+$("#copyVa").onclick=e=>{
+  const num=$("#vaNum").textContent.replace(/\s+/g,"");
+  navigator.clipboard?.writeText(num).catch(()=>{});
+  const s=e.currentTarget.querySelector("span");s.textContent="Tersalin";toast("Nomor VA disalin");setTimeout(()=>s.textContent="Salin",1500);
+};
+
+/* success */
+const burst=$("#burst");
+burst.innerHTML=Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2,d=70+((i*37)%50);return `<i style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;${i%3===0?"background:var(--bone)":""}"></i>`}).join("");
+function playSuccess(){const d=getActiveOrder();const s=$("#succ");s.classList.remove("play");s.offsetWidth;s.classList.add("play");$("#sQty").textContent="0";setTimeout(()=>countUp($("#sQty"),d.qty,700),500)}
+$("#reviewBtn").onclick=()=>{
+  const d=getActiveOrder();let rating=5;
+  openModal("Beri Ulasan",`<div class="small fog">${d.prod}</div><div class="stars" id="revStars">${[1,2,3,4,5].map(n=>`<button type="button" class="on" data-r="${n}">★</button>`).join("")}</div><div class="inp" style="margin-bottom:12px"><input id="revTxt" placeholder="Tulis pengalaman top up kamu…"></div><button class="btn btn-p" style="width:100%" id="revSub" type="button">Kirim ulasan</button>`);
+  $$("#revStars button").forEach(b=>b.onclick=()=>{rating=+b.dataset.r;$$("#revStars button").forEach(x=>x.classList.toggle("on",+x.dataset.r<=rating))});
+  $("#revSub").onclick=()=>{
+    const txt=$("#revTxt").value.trim()||"Top up cepat dan aman!";
+    reviewsList.unshift({user:userNick||S.nick||"Pembeli",stars:rating,game:d.g.short,text:txt});
+    $("#revCount").textContent=(1204+reviewsList.length-3).toLocaleString("id-ID");
+    renderInfoTab();closeModal();toast("Terima kasih atas ulasanmu!");
+  };
+};
+
+/* CMS interactive table, filters, checkboxes, CSV export & Ctrl+K */
+const cmsData={
+  action:[
+    ["Gagal",[
+      ["INV-26121100031","11 Des 13.02","ML · 172 Diamond","0812•••4471","DANA","bad","Gagal","Target tidak valid",46250],
+      ["INV-26121100027","11 Des 12.41","FF · 355 Diamond","0857•••0912","QRIS","bad","Gagal","Supplier timeout 30 mnt",44100],
+      ["INV-26121100019","11 Des 11.58","Valorant · 1000 VP","0813•••7720","BCA VA","bad","Gagal","Saldo supplier habis",116000]
+    ]],
+    ["Ditahan (verifikasi)",[
+      ["INV-26121100040","11 Des 13.55","ML · 2195 Diamond","0896•••3301","QRIS","bad","Ditahan","Akun baru, > Rp 500.000",549070],
+      ["INV-26121100035","11 Des 13.20","PUBG · 1800 UC","0821•••6654","OVO","bad","Ditahan","Nominal bayar beda",399000]
+    ]],
+    ["Dibayar setelah kedaluwarsa",[
+      ["INV-26121000988","10 Des 23.59","GI · 980 Genesis","0819•••2290","Alfamart","wait","Dibayar","Kedaluwarsa 23.41",232500],
+      ["INV-26121000971","10 Des 22.12","HOK · 400 Token","0838•••1180","BNI VA","wait","Dibayar","Kedaluwarsa 21.50",83500]
+    ]]
+  ],
+  all:[
+    ["Selesai otomatis",[
+      ["INV-26121100045","11 Des 14.12","ML · Weekly Pass","0811•••8812","QRIS","ok","Selesai","Masuk 28 dtk",27690],
+      ["INV-26121100044","11 Des 14.09","Valorant · 475 VP","0822•••1904","GoPay","ok","Selesai","Masuk 19 dtk",53040],
+      ["INV-26121100043","11 Des 14.04","Genshin · Welkin","0813•••6670","DANA","ok","Selesai","Masuk 34 dtk",61900]
+    ]],
+    ["Gagal / Ditahan",[
+      ["INV-26121100040","11 Des 13.55","ML · 2195 Diamond","0896•••3301","QRIS","bad","Ditahan","Akun baru, > Rp 500.000",549070],
+      ["INV-26121100031","11 Des 13.02","ML · 172 Diamond","0812•••4471","DANA","bad","Gagal","Target tidak valid",46250]
+    ]]
+  ],
+  manual:[
+    ["Antrean manual supplier",[
+      ["INV-26121100039","11 Des 13.51","Roblox · 800 Robux","0856•••3102","BCA VA","wait","Diproses","Proses gift card",149000],
+      ["INV-26121100036","11 Des 13.28","Delta Force · 648 Coin","0878•••9921","QRIS","wait","Diproses","Verifikasi UID",125000],
+      ["INV-26121100032","11 Des 13.10","Arena Breakout · 320 Bonds","0812•••5540","ShopeePay","wait","Diproses","Antrean #3",69000]
+    ]]
+  ],
+  topup:[
+    ["Deposit saldo member",[
+      ["DEP-26121100018","11 Des 12.30","Saldo Member · Rp 500.000","0811•••8812","BCA VA","ok","Selesai","Otomatis masuk",504000],
+      ["DEP-26121100017","11 Des 11.45","Saldo Member · Rp 200.000","0852•••7710","QRIS","ok","Selesai","Otomatis masuk",201400]
+    ]]
+  ]
+};
+const cmsMeta={
+  action:{title:"Perlu tindakan",bc:"Pesanan › <b>Perlu tindakan</b>",chips:["Status: Gagal, Ditahan","Kelompok: Status"]},
+  all:{title:"Semua pesanan",bc:"Pesanan › <b>Semua pesanan</b>",chips:["Periode: Hari ini"]},
+  manual:{title:"Antrean manual",bc:"Pesanan › <b>Antrean manual</b>",chips:["Status: Diproses"]},
+  topup:{title:"Isi saldo",bc:"Pesanan › <b>Isi saldo</b>",chips:["Tipe: Deposit"]}
+};
+let cmsView="action",cmsSel=new Set(),cmsChips=[],cmsQuery="";
+function loadCmsView(v){
+  cmsView=v;cmsSel.clear();cmsChips=[...(cmsMeta[v]?.chips||[])];
+  const m=cmsMeta[v]||cmsMeta.action;
+  $("#cmsTitle").textContent=m.title;$("#cmsBc").innerHTML=m.bc;
+  $$("#cmsSide a.it").forEach(a=>a.classList.toggle("on",a.dataset.view===v));
+  renderCmsChips();renderCmsTable();
+}
+function renderCmsChips(){
+  $("#cmsChips").innerHTML=cmsChips.map((c,i)=>`<span class="fc" data-ci="${i}"><b>${c.split(":")[0]}</b> ${c.split(":")[1]||""} ×</span>`).join("");
+  $$("#cmsChips .fc").forEach(el=>el.onclick=()=>{cmsChips.splice(+el.dataset.ci,1);renderCmsChips();renderCmsTable()});
+}
+function visibleCmsGroups(){
+  const q=cmsQuery.trim().toLowerCase();
+  return (cmsData[cmsView]||[]).map(([g,rs])=>{
+    const filtered=rs.filter(r=>!q||r.some(v=>String(v).toLowerCase().includes(q)));
+    return [g,filtered];
+  }).filter(([,rs])=>rs.length);
+}
+function renderCmsTable(){
+  const groups=visibleCmsGroups();
+  let gt=0,count=0;
+  $("#rows").innerHTML=groups.length?groups.map(([g,rs])=>{
+    const st=rs.reduce((a,r)=>a+r[8],0);gt+=st;count+=rs.length;
+    return `<tr class="grp"><td></td><td colspan="7">${g} (${rs.length})</td><td class="r">${rp(st)}</td></tr>`+
+      rs.map(r=>`<tr class="${cmsSel.has(r[0])?"sel":""}" data-inv="${r[0]}"><td><span class="cb ${cmsSel.has(r[0])?"on":""}"></span></td><td class="mono" style="font-size:12.5px">${r[0]}</td><td class="fog">${r[1]}</td><td>${r[2]}</td><td class="fog">${r[3]}</td><td>${r[4]}</td><td><span class="bd ${r[5]}">${r[6]}</span></td><td class="fog">${r[7]}</td><td class="r">${rp(r[8])}</td></tr>`).join("");
+  }).join(""):`<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--fog)">Tidak ada transaksi yang cocok.</td></tr>`;
+  $("#ftot").textContent=rp(gt);
+  $("#cmsPager").textContent=count?`1–${count} / ${count}`:"0 / 0";
+  $("#cbAll").classList.toggle("on",count>0&&cmsSel.size===count);
+}
+$("#cmsSearch").oninput=e=>{cmsQuery=e.target.value;renderCmsTable()};
+$("#rows").onclick=e=>{
+  const tr=e.target.closest("tr[data-inv]");if(!tr)return;
+  const inv=tr.dataset.inv;
+  if(cmsSel.has(inv))cmsSel.delete(inv);else cmsSel.add(inv);
+  renderCmsTable();
+};
+$("#cbAll").onclick=()=>{
+  const allRows=visibleCmsGroups().flatMap(([,rs])=>rs.map(r=>r[0]));
+  if(cmsSel.size===allRows.length)cmsSel.clear();else allRows.forEach(id=>cmsSel.add(id));
+  renderCmsTable();
+};
+function bulkUpdateCms(cls,label,note){
+  if(!cmsSel.size){toast("Pilih minimal 1 baris pesanan dulu");return}
+  let n=0;
+  (cmsData[cmsView]||[]).forEach(([,rs])=>rs.forEach(r=>{if(cmsSel.has(r[0])){r[5]=cls;r[6]=label;r[7]=note;n++}}));
+  cmsSel.clear();renderCmsTable();toast(`${n} pesanan diperbarui: ${label}`);
+}
+$("#cmsRetryBtn").onclick=()=>bulkUpdateCms("ok","Selesai","Diproses ulang manual");
+$("#cmsRefundBtn").onclick=()=>bulkUpdateCms("mute","Refund","Dikembalikan ke saldo");
+$("#cmsCsvBtn").onclick=()=>{
+  const lines=["Invoice,Waktu,Produk,Pembeli,Metode,Status,Catatan,Total"];
+  visibleCmsGroups().forEach(([,rs])=>rs.forEach(r=>lines.push([r[0],r[1],r[2],r[3],r[4],r[6],r[7],r[8]].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(","))));
+  const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`cms-${cmsView}.csv`;a.click();
+  toast(`Ekspor CSV (${lines.length-1} baris)`);
+};
+$$("#cmsSide a.it").forEach(a=>a.onclick=e=>{e.preventDefault();loadCmsView(a.dataset.view)});
+$$("#cmsSide .mod").forEach(m=>m.onclick=()=>{
+  const mod=m.dataset.mod;
+  if(mod==="orders"){loadCmsView("action");return}
+  toast(`Modul ${m.textContent.trim()} — gunakan layar Pesanan atau Katalog`);
+});
+function openCmdPalette(){
+  openModal("Navigasi Cepat (Ctrl K)",`<div class="inp"><input id="cmdInp" placeholder="Ketik tujuan… (Beranda, Checkout, CMS, Game)"></div><div class="cmd-list" id="cmdList"></div>`);
+  const cmds=[
+    ["Layar 1 · Beranda",()=>go("home")],
+    ["Layar 2 · Checkout (Mobile Legends)",()=>go("checkout","mlbb")],
+    ["Layar 2 · Checkout (Valorant)",()=>go("checkout","val")],
+    ["Layar 3 · Pembayaran",()=>go("payment")],
+    ["Layar 4 · Sukses",()=>go("success")],
+    ["Layar 5 · CMS: Perlu tindakan",()=>{go("cms");loadCmsView("action")}],
+    ["Layar 5 · CMS: Semua pesanan",()=>{go("cms");loadCmsView("all")}],
+    ["Layar 5 · CMS: Antrean manual",()=>{go("cms");loadCmsView("manual")}]
+  ];
+  const draw=q=>{
+    const f=cmds.filter(c=>c[0].toLowerCase().includes(q.toLowerCase()));
+    $("#cmdList").innerHTML=f.map((c,i)=>`<button type="button" data-ci="${i}"><span>${c[0]}</span><span class="micro volt">Buka</span></button>`).join("");
+    $$("#cmdList button").forEach(b=>b.onclick=()=>{closeModal();f[+b.dataset.ci][1]()});
+  };
+  draw("");$("#cmdInp").focus();$("#cmdInp").oninput=e=>draw(e.target.value);
+}
+$("#cmdkBtn").onclick=openCmdPalette;
+loadCmsView("action");
+</script>
+</body>
+</html>
