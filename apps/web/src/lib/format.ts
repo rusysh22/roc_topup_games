@@ -83,3 +83,20 @@ export function toWibInputValue(date: Date | null | undefined): string {
 export function fromWibInputValue(value: string): string {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00+07:00` : value;
 }
+
+const MONTHS: Record<Locale, readonly string[]> = {
+  id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
+
+/** Tanggal WIB singkat untuk storefront: `11 Des 2026` / `11 Dec 2026` (tanpa Intl). */
+export function formatDateWib(date: Date, locale: Locale): string {
+  const d = new Date(date.getTime() + WIB_OFFSET_MS);
+  return `${d.getUTCDate()} ${MONTHS[locale][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** Tanggal + jam WIB untuk storefront: `11 Des 2026, 17:53` / `11 Dec 2026, 17:53`. */
+export function formatDateTimeShortWib(date: Date, locale: Locale): string {
+  const d = new Date(date.getTime() + WIB_OFFSET_MS);
+  return `${formatDateWib(date, locale)}, ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}

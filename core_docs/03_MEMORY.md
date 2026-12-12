@@ -34,12 +34,15 @@
 ### Fase sekarang
 
 - 2026-12-12: Batch 02 selesai — DB katalog (Prisma + `prisma dev`), CMS shell + 6 modul CRUD katalog dengan izin server & audit append-only, beranda toko dari DB. Belum ada order/pembayaran/auth penuh. Dikerjakan Claude Opus 5.5 (D-010).
+- 2026-12-12: Batch 01A (sisipan, D-022) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien (dikerjakan paralel dengan Batch 02, digabung setelah Batch 02 ditutup).
 
 ### Batch selesai
 
 - **00 Bootstrap & guardrails** (2026-12-11) — semua gerbang hijau, E2E 24/24. Laporan: `progress/batch_reports/00_BATCH_REPORT.md`.
 - **01 Design system & storefront shell** (2026-12-11) — gerbang hijau, unit 34/34, E2E 58/58 (termasuk axe & reduced motion). Laporan: `progress/batch_reports/01_BATCH_REPORT.md`.
 - **02 Katalog + CMS shell** (2026-12-12) — gerbang hijau, unit 48/48, integrasi 17/17, E2E 86/86. AC (game + SKU dari CMS langsung tampil di toko) terbukti E2E. Laporan: `progress/batch_reports/02_BATCH_REPORT.md`.
+
+- **01A Pratinjau dashboard akun DEMO** (2026-12-12) — unit 56/56, E2E akun 30/30. Laporan: `progress/batch_reports/01A_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
@@ -73,6 +76,10 @@
 - `2026-12-12` — Wizard: tombol "Lanjut" dan "Buat" butuh `key` berbeda, kalau tidak React memakai ulang elemen `<button>` dan klik Lanjut terakhir ikut men-submit form.
 - `2026-12-12` — Akses FS dinamis di server (storage) wajib diberi `/*turbopackIgnore: true*/`, kalau tidak build standalone men-trace seluruh proyek.
 - `2026-12-12` — `.gitattributes` memaksa LF; checkout Windows lama bisa CRLF → `npm run format` menormalkan.
+- `2026-12-12` — Halaman `/account` = data DEMO dari `src/fixtures/account.ts` (D-022). Gate `lib/preview.ts`: dev selalu tampil; production hanya bila **di-build** dengan `RD_ACCOUNT_PREVIEW=1` (halaman SSG, jadi flag saat runtime tidak berefek). Batch 04 mengganti sumber ke sesi, Batch 07 ke ledger; bentuk tipe dipertahankan, lalu hapus flag.
+- `2026-12-12` — Toast menerima `action: { label, onClick }` (mis. "Urungkan"). PIN divalidasi `lib/pin.ts` (format/lemah/konfirmasi) — server tetap wajib hash (OI-14).
+- `2026-12-12` — Server standalone (`node .next/standalone/apps/web/server.js`) mengganti nama proses jadi `next-server`; hentikan dengan PID, bukan `pkill -f server.js`. Salin `.next/static` ke standalone sebelum menjalankan.
+- `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
 
 ## Kebersihan memori (WAJIB)
 

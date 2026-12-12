@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatDateTimeShortWib,
+  formatDateWib,
   discountPercent,
   formatInteger,
   formatMoney,
@@ -57,5 +59,20 @@ describe("splitDuration", () => {
     expect(splitDuration(2 * 3600 + 14 * 60 + 9)).toEqual(["02", "14", "09"]);
     expect(splitDuration(0)).toEqual(["00", "00", "00"]);
     expect(splitDuration(-5)).toEqual(["00", "00", "00"]);
+  });
+});
+
+describe("formatDateWib & formatDateTimeShortWib", () => {
+  it("memakai zona WIB (UTC+7), termasuk saat tanggal UTC berbeda", () => {
+    const lateUtc = new Date("2026-12-31T18:30:00Z"); // 1 Jan 2027 01:30 WIB
+    expect(formatDateWib(lateUtc, "id")).toBe("1 Jan 2027");
+    expect(formatDateTimeShortWib(lateUtc, "id")).toBe("1 Jan 2027, 01:30");
+  });
+
+  it("nama bulan sesuai bahasa", () => {
+    const date = new Date("2026-12-11T10:53:00Z");
+    expect(formatDateTimeShortWib(date, "id")).toBe("11 Des 2026, 17:53");
+    expect(formatDateTimeShortWib(date, "en")).toBe("11 Dec 2026, 17:53");
+    expect(formatDateWib(new Date("2026-08-05T00:00:00Z"), "id")).toBe("5 Agu 2026");
   });
 });

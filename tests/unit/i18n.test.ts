@@ -86,6 +86,16 @@ describe("kamus id & en", () => {
       "cms.sku.markupBp",
       "cms.sku.markupFlat",
       "cms.sku.margin",
+      // Akun: istilah yang sama di kedua bahasa (Demo, Tier, Member, Reseller, Invoice, Email, WhatsApp, Password).
+      "account.demoTag",
+      "account.tier.label",
+      "account.tier.MEMBER",
+      "account.tier.RESELLER",
+      "account.orders.invoice",
+      "account.settings.email",
+      "account.settings.whatsapp",
+      "account.settings.password",
+      "account.gameIds.topUp",
     ]);
     const identical = [...idFlat.keys()].filter(
       (key) => !sharedByDesign.has(key) && idFlat.get(key) === enFlat.get(key),

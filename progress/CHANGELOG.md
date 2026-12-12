@@ -13,6 +13,13 @@ Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 - Infra: CI dengan Postgres 17 + migrate + seed + tes integrasi; `.gitattributes` (LF); `.env.example` diperbarui.
 - Tes: unit 48/48, integrasi 17/17 (schema `rd_test`, D-020), E2E 86/86 termasuk axe 4 halaman CMS.
 
+## 2026-12-12 — Batch 01A / pratinjau dashboard akun (DEMO)
+
+- `/account` + orders, balance, points, game-ids, settings dari `fixtures/account.ts` berlabel DEMO (D-022); production 404 kecuali build dengan `RD_ACCOUNT_PREVIEW=1`.
+- Keamanan: dialog 2FA TOTP (QR contoh + kunci + kode 6 digit), PIN transaksi (tolak PIN lemah & konfirmasi beda, `lib/pin.ts`, OI-14), sesi aktif, hapus akun.
+- Hapus ID tersimpan dengan animasi A3 + toast "Urungkan" (Toast kini mendukung aksi). Tanggal WIB `formatDateWib`/`formatDateTimeShortWib`.
+- Tes: unit 56/56, E2E akun 30/30 (1440 + 390, axe, reduced motion). Screenshot di `design/screenshots/account-preview/`.
+
 ## 2026-12-11 — Batch 01 / design system & storefront shell
 
 - Token literal dari `design/tokens.css` → `globals.css` + `@theme inline`; keyframes 08 di `motion.css`; Lexend variable + JetBrains Mono self-host.

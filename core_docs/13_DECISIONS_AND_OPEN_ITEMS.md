@@ -25,6 +25,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-019 — Login CMS sementara via sesi dev** (2026-12-12, Batch 02). Pilih pengguna seed di `/cms/login`; cookie `rd_cms` HMAC, 8 jam, hanya bila `NODE_ENV ≠ production`. Diganti Better Auth + 2FA di Batch 04.
 - **D-020 — Tes integrasi di schema `rd_test`** (2026-12-12, Batch 02). Karena PGlite hanya satu database, tes memakai schema terpisah yang di-drop + dimigrasi ulang tiap run (`tests/integration/global-setup.ts`); data dev di `public` tidak disentuh.
 - **D-021 — Konvensi daftar CMS** (2026-12-12, Batch 02). Query daftar (rows + count) via `Promise.all` lewat pool, bukan `$transaction([...])` (Prisma memuat relasi paralel pada satu koneksi transaksi). Facet > 8 opsi dirender sebagai select, bukan chip. Label enum lewat `CodeLabel`/`i18n/codes.ts`, label field lewat `i18n/fields.ts`.
+- **D-022 — Pratinjau dashboard akun dengan data DEMO (Batch 01A)** (2026-12-12, pemilik). Calon klien meminta preview dashboard akun; UI `/account` dibangun lebih awal dari `fixtures/account.ts` berlabel DEMO, aksi tanpa backend memberi toast "mode demo". Production 404 kecuali build dengan `RD_ACCOUNT_PREVIEW=1`. Batch 04/07 mengganti sumber data, flag dihapus.
 
 ### Ditunda dari Batch 02 (bukan keputusan baru, hanya penjadwalan)
 
@@ -47,6 +48,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | OI-12 | P2 | `output: "standalone"` membuat `npm run start` (`next start`) memberi peringatan; server produksi seharusnya `node .next/standalone/apps/web/server.js` + salin `public`/`.next/static`. Putuskan bersama target hosting | Batch 11 (deploy), terkait OI-09 |
 | ~~OI-11~~ | — | ~~Postgres lokal untuk development~~ → **ditutup 2026-12-12: `prisma dev` (D-016)** | — |
 | OI-13 | P2 | Data uji E2E di DB dev diarsipkan otomatis (bukan dihapus). Perlu skrip reset DB dev (`db:reset:dev`)? | Tidak memblokir |
+| OI-14 | P1 | PIN transaksi (diminta calon klien, sudah ada di pratinjau akun D-022): masuk scope MVP? Diminta saat bayar saldo / ubah keamanan / penarikan? Batas salah sebelum dikunci? Hash di server | Batch 04/07 |
 
 ## Ide nanti (bukan scope sekarang)
 

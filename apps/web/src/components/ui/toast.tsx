@@ -22,10 +22,18 @@ import { cx } from "@/lib/cx";
  * Hover/fokus menjeda waktu agar sempat dibaca. Error memakai role="alert".
  */
 export type ToastTone = "success" | "error" | "info";
-export type ToastInput = { tone?: ToastTone; title: string; description?: string };
+/** Aksi opsional di toast, mis. "Urungkan" (A3). Klik menjalankan aksi lalu menutup toast. */
+export type ToastAction = { label: string; onClick: () => void };
+export type ToastInput = {
+  tone?: ToastTone;
+  title: string;
+  description?: string;
+  action?: ToastAction;
+};
 type ToastItem = Required<Pick<ToastInput, "tone" | "title">> & {
   id: number;
   description?: string;
+  action?: ToastAction;
 };
 
 const DURATION_MS = 4000;
@@ -92,6 +100,18 @@ function ToastCard({
           <p className="text-[13px] leading-5 text-fog">{toast.description}</p>
         ) : null}
       </div>
+      {toast.action ? (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.onClick();
+            onDismiss(toast.id);
+          }}
+          className="h-8 shrink-0 border border-steel px-3 text-[14px] font-medium text-bone transition-colors duration-[140ms] hover:border-bone"
+        >
+          {toast.action.label}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
