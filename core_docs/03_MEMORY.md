@@ -33,6 +33,7 @@
 
 ### Fase sekarang
 
+- 2026-12-12: Batch 01A (sisipan, D-015) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien. Kode Batch 02 (CMS katalog, migrasi, beranda dari DB) ternyata sudah ada di repo tetapi belum ditutup (OI-14).
 - 2026-12-11: Batch 01 selesai — design system (token, font self-host, 11 komponen UI), store shell, beranda dari fixture, `/dev/ui`. Belum ada DB/model bisnis. Dikerjakan Claude Opus 5.5 (D-010).
 
 ### Batch selesai
@@ -40,9 +41,11 @@
 - **00 Bootstrap & guardrails** (2026-12-11) — semua gerbang hijau, E2E 24/24. Laporan: `progress/batch_reports/00_BATCH_REPORT.md`.
 - **01 Design system & storefront shell** (2026-12-11) — gerbang hijau, unit 34/34, E2E 58/58 (termasuk axe & reduced motion). Laporan: `progress/batch_reports/01_BATCH_REPORT.md`.
 
+- **01A Pratinjau dashboard akun DEMO** (2026-12-12) — unit 56/56, E2E akun 30/30. Laporan: `progress/batch_reports/01A_BATCH_REPORT.md`.
+
 ### Batch berikutnya
 
-- **Batch 02 — Katalog + CMS shell** (`12_BATCH_PROMPTS.md`). Butuh Postgres lokal → OI-11 harus diputuskan dulu.
+- **Tutup Batch 02 — Katalog + CMS shell**: kode sudah ada; verifikasi dengan Postgres, perbarui E2E beranda (22 tes masih mengharapkan fixture Batch 01), tulis laporan (OI-14).
 
 ### Blocker / menunggu keputusan pemilik
 
@@ -64,6 +67,10 @@
 - `2026-12-11` — Komponen JS yang beranimasi wajib cek reduced motion sendiri bila memakai timer/`animationend` (CSS global memendekkan animasi jadi 1ms → event datang instan). Contoh: Toast memakai timer, bukan `animationend`.
 - `2026-12-11` — Playwright mengirim `Accept-Language: en-US` → redirect dari `/` mengarah ke `/en` kecuali tes mengatur header/cookie sendiri.
 
+- `2026-12-12` — Halaman `/account` = data DEMO dari `src/fixtures/account.ts` (D-015). Gate `lib/preview.ts`: dev selalu tampil; production hanya bila **di-build** dengan `RD_ACCOUNT_PREVIEW=1` (halaman SSG, jadi flag saat runtime tidak berefek). Batch 04 mengganti sumber ke sesi, Batch 07 ke ledger; bentuk tipe dipertahankan, lalu hapus flag.
+- `2026-12-12` — Toast menerima `action: { label, onClick }` (mis. "Urungkan"). PIN divalidasi `lib/pin.ts` (format/lemah/konfirmasi) — server tetap wajib hash.
+- `2026-12-12` — Server standalone (`node .next/standalone/apps/web/server.js`) mengganti nama proses jadi `next-server`; hentikan dengan PID, bukan `pkill -f server.js`. Salin `.next/static` ke standalone sebelum menjalankan.
+- `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
 - (contoh format) `2026-12-xx` — Setelah `prisma generate`, restart dev server (client di-cache di `globalThis`). Sumber: pengalaman roc_tax.
 
 ## Kebersihan memori (WAJIB)

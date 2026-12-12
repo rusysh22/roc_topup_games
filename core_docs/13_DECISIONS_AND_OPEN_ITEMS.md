@@ -17,6 +17,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-011 — Root layout di `app/[locale]/layout.tsx`** (2026-12-11, Batch 00). `<html lang>` selalu dari segmen URL; pindah bahasa = pindah root layout = muat ulang penuh (layout biasa tidak di-render ulang pada navigasi klien, sehingga `lang` sempat salah). URL tanpa rute → `app/global-not-found.tsx` (`experimental.globalNotFound`).
 - **D-013 — Angka berubah memakai sel digit lebar tetap** (2026-12-11, Batch 01). Lexend 5.3.1 terverifikasi TIDAK punya fitur `tnum` (lebar digit 0,500–0,620em), jadi `tabular-nums` tidak berefek. RollingNumber, CountUp, dan Countdown membungkus tiap digit dengan `.digit-cell` (0,62em = digit terlebar).
 - **D-014 — Harga coret memakai `--fog`, bukan `--ash`** (2026-12-11, Batch 01). axe menandai `--ash` (3,3:1) gagal WCAG AA; harga asli adalah info penting (dasar diskon). 07 §3.1 & §7 diperbarui. `--ash` tetap hanya untuk teks nonaktif/placeholder.
+- **D-015 — Pratinjau dashboard akun dengan data DEMO (Batch 01A)** (2026-12-12, pemilik). Calon klien meminta preview dashboard akun; UI `/account` dibangun lebih awal dari `fixtures/account.ts` berlabel DEMO, aksi tanpa backend memberi toast "mode demo". Production 404 kecuali build dengan `RD_ACCOUNT_PREVIEW=1`. Batch 04/07 mengganti sumber data, flag dihapus.
 - **D-012 — Versi stack Batch 00** (2026-12-11). Next 16.5.1, React 19.3.1, Tailwind 4.3.5, Prisma 7.10.1 (bukan 8.0 RC), TypeScript 5.9.3 (peer `eslint-config-next@16` `<6.1`), ESLint 10, Vitest 5.1.2, Playwright 1.66.0, Node ≥24. Detail di `03_MEMORY.md`.
 
 ## Open items
@@ -35,6 +36,8 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | OI-10 | P2 | Ambang order besar untuk review fraud | Batch 10 (setting CMS) |
 | OI-12 | P2 | `output: "standalone"` membuat `npm run start` (`next start`) memberi peringatan; server produksi seharusnya `node .next/standalone/apps/web/server.js` + salin `public`/`.next/static`. Putuskan bersama target hosting | Batch 11 (deploy), terkait OI-09 |
 | OI-11 | P1 | Postgres lokal untuk development: Docker Desktop (`compose.yaml` sudah siap), PostgreSQL 17 native, atau `prisma dev`? Docker & Postgres belum terpasang di mesin ini | Batch 02 (migrasi pertama) |
+| OI-13 | P1 | PIN transaksi (diminta calon klien, sudah ada di pratinjau): masuk scope MVP? Diminta saat bayar saldo / ubah keamanan / penarikan? Batas salah sebelum dikunci? Hash di server | Batch 04/07 |
+| OI-14 | P1 | Kode Batch 02 (CMS katalog, migrasi, beranda dari DB) sudah ada di repo tapi belum ada laporan & progres; E2E beranda (22 tes) masih mengharapkan fixture Batch 01 dan butuh Postgres di CI | Penutupan Batch 02 |
 
 ## Ide nanti (bukan scope sekarang)
 

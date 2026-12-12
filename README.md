@@ -36,6 +36,8 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua perintah di ata
 
 Katalog komponen & semua state-nya: http://localhost:3000/id/dev/ui (hanya mode dev).
 
+Pratinjau dashboard akun (data DEMO, D-015): http://localhost:3000/id/account. Untuk build production demo/staging: `RD_ACCOUNT_PREVIEW=1 npm run build` (tanpa flag → 404). Screenshot: `design/screenshots/account-preview/`.
+
 ## Catatan agent
 
 Pengembangan dikerjakan per batch oleh Claude (D-010), mengikuti [CLAUDE.md](CLAUDE.md). Launcher DeepSeek lama (`scripts/claude-deepseek.ps1`) masih ada tapi tidak dipakai.
