@@ -2,6 +2,11 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-13 — Preview HTML dashboard akun (di luar batch)
+
+- `design/preview-akun/index.html`: replika statis satu file dari dashboard akun 01A (data DEMO sama), 6 halaman via hash route, interaksi filter/isi saldo/hapus+urungkan/2FA/PIN/sesi, responsif. Untuk link pratinjau klien tanpa build/DB.
+- Dicek Playwright desktop 1366 + iPhone 13: tanpa error konsol, tanpa overflow.
+
 ## 2026-12-12 — Batch 02 / katalog + CMS shell
 
 - DB: `prisma dev` lokal (D-016); migrasi `catalog_init` + `audit_append_only` (trigger tolak UPDATE/DELETE/TRUNCATE); seed DEMO `npm run db:seed:dev`.
