@@ -41,7 +41,9 @@ export default async function BannersPage({
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.titleId}${r.accentId}${r.afterId}`}
       rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}
-      facets={[{ key: "status", field: "banner.status", options: codeOptions("publishStatus", locale) }]}
+      facets={[
+        { key: "status", field: "banner.status", options: codeOptions("publishStatus", locale) },
+      ]}
       columns={[
         {
           field: "banner.title",
@@ -53,11 +55,24 @@ export default async function BannersPage({
             </>
           ),
         },
-        { field: "banner.href", cell: (r) => <span className="font-mono text-[13px] text-fog">{r.href}</span> },
-        { field: "banner.startsAt", cell: (r) => (r.startsAt ? formatDateTimeWib(r.startsAt) : "—") },
+        {
+          field: "banner.href",
+          cell: (r) => <span className="font-mono text-[13px] text-fog">{r.href}</span>,
+        },
+        {
+          field: "banner.startsAt",
+          cell: (r) => (r.startsAt ? formatDateTimeWib(r.startsAt) : "—"),
+        },
         { field: "banner.endsAt", cell: (r) => (r.endsAt ? formatDateTimeWib(r.endsAt) : "—") },
-        { field: "banner.sortOrder", align: "right", cell: (r) => formatInteger(r.sortOrder, locale) },
-        { field: "banner.status", cell: (r) => <CodeLabel domain="publishStatus" code={r.status} locale={locale} /> },
+        {
+          field: "banner.sortOrder",
+          align: "right",
+          cell: (r) => formatInteger(r.sortOrder, locale),
+        },
+        {
+          field: "banner.status",
+          cell: (r) => <CodeLabel domain="publishStatus" code={r.status} locale={locale} />,
+        },
       ]}
     />
   );

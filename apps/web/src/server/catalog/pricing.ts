@@ -32,7 +32,12 @@ export function roundUp(amount: bigint, step: number): bigint {
  * Markup dari modal. Perkalian persen dibulatkan ke atas ke Rupiah (tidak pernah menjual
  * di bawah markup yang diminta), lalu dibulatkan ke kelipatan `roundTo`.
  */
-export function markupPrice(cost: bigint, markupBp: number, markupFlat: bigint, roundTo: number): bigint {
+export function markupPrice(
+  cost: bigint,
+  markupBp: number,
+  markupFlat: bigint,
+  roundTo: number,
+): bigint {
   if (cost < 0n) throw new Error("Modal tidak boleh negatif");
   if (!Number.isInteger(markupBp) || markupBp < 0) throw new Error("Markup persen tidak valid");
   if (markupFlat < 0n) throw new Error("Markup nominal tidak boleh negatif");
@@ -81,7 +86,8 @@ export function validatePrices(prices: Record<Tier, bigint>, cost: bigint | null
   const issues: PricingError[] = [];
   for (const tier of TIERS) {
     if (prices[tier] <= 0n) issues.push(new PricingError("NON_POSITIVE", tier));
-    else if (cost !== null && prices[tier] < cost) issues.push(new PricingError("BELOW_COST", tier));
+    else if (cost !== null && prices[tier] < cost)
+      issues.push(new PricingError("BELOW_COST", tier));
   }
   if (prices.MEMBER > prices.PUBLIC) issues.push(new PricingError("TIER_ORDER", "MEMBER"));
   if (prices.RESELLER > prices.MEMBER) issues.push(new PricingError("TIER_ORDER", "RESELLER"));

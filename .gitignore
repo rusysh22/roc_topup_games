@@ -16,6 +16,9 @@ dist/
 apps/web/src/generated/
 prisma/migrations/dev.db*
 
+# Media upload lokal (adapter disk, D-017)
+.data/
+
 # Test
 coverage/
 test-results/

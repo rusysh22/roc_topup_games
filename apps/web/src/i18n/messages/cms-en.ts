@@ -182,7 +182,8 @@ const cmsEn = {
       item: "Item",
       itemIntro: "Item name and the amount the buyer receives.",
       supplier: "Supplier & cost",
-      supplierIntro: "Primary supplier and cost price. Backups & price sync arrive with the Supplier module.",
+      supplierIntro:
+        "Primary supplier and cost price. Backups & price sync arrive with the Supplier module.",
       pricing: "Selling price",
       pricingIntro: "Price per tier. Prices below cost are rejected (loss guard).",
       status: "Status",
@@ -198,7 +199,8 @@ const cmsEn = {
     result: "Result",
     margin: "Margin",
     computed: "Calculated from cost when saved.",
-    lossGuard: "Deactivated automatically because cost rose above the selling price. Update the price, then activate again.",
+    lossGuard:
+      "Deactivated automatically because cost rose above the selling price. Update the price, then activate again.",
     noSupplier: "No active supplier yet.",
   },
   accountSchema: {

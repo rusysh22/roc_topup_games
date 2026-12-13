@@ -30,8 +30,16 @@ export const TRUST_SETTING = "home.trust";
 function readTrust(value: unknown): TrustData | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
-  const keys = ["transactions", "avgDeliverySeconds", "ratingX10", "reviews", "paymentMethods"] as const;
-  if (!keys.every((k) => typeof v[k] === "number" && Number.isInteger(v[k]) && (v[k] as number) >= 0)) {
+  const keys = [
+    "transactions",
+    "avgDeliverySeconds",
+    "ratingX10",
+    "reviews",
+    "paymentMethods",
+  ] as const;
+  if (
+    !keys.every((k) => typeof v[k] === "number" && Number.isInteger(v[k]) && (v[k] as number) >= 0)
+  ) {
     return null;
   }
   return v as TrustData;
@@ -56,14 +64,21 @@ export async function getHomeData(now = new Date()): Promise<{
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       take: 6,
     }),
-    db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }] }),
+    db.category.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
+    }),
     db.game.findMany({
       where: { status: "ACTIVE", category: { active: true }, skus: { some: { active: true } } },
       orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
       include: { category: { select: { slug: true } } },
     }),
     db.sku.findMany({
-      where: { bestSeller: true, active: true, game: { status: "ACTIVE", category: { active: true } } },
+      where: {
+        bestSeller: true,
+        active: true,
+        game: { status: "ACTIVE", category: { active: true } },
+      },
       orderBy: [{ game: { sortOrder: "asc" } }, { sortOrder: "asc" }],
       include: { game: true },
       take: 8,
@@ -93,7 +108,9 @@ export async function getHomeData(now = new Date()): Promise<{
     tag: { id: b.tagId, en: b.tagEn || b.tagId },
     title: {
       id: [b.titleId, b.accentId, b.afterId] as const,
-      en: b.titleEn ? ([b.titleEn, b.accentEn, b.afterEn] as const) : ([b.titleId, b.accentId, b.afterId] as const),
+      en: b.titleEn
+        ? ([b.titleEn, b.accentEn, b.afterEn] as const)
+        : ([b.titleId, b.accentId, b.afterId] as const),
     },
     cta: { id: b.ctaId, en: b.ctaEn || b.ctaId },
     href: b.href,

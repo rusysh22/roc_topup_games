@@ -6,8 +6,14 @@ import type { Actor } from "../audit";
 import { fieldErrors } from "./schemas";
 
 /** Hasil mutasi: sukses dengan id, atau error per field berupa KODE (diterjemahkan UI). */
-export type MutationResult = { ok: true; id: string } | { ok: false; errors: Record<string, string> };
+export type MutationResult =
+  { ok: true; id: string } | { ok: false; errors: Record<string, string> };
 
+/**
+ * Ukuran halaman daftar CMS. Query daftar (rows + count) memakai `Promise.all` lewat pool,
+ * BUKAN `$transaction([...])`: di dalam transaksi Prisma memuat relasi paralel pada satu
+ * koneksi (tidak aman di PGlite, deprecated di pg@9). Snapshot konsisten tidak diperlukan.
+ */
 export const PAGE_SIZE = 50;
 
 export type ListQuery = {
@@ -34,7 +40,9 @@ export class NotFoundError extends Error {
 
 /** Prisma P2002 (unique) → kode `taken` pada field yang diberi. */
 function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
+  return (
+    typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002"
+  );
 }
 
 /**
@@ -62,7 +70,8 @@ export async function mutate<S extends z.ZodType>(
   } catch (error) {
     if (error instanceof FieldError) return { ok: false, errors: error.errors };
     if (error instanceof NotFoundError) return { ok: false, errors: { _form: "notFound" } };
-    if (isUniqueViolation(error)) return { ok: false, errors: { [uniqueField ?? "_form"]: "taken" } };
+    if (isUniqueViolation(error))
+      return { ok: false, errors: { [uniqueField ?? "_form"]: "taken" } };
     throw error;
   }
 }

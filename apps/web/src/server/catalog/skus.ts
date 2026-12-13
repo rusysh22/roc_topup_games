@@ -6,8 +6,23 @@ import { writeAudit, type Actor } from "../audit";
 import { db, type Tx } from "../db";
 import { assertCan } from "../policy";
 
-import { FieldError, listResult, mutate, NotFoundError, paging, searchTerm, type ListQuery } from "./common";
-import { lossTiers, PricingError, resolveTierPrices, TIERS, validatePrices, type Tier } from "./pricing";
+import {
+  FieldError,
+  listResult,
+  mutate,
+  NotFoundError,
+  paging,
+  searchTerm,
+  type ListQuery,
+} from "./common";
+import {
+  lossTiers,
+  PricingError,
+  resolveTierPrices,
+  TIERS,
+  validatePrices,
+  type Tier,
+} from "./pricing";
 import { skuInput } from "./schemas";
 
 /** Alasan nonaktif otomatis — kode, ditampilkan lewat `codes.ts` (inactiveReason). */
@@ -17,7 +32,10 @@ const skuInclude = {
   game: { select: { id: true, nameId: true, slug: true } },
   group: { select: { id: true, nameId: true } },
   prices: true,
-  suppliers: { orderBy: { priority: "asc" }, include: { supplier: { select: { id: true, name: true } } } },
+  suppliers: {
+    orderBy: { priority: "asc" },
+    include: { supplier: { select: { id: true, name: true } } },
+  },
 } satisfies Prisma.SkuInclude;
 
 export type SkuRow = Prisma.SkuGetPayload<{ include: typeof skuInclude }>;
@@ -50,7 +68,7 @@ export async function listSkus(actor: Actor, query: ListQuery = {}) {
     ...(f.mode && ["MANUAL", "MARKUP"].includes(f.mode) && { pricingMode: f.mode as "MANUAL" }),
     ...(f.lossGuard === "yes" && { inactiveReason: LOSS_GUARD }),
   };
-  const [rows, total] = await db.$transaction([
+  const [rows, total] = await Promise.all([
     db.sku.findMany({
       where,
       orderBy: [{ game: { nameId: "asc" } }, { sortOrder: "asc" }, { baseQty: "asc" }],
@@ -70,14 +88,25 @@ export async function getSku(actor: Actor, id: string) {
 
 export async function supplierOptions(actor: Actor) {
   assertCan(actor.role, "catalog.manage");
-  return db.supplier.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  return db.supplier.findMany({
+    where: { active: true },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
 }
 
 function pricingErrors(issues: PricingError[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of issues) {
     const key = issue.tier ? `tiers.${TIERS.indexOf(issue.tier)}.price` : "_form";
-    out[key] ??= issue.code === "BELOW_COST" ? "belowCost" : issue.code === "TIER_ORDER" ? "tierOrder" : issue.code === "NO_COST" ? "noCost" : "money";
+    out[key] ??=
+      issue.code === "BELOW_COST"
+        ? "belowCost"
+        : issue.code === "TIER_ORDER"
+          ? "tierOrder"
+          : issue.code === "NO_COST"
+            ? "noCost"
+            : "money";
   }
   return out;
 }
@@ -97,10 +126,13 @@ export function saveSku(actor: Actor, id: string | null, raw: unknown) {
       db.$transaction(async (tx) => {
         if (input.groupId) {
           const group = await tx.skuGroup.findUnique({ where: { id: input.groupId } });
-          if (!group || group.gameId !== input.gameId) throw new FieldError({ groupId: "groupGame" });
+          if (!group || group.gameId !== input.gameId)
+            throw new FieldError({ groupId: "groupGame" });
         }
-        if (input.supplierId && input.costPrice === null) throw new FieldError({ costPrice: "required" });
-        if (input.costPrice !== null && !input.supplierId) throw new FieldError({ supplierId: "required" });
+        if (input.supplierId && input.costPrice === null)
+          throw new FieldError({ costPrice: "required" });
+        if (input.costPrice !== null && !input.supplierId)
+          throw new FieldError({ supplierId: "required" });
 
         let prices: Record<Tier, bigint>;
         try {
@@ -128,7 +160,11 @@ export function saveSku(actor: Actor, id: string | null, raw: unknown) {
           : await tx.sku.create({ data: { ...data, inactiveReason: "" } });
 
         for (const row of tiers) {
-          const values = { price: prices[row.tier], markupBp: row.markupBp, markupFlat: row.markupFlat };
+          const values = {
+            price: prices[row.tier],
+            markupBp: row.markupBp,
+            markupFlat: row.markupFlat,
+          };
           await tx.skuPrice.upsert({
             where: { skuId_tier: { skuId: sku.id, tier: row.tier } },
             create: { skuId: sku.id, tier: row.tier, ...values },
@@ -170,13 +206,22 @@ export async function setSkusActive(actor: Actor, ids: string[], active: boolean
   return db.$transaction(async (tx) => {
     let changed = 0;
     for (const id of ids.slice(0, 200)) {
-      const before = await tx.sku.findUnique({ where: { id }, include: { prices: true, suppliers: true } });
+      const before = await tx.sku.findUnique({
+        where: { id },
+        include: { prices: true, suppliers: true },
+      });
       if (!before || before.active === active) continue;
       if (active) {
         // Jangan aktifkan SKU yang akan rugi.
-        const cost = before.suppliers.filter((s) => s.active).sort((a, b) => a.priority - b.priority)[0]?.costPrice;
-        const prices = Object.fromEntries(before.prices.map((p) => [p.tier, p.price])) as Record<Tier, bigint>;
-        if (cost !== undefined && before.prices.length === 3 && lossTiers(prices, cost).length > 0) continue;
+        const cost = before.suppliers
+          .filter((s) => s.active)
+          .sort((a, b) => a.priority - b.priority)[0]?.costPrice;
+        const prices = Object.fromEntries(before.prices.map((p) => [p.tier, p.price])) as Record<
+          Tier,
+          bigint
+        >;
+        if (cost !== undefined && before.prices.length === 3 && lossTiers(prices, cost).length > 0)
+          continue;
       }
       const row = await tx.sku.update({
         where: { id },
@@ -207,7 +252,10 @@ export async function applyCostChange(
   supplierId: string,
   newCost: bigint,
 ): Promise<boolean> {
-  const sku = await tx.sku.findUnique({ where: { id: skuId }, include: { prices: true, suppliers: true } });
+  const sku = await tx.sku.findUnique({
+    where: { id: skuId },
+    include: { prices: true, suppliers: true },
+  });
   if (!sku) throw new NotFoundError();
   const link = sku.suppliers.find((s) => s.supplierId === supplierId);
   if (!link) throw new NotFoundError();
@@ -217,7 +265,10 @@ export async function applyCostChange(
   });
   const primary = sku.suppliers.filter((s) => s.active).sort((a, b) => a.priority - b.priority)[0];
   const isPrimary = primary?.supplierId === supplierId;
-  const prices = Object.fromEntries(sku.prices.map((p) => [p.tier, p.price])) as Record<Tier, bigint>;
+  const prices = Object.fromEntries(sku.prices.map((p) => [p.tier, p.price])) as Record<
+    Tier,
+    bigint
+  >;
   const loss = isPrimary && sku.prices.length === 3 ? lossTiers(prices, newCost) : [];
   await writeAudit(tx, actor, {
     action: "costChange",
@@ -227,7 +278,10 @@ export async function applyCostChange(
     after: { supplierId, costPrice: newCost, lossTiers: loss },
   });
   if (loss.length > 0 && sku.active) {
-    await tx.sku.update({ where: { id: skuId }, data: { active: false, inactiveReason: LOSS_GUARD } });
+    await tx.sku.update({
+      where: { id: skuId },
+      data: { active: false, inactiveReason: LOSS_GUARD },
+    });
     await writeAudit(tx, actor, {
       action: "deactivate",
       entity: "Sku",

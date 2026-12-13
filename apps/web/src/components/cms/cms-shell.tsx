@@ -1,13 +1,28 @@
 "use client";
 
-import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Store, X } from "lucide-react";
+import {
+  ChevronRight,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Store,
+  X,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { activeModule, CMS_MODULES, HOME_ICON, type CmsItemId, type CmsModuleId } from "@/components/layout/modules";
+import {
+  activeModule,
+  CMS_MODULES,
+  HOME_ICON,
+  type CmsItemId,
+  type CmsModuleId,
+} from "@/components/layout/modules";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -81,9 +96,10 @@ export function CmsShell({
   }, []);
 
   const allowed = new Set(allowedItems);
-  const modules = CMS_MODULES.map((m) => ({ ...m, items: m.items.filter((i) => allowed.has(i.id)) })).filter(
-    (m) => m.items.length > 0,
-  );
+  const modules = CMS_MODULES.map((m) => ({
+    ...m,
+    items: m.items.filter((i) => allowed.has(i.id)),
+  })).filter((m) => m.items.length > 0);
   const current = modules.find((m) => m.id === module?.id);
   const HomeIcon = HOME_ICON;
   const moduleLabel = (id: CmsModuleId) => t(`cms.modules.${id}.label`);
@@ -103,7 +119,9 @@ export function CmsShell({
             title={collapsed ? t(`cms.items.${i.id}`) : undefined}
             className={cx(
               "flex h-10 items-center gap-3 border-l-2 px-3 text-[14px] font-medium transition-colors duration-[140ms]",
-              active ? "border-volt bg-graphite text-bone" : "border-transparent text-fog hover:bg-graphite hover:text-bone",
+              active
+                ? "border-volt bg-graphite text-bone"
+                : "border-transparent text-fog hover:bg-graphite hover:text-bone",
             )}
           >
             <span className={cx(collapsed && "min-[961px]:sr-only")}>{t(`cms.items.${i.id}`)}</span>
@@ -139,22 +157,39 @@ export function CmsShell({
         >
           <HomeIcon size={20} strokeWidth={1.5} aria-hidden="true" />
         </Link>
-        <nav aria-label={t("cms.breadcrumb")} className="flex min-w-0 items-center gap-1.5 text-[14px]">
-          <Link href={localePath(locale, "/cms")} className="font-bold whitespace-nowrap hover:text-volt">
+        <nav
+          aria-label={t("cms.breadcrumb")}
+          className="flex min-w-0 items-center gap-1.5 text-[14px]"
+        >
+          <Link
+            href={localePath(locale, "/cms")}
+            className="font-bold whitespace-nowrap hover:text-volt"
+          >
             {t("cms.brand")}
           </Link>
           {current ? (
             <>
               <ChevronRight size={14} className="shrink-0 text-ash" aria-hidden="true" />
-              <Link href={localePath(locale, current.href)} className="truncate text-fog hover:text-bone max-[600px]:hidden">
+              <Link
+                href={localePath(locale, current.href)}
+                className="truncate text-fog hover:text-bone max-[600px]:hidden"
+              >
                 {moduleLabel(current.id)}
               </Link>
             </>
           ) : null}
           {item ? (
             <>
-              <ChevronRight size={14} className="shrink-0 text-ash max-[600px]:hidden" aria-hidden="true" />
-              <Link href={localePath(locale, item.href)} aria-current="page" className="truncate text-bone">
+              <ChevronRight
+                size={14}
+                className="shrink-0 text-ash max-[600px]:hidden"
+                aria-hidden="true"
+              />
+              <Link
+                href={localePath(locale, item.href)}
+                aria-current="page"
+                className="truncate text-bone"
+              >
                 {t(`cms.items.${item.id}`)}
               </Link>
             </>
@@ -165,7 +200,7 @@ export function CmsShell({
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            aria-label={t("cms.palette.open")}
+            aria-label={`${t("cms.palette.shortcut")} — ${t("cms.palette.title")}`}
             className="flex h-9 items-center gap-2 border border-steel px-3 text-[13px] text-fog transition-colors hover:border-bone hover:text-bone"
           >
             <Search size={16} strokeWidth={1.5} aria-hidden="true" />

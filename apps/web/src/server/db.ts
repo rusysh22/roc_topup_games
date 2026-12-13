@@ -14,7 +14,13 @@ import { PrismaClient } from "@/generated/prisma/client";
  */
 export function createPrisma(url = process.env.DATABASE_URL, schema = process.env.DATABASE_SCHEMA) {
   if (!url) throw new Error("DATABASE_URL belum diisi (lihat .env.example)");
-  const adapter = new PrismaPg({ connectionString: url }, schema ? { schema } : undefined);
+  // `prisma dev` (PGlite) hanya aman dengan SATU koneksi: query paralel di koneksi berbeda
+  // merusak protokol (error 08P01). Set DATABASE_POOL_MAX=1 untuk prisma dev (lihat .env.example).
+  const max = Number.parseInt(process.env.DATABASE_POOL_MAX ?? "", 10);
+  const adapter = new PrismaPg(
+    { connectionString: url, ...(Number.isInteger(max) && max > 0 && { max }) },
+    schema ? { schema } : undefined,
+  );
   return new PrismaClient({ adapter });
 }
 

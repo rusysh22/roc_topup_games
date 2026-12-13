@@ -25,7 +25,15 @@ export type AccountFieldRow = {
   options: string;
 };
 
-const EMPTY: AccountFieldRow = { key: "", labelId: "", labelEn: "", type: "text", regex: "", placeholder: "", options: "" };
+const EMPTY: AccountFieldRow = {
+  key: "",
+  labelId: "",
+  labelEn: "",
+  type: "text",
+  regex: "",
+  placeholder: "",
+  options: "",
+};
 
 export function AccountSchemaForm({
   locale,
@@ -56,11 +64,28 @@ export function AccountSchemaForm({
       history={history}
       headerNote={headerNote}
     >
-      <FormSection title={t("cms.accountSchema.sections.general")} intro={t("cms.accountSchema.sections.generalIntro")}>
-        <TextInput field="accountSchema.name" name="name" defaultValue={values?.name} required maxLength={60} />
+      <FormSection
+        title={t("cms.accountSchema.sections.general")}
+        intro={t("cms.accountSchema.sections.generalIntro")}
+      >
+        <TextInput
+          field="accountSchema.name"
+          name="name"
+          defaultValue={values?.name}
+          required
+          maxLength={60}
+        />
       </FormSection>
-      <FormSection title={t("cms.accountSchema.sections.fields")} intro={t("cms.accountSchema.sections.fieldsIntro")} columns={1}>
-        <FieldLines initial={values?.fields ?? [{ ...EMPTY, key: "userId", labelId: "User ID", labelEn: "User ID" }]} />
+      <FormSection
+        title={t("cms.accountSchema.sections.fields")}
+        intro={t("cms.accountSchema.sections.fieldsIntro")}
+        columns={1}
+      >
+        <FieldLines
+          initial={
+            values?.fields ?? [{ ...EMPTY, key: "userId", labelId: "User ID", labelEn: "User ID" }]
+          }
+        />
       </FormSection>
     </FormPage>
   );
@@ -119,7 +144,12 @@ function FieldLines({ initial }: { initial: AccountFieldRow[] }) {
                 #
               </th>
               {cols.map((c) => (
-                <th key={c.key} scope="col" title={fieldHelp(c.field, locale)} className={cx("t-micro px-2 py-2 font-semibold text-fog", c.width)}>
+                <th
+                  key={c.key}
+                  scope="col"
+                  title={fieldHelp(c.field, locale)}
+                  className={cx("t-micro px-2 py-2 font-semibold text-fog", c.width)}
+                >
                   {fieldLabel(c.field, locale)}
                   {c.key === "labelId" ? " ID" : c.key === "labelEn" ? " EN" : ""}
                 </th>
@@ -165,20 +195,34 @@ function FieldLines({ initial }: { initial: AccountFieldRow[] }) {
                           )}
                         />
                       )}
-                      {err ? <p className="mt-1 text-[12px] text-peach">{errorText(locale, err)}</p> : null}
+                      {err ? (
+                        <p className="mt-1 text-[12px] text-peach">{errorText(locale, err)}</p>
+                      ) : null}
                     </td>
                   );
                 })}
                 <td className="px-1.5 py-1.5">
                   {editing ? (
                     <div className="flex">
-                      <IconBtn label={t("cms.form.moveUp", { n: i + 1 })} disabled={i === 0} onClick={() => move(i, -1)}>
+                      <IconBtn
+                        label={t("cms.form.moveUp", { n: i + 1 })}
+                        disabled={i === 0}
+                        onClick={() => move(i, -1)}
+                      >
                         <ArrowUp size={14} aria-hidden="true" />
                       </IconBtn>
-                      <IconBtn label={t("cms.form.moveDown", { n: i + 1 })} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                      <IconBtn
+                        label={t("cms.form.moveDown", { n: i + 1 })}
+                        disabled={i === rows.length - 1}
+                        onClick={() => move(i, 1)}
+                      >
                         <ArrowDown size={14} aria-hidden="true" />
                       </IconBtn>
-                      <IconBtn label={t("cms.form.removeRow", { n: i + 1 })} danger onClick={() => setRows((l) => l.filter((_, j) => j !== i))}>
+                      <IconBtn
+                        label={t("cms.form.removeRow", { n: i + 1 })}
+                        danger
+                        onClick={() => setRows((l) => l.filter((_, j) => j !== i))}
+                      >
                         <Trash2 size={14} aria-hidden="true" />
                       </IconBtn>
                     </div>
@@ -225,7 +269,10 @@ function IconBtn({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={cx("grid size-9 place-items-center text-fog disabled:text-ash", danger ? "hover:text-peach" : "hover:text-bone")}
+      className={cx(
+        "grid size-9 place-items-center text-fog disabled:text-ash",
+        danger ? "hover:text-peach" : "hover:text-bone",
+      )}
     >
       {children}
     </button>

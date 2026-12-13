@@ -21,7 +21,9 @@ if (!url) {
   process.exit(1);
 }
 const schema = process.env.DATABASE_SCHEMA;
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, schema ? { schema } : undefined) });
+const db = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: url, max: 1 }, schema ? { schema } : undefined),
+});
 
 const CMS_USERS = [
   { email: "owner@demo.local", name: "Owner Demo", role: "OWNER" },
@@ -41,22 +43,77 @@ const CATEGORIES = [
 
 const SCHEMAS: Record<string, Prisma.InputJsonValue> = {
   "User ID + Zone ID": [
-    { key: "userId", labelId: "User ID", labelEn: "User ID", type: "number", regex: "^\\d{6,12}$", placeholder: "12345678", options: "" },
-    { key: "zoneId", labelId: "Zone ID", labelEn: "Zone ID", type: "number", regex: "^\\d{3,5}$", placeholder: "1234", options: "" },
+    {
+      key: "userId",
+      labelId: "User ID",
+      labelEn: "User ID",
+      type: "number",
+      regex: "^\\d{6,12}$",
+      placeholder: "12345678",
+      options: "",
+    },
+    {
+      key: "zoneId",
+      labelId: "Zone ID",
+      labelEn: "Zone ID",
+      type: "number",
+      regex: "^\\d{3,5}$",
+      placeholder: "1234",
+      options: "",
+    },
   ],
   "Player ID": [
-    { key: "userId", labelId: "Player ID", labelEn: "Player ID", type: "number", regex: "^\\d{8,12}$", placeholder: "123456789", options: "" },
+    {
+      key: "userId",
+      labelId: "Player ID",
+      labelEn: "Player ID",
+      type: "number",
+      regex: "^\\d{8,12}$",
+      placeholder: "123456789",
+      options: "",
+    },
   ],
   "UID + Server": [
-    { key: "userId", labelId: "UID", labelEn: "UID", type: "number", regex: "^\\d{9,10}$", placeholder: "800123456", options: "" },
-    { key: "server", labelId: "Server", labelEn: "Server", type: "select", regex: "", placeholder: "", options: "Asia,America,Europe,TW-HK-MO" },
+    {
+      key: "userId",
+      labelId: "UID",
+      labelEn: "UID",
+      type: "number",
+      regex: "^\\d{9,10}$",
+      placeholder: "800123456",
+      options: "",
+    },
+    {
+      key: "server",
+      labelId: "Server",
+      labelEn: "Server",
+      type: "select",
+      regex: "",
+      placeholder: "",
+      options: "Asia,America,Europe,TW-HK-MO",
+    },
   ],
   "Nomor HP": [
-    { key: "phone", labelId: "Nomor HP", labelEn: "Phone number", type: "text", regex: "^(\\+62|62|0)8\\d{8,11}$", placeholder: "0812xxxxxxxx", options: "" },
+    {
+      key: "phone",
+      labelId: "Nomor HP",
+      labelEn: "Phone number",
+      type: "text",
+      regex: "^(\\+62|62|0)8\\d{8,11}$",
+      placeholder: "0812xxxxxxxx",
+      options: "",
+    },
   ],
 };
 
-type SkuSeed = { code: string; name: [string, string]; base: number; bonus?: number; cost: number; best?: boolean };
+type SkuSeed = {
+  code: string;
+  name: [string, string];
+  base: number;
+  bonus?: number;
+  cost: number;
+  best?: boolean;
+};
 type GameSeed = {
   slug: string;
   name: [string, string];
@@ -70,7 +127,11 @@ type GameSeed = {
   groups: { name: [string, string]; skus: SkuSeed[] }[];
 };
 
-const diamond = (prefix: string, unit: [string, string], rows: [number, number, number, boolean?][]): SkuSeed[] =>
+const diamond = (
+  prefix: string,
+  unit: [string, string],
+  rows: [number, number, number, boolean?][],
+): SkuSeed[] =>
   rows.map(([base, bonus, cost, best]) => ({
     code: `${prefix}-${base + bonus}`,
     name: [`${base + bonus} ${unit[0]}`, `${base + bonus} ${unit[1]}`],
@@ -90,8 +151,32 @@ const GAMES: GameSeed[] = [
     region: "ID",
     idCheck: true,
     groups: [
-      { name: ["Diamond", "Diamonds"], skus: diamond("AL-DM", ["Diamond", "Diamonds"], [[78, 8, 21_900, true], [156, 16, 43_100], [234, 23, 64_500], [625, 81, 172_000], [1860, 335, 535_000]]) },
-      { name: ["Pass mingguan", "Weekly pass"], skus: [{ code: "AL-WP", name: ["Pass mingguan", "Weekly pass"], base: 1, cost: 27_200, best: false }] },
+      {
+        name: ["Diamond", "Diamonds"],
+        skus: diamond(
+          "AL-DM",
+          ["Diamond", "Diamonds"],
+          [
+            [78, 8, 21_900, true],
+            [156, 16, 43_100],
+            [234, 23, 64_500],
+            [625, 81, 172_000],
+            [1860, 335, 535_000],
+          ],
+        ),
+      },
+      {
+        name: ["Pass mingguan", "Weekly pass"],
+        skus: [
+          {
+            code: "AL-WP",
+            name: ["Pass mingguan", "Weekly pass"],
+            base: 1,
+            cost: 27_200,
+            best: false,
+          },
+        ],
+      },
     ],
   },
   {
@@ -102,7 +187,21 @@ const GAMES: GameSeed[] = [
     schema: "Player ID",
     region: "ID",
     idCheck: true,
-    groups: [{ name: ["Gem", "Gems"], skus: diamond("SR-GM", ["Gem", "Gems"], [[70, 0, 9_400, true], [140, 0, 18_700], [355, 0, 46_500], [720, 0, 93_000]]) }],
+    groups: [
+      {
+        name: ["Gem", "Gems"],
+        skus: diamond(
+          "SR-GM",
+          ["Gem", "Gems"],
+          [
+            [70, 0, 9_400, true],
+            [140, 0, 18_700],
+            [355, 0, 46_500],
+            [720, 0, 93_000],
+          ],
+        ),
+      },
+    ],
   },
   {
     slug: "mythic-quest",
@@ -111,7 +210,20 @@ const GAMES: GameSeed[] = [
     category: "games",
     schema: "UID + Server",
     region: "Global",
-    groups: [{ name: ["Kristal", "Crystals"], skus: diamond("MQ-CR", ["Kristal", "Crystals"], [[60, 0, 13_200], [300, 30, 66_000, true], [980, 110, 205_000]]) }],
+    groups: [
+      {
+        name: ["Kristal", "Crystals"],
+        skus: diamond(
+          "MQ-CR",
+          ["Kristal", "Crystals"],
+          [
+            [60, 0, 13_200],
+            [300, 30, 66_000, true],
+            [980, 110, 205_000],
+          ],
+        ),
+      },
+    ],
   },
   {
     slug: "neon-drift",
@@ -120,7 +232,19 @@ const GAMES: GameSeed[] = [
     category: "games",
     schema: "Player ID",
     region: "ID",
-    groups: [{ name: ["Koin", "Coins"], skus: diamond("ND-CN", ["Koin", "Coins"], [[100, 0, 14_500], [500, 50, 70_000]]) }],
+    groups: [
+      {
+        name: ["Koin", "Coins"],
+        skus: diamond(
+          "ND-CN",
+          ["Koin", "Coins"],
+          [
+            [100, 0, 14_500],
+            [500, 50, 70_000],
+          ],
+        ),
+      },
+    ],
   },
   {
     slug: "pixel-kingdom",
@@ -130,7 +254,19 @@ const GAMES: GameSeed[] = [
     schema: "Player ID",
     region: "Global",
     delivery: "MANUAL",
-    groups: [{ name: ["Permata", "Gems"], skus: diamond("PK-GM", ["Permata", "Gems"], [[120, 0, 15_800], [600, 60, 77_000]]) }],
+    groups: [
+      {
+        name: ["Permata", "Gems"],
+        skus: diamond(
+          "PK-GM",
+          ["Permata", "Gems"],
+          [
+            [120, 0, 15_800],
+            [600, 60, 77_000],
+          ],
+        ),
+      },
+    ],
   },
   {
     slug: "star-brawl",
@@ -140,7 +276,12 @@ const GAMES: GameSeed[] = [
     schema: "Player ID",
     region: "ID",
     status: "DRAFT",
-    groups: [{ name: ["Bintang", "Stars"], skus: diamond("SB-ST", ["Bintang", "Stars"], [[50, 0, 8_000]]) }],
+    groups: [
+      {
+        name: ["Bintang", "Stars"],
+        skus: diamond("SB-ST", ["Bintang", "Stars"], [[50, 0, 8_000]]),
+      },
+    ],
   },
   {
     slug: "voucher-game-demo",
@@ -153,8 +294,19 @@ const GAMES: GameSeed[] = [
       {
         name: ["Voucher", "Voucher"],
         skus: [
-          { code: "VG-50K", name: ["Voucher Rp 50.000", "IDR 50,000 voucher"], base: 50_000, cost: 49_000 },
-          { code: "VG-100K", name: ["Voucher Rp 100.000", "IDR 100,000 voucher"], base: 100_000, cost: 97_500, best: true },
+          {
+            code: "VG-50K",
+            name: ["Voucher Rp 50.000", "IDR 50,000 voucher"],
+            base: 50_000,
+            cost: 49_000,
+          },
+          {
+            code: "VG-100K",
+            name: ["Voucher Rp 100.000", "IDR 100,000 voucher"],
+            base: 100_000,
+            cost: 97_500,
+            best: true,
+          },
         ],
       },
     ],
@@ -183,7 +335,14 @@ const GAMES: GameSeed[] = [
     category: "ewallet",
     schema: "Nomor HP",
     region: "ID",
-    groups: [{ name: ["Saldo", "Balance"], skus: [{ code: "DW-50K", name: ["Saldo 50.000", "Balance 50,000"], base: 50_000, cost: 50_500 }] }],
+    groups: [
+      {
+        name: ["Saldo", "Balance"],
+        skus: [
+          { code: "DW-50K", name: ["Saldo 50.000", "Balance 50,000"], base: 50_000, cost: 50_500 },
+        ],
+      },
+    ],
   },
   {
     slug: "live-coins-demo",
@@ -192,7 +351,19 @@ const GAMES: GameSeed[] = [
     category: "live",
     schema: "Player ID",
     region: "ID",
-    groups: [{ name: ["Koin", "Coins"], skus: diamond("LC-CN", ["Koin", "Coins"], [[100, 0, 15_000], [500, 0, 74_000]]) }],
+    groups: [
+      {
+        name: ["Koin", "Coins"],
+        skus: diamond(
+          "LC-CN",
+          ["Koin", "Coins"],
+          [
+            [100, 0, 15_000],
+            [500, 0, 74_000],
+          ],
+        ),
+      },
+    ],
   },
 ];
 
@@ -209,24 +380,42 @@ const initials = (name: string) =>
 
 async function main() {
   for (const u of CMS_USERS) {
-    await db.cmsUser.upsert({ where: { email: u.email }, create: u, update: { name: u.name, role: u.role, active: true } });
+    await db.cmsUser.upsert({
+      where: { email: u.email },
+      create: u,
+      update: { name: u.name, role: u.role, active: true },
+    });
   }
 
   const supplier = await db.supplier.upsert({
     where: { code: "SANDBOX" },
-    create: { code: "SANDBOX", name: "Sandbox (demo)", adapter: "SANDBOX_FAKE", balance: 5_000_000n, lowBalanceThreshold: 500_000n },
+    create: {
+      code: "SANDBOX",
+      name: "Sandbox (demo)",
+      adapter: "SANDBOX_FAKE",
+      balance: 5_000_000n,
+      lowBalanceThreshold: 500_000n,
+    },
     update: {},
   });
 
   const categoryIds: Record<string, string> = {};
   for (const [i, c] of CATEGORIES.entries()) {
-    const row = await db.category.upsert({ where: { slug: c.slug }, create: { ...c, sortOrder: i * 10 }, update: {} });
+    const row = await db.category.upsert({
+      where: { slug: c.slug },
+      create: { ...c, sortOrder: i * 10 },
+      update: {},
+    });
     categoryIds[c.slug] = row.id;
   }
 
   const schemaIds: Record<string, string> = {};
   for (const [name, fields] of Object.entries(SCHEMAS)) {
-    const row = await db.accountSchema.upsert({ where: { name }, create: { name, fields }, update: {} });
+    const row = await db.accountSchema.upsert({
+      where: { name },
+      create: { name, fields },
+      update: {},
+    });
     schemaIds[name] = row.id;
   }
 
@@ -247,8 +436,10 @@ async function main() {
         initials: initials(g.name[0]),
         status: g.status ?? "ACTIVE",
         sortOrder: gi * 10,
-        howToId: "1. Masukkan data akun.\n2. Pilih nominal.\n3. Pilih metode bayar lalu bayar.\n4. Item masuk otomatis.",
-        howToEn: "1. Enter your account data.\n2. Pick an item.\n3. Choose a payment method and pay.\n4. The item arrives automatically.",
+        howToId:
+          "1. Masukkan data akun.\n2. Pilih nominal.\n3. Pilih metode bayar lalu bayar.\n4. Item masuk otomatis.",
+        howToEn:
+          "1. Enter your account data.\n2. Pick an item.\n3. Choose a payment method and pay.\n4. The item arrives automatically.",
         termsId: "Data DEMO untuk pengembangan. Bukan produk sungguhan.",
         termsEn: "DEMO data for development. Not a real product.",
       },
@@ -256,7 +447,9 @@ async function main() {
     });
 
     for (const [ri, grp] of g.groups.entries()) {
-      const existing = await db.skuGroup.findFirst({ where: { gameId: game.id, nameId: grp.name[0] } });
+      const existing = await db.skuGroup.findFirst({
+        where: { gameId: game.id, nameId: grp.name[0] },
+      });
       const group =
         existing ??
         (await db.skuGroup.create({
@@ -265,7 +458,12 @@ async function main() {
 
       for (const [si, s] of grp.skus.entries()) {
         const cost = BigInt(s.cost);
-        const tiers = TIERS.map((tier) => ({ tier, price: 0n, markupBp: MARKUP_BP[tier], markupFlat: 0n }));
+        const tiers = TIERS.map((tier) => ({
+          tier,
+          price: 0n,
+          markupBp: MARKUP_BP[tier],
+          markupFlat: 0n,
+        }));
         const prices = resolveTierPrices({ mode: "MARKUP", cost, roundTo: 100, tiers });
         const sku = await db.sku.upsert({
           where: { code: s.code },
@@ -288,13 +486,25 @@ async function main() {
         for (const t of tiers) {
           await db.skuPrice.upsert({
             where: { skuId_tier: { skuId: sku.id, tier: t.tier } },
-            create: { skuId: sku.id, tier: t.tier, price: prices[t.tier], markupBp: t.markupBp, markupFlat: 0n },
+            create: {
+              skuId: sku.id,
+              tier: t.tier,
+              price: prices[t.tier],
+              markupBp: t.markupBp,
+              markupFlat: 0n,
+            },
             update: {},
           });
         }
         await db.skuSupplier.upsert({
           where: { skuId_supplierId: { skuId: sku.id, supplierId: supplier.id } },
-          create: { skuId: sku.id, supplierId: supplier.id, supplierCode: s.code.toLowerCase(), costPrice: cost, priority: 1 },
+          create: {
+            skuId: sku.id,
+            supplierId: supplier.id,
+            supplierCode: s.code.toLowerCase(),
+            costPrice: cost,
+            priority: 1,
+          },
           update: {},
         });
         skuCount++;
@@ -304,22 +514,46 @@ async function main() {
 
   const banners = [
     {
-      tagId: "Promo minggu ini", tagEn: "This week's deal",
-      titleId: "Pass mingguan ", accentId: "hemat 20%", afterId: " untuk member baru",
-      titleEn: "Weekly pass ", accentEn: "20% off", afterEn: " for new members",
-      ctaId: "Top up sekarang", ctaEn: "Top up now", href: "/topup/arena-legends", big: "-20%",
+      tagId: "Promo minggu ini",
+      tagEn: "This week's deal",
+      titleId: "Pass mingguan ",
+      accentId: "hemat 20%",
+      afterId: " untuk member baru",
+      titleEn: "Weekly pass ",
+      accentEn: "20% off",
+      afterEn: " for new members",
+      ctaId: "Top up sekarang",
+      ctaEn: "Top up now",
+      href: "/topup/arena-legends",
+      big: "-20%",
     },
     {
-      tagId: "Bayar pakai QRIS", tagEn: "Pay with QRIS",
-      titleId: "Biaya QRIS ", accentId: "gratis", afterId: " untuk semua game",
-      titleEn: "QRIS fee is ", accentEn: "free", afterEn: " for every game",
-      ctaId: "Lihat game", ctaEn: "Browse games", href: "/topup/sky-raiders", big: "Rp 0",
+      tagId: "Bayar pakai QRIS",
+      tagEn: "Pay with QRIS",
+      titleId: "Biaya QRIS ",
+      accentId: "gratis",
+      afterId: " untuk semua game",
+      titleEn: "QRIS fee is ",
+      accentEn: "free",
+      afterEn: " for every game",
+      ctaId: "Lihat game",
+      ctaEn: "Browse games",
+      href: "/topup/sky-raiders",
+      big: "Rp 0",
     },
     {
-      tagId: "Bonus top up", tagEn: "Top-up bonus",
-      titleId: "Kristal ", accentId: "bonus 2×", afterId: " pembelian pertama",
-      titleEn: "Crystals ", accentEn: "2× bonus", afterEn: " on first purchase",
-      ctaId: "Ambil bonus", ctaEn: "Claim bonus", href: "/topup/mythic-quest", big: "2×",
+      tagId: "Bonus top up",
+      tagEn: "Top-up bonus",
+      titleId: "Kristal ",
+      accentId: "bonus 2×",
+      afterId: " pembelian pertama",
+      titleEn: "Crystals ",
+      accentEn: "2× bonus",
+      afterEn: " on first purchase",
+      ctaId: "Ambil bonus",
+      ctaEn: "Claim bonus",
+      href: "/topup/mythic-quest",
+      big: "2×",
     },
   ];
   if ((await db.banner.count()) === 0) {
@@ -333,12 +567,20 @@ async function main() {
     where: { key: "home.trust" },
     create: {
       key: "home.trust",
-      value: { transactions: 12_480, avgDeliverySeconds: 38, ratingX10: 49, reviews: 1_204, paymentMethods: 12 },
+      value: {
+        transactions: 12_480,
+        avgDeliverySeconds: 38,
+        ratingX10: 49,
+        reviews: 1_204,
+        paymentMethods: 12,
+      },
     },
     update: {},
   });
 
-  console.log(`Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner.`);
+  console.log(
+    `Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner.`,
+  );
 }
 
 main()

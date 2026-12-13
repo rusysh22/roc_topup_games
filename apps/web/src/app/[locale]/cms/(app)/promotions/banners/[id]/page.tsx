@@ -17,7 +17,11 @@ import { BannerForm } from "../banner-form";
 
 const BASE = "/cms/promotions/banners";
 
-export default async function BannerPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function BannerPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "promos.manage");
@@ -26,16 +30,28 @@ export default async function BannerPage({ params }: { params: Promise<{ locale:
   if (!row) notFound();
   const [history, ids] = await Promise.all([
     recordHistory(actor, "Banner", id),
-    db.banner.findMany({ select: { id: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
+    db.banner.findMany({
+      select: { id: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
   ]);
   return (
     <BannerForm
       locale={locale}
-      values={{ ...row, startsAt: toWibInputValue(row.startsAt), endsAt: toWibInputValue(row.endsAt) }}
+      values={{
+        ...row,
+        startsAt: toWibInputValue(row.startsAt),
+        endsAt: toWibInputValue(row.endsAt),
+      }}
       imageUrl={mediaUrl(row.imageKey)}
       action={saveBannerAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
     />
   );

@@ -23,7 +23,7 @@ export async function listAudit(actor: Actor, query: ListQuery = {}) {
     }),
     ...(entity && { entity }),
   };
-  const [rows, total] = await db.$transaction([
+  const [rows, total] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip, take }),
     db.auditLog.count({ where }),
   ]);

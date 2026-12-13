@@ -43,8 +43,20 @@ export default async function SkuGroupsPage({
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.game.nameId} — ${r.nameId}`}
       rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}
-      facets={[{ key: "game", field: "skuGroup.gameId", options: games.map((g) => ({ value: g.id, label: g.nameId })) }]}
-      groupBy={[{ key: "game", field: "skuGroup.gameId", get: (r) => ({ key: r.gameId, label: r.game.nameId }) }]}
+      facets={[
+        {
+          key: "game",
+          field: "skuGroup.gameId",
+          options: games.map((g) => ({ value: g.id, label: g.nameId })),
+        },
+      ]}
+      groupBy={[
+        {
+          key: "game",
+          field: "skuGroup.gameId",
+          get: (r) => ({ key: r.gameId, label: r.game.nameId }),
+        },
+      ]}
       columns={[
         { field: "skuGroup.name", cell: (r) => r.nameId },
         { field: "skuGroup.gameId", cell: (r) => r.game.nameId },
@@ -52,9 +64,17 @@ export default async function SkuGroupsPage({
           field: "skuGroup.skuCount",
           align: "right",
           cell: (r) => formatInteger(r._count.skus, locale),
-          aggregate: (rows) => formatInteger(rows.reduce((s, r) => s + r._count.skus, 0), locale),
+          aggregate: (rows) =>
+            formatInteger(
+              rows.reduce((s, r) => s + r._count.skus, 0),
+              locale,
+            ),
         },
-        { field: "skuGroup.sortOrder", align: "right", cell: (r) => formatInteger(r.sortOrder, locale) },
+        {
+          field: "skuGroup.sortOrder",
+          align: "right",
+          cell: (r) => formatInteger(r.sortOrder, locale),
+        },
       ]}
     />
   );

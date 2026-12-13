@@ -43,7 +43,14 @@ export async function uploadImage(
     return { key: await putImage(folder, file) };
   } catch (error) {
     if (error instanceof UploadError) {
-      return { error: error.code === "TOO_LARGE" ? "imageTooLarge" : error.code === "EMPTY" ? "imageEmpty" : "imageType" };
+      return {
+        error:
+          error.code === "TOO_LARGE"
+            ? "imageTooLarge"
+            : error.code === "EMPTY"
+              ? "imageEmpty"
+              : "imageType",
+      };
     }
     throw error;
   }
@@ -53,7 +60,12 @@ export async function uploadImage(
  * Akhiri aksi simpan: error → state; sukses → revalidasi toko & daftar CMS, lalu
  * record baru dialihkan ke halaman formnya, record lama kembali ke mode baca.
  */
-export function finish(result: MutationResult, locale: Locale, id: string | null, base: string): FormState {
+export function finish(
+  result: MutationResult,
+  locale: Locale,
+  id: string | null,
+  base: string,
+): FormState {
   if (!result.ok) return fail(result.errors);
   revalidatePath(`/${locale}`, "layout");
   if (!id) redirect(localePath(locale, `${base}/${result.id}`) as Route);

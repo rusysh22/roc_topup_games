@@ -23,10 +23,16 @@ export async function listBanners(actor: Actor, query: ListQuery = {}) {
         { tagId: { contains: q, mode: "insensitive" } },
       ],
     }),
-    ...(status && ["DRAFT", "ACTIVE", "ARCHIVED"].includes(status) && { status: status as "ACTIVE" }),
+    ...(status &&
+      ["DRAFT", "ACTIVE", "ARCHIVED"].includes(status) && { status: status as "ACTIVE" }),
   };
-  const [rows, total] = await db.$transaction([
-    db.banner.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], skip, take }),
+  const [rows, total] = await Promise.all([
+    db.banner.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      skip,
+      take,
+    }),
     db.banner.count({ where }),
   ]);
   return listResult(rows, total, page);
@@ -37,19 +43,35 @@ export async function getBanner(actor: Actor, id: string) {
   return db.banner.findUnique({ where: { id } });
 }
 
-export function saveBanner(actor: Actor, id: string | null, raw: unknown, media: { imageKey?: string } = {}) {
+export function saveBanner(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  media: { imageKey?: string } = {},
+) {
   return mutate(actor, "promos.manage", bannerInput, raw, (input) =>
     db.$transaction(async (tx) => {
       const data = { ...input, ...(media.imageKey && { imageKey: media.imageKey }) };
       if (!id) {
         const row = await tx.banner.create({ data });
-        await writeAudit(tx, actor, { action: "create", entity: "Banner", entityId: row.id, after: row });
+        await writeAudit(tx, actor, {
+          action: "create",
+          entity: "Banner",
+          entityId: row.id,
+          after: row,
+        });
         return row.id;
       }
       const before = await tx.banner.findUnique({ where: { id } });
       if (!before) throw new NotFoundError();
       const row = await tx.banner.update({ where: { id }, data });
-      await writeAudit(tx, actor, { action: "update", entity: "Banner", entityId: id, before, after: row });
+      await writeAudit(tx, actor, {
+        action: "update",
+        entity: "Banner",
+        entityId: id,
+        before,
+        after: row,
+      });
       return id;
     }),
   );

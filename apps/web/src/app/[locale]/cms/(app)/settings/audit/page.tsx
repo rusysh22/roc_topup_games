@@ -49,15 +49,37 @@ export default async function AuditPage({
       result={result}
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.action} ${r.entity} ${r.entityId}`}
-      rowHref={(r) => localePath(locale, ENTITY_PATH[r.entity] ? `${ENTITY_PATH[r.entity]}/${r.entityId}` : BASE)}
-      facets={[{ key: "entity", field: "audit.entity", options: codeOptions("auditEntity", locale) }]}
+      rowHref={(r) =>
+        localePath(locale, ENTITY_PATH[r.entity] ? `${ENTITY_PATH[r.entity]}/${r.entityId}` : BASE)
+      }
+      facets={[
+        { key: "entity", field: "audit.entity", options: codeOptions("auditEntity", locale) },
+      ]}
       columns={[
-        { field: "audit.createdAt", cell: (r) => <time dateTime={r.createdAt.toISOString()}>{formatDateTimeWib(r.createdAt)}</time> },
+        {
+          field: "audit.createdAt",
+          cell: (r) => (
+            <time dateTime={r.createdAt.toISOString()}>{formatDateTimeWib(r.createdAt)}</time>
+          ),
+        },
         { field: "audit.actorName", cell: (r) => r.actorName || "—" },
-        { field: "audit.action", cell: (r) => <CodeLabel domain="auditAction" code={r.action} locale={locale} /> },
-        { field: "audit.entity", cell: (r) => <CodeLabel domain="auditEntity" code={r.entity} locale={locale} /> },
-        { field: "audit.entityId", cell: (r) => <span className="font-mono text-[12px] text-fog">{r.entityId}</span> },
-        { field: "audit.reason", cell: (r) => (r.reason ? <CodeLabel domain="inactiveReason" code={r.reason} locale={locale} /> : "—") },
+        {
+          field: "audit.action",
+          cell: (r) => <CodeLabel domain="auditAction" code={r.action} locale={locale} />,
+        },
+        {
+          field: "audit.entity",
+          cell: (r) => <CodeLabel domain="auditEntity" code={r.entity} locale={locale} />,
+        },
+        {
+          field: "audit.entityId",
+          cell: (r) => <span className="font-mono text-[12px] text-fog">{r.entityId}</span>,
+        },
+        {
+          field: "audit.reason",
+          cell: (r) =>
+            r.reason ? <CodeLabel domain="inactiveReason" code={r.reason} locale={locale} /> : "—",
+        },
       ]}
     />
   );

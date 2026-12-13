@@ -62,9 +62,14 @@ export function FormField({
         {extra ? <span className="ml-auto">{extra}</span> : null}
       </div>
       {helpOpen ? (
-        <p id={helpId} className="mb-2 border-l-2 border-steel bg-graphite px-3 py-2 text-[12px] leading-5 text-fog">
+        <p
+          id={helpId}
+          className="mb-2 border-l-2 border-steel bg-graphite px-3 py-2 text-[12px] leading-5 text-fog"
+        >
           {fieldHelp(field, locale)}
-          <span className="mt-0.5 block text-ash">{t("cms.form.technicalName", { name: field })}</span>
+          <span className="mt-0.5 block text-ash">
+            {t("cms.form.technicalName", { name: field })}
+          </span>
         </p>
       ) : null}
       {children}
@@ -224,9 +229,17 @@ export function MoneyBox({
   onAmountChange?: (value: bigint | null) => void;
   label?: string;
 }) {
-  const initial = defaultValue === null || defaultValue === undefined ? "" : groupDigits(defaultValue.toString(), sep);
+  const initial =
+    defaultValue === null || defaultValue === undefined
+      ? ""
+      : groupDigits(defaultValue.toString(), sep);
   return (
-    <div className={cx("flex h-11 items-center rounded-xs border bg-graphite has-[:disabled]:border-transparent has-[:disabled]:bg-transparent", invalid ? "border-peach" : "border-steel focus-within:border-bone")}>
+    <div
+      className={cx(
+        "flex h-11 items-center rounded-xs border bg-graphite has-[:disabled]:border-transparent has-[:disabled]:bg-transparent",
+        invalid ? "border-peach" : "border-steel focus-within:border-bone",
+      )}
+    >
       <span className="pl-3 text-[13px] text-fog" aria-hidden="true">
         Rp
       </span>
@@ -251,20 +264,36 @@ export function MoneyBox({
   );
 }
 
-export function Toggle({ field, name, defaultChecked }: { field: FieldKey; name: string; defaultChecked?: boolean }) {
+export function Toggle({
+  field,
+  name,
+  defaultChecked,
+}: {
+  field: FieldKey;
+  name: string;
+  defaultChecked?: boolean;
+}) {
   const id = useId();
   const { locale } = useFormCtx();
   const t = createTranslator(locale);
   return (
     <FormField field={field} htmlFor={id}>
       <label className="inline-flex h-11 cursor-pointer items-center gap-3 has-[:disabled]:cursor-default">
-        <input id={id} type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
+        <input
+          id={id}
+          type="checkbox"
+          name={name}
+          defaultChecked={defaultChecked}
+          className="peer sr-only"
+        />
         <span
           aria-hidden="true"
           className="relative h-6 w-11 border border-steel bg-graphite transition-colors peer-checked:border-volt peer-checked:bg-volt-tint peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-volt after:absolute after:top-[3px] after:left-[3px] after:size-4 after:bg-fog after:transition-transform peer-checked:after:translate-x-5 peer-checked:after:bg-volt"
         />
         <span className="text-[14px] text-fog peer-checked:hidden">{t("cms.list.no")}</span>
-        <span className="hidden text-[14px] text-volt peer-checked:inline">{t("cms.list.yes")}</span>
+        <span className="hidden text-[14px] text-volt peer-checked:inline">
+          {t("cms.list.yes")}
+        </span>
       </label>
     </FormField>
   );
@@ -374,7 +403,9 @@ export function BilingualInput({
           )}
         >
           {code}
-          {i === 1 && !enFilled ? <span className="sr-only"> — {t("cms.form.untranslated")}</span> : null}
+          {i === 1 && !enFilled ? (
+            <span className="sr-only"> — {t("cms.form.untranslated")}</span>
+          ) : null}
         </button>
       ))}
     </span>
@@ -389,23 +420,49 @@ export function BilingualInput({
     "aria-invalid": errors[names[i]] ? true : undefined,
     "aria-required": (i === 0 && required) || undefined,
     lang: i === 0 ? "id" : "en",
-    onInput: i === 1 ? (e: { currentTarget: { value: string } }) => setEnFilled(e.currentTarget.value.trim() !== "") : undefined,
+    onInput:
+      i === 1
+        ? (e: { currentTarget: { value: string } }) =>
+            setEnFilled(e.currentTarget.value.trim() !== "")
+        : undefined,
   });
 
   return (
-    <FormField field={field} htmlFor={id} required={required} error={error} wide={multiline} extra={tabs}>
+    <FormField
+      field={field}
+      htmlFor={id}
+      required={required}
+      error={error}
+      wide={multiline}
+      extra={tabs}
+    >
       {multiline ? (
         <>
-          <textarea {...common(0)} rows={5} className={inputCls(Boolean(errors[names[0]]), "py-2.5 leading-6")} />
-          <textarea ref={enRef} {...common(1)} rows={5} className={inputCls(Boolean(errors[names[1]]), "py-2.5 leading-6")} />
+          <textarea
+            {...common(0)}
+            rows={5}
+            className={inputCls(Boolean(errors[names[0]]), "py-2.5 leading-6")}
+          />
+          <textarea
+            ref={enRef}
+            {...common(1)}
+            rows={5}
+            className={inputCls(Boolean(errors[names[1]]), "py-2.5 leading-6")}
+          />
         </>
       ) : (
         <>
           <input {...common(0)} className={inputCls(Boolean(errors[names[0]]), "h-11")} />
-          <input ref={enRef} {...common(1)} className={inputCls(Boolean(errors[names[1]]), "h-11")} />
+          <input
+            ref={enRef}
+            {...common(1)}
+            className={inputCls(Boolean(errors[names[1]]), "h-11")}
+          />
         </>
       )}
-      {!enFilled ? <p className="mt-1.5 text-[12px] text-fog">EN: {t("cms.form.untranslated")}</p> : null}
+      {!enFilled ? (
+        <p className="mt-1.5 text-[12px] text-fog">EN: {t("cms.form.untranslated")}</p>
+      ) : null}
     </FormField>
   );
 }
@@ -429,14 +486,22 @@ export function ImageInput({
   const [tooBig, setTooBig] = useState(false);
   const shown = preview ?? currentUrl;
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
-  }, [preview]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
   return (
     <FormField field={field} htmlFor={id} error={tooBig ? t("cms.errors.imageTooLarge") : error}>
       <div className="flex items-start gap-4">
-        <div className={cx("grid w-28 shrink-0 place-items-center overflow-hidden border border-steel bg-graphite", aspect)}>
+        <div
+          className={cx(
+            "grid w-28 shrink-0 place-items-center overflow-hidden border border-steel bg-graphite",
+            aspect,
+          )}
+        >
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / media CMS
             <img src={shown} alt={t("cms.form.currentImage")} className="size-full object-cover" />
@@ -465,7 +530,15 @@ export function ImageInput({
   );
 }
 
-export function DateTimeInput({ field, name, defaultValue }: { field: FieldKey; name: string; defaultValue?: string }) {
+export function DateTimeInput({
+  field,
+  name,
+  defaultValue,
+}: {
+  field: FieldKey;
+  name: string;
+  defaultValue?: string;
+}) {
   const id = useId();
   const error = useFieldError(name);
   return (

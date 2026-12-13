@@ -54,7 +54,8 @@ export function Wizard({
     const target = steps.findIndex((s) => s.id === tab);
     if (target >= 0) setIndex(target);
     requestAnimationFrame(() => invalid?.focus());
-    if (state.errors._form) toast({ tone: "error", title: errorText(locale, state.errors._form) ?? "" });
+    if (state.errors._form)
+      toast({ tone: "error", title: errorText(locale, state.errors._form) ?? "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat hasil baru datang
   }, [state.at]);
 
@@ -68,7 +69,10 @@ export function Wizard({
 
   return (
     <main className="px-6 py-5 max-[600px]:px-3">
-      <Link href={backHref} className="inline-flex items-center gap-1.5 text-[13px] text-fog hover:text-bone">
+      <Link
+        href={backHref}
+        className="inline-flex items-center gap-1.5 text-[13px] text-fog hover:text-bone"
+      >
         <ArrowLeft size={14} aria-hidden="true" />
         {t("cms.form.back")}
       </Link>
@@ -79,18 +83,27 @@ export function Wizard({
           <li
             key={s.id}
             aria-current={i === index ? "step" : undefined}
-            className={cx("flex items-center gap-2 text-[14px] font-medium", i === index ? "text-bone" : "text-fog")}
+            className={cx(
+              "flex items-center gap-2 text-[14px] font-medium",
+              i === index ? "text-bone" : "text-fog",
+            )}
           >
             <span
               className={cx(
                 "grid size-7 place-items-center border text-[13px] font-bold",
-                i === index ? "border-volt bg-volt text-volt-ink" : i < index ? "border-volt text-volt" : "border-steel",
+                i === index
+                  ? "border-volt bg-volt text-volt-ink"
+                  : i < index
+                    ? "border-volt text-volt"
+                    : "border-steel",
               )}
             >
               {i + 1}
             </span>
             {s.label}
-            {i < steps.length - 1 ? <span aria-hidden="true" className="mx-1 h-px w-6 bg-steel" /> : null}
+            {i < steps.length - 1 ? (
+              <span aria-hidden="true" className="mx-1 h-px w-6 bg-steel" />
+            ) : null}
           </li>
         ))}
       </ol>
@@ -113,16 +126,30 @@ export function Wizard({
         </FormContextProvider>
 
         <div className="mt-8 flex items-center gap-2 border-t border-steel pt-4">
-          <Button type="button" variant="ghost" size="sm" disabled={index === 0 || pending} onClick={() => go(index - 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={index === 0 || pending}
+            onClick={() => go(index - 1)}
+          >
             {t("cms.wizard.back")}
           </Button>
           <span className="ml-auto" />
           {last ? (
-            <Button type="submit" size="sm" loading={pending} loadingLabel={t("cms.form.saving")}>
+            // `key` berbeda: tombol Lanjut & Buat harus elemen DOM terpisah. Bila React memakai
+            // ulang elemen yang sama, klik "Lanjut" terakhir ikut men-submit form (ringkasan terlewat).
+            <Button
+              key="submit"
+              type="submit"
+              size="sm"
+              loading={pending}
+              loadingLabel={t("cms.form.saving")}
+            >
               {t("cms.wizard.confirm")}
             </Button>
           ) : (
-            <Button type="button" size="sm" onClick={() => go(index + 1)}>
+            <Button key="next" type="button" size="sm" onClick={() => go(index + 1)}>
               {t("cms.wizard.next")}
             </Button>
           )}

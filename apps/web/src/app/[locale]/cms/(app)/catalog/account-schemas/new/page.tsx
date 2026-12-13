@@ -8,7 +8,11 @@ import { actorWith } from "@/server/cms-auth";
 import { AccountSchemaForm } from "../account-schema-form";
 import { saveAccountSchemaAction } from "../actions";
 
-export default async function NewAccountSchemaPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function NewAccountSchemaPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   if (!(await actorWith(locale, "catalog.manage"))) return <Forbidden locale={locale} />;

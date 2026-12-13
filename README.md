@@ -2,7 +2,7 @@
 
 Platform top up game & produk digital — storefront dark-mode bilingual (ID/EN) + CMS back office.
 
-**Status:** Batch 00–01 selesai (bootstrap, design system & beranda). Berikutnya Batch 02 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
+**Status:** Batch 00–02 selesai (bootstrap, design system, katalog + CMS). Berikutnya Batch 03 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
 
 - Gambaran & cara kerja vibe coding: [core_docs/00_VIBE_CODING_GUIDE.md](core_docs/00_VIBE_CODING_GUIDE.md)
 - Kebutuhan produk: [core_docs/02_PRD.md](core_docs/02_PRD.md)
@@ -18,10 +18,15 @@ Butuh Node.js ≥ 24.
 ```powershell
 npm install
 npm run db:generate      # generate Prisma client (wajib setelah clone)
+npx prisma dev --name rd # Postgres lokal (biarkan jalan di terminal lain); salin URL TCP-nya ke DATABASE_URL di .env
+npm run db:deploy        # terapkan migrasi
+npm run db:seed:dev      # data DEMO (game generik, pengguna CMS demo)
 npm run dev              # http://localhost:3000 → dialihkan ke /id atau /en
 ```
 
-Salin `.env.example` ke `.env` bila perlu mengubah nilai. Database belum dipakai sampai Batch 02; layanan lokal (Postgres, MinIO, Mailpit) tersedia lewat `docker compose up -d`.
+Salin `.env.example` ke `.env` dulu. Untuk `prisma dev` wajib `DATABASE_POOL_MAX=1` (D-016). Alternatif: Postgres lewat `docker compose up -d` (`compose.yaml`, termasuk MinIO & Mailpit).
+
+CMS: http://localhost:3000/id/cms → login dev memilih pengguna demo (Owner/Ops/CS/Finance/Konten). Login dev hanya aktif di luar production; auth penuh menyusul Batch 04.
 
 | Perintah | Fungsi |
 |---|---|
@@ -29,8 +34,10 @@ Salin `.env.example` ke `.env` bila perlu mengubah nilai. Database belum dipakai
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript web + worker |
 | `npm test` | unit test (Vitest), termasuk guard desain & sinkron kamus |
+| `npm run test:integration` | tes integrasi layanan server terhadap Postgres (schema `rd_test`) |
 | `npm run build` | build produksi |
-| `npm run test:e2e` | E2E Playwright (pertama kali: `npx playwright install chromium`) |
+| `npm run test:e2e` | E2E Playwright (butuh DB ter-migrasi + seed; pertama kali: `npx playwright install chromium`) |
+| `npm run db:deploy` / `npm run db:seed:dev` | terapkan migrasi / isi data DEMO |
 
 CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua perintah di atas.
 

@@ -108,7 +108,12 @@ export function CommandPalette({
             className="h-full flex-1 bg-transparent outline-none placeholder:text-ash"
           />
         </div>
-        <ul id={listId} role="listbox" aria-label={t("cms.palette.title")} className="max-h-[50vh] overflow-y-auto p-1.5">
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t("cms.palette.title")}
+          className="max-h-[50vh] overflow-y-auto p-1.5"
+        >
           {results.length === 0 ? (
             <li className="px-3 py-4 text-[14px] text-fog">{t("cms.palette.empty")}</li>
           ) : (
@@ -127,7 +132,9 @@ export function CommandPalette({
               >
                 <span className="flex-1 text-[14px] font-medium">{entry.label}</span>
                 <span className="text-[12px] text-fog">{entry.group}</span>
-                {i === index ? <CornerDownLeft size={14} className="text-fog" aria-hidden="true" /> : null}
+                {i === index ? (
+                  <CornerDownLeft size={14} className="text-fog" aria-hidden="true" />
+                ) : null}
               </li>
             ))
           )}

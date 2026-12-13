@@ -52,7 +52,9 @@ export function SkuWizard({
       }
       const pct = Number(get(`tiers.${i}.markupPct`).replace(",", ".") || "0");
       const flat = digits(get(`tiers.${i}.markupFlat`));
-      return cost !== null && Number.isFinite(pct) ? markupPrice(cost, Math.round(pct * 100), flat ? BigInt(flat) : 0n, state.roundTo) : null;
+      return cost !== null && Number.isFinite(pct)
+        ? markupPrice(cost, Math.round(pct * 100), flat ? BigInt(flat) : 0n, state.roundTo)
+        : null;
     };
     const rows: [FieldKey, string][] = [
       ["sku.gameId", game],

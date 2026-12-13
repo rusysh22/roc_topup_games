@@ -24,7 +24,7 @@ export async function listCategories(actor: Actor, query: ListQuery = {}) {
     }),
     ...(active === "yes" ? { active: true } : active === "no" ? { active: false } : {}),
   };
-  const [rows, total] = await db.$transaction([
+  const [rows, total] = await Promise.all([
     db.category.findMany({
       where,
       orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
@@ -52,13 +52,24 @@ export function saveCategory(actor: Actor, id: string | null, raw: unknown) {
       db.$transaction(async (tx) => {
         if (!id) {
           const row = await tx.category.create({ data: input });
-          await writeAudit(tx, actor, { action: "create", entity: "Category", entityId: row.id, after: row });
+          await writeAudit(tx, actor, {
+            action: "create",
+            entity: "Category",
+            entityId: row.id,
+            after: row,
+          });
           return row.id;
         }
         const before = await tx.category.findUnique({ where: { id } });
         if (!before) throw new NotFoundError();
         const row = await tx.category.update({ where: { id }, data: input });
-        await writeAudit(tx, actor, { action: "update", entity: "Category", entityId: id, before, after: row });
+        await writeAudit(tx, actor, {
+          action: "update",
+          entity: "Category",
+          entityId: id,
+          before,
+          after: row,
+        });
         return id;
       }),
     "slug",

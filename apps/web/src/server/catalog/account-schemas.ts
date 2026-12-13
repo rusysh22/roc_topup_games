@@ -19,8 +19,10 @@ export async function listAccountSchemas(actor: Actor, query: ListQuery = {}) {
   assertCan(actor.role, "catalog.manage");
   const { skip, take, page } = paging(query);
   const q = searchTerm(query.q);
-  const where: Prisma.AccountSchemaWhereInput = q ? { name: { contains: q, mode: "insensitive" } } : {};
-  const [rows, total] = await db.$transaction([
+  const where: Prisma.AccountSchemaWhereInput = q
+    ? { name: { contains: q, mode: "insensitive" } }
+    : {};
+  const [rows, total] = await Promise.all([
     db.accountSchema.findMany({
       where,
       orderBy: { name: "asc" },
@@ -54,13 +56,24 @@ export function saveAccountSchema(actor: Actor, id: string | null, raw: unknown)
         const data = { name: input.name, fields: input.fields as unknown as Prisma.InputJsonValue };
         if (!id) {
           const row = await tx.accountSchema.create({ data });
-          await writeAudit(tx, actor, { action: "create", entity: "AccountSchema", entityId: row.id, after: row });
+          await writeAudit(tx, actor, {
+            action: "create",
+            entity: "AccountSchema",
+            entityId: row.id,
+            after: row,
+          });
           return row.id;
         }
         const before = await tx.accountSchema.findUnique({ where: { id } });
         if (!before) throw new NotFoundError();
         const row = await tx.accountSchema.update({ where: { id }, data });
-        await writeAudit(tx, actor, { action: "update", entity: "AccountSchema", entityId: id, before, after: row });
+        await writeAudit(tx, actor, {
+          action: "update",
+          entity: "AccountSchema",
+          entityId: id,
+          before,
+          after: row,
+        });
         return id;
       }),
     "name",

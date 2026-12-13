@@ -3,8 +3,15 @@
 import { useState } from "react";
 
 import { CodeLabel } from "@/components/cms/code-label";
-import type { ComboOption } from "@/components/cms/combobox";
-import { BilingualInput, groupDigits, MoneyBox, MoneyInput, SelectInput, TextInput, Toggle } from "@/components/cms/fields";
+import {
+  BilingualInput,
+  groupDigits,
+  MoneyBox,
+  MoneyInput,
+  SelectInput,
+  TextInput,
+  Toggle,
+} from "@/components/cms/fields";
 import { errorText, FormSection, useFormCtx } from "@/components/cms/form-page";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
@@ -13,60 +20,9 @@ import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
 import { markupPrice, ROUND_OPTIONS, TIERS, type Tier } from "@/server/catalog/pricing";
 
-export type TierValues = { tier: Tier; price: bigint; markupBp: number; markupFlat: bigint };
+import type { SkuOptions, SkuValues } from "./sku-values";
 
-export type SkuValues = {
-  code: string;
-  gameId: string;
-  groupId: string | null;
-  nameId: string;
-  nameEn: string;
-  baseQty: number;
-  bonusQty: number;
-  deliveryType: "AUTO" | "MANUAL";
-  bestSeller: boolean;
-  active: boolean;
-  pricingMode: "MANUAL" | "MARKUP";
-  roundTo: number;
-  sortOrder: number;
-  supplierId: string | null;
-  supplierCode: string;
-  costPrice: bigint | null;
-  tiers: TierValues[];
-};
-
-export type SkuOptions = {
-  games: ComboOption[];
-  groups: (ComboOption & { gameId: string })[];
-  suppliers: ComboOption[];
-};
-
-export function emptySku(gameId = ""): SkuValues {
-  return {
-    code: "",
-    gameId,
-    groupId: null,
-    nameId: "",
-    nameEn: "",
-    baseQty: 0,
-    bonusQty: 0,
-    deliveryType: "AUTO",
-    bestSeller: false,
-    active: true,
-    pricingMode: "MARKUP",
-    roundTo: 100,
-    sortOrder: 0,
-    supplierId: null,
-    supplierCode: "",
-    costPrice: null,
-    tiers: TIERS.map((tier) => ({
-      tier,
-      price: 0n,
-      markupBp: tier === "PUBLIC" ? 800 : tier === "MEMBER" ? 600 : 300,
-      markupFlat: 0n,
-    })),
-  };
-}
+export type { SkuOptions, SkuValues, TierValues } from "./sku-values";
 
 /** Basis poin → teks persen (750 → "7.5" / "7,5"). */
 function bpToPct(bp: number, locale: Locale): string {
@@ -85,11 +41,30 @@ export function useSkuState(values: SkuValues) {
   const [mode, setMode] = useState(values.pricingMode);
   const [roundTo, setRoundTo] = useState(values.roundTo);
   const [cost, setCost] = useState<bigint | null>(values.costPrice);
-  return { gameId, setGameId, groupId, setGroupId, mode, setMode, roundTo, setRoundTo, cost, setCost };
+  return {
+    gameId,
+    setGameId,
+    groupId,
+    setGroupId,
+    mode,
+    setMode,
+    roundTo,
+    setRoundTo,
+    cost,
+    setCost,
+  };
 }
 export type SkuState = ReturnType<typeof useSkuState>;
 
-export function SkuItemSection({ values, options, state }: { values: SkuValues; options: SkuOptions; state: SkuState }) {
+export function SkuItemSection({
+  values,
+  options,
+  state,
+}: {
+  values: SkuValues;
+  options: SkuOptions;
+  state: SkuState;
+}) {
   const { locale } = useFormCtx();
   const t = createTranslator(locale);
   const groups = options.groups.filter((g) => g.gameId === state.gameId);
@@ -103,7 +78,8 @@ export function SkuItemSection({ values, options, state }: { values: SkuValues; 
         defaultValue={values.gameId}
         onValueChange={(v) => {
           state.setGameId(v);
-          if (!options.groups.some((g) => g.value === state.groupId && g.gameId === v)) state.setGroupId("");
+          if (!options.groups.some((g) => g.value === state.groupId && g.gameId === v))
+            state.setGroupId("");
         }}
         required
       />
@@ -116,10 +92,35 @@ export function SkuItemSection({ values, options, state }: { values: SkuValues; 
         onValueChange={state.setGroupId}
         allowEmpty
       />
-      <BilingualInput field="sku.name" names={["nameId", "nameEn"]} values={[values.nameId, values.nameEn]} required maxLength={80} />
-      <TextInput field="sku.code" name="code" defaultValue={values.code} required mono maxLength={40} />
-      <TextInput field="sku.baseQty" name="baseQty" type="number" inputMode="numeric" defaultValue={values.baseQty} />
-      <TextInput field="sku.bonusQty" name="bonusQty" type="number" inputMode="numeric" defaultValue={values.bonusQty} />
+      <BilingualInput
+        field="sku.name"
+        names={["nameId", "nameEn"]}
+        values={[values.nameId, values.nameEn]}
+        required
+        maxLength={80}
+      />
+      <TextInput
+        field="sku.code"
+        name="code"
+        defaultValue={values.code}
+        required
+        mono
+        maxLength={40}
+      />
+      <TextInput
+        field="sku.baseQty"
+        name="baseQty"
+        type="number"
+        inputMode="numeric"
+        defaultValue={values.baseQty}
+      />
+      <TextInput
+        field="sku.bonusQty"
+        name="bonusQty"
+        type="number"
+        inputMode="numeric"
+        defaultValue={values.bonusQty}
+      />
     </FormSection>
   );
 }
@@ -129,23 +130,62 @@ export function SkuStatusSection({ values }: { values: SkuValues }) {
   const t = createTranslator(locale);
   return (
     <FormSection title={t("cms.sku.sections.status")} intro={t("cms.sku.sections.statusIntro")}>
-      <SelectInput field="sku.deliveryType" name="deliveryType" options={codeOptions("deliveryType", locale)} defaultValue={values.deliveryType} required />
-      <TextInput field="sku.sortOrder" name="sortOrder" type="number" inputMode="numeric" defaultValue={values.sortOrder} />
+      <SelectInput
+        field="sku.deliveryType"
+        name="deliveryType"
+        options={codeOptions("deliveryType", locale)}
+        defaultValue={values.deliveryType}
+        required
+      />
+      <TextInput
+        field="sku.sortOrder"
+        name="sortOrder"
+        type="number"
+        inputMode="numeric"
+        defaultValue={values.sortOrder}
+      />
       <Toggle field="sku.active" name="active" defaultChecked={values.active} />
       <Toggle field="sku.bestSeller" name="bestSeller" defaultChecked={values.bestSeller} />
     </FormSection>
   );
 }
 
-export function SkuSupplierSection({ values, options, state }: { values: SkuValues; options: SkuOptions; state: SkuState }) {
+export function SkuSupplierSection({
+  values,
+  options,
+  state,
+}: {
+  values: SkuValues;
+  options: SkuOptions;
+  state: SkuState;
+}) {
   const { locale } = useFormCtx();
   const t = createTranslator(locale);
   return (
     <FormSection title={t("cms.sku.sections.supplier")} intro={t("cms.sku.sections.supplierIntro")}>
-      {options.suppliers.length === 0 ? <p className="col-span-full text-[13px] text-peach">{t("cms.sku.noSupplier")}</p> : null}
-      <SelectInput field="sku.supplierId" name="supplierId" options={options.suppliers} defaultValue={values.supplierId} allowEmpty />
-      <TextInput field="sku.supplierCode" name="supplierCode" defaultValue={values.supplierCode} mono maxLength={60} />
-      <MoneyInput field="sku.costPrice" name="costPrice" defaultValue={values.costPrice} onAmountChange={state.setCost} />
+      {options.suppliers.length === 0 ? (
+        <p className="col-span-full text-[13px] text-peach">{t("cms.sku.noSupplier")}</p>
+      ) : null}
+      <SelectInput
+        field="sku.supplierId"
+        name="supplierId"
+        options={options.suppliers}
+        defaultValue={values.supplierId}
+        allowEmpty
+      />
+      <TextInput
+        field="sku.supplierCode"
+        name="supplierCode"
+        defaultValue={values.supplierCode}
+        mono
+        maxLength={60}
+      />
+      <MoneyInput
+        field="sku.costPrice"
+        name="costPrice"
+        defaultValue={values.costPrice}
+        onAmountChange={state.setCost}
+      />
     </FormSection>
   );
 }
@@ -160,13 +200,22 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
   const t = createTranslator(locale);
   const sep = locale === "id" ? "." : ",";
   const [manual, setManual] = useState<Record<Tier, bigint | null>>(
-    () => Object.fromEntries(values.tiers.map((r) => [r.tier, r.price])) as Record<Tier, bigint | null>,
+    () =>
+      Object.fromEntries(values.tiers.map((r) => [r.tier, r.price])) as Record<Tier, bigint | null>,
   );
   const [pct, setPct] = useState<Record<Tier, string>>(
-    () => Object.fromEntries(values.tiers.map((r) => [r.tier, bpToPct(r.markupBp, locale)])) as Record<Tier, string>,
+    () =>
+      Object.fromEntries(values.tiers.map((r) => [r.tier, bpToPct(r.markupBp, locale)])) as Record<
+        Tier,
+        string
+      >,
   );
   const [flat, setFlat] = useState<Record<Tier, bigint | null>>(
-    () => Object.fromEntries(values.tiers.map((r) => [r.tier, r.markupFlat])) as Record<Tier, bigint | null>,
+    () =>
+      Object.fromEntries(values.tiers.map((r) => [r.tier, r.markupFlat])) as Record<
+        Tier,
+        bigint | null
+      >,
   );
 
   const result = (tier: Tier): bigint | null => {
@@ -190,7 +239,10 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
       <SelectInput
         field="sku.roundTo"
         name="roundTo"
-        options={ROUND_OPTIONS.map((n) => ({ value: String(n), label: formatMoney(BigInt(n), locale) }))}
+        options={ROUND_OPTIONS.map((n) => ({
+          value: String(n),
+          label: formatMoney(BigInt(n), locale),
+        }))}
         value={String(state.roundTo)}
         defaultValue={String(values.roundTo)}
         onValueChange={(v) => state.setRoundTo(Number(v))}
@@ -204,19 +256,43 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
           <table className="w-full border-collapse text-[14px]">
             <thead className="bg-carbon">
               <tr className="border-b border-steel text-left">
-                <th scope="col" className="t-micro px-3 py-2 text-fog">{t("cms.sku.tier")}</th>
-                <th scope="col" className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MANUAL" && "hidden")}>{t("cms.sku.price")}</th>
-                <th scope="col" className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}>{t("cms.sku.markupBp")}</th>
-                <th scope="col" className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}>{t("cms.sku.markupFlat")}</th>
-                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">{t("cms.sku.result")}</th>
-                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">{t("cms.sku.margin")}</th>
+                <th scope="col" className="t-micro px-3 py-2 text-fog">
+                  {t("cms.sku.tier")}
+                </th>
+                <th
+                  scope="col"
+                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MANUAL" && "hidden")}
+                >
+                  {t("cms.sku.price")}
+                </th>
+                <th
+                  scope="col"
+                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}
+                >
+                  {t("cms.sku.markupBp")}
+                </th>
+                <th
+                  scope="col"
+                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}
+                >
+                  {t("cms.sku.markupFlat")}
+                </th>
+                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">
+                  {t("cms.sku.result")}
+                </th>
+                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">
+                  {t("cms.sku.margin")}
+                </th>
               </tr>
             </thead>
             <tbody>
               {TIERS.map((tier, i) => {
                 const price = result(tier);
                 const margin = price !== null && state.cost !== null ? price - state.cost : null;
-                const err = errors[`tiers.${i}.price`] ?? errors[`tiers.${i}.markupBp`] ?? errors[`tiers.${i}.markupFlat`];
+                const err =
+                  errors[`tiers.${i}.price`] ??
+                  errors[`tiers.${i}.markupBp`] ??
+                  errors[`tiers.${i}.markupFlat`];
                 const loss = margin !== null && margin < 0n;
                 return (
                   <tr key={tier} className="border-b border-steel align-top">
@@ -242,10 +318,17 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                           aria-invalid={errors[`tiers.${i}.markupBp`] ? true : undefined}
                           value={pct[tier]}
                           disabled={!editing}
-                          onChange={(e) => setPct((p) => ({ ...p, [tier]: e.target.value.replace(/[^\d.,]/g, "") }))}
+                          onChange={(e) =>
+                            setPct((p) => ({
+                              ...p,
+                              [tier]: e.target.value.replace(/[^\d.,]/g, ""),
+                            }))
+                          }
                           className="h-full w-full min-w-0 bg-transparent px-2 text-right outline-none"
                         />
-                        <span className="pr-2 text-fog" aria-hidden="true">%</span>
+                        <span className="pr-2 text-fog" aria-hidden="true">
+                          %
+                        </span>
                       </div>
                     </td>
                     <td className={cx("px-2 py-1.5", state.mode !== "MARKUP" && "hidden")}>
@@ -259,10 +342,21 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                     </td>
                     <td className="px-3 py-2.5 text-right font-bold whitespace-nowrap">
                       {price !== null ? formatMoney(price, locale) : "—"}
-                      {err ? <p className="mt-1 text-left text-[12px] font-normal text-peach">{errorText(locale, err)}</p> : null}
+                      {err ? (
+                        <p className="mt-1 text-left text-[12px] font-normal text-peach">
+                          {errorText(locale, err)}
+                        </p>
+                      ) : null}
                     </td>
-                    <td className={cx("px-3 py-2.5 text-right whitespace-nowrap", loss ? "text-peach" : "text-fog")}>
-                      {margin !== null ? `${margin < 0n ? "−" : ""}${groupDigits((margin < 0n ? -margin : margin).toString(), sep)}` : "—"}
+                    <td
+                      className={cx(
+                        "px-3 py-2.5 text-right whitespace-nowrap",
+                        loss ? "text-peach" : "text-fog",
+                      )}
+                    >
+                      {margin !== null
+                        ? `${margin < 0n ? "−" : ""}${groupDigits((margin < 0n ? -margin : margin).toString(), sep)}`
+                        : "—"}
                     </td>
                   </tr>
                 );
@@ -270,7 +364,9 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
             </tbody>
           </table>
         </div>
-        {errors.costPrice === "noCost" ? <p className="mt-2 text-[13px] text-peach">{errorText(locale, "noCost")}</p> : null}
+        {errors.costPrice === "noCost" ? (
+          <p className="mt-2 text-[13px] text-peach">{errorText(locale, "noCost")}</p>
+        ) : null}
       </div>
     </FormSection>
   );

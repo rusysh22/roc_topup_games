@@ -16,7 +16,11 @@ import { saveAccountSchemaAction } from "../actions";
 
 const BASE = "/cms/catalog/account-schemas";
 
-export default async function AccountSchemaPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function AccountSchemaPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "catalog.manage");
@@ -35,9 +39,16 @@ export default async function AccountSchemaPage({ params }: { params: Promise<{ 
       values={{ name: row.name, fields: row.fields }}
       action={saveAccountSchemaAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
-      headerNote={<p className="text-[13px] text-fog">{t("cms.accountSchema.usedBy", { count: usedBy })}</p>}
+      headerNote={
+        <p className="text-[13px] text-fog">{t("cms.accountSchema.usedBy", { count: usedBy })}</p>
+      }
     />
   );
 }

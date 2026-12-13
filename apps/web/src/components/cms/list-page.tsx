@@ -13,7 +13,10 @@ import { cx } from "@/lib/cx";
 import { formatInteger } from "@/lib/format";
 import type { ListResult } from "@/server/catalog/common";
 
-import { BulkSubmit, SelectAll } from "./list-select";
+import { BulkSubmit, FacetSelect, SelectAll } from "./list-select";
+
+/** Lebih dari ini → facet dirender sebagai select (chip tidak terbaca bila puluhan). */
+const FACET_CHIP_MAX = 8;
 
 export type Column<R> = {
   field: FieldKey;
@@ -25,9 +28,18 @@ export type Column<R> = {
 
 export type Facet = { key: string; field: FieldKey; options: { value: string; label: string }[] };
 
-export type GroupBy<R> = { key: string; field: FieldKey; get: (row: R) => { key: string; label: ReactNode } };
+export type GroupBy<R> = {
+  key: string;
+  field: FieldKey;
+  get: (row: R) => { key: string; label: ReactNode };
+};
 
-export type BulkAction = { id: string; label: string; action: (formData: FormData) => Promise<void>; danger?: boolean };
+export type BulkAction = {
+  id: string;
+  label: string;
+  action: (formData: FormData) => Promise<void>;
+  danger?: boolean;
+};
 
 /**
  * ListPage — 09 §2.1. Satu kerangka untuk semua daftar CMS: judul + intro, tombol Baru,
@@ -92,7 +104,10 @@ export function ListPage<R>({
   const renderRow = (row: R) => {
     const key = rowKey(row);
     return (
-      <tr key={key} className="border-b border-steel transition-colors duration-[140ms] hover:bg-graphite">
+      <tr
+        key={key}
+        className="border-b border-steel transition-colors duration-[140ms] hover:bg-graphite"
+      >
         {selectable ? (
           <td className="w-10 px-3">
             <input
@@ -106,7 +121,10 @@ export function ListPage<R>({
           </td>
         ) : null}
         {columns.map((col, i) => (
-          <td key={col.field} className={cx("px-3 py-2.5 align-middle", col.align === "right" && "text-right")}>
+          <td
+            key={col.field}
+            className={cx("px-3 py-2.5 align-middle", col.align === "right" && "text-right")}
+          >
             {i === 0 ? (
               <Link
                 href={rowHref(row)}
@@ -134,7 +152,10 @@ export function ListPage<R>({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {exportHref ? (
-            <a href={withFilters(exportHref, params)} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+            <a
+              href={withFilters(exportHref, params)}
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
               <Download size={16} strokeWidth={1.5} aria-hidden="true" />
               {t("cms.list.exportCsv")}
             </a>
@@ -149,12 +170,21 @@ export function ListPage<R>({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <form role="search" action={basePath} className="flex h-10 min-w-[260px] flex-1 items-center border border-steel bg-graphite focus-within:border-bone max-[600px]:min-w-0">
+        <form
+          role="search"
+          action={basePath}
+          className="flex h-10 min-w-[260px] flex-1 items-center border border-steel bg-graphite focus-within:border-bone max-[600px]:min-w-0"
+        >
           {Object.entries(params.filters).map(([k, v]) => (
             <input key={k} type="hidden" name={`f_${k}`} value={v} />
           ))}
           {params.group ? <input type="hidden" name="group" value={params.group} /> : null}
-          <Search size={16} strokeWidth={1.5} className="ml-3 shrink-0 text-fog" aria-hidden="true" />
+          <Search
+            size={16}
+            strokeWidth={1.5}
+            className="ml-3 shrink-0 text-fog"
+            aria-hidden="true"
+          />
           <input
             type="search"
             name="q"
@@ -163,12 +193,18 @@ export function ListPage<R>({
             placeholder={t("cms.list.searchPlaceholder")}
             className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] outline-none placeholder:text-ash"
           />
-          <button type="submit" className="h-full border-l border-steel px-3 text-[13px] font-semibold text-fog hover:text-bone">
+          <button
+            type="submit"
+            className="h-full border-l border-steel px-3 text-[13px] font-semibold text-fog hover:text-bone"
+          >
             {t("cms.list.search")}
           </button>
         </form>
         {filtered ? (
-          <Link href={basePath as Route} className="flex items-center gap-1 text-[13px] text-fog hover:text-bone">
+          <Link
+            href={basePath as Route}
+            className="flex items-center gap-1 text-[13px] text-fog hover:text-bone"
+          >
             <X size={14} aria-hidden="true" />
             {t("cms.list.clearFilters")}
           </Link>
@@ -179,18 +215,42 @@ export function ListPage<R>({
         <div className="mt-3 flex flex-col gap-2">
           {facets.map((facet) => (
             <FacetRow key={facet.key} label={fieldLabel(facet.field, locale)}>
-              <Chip href={listHref(basePath, params, { filter: [facet.key, null] })} active={!params.filters[facet.key]}>
-                {t("cms.list.all")}
-              </Chip>
-              {facet.options.map((o) => (
-                <Chip
-                  key={o.value}
-                  href={listHref(basePath, params, { filter: [facet.key, o.value] })}
-                  active={params.filters[facet.key] === o.value}
-                >
-                  {o.label}
-                </Chip>
-              ))}
+              {facet.options.length > FACET_CHIP_MAX ? (
+                <FacetSelect
+                  label={fieldLabel(facet.field, locale)}
+                  value={listHref(basePath, params, {
+                    filter: [facet.key, params.filters[facet.key] ?? null],
+                  })}
+                  options={[
+                    {
+                      label: t("cms.list.all"),
+                      href: listHref(basePath, params, { filter: [facet.key, null] }),
+                    },
+                    ...facet.options.map((o) => ({
+                      label: o.label,
+                      href: listHref(basePath, params, { filter: [facet.key, o.value] }),
+                    })),
+                  ]}
+                />
+              ) : (
+                <>
+                  <Chip
+                    href={listHref(basePath, params, { filter: [facet.key, null] })}
+                    active={!params.filters[facet.key]}
+                  >
+                    {t("cms.list.all")}
+                  </Chip>
+                  {facet.options.map((o) => (
+                    <Chip
+                      key={o.value}
+                      href={listHref(basePath, params, { filter: [facet.key, o.value] })}
+                      active={params.filters[facet.key] === o.value}
+                    >
+                      {o.label}
+                    </Chip>
+                  ))}
+                </>
+              )}
             </FacetRow>
           ))}
           {groupBy.length > 0 ? (
@@ -199,7 +259,11 @@ export function ListPage<R>({
                 {t("cms.list.groupNone")}
               </Chip>
               {groupBy.map((g) => (
-                <Chip key={g.key} href={listHref(basePath, params, { group: g.key })} active={activeGroup?.key === g.key}>
+                <Chip
+                  key={g.key}
+                  href={listHref(basePath, params, { group: g.key })}
+                  active={activeGroup?.key === g.key}
+                >
                   {fieldLabel(g.field, locale)}
                 </Chip>
               ))}
@@ -211,7 +275,13 @@ export function ListPage<R>({
       {selectable ? (
         <form id={formId} className="mt-4 flex flex-wrap items-center gap-2">
           {bulkActions.map((b) => (
-            <BulkSubmit key={b.id} formId={formId} action={b.action} danger={b.danger} emptyMessage={t("cms.bulk.none")}>
+            <BulkSubmit
+              key={b.id}
+              formId={formId}
+              action={b.action}
+              danger={b.danger}
+              emptyMessage={t("cms.bulk.none")}
+            >
               {b.label}
             </BulkSubmit>
           ))}
@@ -222,7 +292,13 @@ export function ListPage<R>({
         <EmptyState
           icon={Inbox}
           title={filtered ? t("cms.list.noMatchTitle") : t("cms.list.emptyTitle")}
-          description={filtered ? t("cms.list.noMatchMessage") : newHref ? t("cms.list.emptyMessage") : undefined}
+          description={
+            filtered
+              ? t("cms.list.noMatchMessage")
+              : newHref
+                ? t("cms.list.emptyMessage")
+                : undefined
+          }
           className="mt-6"
         />
       ) : (
@@ -240,7 +316,10 @@ export function ListPage<R>({
                     key={col.field}
                     scope="col"
                     title={fieldHelp(col.field, locale)}
-                    className={cx("t-micro px-3 py-2.5 font-semibold whitespace-nowrap text-fog", col.align === "right" && "text-right")}
+                    className={cx(
+                      "t-micro px-3 py-2.5 font-semibold whitespace-nowrap text-fog",
+                      col.align === "right" && "text-right",
+                    )}
                   >
                     {fieldLabel(col.field, locale)}
                   </th>
@@ -252,11 +331,24 @@ export function ListPage<R>({
                 ? groups.map((g) => (
                     <Fragment key={g.key}>
                       <tr className="border-b border-steel bg-graphite">
-                        <th scope="rowgroup" colSpan={selectable ? 2 : 1} className="px-3 py-2 text-left font-bold">
-                          {g.label} <span className="font-normal text-fog">({formatInteger(g.rows.length, locale)})</span>
+                        <th
+                          scope="rowgroup"
+                          colSpan={selectable ? 2 : 1}
+                          className="px-3 py-2 text-left font-bold"
+                        >
+                          {g.label}{" "}
+                          <span className="font-normal text-fog">
+                            ({formatInteger(g.rows.length, locale)})
+                          </span>
                         </th>
                         {columns.slice(1).map((col) => (
-                          <td key={col.field} className={cx("px-3 py-2 font-bold", col.align === "right" && "text-right")}>
+                          <td
+                            key={col.field}
+                            className={cx(
+                              "px-3 py-2 font-bold",
+                              col.align === "right" && "text-right",
+                            )}
+                          >
                             {col.aggregate ? col.aggregate(g.rows) : null}
                           </td>
                         ))}
@@ -269,11 +361,18 @@ export function ListPage<R>({
             {hasAggregate ? (
               <tfoot className="sticky bottom-0 bg-carbon">
                 <tr className="border-t border-steel">
-                  <th scope="row" colSpan={selectable ? 2 : 1} className="px-3 py-2.5 text-left font-bold">
+                  <th
+                    scope="row"
+                    colSpan={selectable ? 2 : 1}
+                    className="px-3 py-2.5 text-left font-bold"
+                  >
                     {t("cms.list.total")}
                   </th>
                   {columns.slice(1).map((col) => (
-                    <td key={col.field} className={cx("px-3 py-2.5 font-bold", col.align === "right" && "text-right")}>
+                    <td
+                      key={col.field}
+                      className={cx("px-3 py-2.5 font-bold", col.align === "right" && "text-right")}
+                    >
                       {col.aggregate ? col.aggregate(rows) : null}
                     </td>
                   ))}
@@ -292,10 +391,16 @@ export function ListPage<R>({
             total: formatInteger(total, locale),
           })}
         </span>
-        <PagerLink href={page > 1 ? listHref(basePath, params, { page: page - 1 }) : null} label={t("cms.list.prev")}>
+        <PagerLink
+          href={page > 1 ? listHref(basePath, params, { page: page - 1 }) : null}
+          label={t("cms.list.prev")}
+        >
           <ChevronLeft size={16} aria-hidden="true" />
         </PagerLink>
-        <PagerLink href={page < pageCount ? listHref(basePath, params, { page: page + 1 }) : null} label={t("cms.list.next")}>
+        <PagerLink
+          href={page < pageCount ? listHref(basePath, params, { page: page + 1 }) : null}
+          label={t("cms.list.next")}
+        >
           <ChevronRight size={16} aria-hidden="true" />
         </PagerLink>
       </div>
@@ -328,7 +433,9 @@ function Chip({ href, active, children }: { href: Route; active: boolean; childr
       aria-current={active ? "true" : undefined}
       className={cx(
         "flex h-8 items-center rounded-xs border px-2.5 text-[13px] transition-colors duration-[140ms]",
-        active ? "border-volt text-volt" : "border-steel text-fog hover:border-bone hover:text-bone",
+        active
+          ? "border-volt text-volt"
+          : "border-steel text-fog hover:border-bone hover:text-bone",
       )}
     >
       {children}
@@ -336,7 +443,15 @@ function Chip({ href, active, children }: { href: Route; active: boolean; childr
   );
 }
 
-function PagerLink({ href, label, children }: { href: Route | null; label: string; children: ReactNode }) {
+function PagerLink({
+  href,
+  label,
+  children,
+}: {
+  href: Route | null;
+  label: string;
+  children: ReactNode;
+}) {
   const cls = "grid size-8 place-items-center border border-steel";
   return href ? (
     <Link href={href} aria-label={label} className={cx(cls, "text-bone hover:border-bone")}>

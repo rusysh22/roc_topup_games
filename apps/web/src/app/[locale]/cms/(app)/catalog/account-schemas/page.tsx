@@ -41,8 +41,16 @@ export default async function AccountSchemasPage({
       rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}
       columns={[
         { field: "accountSchema.name", cell: (r) => r.name },
-        { field: "accountSchema.fieldCount", align: "right", cell: (r) => formatInteger(r.fieldCount, locale) },
-        { field: "accountSchema.gameCount", align: "right", cell: (r) => formatInteger(r._count.games, locale) },
+        {
+          field: "accountSchema.fieldCount",
+          align: "right",
+          cell: (r) => formatInteger(r.fieldCount, locale),
+        },
+        {
+          field: "accountSchema.gameCount",
+          align: "right",
+          cell: (r) => formatInteger(r._count.games, locale),
+        },
       ]}
     />
   );

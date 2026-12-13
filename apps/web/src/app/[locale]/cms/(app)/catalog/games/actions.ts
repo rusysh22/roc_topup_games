@@ -22,7 +22,10 @@ export async function saveGameAction(
   const cover = await uploadImage(fd, "cover", "games");
   const icon = await uploadImage(fd, "icon", "games");
   if (cover.error || icon.error) {
-    return fail({ ...(cover.error && { cover: cover.error }), ...(icon.error && { icon: icon.error }) });
+    return fail({
+      ...(cover.error && { cover: cover.error }),
+      ...(icon.error && { icon: icon.error }),
+    });
   }
   const result = await saveGame(actor, id, raw, { coverKey: cover.key, iconKey: icon.key });
   return finish(result, safeLocale(locale), id, "/cms/catalog/games");

@@ -10,7 +10,13 @@ import type { FormState } from "@/components/cms/form-state";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 
-export type CategoryValues = { slug: string; nameId: string; nameEn: string; sortOrder: number; active: boolean };
+export type CategoryValues = {
+  slug: string;
+  nameId: string;
+  nameEn: string;
+  sortOrder: number;
+  active: boolean;
+};
 
 export function CategoryForm({
   locale,
@@ -33,7 +39,11 @@ export function CategoryForm({
     <FormPage
       locale={locale}
       title={values ? values.nameId : t("cms.form.newTitle", { name: t("cms.items.categories") })}
-      badge={values ? <CodeLabel domain="active" code={values.active ? "yes" : "no"} locale={locale} /> : null}
+      badge={
+        values ? (
+          <CodeLabel domain="active" code={values.active ? "yes" : "no"} locale={locale} />
+        ) : null
+      }
       backHref={backHref}
       pager={pager}
       action={action}
@@ -41,9 +51,28 @@ export function CategoryForm({
       history={history}
     >
       <FormSection title={t("cms.game.sections.general")} intro={t("cms.intro.categories")}>
-        <BilingualInput field="category.name" names={["nameId", "nameEn"]} values={[v.nameId, v.nameEn]} required maxLength={60} />
-        <TextInput field="category.slug" name="slug" defaultValue={v.slug} required mono maxLength={60} />
-        <TextInput field="category.sortOrder" name="sortOrder" type="number" inputMode="numeric" defaultValue={v.sortOrder} />
+        <BilingualInput
+          field="category.name"
+          names={["nameId", "nameEn"]}
+          values={[v.nameId, v.nameEn]}
+          required
+          maxLength={60}
+        />
+        <TextInput
+          field="category.slug"
+          name="slug"
+          defaultValue={v.slug}
+          required
+          mono
+          maxLength={60}
+        />
+        <TextInput
+          field="category.sortOrder"
+          name="sortOrder"
+          type="number"
+          inputMode="numeric"
+          defaultValue={v.sortOrder}
+        />
         <Toggle field="category.active" name="active" defaultChecked={v.active} />
       </FormSection>
     </FormPage>

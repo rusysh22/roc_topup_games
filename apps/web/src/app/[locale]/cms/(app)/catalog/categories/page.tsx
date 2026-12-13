@@ -46,15 +46,29 @@ export default async function CategoriesPage({
       facets={[{ key: "active", field: "category.active", options: codeOptions("active", locale) }]}
       columns={[
         { field: "category.name", cell: (r) => r.nameId },
-        { field: "category.slug", cell: (r) => <span className="font-mono text-[13px] text-fog">{r.slug}</span> },
+        {
+          field: "category.slug",
+          cell: (r) => <span className="font-mono text-[13px] text-fog">{r.slug}</span>,
+        },
         {
           field: "category.gameCount",
           align: "right",
           cell: (r) => formatInteger(r._count.games, locale),
-          aggregate: (rows) => formatInteger(rows.reduce((s, r) => s + r._count.games, 0), locale),
+          aggregate: (rows) =>
+            formatInteger(
+              rows.reduce((s, r) => s + r._count.games, 0),
+              locale,
+            ),
         },
-        { field: "category.sortOrder", align: "right", cell: (r) => formatInteger(r.sortOrder, locale) },
-        { field: "category.active", cell: (r) => <CodeLabel domain="active" code={r.active ? "yes" : "no"} locale={locale} /> },
+        {
+          field: "category.sortOrder",
+          align: "right",
+          cell: (r) => formatInteger(r.sortOrder, locale),
+        },
+        {
+          field: "category.active",
+          cell: (r) => <CodeLabel domain="active" code={r.active ? "yes" : "no"} locale={locale} />,
+        },
       ]}
     />
   );

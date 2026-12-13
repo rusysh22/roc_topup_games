@@ -24,7 +24,7 @@ export async function listSkuGroups(actor: Actor, query: ListQuery = {}) {
     }),
     ...(game && { gameId: game }),
   };
-  const [rows, total] = await db.$transaction([
+  const [rows, total] = await Promise.all([
     db.skuGroup.findMany({
       where,
       orderBy: [{ game: { nameId: "asc" } }, { sortOrder: "asc" }],
@@ -55,13 +55,24 @@ export function saveSkuGroup(actor: Actor, id: string | null, raw: unknown) {
     db.$transaction(async (tx) => {
       if (!id) {
         const row = await tx.skuGroup.create({ data: input });
-        await writeAudit(tx, actor, { action: "create", entity: "SkuGroup", entityId: row.id, after: row });
+        await writeAudit(tx, actor, {
+          action: "create",
+          entity: "SkuGroup",
+          entityId: row.id,
+          after: row,
+        });
         return row.id;
       }
       const before = await tx.skuGroup.findUnique({ where: { id } });
       if (!before) throw new NotFoundError();
       const row = await tx.skuGroup.update({ where: { id }, data: input });
-      await writeAudit(tx, actor, { action: "update", entity: "SkuGroup", entityId: id, before, after: row });
+      await writeAudit(tx, actor, {
+        action: "update",
+        entity: "SkuGroup",
+        entityId: id,
+        before,
+        after: row,
+      });
       return id;
     }),
   );

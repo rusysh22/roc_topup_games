@@ -7,12 +7,20 @@ import { ROUND_OPTIONS, TIERS } from "./pricing";
  * diterjemahkan UI lewat `cms.errors.*` — tidak ada teks teknis ke pengguna.
  */
 
-const text = (max: number) => z.string().trim().max(max, "tooLong");
-const requiredText = (max: number) => text(max).min(1, "required");
+const str = (max: number) => z.string().trim().max(max, "tooLong");
+/** Field teks opsional: kunci yang tidak dikirim = string kosong (bukan error `required`). */
+const text = (max: number) => z.preprocess((v) => v ?? "", str(max));
+const requiredText = (max: number) => z.preprocess((v) => v ?? "", str(max).min(1, "required"));
 const int = (min: number, max: number) =>
   z.coerce.number({ error: "number" }).int("number").min(min, "range").max(max, "range");
-const bool = z.preprocess((v) => v === true || v === "on" || v === "true" || v === "1", z.boolean());
-const optionalId = z.preprocess((v) => (v === "" || v === undefined ? null : v), z.string().nullable());
+const bool = z.preprocess(
+  (v) => v === true || v === "on" || v === "true" || v === "1",
+  z.boolean(),
+);
+const optionalId = z.preprocess(
+  (v) => (v === "" || v === undefined ? null : v),
+  z.string().nullable(),
+);
 
 export const slug = z
   .string()
@@ -23,7 +31,8 @@ export const slug = z
 
 /** Rupiah dari input berpemisah ribuan ("23.500" / "23,500" / "23500") → bigint. */
 export const money = z.preprocess(
-  (v) => (typeof v === "string" ? v.replace(/[.,\s]/g, "") : typeof v === "bigint" ? v.toString() : v),
+  (v) =>
+    typeof v === "string" ? v.replace(/[.,\s]/g, "") : typeof v === "bigint" ? v.toString() : v,
   z
     .string()
     .regex(/^\d{1,15}$/, "money")
@@ -146,29 +155,40 @@ export const skuInput = z.object({
 });
 export type SkuInput = z.infer<typeof skuInput>;
 
-export const bannerInput = z.object({
-  tagId: text(40),
-  tagEn: text(40),
-  titleId: requiredText(60),
-  accentId: text(30),
-  afterId: text(60),
-  titleEn: text(60),
-  accentEn: text(30),
-  afterEn: text(60),
-  ctaId: text(30),
-  ctaEn: text(30),
-  href: z
-    .string()
-    .trim()
-    .max(200, "tooLong")
-    .regex(/^\/(?!\/)[a-z0-9\-/]*$/, "href")
-    .default("/"),
-  big: text(8),
-  status: publishStatus,
-  startsAt: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.date({ error: "date" }).nullable()),
-  endsAt: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.date({ error: "date" }).nullable()),
-  sortOrder: int(0, 9999).default(0),
-}).refine((b) => !b.startsAt || !b.endsAt || b.endsAt > b.startsAt, { path: ["endsAt"], message: "dateOrder" });
+export const bannerInput = z
+  .object({
+    tagId: text(40),
+    tagEn: text(40),
+    titleId: requiredText(60),
+    accentId: text(30),
+    afterId: text(60),
+    titleEn: text(60),
+    accentEn: text(30),
+    afterEn: text(60),
+    ctaId: text(30),
+    ctaEn: text(30),
+    href: z
+      .string()
+      .trim()
+      .max(200, "tooLong")
+      .regex(/^\/(?!\/)[a-z0-9\-/]*$/, "href")
+      .default("/"),
+    big: text(8),
+    status: publishStatus,
+    startsAt: z.preprocess(
+      (v) => (v === "" || v == null ? null : v),
+      z.coerce.date({ error: "date" }).nullable(),
+    ),
+    endsAt: z.preprocess(
+      (v) => (v === "" || v == null ? null : v),
+      z.coerce.date({ error: "date" }).nullable(),
+    ),
+    sortOrder: int(0, 9999).default(0),
+  })
+  .refine((b) => !b.startsAt || !b.endsAt || b.endsAt > b.startsAt, {
+    path: ["endsAt"],
+    message: "dateOrder",
+  });
 export type BannerInput = z.infer<typeof bannerInput>;
 
 /** Map issue Zod → `{ "field.path": "kode" }` (kode pertama per field). */
@@ -178,7 +198,11 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
     const key = issue.path.join(".") || "_form";
     if (out[key]) continue;
     const msg = issue.message;
-    out[key] = /^[a-zA-Z]+$/.test(msg) ? msg : issue.code === "invalid_type" ? "required" : "invalid";
+    out[key] = /^[a-zA-Z]+$/.test(msg)
+      ? msg
+      : issue.code === "invalid_type"
+        ? "required"
+        : "invalid";
   }
   return out;
 }

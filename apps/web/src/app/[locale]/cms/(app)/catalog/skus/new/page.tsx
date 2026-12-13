@@ -7,7 +7,7 @@ import { actorWith } from "@/server/cms-auth";
 
 import { saveSkuAction } from "../actions";
 import { skuFormOptions } from "../options";
-import { emptySku } from "../sku-fields";
+import { emptySku } from "../sku-values";
 import { SkuWizard } from "../sku-wizard";
 
 export default async function NewSkuPage({

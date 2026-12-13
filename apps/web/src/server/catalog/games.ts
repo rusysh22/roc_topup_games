@@ -23,11 +23,13 @@ export async function listGames(actor: Actor, query: ListQuery = {}) {
         { publisher: { contains: q, mode: "insensitive" } },
       ],
     }),
-    ...(f.status && ["DRAFT", "ACTIVE", "ARCHIVED"].includes(f.status) && { status: f.status as "ACTIVE" }),
+    ...(f.status &&
+      ["DRAFT", "ACTIVE", "ARCHIVED"].includes(f.status) && { status: f.status as "ACTIVE" }),
     ...(f.category && { categoryId: f.category }),
-    ...(f.delivery && ["AUTO", "MANUAL"].includes(f.delivery) && { deliveryType: f.delivery as "AUTO" }),
+    ...(f.delivery &&
+      ["AUTO", "MANUAL"].includes(f.delivery) && { deliveryType: f.delivery as "AUTO" }),
   };
-  const [rows, total] = await db.$transaction([
+  const [rows, total] = await Promise.all([
     db.game.findMany({
       where,
       orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
@@ -48,7 +50,10 @@ export async function getGame(actor: Actor, id: string) {
 /** Opsi Combobox (ringan). */
 export async function gameOptions(actor: Actor) {
   assertCan(actor.role, "catalog.manage");
-  return db.game.findMany({ select: { id: true, nameId: true, slug: true }, orderBy: { nameId: "asc" } });
+  return db.game.findMany({
+    select: { id: true, nameId: true, slug: true },
+    orderBy: { nameId: "asc" },
+  });
 }
 
 export function saveGame(
@@ -72,13 +77,24 @@ export function saveGame(
         };
         if (!id) {
           const row = await tx.game.create({ data });
-          await writeAudit(tx, actor, { action: "create", entity: "Game", entityId: row.id, after: row });
+          await writeAudit(tx, actor, {
+            action: "create",
+            entity: "Game",
+            entityId: row.id,
+            after: row,
+          });
           return row.id;
         }
         const before = await tx.game.findUnique({ where: { id } });
         if (!before) throw new NotFoundError();
         const row = await tx.game.update({ where: { id }, data });
-        await writeAudit(tx, actor, { action: "update", entity: "Game", entityId: id, before, after: row });
+        await writeAudit(tx, actor, {
+          action: "update",
+          entity: "Game",
+          entityId: id,
+          before,
+          after: row,
+        });
         return id;
       }),
     "slug",

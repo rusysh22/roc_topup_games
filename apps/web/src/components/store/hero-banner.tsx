@@ -66,7 +66,9 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
                     banner.imageUrl ? "bg-cover bg-center" : "art-banner",
                     current && "animate-[ken-burns_6s_linear_infinite_alternate]",
                   )}
-                  style={banner.imageUrl ? { backgroundImage: `url(${banner.imageUrl})` } : undefined}
+                  style={
+                    banner.imageUrl ? { backgroundImage: `url(${banner.imageUrl})` } : undefined
+                  }
                 />
                 <div aria-hidden="true" className="grid-texture absolute inset-0" />
                 <div

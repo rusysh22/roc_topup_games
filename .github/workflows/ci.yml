@@ -17,7 +17,24 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: rd
+          POSTGRES_PASSWORD: rd_ci_password
+          POSTGRES_DB: rd_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rd -d rd_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rd:rd_ci_password@127.0.0.1:5432/rd_ci?schema=public
+      CMS_SESSION_SECRET: ci-only-session-secret-not-for-production
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +60,12 @@ jobs:
 
       - name: Unit test
         run: npm test
+
+      - name: Migrate + seed DEMO
+        run: npm run db:deploy && npm run db:seed:dev
+
+      - name: Integration test
+        run: npm run test:integration
 
       - name: Build
         run: npm run build

@@ -4,7 +4,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    exclude: ["tests/e2e/**", "**/node_modules/**"],
+    // Integrasi (butuh Postgres) dijalankan terpisah: `npm run test:integration`.
+    exclude: ["tests/e2e/**", "tests/integration/**", "**/node_modules/**"],
     reporters: ["default"],
     passWithNoTests: false,
   },

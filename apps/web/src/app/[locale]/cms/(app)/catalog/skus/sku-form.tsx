@@ -50,13 +50,17 @@ export function SkuForm({
       badge={
         <span className="flex items-center gap-2">
           <CodeLabel domain="active" code={values.active ? "yes" : "no"} locale={locale} />
-          {inactiveReason ? <CodeLabel domain="inactiveReason" code={inactiveReason} locale={locale} /> : null}
+          {inactiveReason ? (
+            <CodeLabel domain="inactiveReason" code={inactiveReason} locale={locale} />
+          ) : null}
         </span>
       }
       headerNote={
         <>
           {inactiveReason === "LOSS_GUARD" ? (
-            <p className="border-l-2 border-peach bg-peach-tint px-3 py-2 text-[13px] text-peach">{t("cms.sku.lossGuard")}</p>
+            <p className="border-l-2 border-peach bg-peach-tint px-3 py-2 text-[13px] text-peach">
+              {t("cms.sku.lossGuard")}
+            </p>
           ) : null}
           {headerNote}
         </>

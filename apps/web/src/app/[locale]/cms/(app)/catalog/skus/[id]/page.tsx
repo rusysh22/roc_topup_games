@@ -13,12 +13,16 @@ import { db } from "@/server/db";
 
 import { saveSkuAction } from "../actions";
 import { skuFormOptions } from "../options";
-import { emptySku, type SkuValues } from "../sku-fields";
+import { emptySku, type SkuValues } from "../sku-values";
 import { SkuForm } from "../sku-form";
 
 const BASE = "/cms/catalog/skus";
 
-export default async function SkuPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function SkuPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "catalog.manage");
@@ -55,7 +59,9 @@ export default async function SkuPage({ params }: { params: Promise<{ locale: st
     costPrice: primary?.costPrice ?? null,
     tiers: TIERS.map((tier, i) => {
       const p = sku.prices.find((x) => x.tier === tier);
-      return p ? { tier, price: p.price, markupBp: p.markupBp, markupFlat: p.markupFlat } : defaults.tiers[i]!;
+      return p
+        ? { tier, price: p.price, markupBp: p.markupBp, markupFlat: p.markupFlat }
+        : defaults.tiers[i]!;
     }),
   };
 
@@ -67,7 +73,12 @@ export default async function SkuPage({ params }: { params: Promise<{ locale: st
       options={options}
       action={saveSkuAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
     />
   );

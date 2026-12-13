@@ -57,7 +57,9 @@ export function Combobox({
 
   const selected = options.find((o) => o.value === value);
   const q = query.trim().toLowerCase();
-  const results = q ? options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q)) : options;
+  const results = q
+    ? options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q))
+    : options;
 
   function choose(next: string) {
     setInner(next);
@@ -107,7 +109,9 @@ export function Combobox({
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && activeOption ? `${listId}-${activeOption.value}` : undefined}
+          aria-activedescendant={
+            open && activeOption ? `${listId}-${activeOption.value}` : undefined
+          }
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           aria-required={required || undefined}
@@ -156,7 +160,12 @@ export function Combobox({
             <X size={14} aria-hidden="true" />
           </button>
         ) : null}
-        <ChevronDown size={16} strokeWidth={1.5} className="mr-3 shrink-0 text-fog" aria-hidden="true" />
+        <ChevronDown
+          size={16}
+          strokeWidth={1.5}
+          className="mr-3 shrink-0 text-fog"
+          aria-hidden="true"
+        />
       </div>
       {open && !disabled ? (
         <ul
@@ -185,7 +194,9 @@ export function Combobox({
                   {o.label}
                   {o.hint ? <span className="block text-[12px] text-fog">{o.hint}</span> : null}
                 </span>
-                {o.value === value ? <Check size={14} className="text-volt" aria-hidden="true" /> : null}
+                {o.value === value ? (
+                  <Check size={14} className="text-volt" aria-hidden="true" />
+                ) : null}
               </li>
             ))
           )}

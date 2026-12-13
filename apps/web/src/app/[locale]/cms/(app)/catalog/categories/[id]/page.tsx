@@ -15,7 +15,11 @@ import { CategoryForm } from "../category-form";
 
 const BASE = "/cms/catalog/categories";
 
-export default async function CategoryPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function CategoryPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "catalog.manage");
@@ -24,7 +28,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ local
   if (!row) notFound();
   const [history, ids] = await Promise.all([
     recordHistory(actor, "Category", id),
-    db.category.findMany({ select: { id: true }, orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }] }),
+    db.category.findMany({
+      select: { id: true },
+      orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
+    }),
   ]);
 
   return (
@@ -33,7 +40,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ local
       values={row}
       action={saveCategoryAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
     />
   );

@@ -11,13 +11,7 @@ import type { Permission } from "@/server/policy";
  * Modul lain (Pesanan, Supplier, Pembayaran, …) didaftarkan saat batch-nya dibangun.
  */
 export type CmsItemId =
-  | "games"
-  | "categories"
-  | "skus"
-  | "skuGroups"
-  | "accountSchemas"
-  | "banners"
-  | "audit";
+  "games" | "categories" | "skus" | "skuGroups" | "accountSchemas" | "banners" | "audit";
 
 export type CmsModuleId = "catalog" | "promotions" | "settings";
 

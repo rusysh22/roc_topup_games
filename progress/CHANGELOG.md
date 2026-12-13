@@ -2,6 +2,17 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-12 — Batch 02 / katalog + CMS shell
+
+- DB: `prisma dev` lokal (D-016); migrasi `catalog_init` + `audit_append_only` (trigger tolak UPDATE/DELETE/TRUNCATE); seed DEMO `npm run db:seed:dev`.
+- CMS gaya roc_tax: shell (navbar, sidebar lipat, drawer mobile, palet Ctrl K), ListPage (cari, facet, grup + subtotal, aksi massal, ekspor CSV), FormPage (baca/edit, tab, pager, riwayat), Wizard, Combobox, FormField + bantuan ⓘ, CodeLabel.
+- CRUD Kategori, Game (bilingual + upload gambar, D-017), Skema input akun, Grup SKU, SKU (harga per tier manual/markup + pembulatan + guard rugi, D-015), Banner (jadwal WIB), log audit.
+- Izin server per peran (09 §5) + audit di transaksi yang sama; login CMS sementara via sesi dev (D-019).
+- Beranda toko dari DB (`force-dynamic`, D-018); flash sale & lanjutkan top up disembunyikan sampai ada data nyata.
+- Perbaikan: tombol Lanjut terakhir wizard ikut submit (butuh `key`), field teks opsional yang absen dianggap `required`, akses FS storage men-trace seluruh proyek di build, facet puluhan opsi → select (D-021), data uji E2E bocor ke beranda → teardown mengarsipkan.
+- Infra: CI dengan Postgres 17 + migrate + seed + tes integrasi; `.gitattributes` (LF); `.env.example` diperbarui.
+- Tes: unit 48/48, integrasi 17/17 (schema `rd_test`, D-020), E2E 86/86 termasuk axe 4 halaman CMS.
+
 ## 2026-12-11 — Batch 01 / design system & storefront shell
 
 - Token literal dari `design/tokens.css` → `globals.css` + `@theme inline`; keyframes 08 di `motion.css`; Lexend variable + JetBrains Mono self-host.

@@ -21,7 +21,12 @@ import { cx } from "@/lib/cx";
 
 import { INITIAL_FORM_STATE, type FormState } from "./form-state";
 
-type FormCtx = { editing: boolean; errors: Record<string, string>; locale: Locale; activeTab: string };
+type FormCtx = {
+  editing: boolean;
+  errors: Record<string, string>;
+  locale: Locale;
+  activeTab: string;
+};
 
 const FormContext = createContext<FormCtx | null>(null);
 
@@ -110,7 +115,8 @@ export function FormPage({
       const tab = invalid?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
       if (tab) setActiveTab(tab);
       requestAnimationFrame(() => invalid?.focus());
-      if (state.errors._form) toast({ tone: "error", title: errorText(locale, state.errors._form) ?? "" });
+      if (state.errors._form)
+        toast({ tone: "error", title: errorText(locale, state.errors._form) ?? "" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat hasil baru datang
   }, [state.at]);
@@ -143,7 +149,10 @@ export function FormPage({
 
   return (
     <main className="px-6 py-5 max-[600px]:px-3">
-      <Link href={backHref} className="inline-flex items-center gap-1.5 text-[13px] text-fog hover:text-bone">
+      <Link
+        href={backHref}
+        className="inline-flex items-center gap-1.5 text-[13px] text-fog hover:text-bone"
+      >
         <ArrowLeft size={14} aria-hidden="true" />
         {t("cms.form.back")}
       </Link>
@@ -169,7 +178,12 @@ export function FormPage({
           <div className="flex flex-wrap items-center gap-2">
             {editing ? (
               <>
-                <Button type="submit" size="sm" loading={pending} loadingLabel={t("cms.form.saving")}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  loading={pending}
+                  loadingLabel={t("cms.form.saving")}
+                >
                   {t("cms.form.save")}
                 </Button>
                 {!isNew ? (
@@ -201,7 +215,9 @@ export function FormPage({
             )}
             {pager ? (
               <div className="ml-2 flex items-center gap-1 text-[13px] text-fog">
-                <span aria-label={t("cms.form.pager", { current: pager.current, total: pager.total })}>
+                <span
+                  aria-label={t("cms.form.pager", { current: pager.current, total: pager.total })}
+                >
                   {pager.current}/{pager.total}
                 </span>
                 <PagerButton href={pager.prevHref} label={t("cms.form.prevRecord")}>
@@ -239,7 +255,10 @@ export function FormPage({
           </p>
         ) : null}
         {errorCount > 0 ? (
-          <p className="mt-3 border-l-2 border-peach bg-peach-tint px-3 py-2 text-[14px] text-peach" role="alert">
+          <p
+            className="mt-3 border-l-2 border-peach bg-peach-tint px-3 py-2 text-[14px] text-peach"
+            role="alert"
+          >
             {t("cms.form.errorSummary")}
           </p>
         ) : null}
@@ -257,7 +276,9 @@ export function FormPage({
                 onClick={() => setActiveTab(tab.id)}
                 className={cx(
                   "-mb-px border-b-2 px-4 py-2.5 text-[14px] font-semibold transition-colors",
-                  activeTab === tab.id ? "border-volt text-bone" : "border-transparent text-fog hover:text-bone",
+                  activeTab === tab.id
+                    ? "border-volt text-bone"
+                    : "border-transparent text-fog hover:text-bone",
                 )}
               >
                 {tab.label}
@@ -278,7 +299,15 @@ export function FormPage({
   );
 }
 
-function PagerButton({ href, label, children }: { href?: Route; label: string; children: ReactNode }) {
+function PagerButton({
+  href,
+  label,
+  children,
+}: {
+  href?: Route;
+  label: string;
+  children: ReactNode;
+}) {
   const cls = "grid size-8 place-items-center border border-steel";
   return href ? (
     <Link href={href} aria-label={label} className={cx(cls, "text-bone hover:border-bone")}>
@@ -296,7 +325,13 @@ export function FormTab({ id, children }: { id: string; children: ReactNode }) {
   const { activeTab } = useFormCtx();
   const hidden = activeTab !== "" && activeTab !== id;
   return (
-    <div id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} data-tab={id} hidden={hidden}>
+    <div
+      id={`panel-${id}`}
+      role="tabpanel"
+      aria-labelledby={`tab-${id}`}
+      data-tab={id}
+      hidden={hidden}
+    >
       {children}
     </div>
   );
@@ -318,7 +353,12 @@ export function FormSection({
     <section className="mt-6">
       <h2 className="t-h3">{title}</h2>
       {intro ? <p className="mt-1 max-w-[70ch] text-[13px] text-fog">{intro}</p> : null}
-      <div className={cx("mt-4 grid gap-x-6 gap-y-5", columns === 2 && "grid-cols-2 max-[760px]:grid-cols-1")}>
+      <div
+        className={cx(
+          "mt-4 grid gap-x-6 gap-y-5",
+          columns === 2 && "grid-cols-2 max-[760px]:grid-cols-1",
+        )}
+      >
         {children}
       </div>
     </section>

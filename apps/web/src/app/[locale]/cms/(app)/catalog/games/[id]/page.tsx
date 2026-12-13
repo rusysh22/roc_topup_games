@@ -20,7 +20,11 @@ import { gameFormOptions } from "../options";
 
 const BASE = "/cms/catalog/games";
 
-export default async function GamePage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function GamePage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "catalog.manage");
@@ -44,7 +48,12 @@ export default async function GamePage({ params }: { params: Promise<{ locale: s
       {...options}
       action={saveGameAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
       headerNote={
         <div className="flex flex-wrap items-center gap-4 text-[13px]">

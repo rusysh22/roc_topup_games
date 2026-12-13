@@ -15,7 +15,11 @@ import { SkuGroupForm } from "../sku-group-form";
 
 const BASE = "/cms/catalog/sku-groups";
 
-export default async function SkuGroupPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function SkuGroupPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "catalog.manage");
@@ -24,8 +28,14 @@ export default async function SkuGroupPage({ params }: { params: Promise<{ local
   if (!row) notFound();
   const [history, ids, games] = await Promise.all([
     recordHistory(actor, "SkuGroup", id),
-    db.skuGroup.findMany({ select: { id: true }, orderBy: [{ game: { nameId: "asc" } }, { sortOrder: "asc" }] }),
-    db.game.findMany({ select: { id: true, nameId: true, slug: true }, orderBy: { nameId: "asc" } }),
+    db.skuGroup.findMany({
+      select: { id: true },
+      orderBy: [{ game: { nameId: "asc" } }, { sortOrder: "asc" }],
+    }),
+    db.game.findMany({
+      select: { id: true, nameId: true, slug: true },
+      orderBy: { nameId: "asc" },
+    }),
   ]);
   return (
     <SkuGroupForm
@@ -34,7 +44,12 @@ export default async function SkuGroupPage({ params }: { params: Promise<{ local
       games={games.map((g) => ({ value: g.id, label: g.nameId, hint: g.slug }))}
       action={saveSkuGroupAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
-      pager={neighbors(ids.map((r) => r.id), id, locale, BASE)}
+      pager={neighbors(
+        ids.map((r) => r.id),
+        id,
+        locale,
+        BASE,
+      )}
       history={<RecordHistory locale={locale} rows={history} />}
     />
   );

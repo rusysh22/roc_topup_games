@@ -12,32 +12,32 @@ async function horizontalOverflow(page: Page): Promise<number> {
   );
 }
 
+/**
+ * Sejak Batch 02 beranda membaca DB. Data dari `npm run db:seed:dev` (DEMO, nama generik).
+ * Flash sale (Batch 08) & "Lanjutkan top up" (Batch 04) belum punya data → tidak dirender.
+ */
 test.describe("beranda", () => {
-  test("semua section beranda tampil berurutan", async ({ page }) => {
+  test("section beranda dari DB tampil berurutan", async ({ page }) => {
     await page.goto("/id");
     const promo = page.getByRole("region", { name: "Promo" });
     await expect(promo).toBeVisible();
-    await expect(promo.getByRole("heading", { name: /Weekly Pass/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Flash sale/ })).toBeVisible();
+    await expect(promo.getByRole("heading", { name: /Pass mingguan/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Terlaris bulan ini" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Kategori produk" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Fakta Rusydani Diamond" })).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
 
-  test("harga memakai format I18N-04 per bahasa", async ({ page }) => {
+  test("flash sale & lanjutkan top up tidak tampil tanpa data nyata", async ({ page }) => {
     await page.goto("/id");
-    await expect(page.getByText("Rp 39.900").first()).toBeVisible();
-    await page.goto("/en");
-    await expect(page.getByText("IDR 39,900").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Flash sale/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Lanjutkan top up" })).toHaveCount(0);
   });
 
-  test("countdown flash sale berjalan dengan format HH:MM:SS", async ({ page }) => {
+  test("game draft tidak tampil di toko", async ({ page }) => {
     await page.goto("/id");
-    const timer = page.getByRole("timer").first();
-    await expect(timer).toHaveAttribute("aria-label", /\d+ jam \d+ menit \d+ detik/);
-    const first = await timer.getAttribute("aria-label");
-    await expect.poll(() => timer.getAttribute("aria-label"), { timeout: 3000 }).not.toBe(first);
+    await expect(page.locator("#cat-panel").getByText("Arena Legends")).toBeVisible();
+    await expect(page.getByText("Star Brawl")).toHaveCount(0);
   });
 
   test("tab kategori: klik & keyboard mengganti grid (H8)", async ({ page }) => {
@@ -50,21 +50,18 @@ test.describe("beranda", () => {
       "aria-selected",
       "true",
     );
-    await expect(panel.getByText("Google Play")).toBeVisible();
-    await expect(panel.getByText("Free Fire")).toHaveCount(0);
+    await expect(panel.getByText("Voucher Game Demo")).toBeVisible();
+    await expect(panel.getByText("Arena Legends")).toHaveCount(0);
 
     await page.keyboard.press("ArrowRight");
     await expect(tabs.getByRole("tab", { name: "Pulsa & Data" })).toBeFocused();
-    await expect(panel.getByText("Telkomsel")).toBeVisible();
+    await expect(panel.getByText("Pulsa Demo")).toBeVisible();
   });
 
-  test("Tampilkan lebih banyak membuka sisa game", async ({ page }) => {
-    await page.goto("/id");
-    const cards = page.locator("#cat-panel a");
-    await expect(cards).toHaveCount(12);
-    await page.getByRole("button", { name: "Tampilkan lebih banyak" }).click();
-    await expect(cards).toHaveCount(18);
-    await expect(page.getByRole("button", { name: "Tampilkan lebih sedikit" })).toBeVisible();
+  test("nama game mengikuti bahasa (fallback ke ID bila EN kosong)", async ({ page }) => {
+    await page.goto("/en");
+    await page.getByRole("tab", { name: "Vouchers" }).click();
+    await expect(page.locator("#cat-panel").getByText("Game Voucher Demo")).toBeVisible();
   });
 
   test("indikator banner memilih slide", async ({ page }) => {

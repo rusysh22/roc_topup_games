@@ -33,7 +33,12 @@ export function readListParams(raw: Raw): ListParams {
 export function listHref(
   base: string,
   params: ListParams,
-  change: { q?: string | null; page?: number | null; group?: string | null; filter?: [string, string | null] },
+  change: {
+    q?: string | null;
+    page?: number | null;
+    group?: string | null;
+    filter?: [string, string | null];
+  },
 ): Route {
   const next: ListParams = { ...params, filters: { ...params.filters } };
   if (change.q !== undefined) next.q = change.q ?? undefined;
@@ -44,7 +49,12 @@ export function listHref(
     else next.filters[key] = value;
   }
   // Ganti filter/cari/grup → kembali ke halaman 1.
-  next.page = change.page !== undefined ? (change.page ?? undefined) : change.filter || change.q !== undefined || change.group !== undefined ? undefined : params.page;
+  next.page =
+    change.page !== undefined
+      ? (change.page ?? undefined)
+      : change.filter || change.q !== undefined || change.group !== undefined
+        ? undefined
+        : params.page;
 
   const sp = new URLSearchParams();
   if (next.q) sp.set("q", next.q);
@@ -62,7 +72,10 @@ export function csvCell(value: string | number | bigint | boolean | null | undef
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function toCsv(header: string[], rows: (string | number | bigint | boolean | null | undefined)[][]): string {
+export function toCsv(
+  header: string[],
+  rows: (string | number | bigint | boolean | null | undefined)[][],
+): string {
   // BOM agar Excel membaca UTF-8 dengan benar.
   return "﻿" + [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

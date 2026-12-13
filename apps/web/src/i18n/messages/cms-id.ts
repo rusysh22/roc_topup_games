@@ -32,7 +32,8 @@ const cmsId = {
     audit: "Log audit",
   },
   intro: {
-    games: "Game yang dijual di toko. Hanya game berstatus Aktif dengan minimal satu SKU aktif yang tampil.",
+    games:
+      "Game yang dijual di toko. Hanya game berstatus Aktif dengan minimal satu SKU aktif yang tampil.",
     categories: "Tab kategori di beranda toko.",
     skus: "Nominal yang bisa dibeli beserta harga per tier dan modal supplier.",
     skuGroups: "Pengelompokan nominal dalam satu game, mis. Diamond atau Pass mingguan.",
@@ -171,7 +172,8 @@ const cmsId = {
       delivery: "Pengiriman & data akun",
       deliveryIntro: "Cara pesanan dikirim dan data akun yang diminta di checkout.",
       content: "Konten",
-      contentIntro: "Teks di halaman produk. Kosongkan bahasa Inggris untuk memakai teks Indonesia.",
+      contentIntro:
+        "Teks di halaman produk. Kosongkan bahasa Inggris untuk memakai teks Indonesia.",
       media: "Gambar",
       mediaIntro: "Sampul rasio 3:4 dan ikon persegi.",
     },
@@ -183,7 +185,8 @@ const cmsId = {
       item: "Item",
       itemIntro: "Nama nominal dan jumlah yang diterima pembeli.",
       supplier: "Supplier & modal",
-      supplierIntro: "Supplier utama dan harga modal. Cadangan & sinkron harga hadir bersama modul Supplier.",
+      supplierIntro:
+        "Supplier utama dan harga modal. Cadangan & sinkron harga hadir bersama modul Supplier.",
       pricing: "Harga jual",
       pricingIntro: "Harga per tier. Harga di bawah modal ditolak (guard rugi).",
       status: "Status",
@@ -199,7 +202,8 @@ const cmsId = {
     result: "Hasil",
     margin: "Margin",
     computed: "Dihitung otomatis dari modal saat disimpan.",
-    lossGuard: "Dinonaktifkan otomatis karena modal naik melebihi harga jual. Perbarui harga lalu aktifkan lagi.",
+    lossGuard:
+      "Dinonaktifkan otomatis karena modal naik melebihi harga jual. Perbarui harga lalu aktifkan lagi.",
     noSupplier: "Belum ada supplier aktif.",
   },
   accountSchema: {

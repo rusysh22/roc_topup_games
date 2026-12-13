@@ -48,29 +48,57 @@ export default async function GamesPage({
       rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}
       facets={[
         { key: "status", field: "game.status", options: codeOptions("publishStatus", locale) },
-        { key: "category", field: "game.categoryId", options: categories.map((c) => ({ value: c.id, label: c.nameId })) },
-        { key: "delivery", field: "game.deliveryType", options: codeOptions("deliveryType", locale) },
+        {
+          key: "category",
+          field: "game.categoryId",
+          options: categories.map((c) => ({ value: c.id, label: c.nameId })),
+        },
+        {
+          key: "delivery",
+          field: "game.deliveryType",
+          options: codeOptions("deliveryType", locale),
+        },
       ]}
       groupBy={[
-        { key: "category", field: "game.categoryId", get: (r) => ({ key: r.categoryId, label: r.category.nameId }) },
+        {
+          key: "category",
+          field: "game.categoryId",
+          get: (r) => ({ key: r.categoryId, label: r.category.nameId }),
+        },
         {
           key: "status",
           field: "game.status",
-          get: (r) => ({ key: r.status, label: <CodeLabel domain="publishStatus" code={r.status} locale={locale} /> }),
+          get: (r) => ({
+            key: r.status,
+            label: <CodeLabel domain="publishStatus" code={r.status} locale={locale} />,
+          }),
         },
       ]}
       columns={[
         { field: "game.name", cell: (r) => r.nameId },
-        { field: "game.slug", cell: (r) => <span className="font-mono text-[13px] text-fog">{r.slug}</span> },
+        {
+          field: "game.slug",
+          cell: (r) => <span className="font-mono text-[13px] text-fog">{r.slug}</span>,
+        },
         { field: "game.categoryId", cell: (r) => r.category.nameId },
-        { field: "game.deliveryType", cell: (r) => <CodeLabel domain="deliveryType" code={r.deliveryType} locale={locale} /> },
+        {
+          field: "game.deliveryType",
+          cell: (r) => <CodeLabel domain="deliveryType" code={r.deliveryType} locale={locale} />,
+        },
         {
           field: "game.skuCount",
           align: "right",
           cell: (r) => formatInteger(r._count.skus, locale),
-          aggregate: (rows) => formatInteger(rows.reduce((s, r) => s + r._count.skus, 0), locale),
+          aggregate: (rows) =>
+            formatInteger(
+              rows.reduce((s, r) => s + r._count.skus, 0),
+              locale,
+            ),
         },
-        { field: "game.status", cell: (r) => <CodeLabel domain="publishStatus" code={r.status} locale={locale} /> },
+        {
+          field: "game.status",
+          cell: (r) => <CodeLabel domain="publishStatus" code={r.status} locale={locale} />,
+        },
       ]}
     />
   );

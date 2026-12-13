@@ -25,14 +25,19 @@ export default async function CmsLoginPage({ params }: { params: Promise<{ local
   const t = createTranslator(locale);
   const enabled = devLoginEnabled();
   const users = enabled
-    ? await db.cmsUser.findMany({ where: { active: true }, orderBy: [{ role: "asc" }, { name: "asc" }] })
+    ? await db.cmsUser.findMany({
+        where: { active: true },
+        orderBy: [{ role: "asc" }, { name: "asc" }],
+      })
     : [];
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-[440px] border border-steel bg-carbon p-6">
         <Logo locale={locale} />
-        <h1 className="t-h1 mt-6">{enabled ? t("cms.login.title") : t("cms.login.unavailableTitle")}</h1>
+        <h1 className="t-h1 mt-6">
+          {enabled ? t("cms.login.title") : t("cms.login.unavailableTitle")}
+        </h1>
         <p className="mt-2 text-[14px] text-fog">
           {enabled ? t("cms.login.devIntro") : t("cms.login.unavailableMessage")}
         </p>
@@ -51,7 +56,9 @@ export default async function CmsLoginPage({ params }: { params: Promise<{ local
                       className="flex w-full items-center gap-3 border border-steel px-4 py-3 text-left transition-colors hover:border-volt"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{t("cms.login.signInAs", { name: u.name })}</span>
+                        <span className="block font-semibold">
+                          {t("cms.login.signInAs", { name: u.name })}
+                        </span>
                         <span className="block truncate text-[12px] text-fog">{u.email}</span>
                       </span>
                       <CodeLabel domain="cmsRole" code={u.role} locale={locale} />

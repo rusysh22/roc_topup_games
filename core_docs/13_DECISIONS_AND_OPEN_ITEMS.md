@@ -18,6 +18,17 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-013 — Angka berubah memakai sel digit lebar tetap** (2026-12-11, Batch 01). Lexend 5.3.1 terverifikasi TIDAK punya fitur `tnum` (lebar digit 0,500–0,620em), jadi `tabular-nums` tidak berefek. RollingNumber, CountUp, dan Countdown membungkus tiap digit dengan `.digit-cell` (0,62em = digit terlebar).
 - **D-014 — Harga coret memakai `--fog`, bukan `--ash`** (2026-12-11, Batch 01). axe menandai `--ash` (3,3:1) gagal WCAG AA; harga asli adalah info penting (dasar diskon). 07 §3.1 & §7 diperbarui. `--ash` tetap hanya untuk teks nonaktif/placeholder.
 - **D-012 — Versi stack Batch 00** (2026-12-11). Next 16.5.1, React 19.3.1, Tailwind 4.3.5, Prisma 7.10.1 (bukan 8.0 RC), TypeScript 5.9.3 (peer `eslint-config-next@16` `<6.1`), ESLint 10, Vitest 5.1.2, Playwright 1.66.0, Node ≥24. Detail di `03_MEMORY.md`.
+- **D-015 — Harga SKU: mode MANUAL atau MARKUP per tier** (2026-12-12, Batch 02). Markup = basis poin + nominal Rupiah per tier: `harga = roundUp(modal + ceil(modal × bp / 10000) + flat, pembulatan)`, pembulatan ∈ {1, 100, 500, 1000}. Server selalu menghitung ulang dari modal. Guard rugi: harga ≥ modal, Reseller ≤ Member ≤ Publik. Modal naik melewati harga → SKU nonaktif `LOSS_GUARD` + audit.
+- **D-016 — Postgres lokal = `prisma dev` (PGlite)** (2026-12-12, pemilik: "pakai prisma dev"; menutup OI-11). Satu database fisik dan satu sesi bersama: `DATABASE_POOL_MAX=1`, migrasi lewat `migrate diff` + `migrate deploy` (tanpa shadow DB → `migrate dev` tidak jalan), SQL mentah wajib schema-qualified. CI memakai Postgres 17 sungguhan. `compose.yaml` tetap tersedia.
+- **D-017 — Storage gambar: adapter disk lokal** (2026-12-12, Batch 02). `STORAGE_DIR` (default `.data/media`), disajikan `/api/media/*`, tipe dicek dari magic bytes, maks 2 MB. Antarmuka `putImage`/`getObject`/`mediaUrl` dipertahankan agar adapter S3/MinIO bisa menggantikan saat deploy (Batch 11).
+- **D-018 — Beranda storefront `force-dynamic`** (2026-12-12, Batch 02). Membaca DB setiap request; perubahan CMS langsung tampil (AC Batch 02). Strategi cache/revalidasi dievaluasi di Batch 11 dengan data beban nyata.
+- **D-019 — Login CMS sementara via sesi dev** (2026-12-12, Batch 02). Pilih pengguna seed di `/cms/login`; cookie `rd_cms` HMAC, 8 jam, hanya bila `NODE_ENV ≠ production`. Diganti Better Auth + 2FA di Batch 04.
+- **D-020 — Tes integrasi di schema `rd_test`** (2026-12-12, Batch 02). Karena PGlite hanya satu database, tes memakai schema terpisah yang di-drop + dimigrasi ulang tiap run (`tests/integration/global-setup.ts`); data dev di `public` tidak disentuh.
+- **D-021 — Konvensi daftar CMS** (2026-12-12, Batch 02). Query daftar (rows + count) via `Promise.all` lewat pool, bukan `$transaction([...])` (Prisma memuat relasi paralel pada satu koneksi transaksi). Facet > 8 opsi dirender sebagai select, bukan chip. Label enum lewat `CodeLabel`/`i18n/codes.ts`, label field lewat `i18n/fields.ts`.
+
+### Ditunda dari Batch 02 (bukan keputusan baru, hanya penjadwalan)
+
+- CRUD Supplier + supplier cadangan per SKU → Batch 06. Kanban CMS → Batch 06. Tema terang CMS → belum dijadwalkan. Cache beranda → Batch 11 (D-018).
 
 ## Open items
 
@@ -27,14 +38,15 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | OI-02 | P0 | Supplier H2H mana? (Digiflazz / VIP Reseller / Apigames / lain) + akses dev | Adapter nyata Batch 06, rilis |
 | OI-03 | P1 | Penyedia WhatsApp API (resmi Meta Cloud API / BSP / gateway lain)? | Notifikasi WA Batch 09 |
 | OI-04 | P0 | Badan usaha, alamat, NPWP untuk footer & invoice; pendaftaran PSE Komdigi | Rilis publik |
-| OI-05 | P1 | Kebijakan aset game (logo/cover): sumber resmi & izin | Rilis publik |
+| OI-05 | P1 | Kebijakan aset game (logo/cover): sumber resmi & izin. 2026-12-12: pemilik menaruh artwork judul nyata di `static/img/` — belum dipakai; perlu konfirmasi izin & cara pakai (cover di CMS vs seed) | Rilis publik |
 | OI-06 | P1 | Refund untuk pembeli tamu: buat akun otomatis via OTP WA, atau refund manual saja? | Batch 07 |
 | OI-07 | P2 | Reseller: biaya aktivasi berapa / persetujuan manual? | Batch 07 (bisa diatur di CMS) |
 | OI-08 | P2 | Aturan poin final (persen per kategori, nilai tukar, kedaluwarsa) | Batch 07 (bisa diatur di CMS) |
 | OI-09 | P2 | Domain & hosting produksi | Batch 11 |
 | OI-10 | P2 | Ambang order besar untuk review fraud | Batch 10 (setting CMS) |
 | OI-12 | P2 | `output: "standalone"` membuat `npm run start` (`next start`) memberi peringatan; server produksi seharusnya `node .next/standalone/apps/web/server.js` + salin `public`/`.next/static`. Putuskan bersama target hosting | Batch 11 (deploy), terkait OI-09 |
-| OI-11 | P1 | Postgres lokal untuk development: Docker Desktop (`compose.yaml` sudah siap), PostgreSQL 17 native, atau `prisma dev`? Docker & Postgres belum terpasang di mesin ini | Batch 02 (migrasi pertama) |
+| ~~OI-11~~ | — | ~~Postgres lokal untuk development~~ → **ditutup 2026-12-12: `prisma dev` (D-016)** | — |
+| OI-13 | P2 | Data uji E2E di DB dev diarsipkan otomatis (bukan dihapus). Perlu skrip reset DB dev (`db:reset:dev`)? | Tidak memblokir |
 
 ## Ide nanti (bukan scope sekarang)
 

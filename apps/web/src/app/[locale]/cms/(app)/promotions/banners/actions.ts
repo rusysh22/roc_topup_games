@@ -7,7 +7,12 @@ import { bannerInput, fieldErrors } from "@/server/catalog/schemas";
 import { actionActor } from "@/server/cms-auth";
 import { fail, finish, formObject, safeLocale, uploadImage } from "@/server/cms-actions";
 
-export async function saveBannerAction(id: string | null, locale: string, _state: FormState, fd: FormData): Promise<FormState> {
+export async function saveBannerAction(
+  id: string | null,
+  locale: string,
+  _state: FormState,
+  fd: FormData,
+): Promise<FormState> {
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
   const raw = formObject(fd);

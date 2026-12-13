@@ -20,7 +20,10 @@ export default async function NewSkuGroupPage({
   if (!isLocale(locale)) notFound();
   if (!(await actorWith(locale, "catalog.manage"))) return <Forbidden locale={locale} />;
   const { game } = await searchParams;
-  const games = await db.game.findMany({ select: { id: true, nameId: true, slug: true }, orderBy: { nameId: "asc" } });
+  const games = await db.game.findMany({
+    select: { id: true, nameId: true, slug: true },
+    orderBy: { nameId: "asc" },
+  });
   return (
     <SkuGroupForm
       locale={locale}

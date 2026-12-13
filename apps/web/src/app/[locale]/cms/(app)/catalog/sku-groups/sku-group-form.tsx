@@ -44,9 +44,27 @@ export function SkuGroupForm({
       history={history}
     >
       <FormSection title={t("cms.items.skuGroups")} intro={t("cms.intro.skuGroups")}>
-        <SelectInput field="skuGroup.gameId" name="gameId" options={games} defaultValue={v.gameId} required />
-        <BilingualInput field="skuGroup.name" names={["nameId", "nameEn"]} values={[v.nameId, v.nameEn]} required maxLength={60} />
-        <TextInput field="skuGroup.sortOrder" name="sortOrder" type="number" inputMode="numeric" defaultValue={v.sortOrder} />
+        <SelectInput
+          field="skuGroup.gameId"
+          name="gameId"
+          options={games}
+          defaultValue={v.gameId}
+          required
+        />
+        <BilingualInput
+          field="skuGroup.name"
+          names={["nameId", "nameEn"]}
+          values={[v.nameId, v.nameEn]}
+          required
+          maxLength={60}
+        />
+        <TextInput
+          field="skuGroup.sortOrder"
+          name="sortOrder"
+          type="number"
+          inputMode="numeric"
+          defaultValue={v.sortOrder}
+        />
       </FormSection>
     </FormPage>
   );

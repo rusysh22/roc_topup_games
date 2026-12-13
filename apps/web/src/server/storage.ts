@@ -51,12 +51,15 @@ export function isValidKey(key: string): boolean {
 }
 
 function root(): string {
-  return path.resolve(process.env.STORAGE_DIR ?? path.join(process.cwd(), ".data", "media"));
+  // Folder media = data runtime, bukan kode: jangan ikut di-trace ke bundle standalone.
+  return path.resolve(
+    /*turbopackIgnore: true*/ process.env.STORAGE_DIR ?? path.join(process.cwd(), ".data", "media"),
+  );
 }
 
 function resolveKey(key: string): string {
   if (!isValidKey(key)) throw new Error("Kunci media tidak valid");
-  const full = path.resolve(root(), key);
+  const full = path.resolve(/*turbopackIgnore: true*/ root(), key);
   if (!full.startsWith(root() + path.sep)) throw new Error("Kunci media keluar dari root");
   return full;
 }
@@ -70,15 +73,15 @@ export async function putImage(folder: "games" | "banners" | "skus", file: File)
   if (!ext) throw new UploadError("BAD_TYPE");
   const key = `${folder}/${randomBytes(12).toString("hex")}.${ext}`;
   const full = resolveKey(key);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, bytes);
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ full, bytes);
   return key;
 }
 
 export async function getObject(key: string): Promise<{ body: Uint8Array; type: string } | null> {
   if (!isValidKey(key)) return null;
   try {
-    const body = await readFile(resolveKey(key));
+    const body = await readFile(/*turbopackIgnore: true*/ resolveKey(key));
     const ext = key.slice(key.lastIndexOf(".") + 1) as ImageExt;
     return { body, type: IMAGE_TYPES[ext] };
   } catch {

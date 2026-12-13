@@ -33,21 +33,22 @@
 
 ### Fase sekarang
 
-- 2026-12-11: Batch 01 selesai — design system (token, font self-host, 11 komponen UI), store shell, beranda dari fixture, `/dev/ui`. Belum ada DB/model bisnis. Dikerjakan Claude Opus 5.5 (D-010).
+- 2026-12-12: Batch 02 selesai — DB katalog (Prisma + `prisma dev`), CMS shell + 6 modul CRUD katalog dengan izin server & audit append-only, beranda toko dari DB. Belum ada order/pembayaran/auth penuh. Dikerjakan Claude Opus 5.5 (D-010).
 
 ### Batch selesai
 
 - **00 Bootstrap & guardrails** (2026-12-11) — semua gerbang hijau, E2E 24/24. Laporan: `progress/batch_reports/00_BATCH_REPORT.md`.
 - **01 Design system & storefront shell** (2026-12-11) — gerbang hijau, unit 34/34, E2E 58/58 (termasuk axe & reduced motion). Laporan: `progress/batch_reports/01_BATCH_REPORT.md`.
+- **02 Katalog + CMS shell** (2026-12-12) — gerbang hijau, unit 48/48, integrasi 17/17, E2E 86/86. AC (game + SKU dari CMS langsung tampil di toko) terbukti E2E. Laporan: `progress/batch_reports/02_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 02 — Katalog + CMS shell** (`12_BATCH_PROMPTS.md`). Butuh Postgres lokal → OI-11 harus diputuskan dulu.
+- **Batch 03 — Halaman produk & checkout UI** (`12_BATCH_PROMPTS.md`). Pemilik minta lanjut batch demi batch tanpa jeda.
 
 ### Blocker / menunggu keputusan pemilik
 
 - OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–04.
-- OI-11 Postgres lokal (Docker / native / `prisma dev`) — harus diputuskan sebelum Batch 02.
+- OI-05 aset game: pemilik menaruh artwork judul nyata di `static/img/` (2026-12-12) — jangan dipakai sebelum ada keputusan izin.
 
 ## Catatan kerja (gotcha) — tambahkan saat ditemukan
 
@@ -64,7 +65,14 @@
 - `2026-12-11` — Komponen JS yang beranimasi wajib cek reduced motion sendiri bila memakai timer/`animationend` (CSS global memendekkan animasi jadi 1ms → event datang instan). Contoh: Toast memakai timer, bukan `animationend`.
 - `2026-12-11` — Playwright mengirim `Accept-Language: en-US` → redirect dari `/` mengarah ke `/en` kecuali tes mengatur header/cookie sendiri.
 
-- (contoh format) `2026-12-xx` — Setelah `prisma generate`, restart dev server (client di-cache di `globalThis`). Sumber: pengalaman roc_tax.
+- `2026-12-12` — **DB lokal = `prisma dev --name rd`** (D-016). Satu database fisik, semua koneksi TCP berbagi satu sesi PGlite: koneksi paralel → error 08P01/34000 → `DATABASE_POOL_MAX=1`; `search_path` bisa tertinggal dari koneksi lain (mis. `rd_test`) → SQL mentah wajib `"schema"."Tabel"`. Migrasi baru: `npx prisma migrate diff` (DB sekarang → `prisma/schema.prisma`, keluaran `--script`) disimpan sebagai `prisma/migrations/<timestamp>_<nama>/migration.sql` → `npm run db:deploy`. Cek flag via `npx prisma migrate diff --help`. `db:migrate` (migrate dev) tidak jalan.
+- `2026-12-12` — `.env` ada di root monorepo; `apps/web/next.config.ts` memuatnya manual (Next hanya membaca `.env` di `apps/web`). Klien Prisma lazy (Proxy di `server/db.ts`) → build tidak butuh DB.
+- `2026-12-12` — Tes: unit `npm test` (tanpa DB), integrasi `npm run test:integration` (schema `rd_test`, D-020), E2E butuh `db:deploy` + `db:seed:dev` dulu; teardown E2E mengarsipkan game "Uji Game …". `expect.timeout` 15 dtk karena dev server + 1 koneksi.
+- `2026-12-12` — Pola CMS: layanan di `server/catalog/*` (`mutate()` → kode error, audit di transaksi yang sama, `assertCan`), server action `.bind(null, id, locale)` + `useActionState`. Nilai/fungsi untuk server JANGAN diekspor dari berkas `"use client"` (contoh: `skus/sku-values.ts`). Daftar: `Promise.all`, bukan `$transaction([...])` (D-021).
+- `2026-12-12` — Zod: field teks opsional memakai `text()` (kunci absen = `""`); kode error = kunci `cms.errors.*`. Uang dari form lewat `money` (hapus pemisah → BigInt).
+- `2026-12-12` — Wizard: tombol "Lanjut" dan "Buat" butuh `key` berbeda, kalau tidak React memakai ulang elemen `<button>` dan klik Lanjut terakhir ikut men-submit form.
+- `2026-12-12` — Akses FS dinamis di server (storage) wajib diberi `/*turbopackIgnore: true*/`, kalau tidak build standalone men-trace seluruh proyek.
+- `2026-12-12` — `.gitattributes` memaksa LF; checkout Windows lama bisa CRLF → `npm run format` menormalkan.
 
 ## Kebersihan memori (WAJIB)
 

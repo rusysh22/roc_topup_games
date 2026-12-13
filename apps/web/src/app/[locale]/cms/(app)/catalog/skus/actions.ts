@@ -30,7 +30,12 @@ function skuRaw(fd: FormData): Record<string, unknown> {
   };
 }
 
-export async function saveSkuAction(id: string | null, locale: string, _state: FormState, fd: FormData): Promise<FormState> {
+export async function saveSkuAction(
+  id: string | null,
+  locale: string,
+  _state: FormState,
+  fd: FormData,
+): Promise<FormState> {
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
   const result = await saveSku(actor, id, skuRaw(fd));
@@ -38,7 +43,11 @@ export async function saveSkuAction(id: string | null, locale: string, _state: F
 }
 
 /** Aksi massal ListPage: aktifkan / nonaktifkan SKU terpilih. */
-export async function bulkSkuActiveAction(locale: string, active: boolean, fd: FormData): Promise<void> {
+export async function bulkSkuActiveAction(
+  locale: string,
+  active: boolean,
+  fd: FormData,
+): Promise<void> {
   const actor = await actionActor();
   if (!actor) return;
   const ids = fd.getAll("ids").filter((v): v is string => typeof v === "string");

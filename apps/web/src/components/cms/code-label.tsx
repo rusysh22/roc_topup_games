@@ -38,7 +38,10 @@ export function CodeLabel({
       )}
     >
       {entry.pulse ? (
-        <span aria-hidden="true" className="size-1.5 bg-current animate-[pulse_1.4s_ease-in-out_infinite]" />
+        <span
+          aria-hidden="true"
+          className="size-1.5 bg-current animate-[pulse_1.4s_ease-in-out_infinite]"
+        />
       ) : null}
       {entry.label[locale]}
     </span>

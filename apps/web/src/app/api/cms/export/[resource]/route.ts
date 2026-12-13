@@ -17,7 +17,12 @@ import { ForbiddenError } from "@/server/policy";
 type Cell = string | number | bigint | boolean | null;
 type Exporter = {
   columns: FieldKey[];
-  fetch: (actor: Actor, page: number, filters: Record<string, string>, q?: string) => Promise<ListResult<unknown>>;
+  fetch: (
+    actor: Actor,
+    page: number,
+    filters: Record<string, string>,
+    q?: string,
+  ) => Promise<ListResult<unknown>>;
   row: (r: never, locale: Locale) => Cell[];
 };
 
@@ -25,7 +30,13 @@ const MAX_PAGES = 100;
 
 const EXPORTERS: Record<string, Exporter> = {
   categories: {
-    columns: ["category.name", "category.slug", "category.gameCount", "category.sortOrder", "category.active"],
+    columns: [
+      "category.name",
+      "category.slug",
+      "category.gameCount",
+      "category.sortOrder",
+      "category.active",
+    ],
     fetch: (actor, page, filters, q) => listCategories(actor, { page, filters, q }),
     row: (r: Awaited<ReturnType<typeof listCategories>>["rows"][number], locale) => [
       r.nameId,
@@ -36,7 +47,15 @@ const EXPORTERS: Record<string, Exporter> = {
     ],
   },
   games: {
-    columns: ["game.name", "game.slug", "game.publisher", "game.categoryId", "game.deliveryType", "game.skuCount", "game.status"],
+    columns: [
+      "game.name",
+      "game.slug",
+      "game.publisher",
+      "game.categoryId",
+      "game.deliveryType",
+      "game.skuCount",
+      "game.status",
+    ],
     fetch: (actor, page, filters, q) => listGames(actor, { page, filters, q }),
     row: (r: Awaited<ReturnType<typeof listGames>>["rows"][number], locale) => [
       r.nameId,
@@ -49,7 +68,15 @@ const EXPORTERS: Record<string, Exporter> = {
     ],
   },
   skus: {
-    columns: ["sku.code", "sku.name", "sku.gameId", "sku.costPrice", "sku.pricePublic", "sku.pricingMode", "sku.active"],
+    columns: [
+      "sku.code",
+      "sku.name",
+      "sku.gameId",
+      "sku.costPrice",
+      "sku.pricePublic",
+      "sku.pricingMode",
+      "sku.active",
+    ],
     fetch: (actor, page, filters, q) => listSkus(actor, { page, filters, q }),
     row: (r: Awaited<ReturnType<typeof listSkus>>["rows"][number], locale) => [
       r.code,
