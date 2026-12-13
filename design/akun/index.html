@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preview dashboard akun</title>
-<meta name="claude:search" content="Pratinjau interaktif dashboard akun pelanggan untuk platform top up game, berisi data contoh. Pengguna bisa melihat ringkasan saldo dan poin, riwayat pesanan dengan filter status, isi saldo, riwayat poin, ID game tersimpan, serta pengaturan keamanan seperti 2FA dan PIN transaksi. Tampilan gelap dengan aksen hijau neon, mirip halaman akun toko voucher game.">
+<title>Akun saya · Rusydani Diamond</title>
+<meta name="claude:search" content="Dashboard akun pelanggan interaktif untuk platform top up game, berisi data contoh. Pengguna bisa melihat ringkasan saldo dan poin, riwayat pesanan dengan filter status, isi saldo, riwayat poin, ID game tersimpan, serta pengaturan keamanan seperti 2FA dan PIN transaksi. Tampilan gelap dengan aksen hijau neon, mirip halaman akun toko voucher game.">
+<script>
+/* Halaman akun butuh status masuk dari halaman toko; tanpa itu arahkan ke form masuk toko. */
+{let n;try{n=localStorage.getItem("rd_demo_user")}catch(e){n="RakaGG"}
+ if(!n)location.replace((location.protocol==="file:"?"../mockup.html":"../")+"#masuk");}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -29,8 +34,23 @@ header .wrap{display:flex;align-items:center;gap:16px;height:64px}
 .brand b{color:var(--volt);font-weight:600}
 .brand i{width:12px;height:12px;background:var(--volt);transform:rotate(45deg);display:inline-block}
 .search{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;background:var(--graphite);border:1px solid var(--steel);color:var(--ash)}
-.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:500;white-space:nowrap}
-@media(max-width:760px){.search{display:none}.who span{display:none}}
+.acct{position:relative;margin-left:auto}
+.who{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px 0 6px;background:transparent;border:1px solid transparent;font-weight:500;white-space:nowrap;cursor:pointer}
+.who:hover,.who[aria-expanded=true]{border-color:var(--steel);background:var(--carbon)}
+.avatar.sm{width:32px;height:32px;font-size:14px}
+.umenu{position:absolute;right:0;top:calc(100% + 8px);width:288px;max-width:calc(100vw - 24px);background:var(--carbon);border:1px solid var(--steel);box-shadow:0 12px 32px rgba(0,0,0,.55);z-index:30;animation:up .16s var(--ease)}
+.umenu[hidden]{display:none}
+.umenu .hd{padding:14px 16px;border-bottom:1px solid var(--steel)}
+.umenu .bal{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--fog)}
+.umenu .bal b{color:var(--bone);font-weight:600}
+.umenu a,.umenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;background:none;border:0;color:var(--fog);font-weight:500;font-size:14px;text-align:left;cursor:pointer}
+.umenu a:hover,.umenu a:focus-visible,.umenu button:hover,.umenu button:focus-visible{background:var(--graphite);color:var(--bone)}
+.umenu a[aria-current=page]{color:var(--bone)}
+.umenu a[aria-current=page] svg{color:var(--volt)}
+.umenu .sep{border-top:1px solid var(--steel)}
+.umenu .out,.umenu .out:hover{color:var(--peach)}
+a.search:hover{border-color:var(--fog)}
+@media(max-width:760px){.search{display:none}.who .nm{display:none}}
 
 /* layout */
 .shell{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;padding-block:32px 64px}
@@ -167,9 +187,9 @@ footer b{color:var(--bone);font-weight:600}
 </head>
 <body>
 <header><div class="wrap">
- <a class="brand" href="#ringkasan"><i></i>Rusydani <b>Diamond</b></a>
- <div class="search" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Cari game, voucher, pulsa…</div>
- <div class="who"><div class="avatar" style="width:34px;height:34px;font-size:14px">R</div><span>Raka Pratama</span></div>
+ <a class="brand" href="../" data-home><i></i>Rusydani <b>Diamond</b></a>
+ <a class="search" href="../" data-home aria-label="Cari game di toko"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Cari game, voucher, pulsa…</a>
+ <div class="acct"><button class="who" id="whoBtn" type="button" aria-haspopup="menu" aria-expanded="false"><span class="avatar sm" id="whoAv">R</span><span class="nm" id="whoName">RakaGG</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="umenu" id="umenu" role="menu" aria-label="Menu akun" hidden></div></div>
 </div></header>
 
 <div class="wrap shell">
@@ -191,6 +211,10 @@ footer b{color:var(--bone);font-weight:600}
 <script>
 {
 const $=s=>document.querySelector(s);
+const HOME=location.protocol==="file:"?"../mockup.html":"../";
+let nick="RakaGG";try{nick=localStorage.getItem("rd_demo_user")||nick}catch(e){}
+document.querySelectorAll("[data-home]").forEach(a=>a.href=HOME);
+$("#whoName").textContent=nick;$("#whoAv").textContent=nick[0].toUpperCase();
 const rp=n=>"Rp "+Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const I={
@@ -234,11 +258,11 @@ const PTS=[
 const PT={earn:"Poin dari pesanan",redeem:"Ditukar di checkout",expire:"Kedaluwarsa"};
 const balance=BAL.reduce((s,b)=>s+b[1],0), points=PTS.reduce((s,p)=>s+p[1],0);
 let ids=[
- {id:"g1",label:"Akun utama",game:"Mobile Legends",ini:"ML",acc:"123456789 (2345)",nick:"RakaGG"},
- {id:"g2",label:"Akun adik",game:"Mobile Legends",ini:"ML",acc:"556677889 (1021)",nick:"DimasML"},
- {id:"g3",label:"Main",game:"Free Fire",ini:"FF",acc:"9876543210",nick:"RakaFF"},
- {id:"g4",label:"Asia",game:"Genshin Impact",ini:"GI",acc:"812345678",nick:"Traveler Raka"},
- {id:"g5",label:"Squad",game:"PUBG Mobile",ini:"PM",acc:"5123456789",nick:"RakaPM"}];
+ {id:"g1",key:"mlbb",label:"Akun utama",game:"Mobile Legends",ini:"ML",acc:"123456789 (2345)",nick:"RakaGG"},
+ {id:"g2",key:"mlbb",label:"Akun adik",game:"Mobile Legends",ini:"ML",acc:"556677889 (1021)",nick:"DimasML"},
+ {id:"g3",key:"ff",label:"Main",game:"Free Fire",ini:"FF",acc:"9876543210",nick:"RakaFF"},
+ {id:"g4",key:"gi",label:"Asia",game:"Genshin Impact",ini:"GI",acc:"812345678",nick:"Traveler Raka"},
+ {id:"g5",key:"pubg",label:"Squad",game:"PUBG Mobile",ini:"PM",acc:"5123456789",nick:"RakaPM"}];
 let sessions=[
  {id:"s1",dev:"Chrome · Windows",loc:"Jakarta, ID",at:"11 Des 2026, 17:50",cur:true,ic:"pc"},
  {id:"s2",dev:"Chrome · Android",loc:"Ponorogo, ID",at:"9 Des 2026, 20:12",ic:"phone"},
@@ -264,7 +288,7 @@ const V={
    ${panel(`<span class="muted">Tier</span><span class="big volt">Member</span><span class="small muted">Harga member berlaku otomatis di semua halaman saat kamu masuk.</span><div class="act"><button class="btn" data-demo>Ajukan reseller</button></div>`,"stat")}
   </div>
   ${panel(sh("Pesanan terakhir","Lihat semua","pesanan")+`<div class="list">${ORDERS.slice(0,5).map(orderRow).join("")}</div>`)}
-  ${panel(sh("ID game tersimpan","Kelola","id-game")+`<div class="ids">${ids.slice(0,3).map(g=>`<div class="idc"><div class="thumb">${g.ini}</div><div><div class="t" style="font-weight:500">${esc(g.label)}</div><div class="small muted">${g.game} · ${esc(g.nick)}</div></div></div>`).join("")}</div><div style="margin-top:16px"><button class="btn p" data-demo>Top up lagi</button></div>`)}
+  ${panel(sh("ID game tersimpan","Kelola","id-game")+`<div class="ids">${ids.slice(0,3).map(g=>`<div class="idc"><div class="thumb">${g.ini}</div><div><div class="t" style="font-weight:500">${esc(g.label)}</div><div class="small muted">${g.game} · ${esc(g.nick)}</div></div></div>`).join("")}</div><div style="margin-top:16px"><a class="btn p" href="${HOME}">Top up lagi</a></div>`)}
  </div>`,
  pesanan:()=>{
   const list=ORDERS.filter(o=>filter==="all"||o.status===filter);
@@ -285,7 +309,7 @@ const V={
   ${panel(`<h2 style="margin-bottom:8px">Riwayat poin</h2><div class="list">${[...PTS].reverse().map(([t,p,ref,d])=>`<div class="row"><div class="main"><div class="t">${PT[t]}</div><div class="meta small"><span class="${ref.startsWith("RD-")?"mono":""}">${ref}</span><span class="muted">${d}</span></div></div><div class="end"><span class="price num ${p>0?"volt":t==="expire"?"peach":""}">${p>0?"+":"−"}${Math.abs(p)}</span></div></div>`).join("")}</div>`)}</div>`,
  "id-game":()=>`<div class="stack"><div class="sec-h" style="margin:0;flex-wrap:wrap"><h1>ID game tersimpan</h1><button class="btn p" data-demo ${ids.length>=20?"disabled":""}>${ic("plus",18)}Tambah ID</button></div>
   <p class="muted" style="margin:-12px 0 0">Simpan ID agar checkout terisi otomatis. Maksimal 20 ID · <span class="num">${ids.length} dari 20 terpakai</span></p>
-  ${panel(ids.length?`<div class="list" id="idlist">${ids.map(g=>`<div class="row wr" data-row="${g.id}" style="align-items:center"><div class="thumb">${g.ini}</div><div class="main"><div class="t">${esc(g.label)}</div><div class="small muted">${g.game} · <span class="num">${esc(g.acc)}</span> · ${esc(g.nick)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-demo>Top up</button><button class="btn d" data-del="${g.id}" aria-label="Hapus ${esc(g.label)}">Hapus</button></div></div>`).join("")}</div>`:`<div style="padding:32px 0;text-align:center"><h3>Belum ada ID tersimpan</h3><p class="muted small">ID yang kamu simpan saat checkout akan tampil di sini.</p></div>`)}</div>`,
+  ${panel(ids.length?`<div class="list" id="idlist">${ids.map(g=>`<div class="row wr" data-row="${g.id}" style="align-items:center"><div class="thumb">${g.ini}</div><div class="main"><div class="t">${esc(g.label)}</div><div class="small muted">${g.game} · <span class="num">${esc(g.acc)}</span> · ${esc(g.nick)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-topup="${g.id}">Top up</button><button class="btn d" data-del="${g.id}" aria-label="Hapus ${esc(g.label)}">Hapus</button></div></div>`).join("")}</div>`:`<div style="padding:32px 0;text-align:center"><h3>Belum ada ID tersimpan</h3><p class="muted small">ID yang kamu simpan saat checkout akan tampil di sini.</p></div>`)}</div>`,
  pengaturan:()=>`<div class="stack"><h1>Pengaturan</h1>
   ${panel(`<div class="sec-h"><h2>Profil</h2><button class="btn" data-demo>Ubah</button></div>
    <div class="kv"><span class="muted small">Nama</span><span>Raka Pratama</span></div>
@@ -305,7 +329,21 @@ function secRow(icon,title,info,state,btn){
  return `<div class="row wr" style="align-items:center"><div class="thumb">${ic(icon)}</div><div class="main"><div class="t">${title}${badge}</div><div class="small muted">${info}</div></div>${btn}</div>`;
 }
 
+function menuHtml(cur){
+ const items=[["ringkasan","Akun saya"],["pesanan","Pesanan saya"],["saldo","Saldo"],["poin","Poin"],["id-game","ID game tersimpan"],["pengaturan","Pengaturan & keamanan"]];
+ return `<div class="hd"><b>${esc(nick)}</b> <span class="tag v" style="margin-left:6px;font-size:10px;padding:1px 6px">Member</span><div class="bal"><span>Saldo <b class="num">${rp(balance)}</b></span><span>Poin <b class="num">${points}</b></span></div></div>`
+  +items.map(([h,l])=>`<a role="menuitem" href="#${h}" ${h===cur?'aria-current="page"':""}>${ic(h,18)}${l}</a>`).join("")
+  +`<a role="menuitem" class="sep" href="${HOME}">${ic("chev",18)}Kembali ke toko</a>`
+  +`<button role="menuitem" type="button" class="out" id="logoutBtn">${ic("chev",18)}Keluar</button>`;
+}
+function closeMenu(){$("#umenu").hidden=true;$("#whoBtn").setAttribute("aria-expanded","false")}
+function openMenu(){
+ let h=location.hash.slice(1);if(!V[h])h="ringkasan";
+ $("#umenu").innerHTML=menuHtml(h);$("#umenu").hidden=false;$("#whoBtn").setAttribute("aria-expanded","true");
+ $("#umenu a").focus({preventScroll:true});
+}
 function route(){
+ closeMenu();
  let h=location.hash.slice(1);if(!V[h])h="ringkasan";
  $("#nav").innerHTML=MENU.map(([k,l])=>`<a href="#${k}" ${k===h?'aria-current="page"':""}>${ic(k)}${l}</a>`).join("");
  const v=$("#view");v.innerHTML=`<div class="page">${V[h]()}</div>`;
@@ -320,7 +358,7 @@ function modal(html,onMount){
  $("#ov").addEventListener("click",e=>{if(e.target.id==="ov"||e.target.dataset.close!==undefined)closeModal()});
  onMount();
 }
-addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();if(!$("#umenu").hidden){closeMenu();$("#whoBtn").focus()}}});
 
 function qrSvg(){
  const n=21,c=[];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
@@ -363,7 +401,16 @@ function openPin(){
 }
 
 document.addEventListener("click",e=>{
- const t=e.target.closest("button,a");if(!t)return;
+ const t=e.target.closest("button,a");
+ if(!e.target.closest(".acct"))closeMenu();
+ if(!t)return;
+ if(t.id==="whoBtn"){$("#umenu").hidden?openMenu():closeMenu();return}
+ if(t.id==="logoutBtn"){try{localStorage.removeItem("rd_demo_user")}catch(err){}location.href=HOME;return}
+ if(t.dataset.topup){
+  const g=ids.find(x=>x.id===t.dataset.topup);if(!g)return;
+  const m=g.acc.match(/^(\d+)(?:\s*\((\d+)\))?$/);
+  try{localStorage.setItem("rd_demo_prefill",JSON.stringify({uid:m?m[1]:g.acc,zid:m&&m[2]?m[2]:(g.key==="gi"?g.label:"")}))}catch(err){}
+  location.href=HOME+"#topup-"+g.key;return}
  if(t.hasAttribute("data-demo")){e.preventDefault();demo();return}
  if(t.dataset.filter){filter=t.dataset.filter;rerender();return}
  if(t.dataset.amt){amount=+t.dataset.amt;custom="";rerender();return}

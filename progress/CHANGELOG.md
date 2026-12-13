@@ -2,10 +2,13 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
-## 2026-12-13 — Preview HTML dashboard akun (di luar batch)
+## 2026-12-13 — Halaman akun & admin HTML menyatu dengan toko (di luar batch)
 
-- `design/preview-akun/index.html`: replika statis satu file dari dashboard akun 01A (data DEMO sama), 6 halaman via hash route, interaksi filter/isi saldo/hapus+urungkan/2FA/PIN/sesi, responsif. Untuk link pratinjau klien tanpa build/DB.
-- Dicek Playwright desktop 1366 + iPhone 13: tanpa error konsol, tanpa overflow.
+- `design/akun/index.html` (sebelumnya `preview-akun`): dashboard akun satu file (data DEMO sama dengan 01A), 6 halaman via hash route, interaksi filter/isi saldo/hapus+urungkan/2FA/PIN/sesi, responsif.
+- `design/mockup.html`: setelah Masuk, tombol header jadi avatar + nama dengan dropdown profil (Akun saya, Pesanan, Saldo, Poin, ID game, Pengaturan, Keluar) → `akun/#…`; status masuk diingat antarhalaman (`localStorage`).
+- Halaman akun: dropdown yang sama + Kembali ke toko, logo/cari ke toko, tanpa status masuk → ke form masuk toko lalu lanjut ke akun; Top up ID tersimpan → checkout game di toko dengan ID terisi.
+- `design/admin/index.html` → `/admin/`: halaman masuk admin (DEMO) → layar CMS mockup dengan URL tetap `/admin/`; header CMS dapat **Lihat toko** + **Keluar**; `/#cms` tanpa status admin → halaman masuk admin.
+- Dicek Playwright desktop 1366 + iPhone 13 dengan susunan folder VPS (`site/index.html`, `site/akun/`, `site/admin/`): alur masuk → akun → toko → top up → keluar, dan masuk admin → CMS → refresh → lihat toko → keluar, lulus tanpa error konsol.
 
 ## 2026-12-12 — Batch 02 / katalog + CMS shell
 
