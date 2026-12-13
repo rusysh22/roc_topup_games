@@ -7,6 +7,7 @@ Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 - `design/akun/index.html` (sebelumnya `preview-akun`): dashboard akun satu file (data DEMO sama dengan 01A), 6 halaman via hash route, interaksi filter/isi saldo/hapus+urungkan/2FA/PIN/sesi, responsif.
 - `design/mockup.html`: setelah Masuk, tombol header jadi avatar + nama dengan dropdown profil (Akun saya, Pesanan, Saldo, Poin, ID game, Pengaturan, Keluar) → `akun/#…`; status masuk diingat antarhalaman (`localStorage`).
 - Halaman akun: dropdown yang sama + Kembali ke toko, logo/cari ke toko, tanpa status masuk → ke form masuk toko lalu lanjut ke akun; Top up ID tersimpan → checkout game di toko dengan ID terisi.
+- Bar "MOCKUP — pilih layar" disembunyikan (header menempel di atas); tampil lagi untuk demo internal dengan `?mockup` di URL.
 - `design/admin/index.html` → `/admin/`: halaman masuk admin (DEMO) → layar CMS mockup dengan URL tetap `/admin/`; header CMS dapat **Lihat toko** + **Keluar**; `/#cms` tanpa status admin → halaman masuk admin.
 - Dicek Playwright desktop 1366 + iPhone 13 dengan susunan folder VPS (`site/index.html`, `site/akun/`, `site/admin/`): alur masuk → akun → toko → top up → keluar, dan masuk admin → CMS → refresh → lihat toko → keluar, lulus tanpa error konsol.
 

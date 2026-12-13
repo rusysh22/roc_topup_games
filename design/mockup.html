@@ -37,6 +37,9 @@ a{color:inherit;text-decoration:none}
 .cf-sm{--cut:var(--cut-sm)}
 
 /* ---------- mockup switcher (bukan bagian produk) ---------- */
+/* Bar pemilih layar hanya untuk demo internal: tampil bila URL memuat ?mockup */
+:root{--mk-h:0px}html.show-mk{--mk-h:36px}
+.mk{display:none}html.show-mk .mk{display:block}
 .mk{position:sticky;top:0;z-index:50;background:#000;border-bottom:1px dashed var(--ash);font-size:12px}
 .mk .wrap{display:flex;gap:4px;align-items:center;height:36px;overflow-x:auto}
 .mk span{color:var(--ash);margin-right:8px;white-space:nowrap}
@@ -46,7 +49,7 @@ a{color:inherit;text-decoration:none}
 @keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---------- header ---------- */
-.hdr{position:sticky;top:36px;z-index:40;background:var(--void);border-bottom:1px solid transparent;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.hdr{position:sticky;top:var(--mk-h);z-index:40;background:var(--void);border-bottom:1px solid transparent;transition:background var(--dur-fast),border-color var(--dur-fast)}
 .hdr.scrolled{background:var(--graphite);border-color:var(--steel)}
 .hdr .wrap{display:flex;align-items:center;gap:24px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
@@ -339,7 +342,7 @@ footer{margin-top:64px;border-top:1px solid var(--steel);padding:32px 0 96px;col
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---------- CMS ---------- */
-.cms{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:calc(100vh - 36px)}
+.cms{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:calc(100vh - var(--mk-h))}
 .cms-nav{grid-column:1/-1;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;border-bottom:1px solid var(--steel);background:var(--carbon);font-size:14px}
 .cms-nav .adm{display:flex;gap:8px;flex:none}
 .cms-nav .adm a,.cms-nav .adm button{display:inline-flex;align-items:center;height:32px;padding:0 10px;border:1px solid var(--steel);color:var(--fog);font-size:13px;font-weight:500;white-space:nowrap}
@@ -435,6 +438,7 @@ tr.sel td{background:var(--volt-tint)}
   .burst{display:none}
 }
 </style>
+<script>try{if(new URLSearchParams(location.search).has("mockup"))document.documentElement.classList.add("show-mk")}catch(e){}</script>
 </head>
 <body>
 

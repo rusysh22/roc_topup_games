@@ -27,6 +27,10 @@ Ini simulasi tampilan, bukan autentikasi. Versi aplikasi asli memakai Better Aut
 - Header CMS: **Lihat toko** (kembali ke `/`) dan **Keluar** (hapus status admin → halaman masuk admin).
 - Status masuk admin demo: `localStorage` `rd_demo_admin`. CMS asli (data nyata) ada di `apps/web` (Batch 02, butuh database).
 
+## Bar pemilih layar mockup
+
+Disembunyikan untuk pengunjung. Tambahkan `?mockup` di URL (mis. `/?mockup`) untuk memunculkannya saat demo internal.
+
 ## Deploy (VPS, folder `site/`)
 
 ```
