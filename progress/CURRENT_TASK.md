@@ -17,7 +17,7 @@ Halaman `/[locale]/topup/[slug]` (PRD §6.3): pengguna mengisi data akun, memili
 
 ## Sub-tugas
 
-- [ ] 1. **Data: model PaymentMethod + loader produk + adapter checkAccount** — file: `prisma/schema.prisma` (+migrasi), `prisma/seed-dev.ts`, `apps/web/src/server/catalog/product.ts`, `apps/web/src/server/supplier/check-account.ts` — AC: `getProduct(slug, tier)` mengembalikan game + field skema akun + grup nominal (harga tier, harga coret, delivery, terlaris); `listPaymentMethods()` dari DB; migrasi `deploy` + seed jalan; `checkAccount` SANDBOX_FAKE (rate-limit + cache in-memory). — rujukan: PRD §6.3 CHK-01/06/07/12, D-022 (model baru), 04 DON'T-2 (adapter fake ditandai)
+- [ ] 1. **Data: model PaymentMethod + loader produk + adapter checkAccount** — file: `prisma/schema.prisma` (+migrasi), `prisma/seed-dev.ts`, `apps/web/src/server/catalog/product.ts`, `apps/web/src/server/supplier/check-account.ts` — AC: `getProduct(slug, tier)` mengembalikan game + field skema akun + grup nominal (harga tier, harga coret, delivery, terlaris); `listPaymentMethods()` dari DB; migrasi `deploy` + seed jalan; `checkAccount` SANDBOX_FAKE (rate-limit + cache in-memory). — rujukan: PRD §6.3 CHK-01/06/07/12, D-023 (model baru), 04 DON'T-2 (adapter fake ditandai)
       Hasil: <typecheck + migrate deploy + seed>
 - [ ] 2. **Perhitungan total metode + unit test** — file: `apps/web/src/server/checkout/totals.ts`, `tests/unit/checkout-totals.test.ts` — AC: `methodFee = feeFlat + ceil(subtotal × feeBp / 10000)` (BigInt), `orderTotal`, deteksi termurah, nonaktif bila < min / > maks; unit test: flat saja, bp saja, campuran, pembulatan ceil, ambang min. — rujukan: PRD CHK-12/13, 04 DO-2 (bp + pembulatan diuji)
       Hasil: <npm test>
@@ -33,7 +33,7 @@ Halaman `/[locale]/topup/[slug]` (PRD §6.3): pengguna mengisi data akun, memili
 ## Keputusan / koreksi pemilik di batch ini (kutip apa adanya)
 
 - "oke, terima kasih, selanjutnya kerjakan project roc_topup_games ini" — lanjut Batch 03.
-- (Usulan menunggu konfirmasi) **D-022** — model `PaymentMethod` diperkenalkan di Batch 03 (dibutuhkan untuk total per metode); CMS CRUD-nya tetap di Batch 05.
+- (Usulan menunggu konfirmasi) **D-023** — model `PaymentMethod` diperkenalkan di Batch 03 (dibutuhkan untuk total per metode); CMS CRUD-nya tetap di Batch 05.
 
 ## Di luar scope (sengaja tidak dikerjakan — bukan karangan)
 
