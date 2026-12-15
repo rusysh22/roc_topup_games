@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-15 — Halaman pendukung toko gaya situs top up (di luar batch, demo HTML)
+
+- Header toko: menu baris kedua (Beranda, Top up ▾ kategori, Cek pesanan, Daftar harga, Peringkat, Kalkulator ML, Bantuan), aktif ditandai garis volt.
+- Halaman baru di `mockup.html` dengan URL bersih via folder pengalih: `/cek-pesanan/` (lacak invoice/WA + timeline, transaksi terbaru live 10), `/daftar-harga/` (tier Umum/Member/Reseller, cari, Habis), `/peringkat/` (pembeli teratas tersamarkan, produk terlaris), `/kalkulator-ml/` (winrate, Zodiac, Magic Wheel), `/bantuan/` (kanal kontak + FAQ).
+- Beranda: blok Transaksi terbaru. Tombol **Chat CS** mengambang (panel chat demo + pintasan WhatsApp/KakaoTalk/Email), disembunyikan di CMS.
+- Catatan "Mockup statis…" di kaki halaman ikut disembunyikan kecuali `?mockup`.
+- Dicek Playwright desktop 1366 + iPhone 13 dengan susunan folder VPS: navigasi menu, URL langsung/refresh, tombol Kembali, cek invoice/WA/validasi, filter harga, kalkulator, dropdown Top up, chat, plus alur akun & admin; tanpa error konsol & tanpa overflow.
+
 ## 2026-12-13 — Halaman akun & admin HTML menyatu dengan toko (di luar batch)
 
 - `design/akun/index.html` (sebelumnya `preview-akun`): dashboard akun satu file (data DEMO sama dengan 01A), 6 halaman via hash route, interaksi filter/isi saldo/hapus+urungkan/2FA/PIN/sesi, responsif.

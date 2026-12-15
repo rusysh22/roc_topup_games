@@ -40,6 +40,7 @@ a{color:inherit;text-decoration:none}
 /* Bar pemilih layar hanya untuk demo internal: tampil bila URL memuat ?mockup */
 :root{--mk-h:0px}html.show-mk{--mk-h:36px}
 .mk{display:none}html.show-mk .mk{display:block}
+html:not(.show-mk) p.note{display:none}
 .mk{position:sticky;top:0;z-index:50;background:#000;border-bottom:1px dashed var(--ash);font-size:12px}
 .mk .wrap{display:flex;gap:4px;align-items:center;height:36px;overflow-x:auto}
 .mk span{color:var(--ash);margin-right:8px;white-space:nowrap}
@@ -437,6 +438,157 @@ tr.sel td{background:var(--volt-tint)}
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
   .burst{display:none}
 }
+
+/* ---------- menu utama (baris kedua header) ---------- */
+.hdr .nv{border-top:1px solid var(--steel)}
+.hdr .nv .wrap{height:44px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.hdr .nv .wrap::-webkit-scrollbar{display:none}
+.nv a,.nv button{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;color:var(--fog);font-size:14px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;flex:none}
+.nv a:hover,.nv button:hover{color:var(--bone)}
+.nv [aria-current=page]{color:var(--bone);border-bottom-color:var(--volt)}
+.nv [aria-current=page] .ico{color:var(--volt)}
+.nv .ico{width:16px;height:16px}
+.nv-dd{position:fixed;z-index:70;min-width:220px;background:var(--carbon);border:1px solid var(--steel);box-shadow:0 12px 32px rgba(0,0,0,.55);padding:6px 0;animation:rise 160ms var(--ease-out)}
+.nv-dd[hidden]{display:none}
+.nv-dd button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;color:var(--fog);font-weight:500;font-size:14px;text-align:left}
+.nv-dd button:hover,.nv-dd button:focus-visible{background:var(--graphite);color:var(--bone)}
+.nv-dd .ico{color:var(--volt)}
+
+/* ---------- halaman konten (cek pesanan, harga, peringkat, kalkulator, bantuan) ---------- */
+.pgx{padding-top:28px}
+.pgx-h{margin-bottom:24px}
+.pgx-h h1{font-size:30px;line-height:38px;font-weight:700;letter-spacing:-.015em}
+.pgx-h p{color:var(--fog);margin-top:4px}
+.crumb{font-size:13px;color:var(--ash);margin-bottom:8px}.crumb a{color:var(--fog)}.crumb a:hover{color:var(--bone)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.pnl .in{padding:20px}
+.pnl h2{font-size:18px;line-height:26px;font-weight:600;display:flex;align-items:center;gap:10px}
+.pnl h2 .ico{color:var(--volt)}
+.fld2 label{display:block;font-weight:500;margin-bottom:6px;font-size:14px}
+.inp2{display:flex;align-items:center;height:46px;border:1px solid var(--steel);background:var(--graphite)}
+.inp2:focus-within{border-color:var(--volt)}
+.inp2 input,.inp2 select{flex:1;height:100%;background:none;border:0;outline:0;padding:0 12px;font-size:16px;color:var(--bone)}
+.inp2 select option{background:var(--carbon)}
+.inp2.err{border-color:var(--peach);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.row2{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.row2>.fld2{flex:1;min-width:200px}
+.ferr{color:var(--peach);font-size:13px;margin-top:6px;min-height:20px}
+.ores{margin-top:16px;border-top:1px solid var(--steel);padding-top:16px;display:grid;gap:14px}
+.ores .kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 12px;font-size:14px}
+.ores .kv span:nth-child(odd){color:var(--fog)}
+.tl{display:grid;gap:0;margin-top:4px}
+.tl div{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:start;padding:6px 0;font-size:14px;position:relative}
+.tl div::before{content:"";width:10px;height:10px;margin-top:7px;border:2px solid var(--steel);background:var(--void)}
+.tl div.ok::before{border-color:var(--volt);background:var(--volt)}
+.tl div.now::before{border-color:var(--volt);animation:pulse 1.2s infinite}
+.tl div.bad::before{border-color:var(--peach);background:var(--peach)}
+.tl div:not(:last-child)::after{content:"";position:absolute;left:5px;top:22px;bottom:-8px;width:2px;background:var(--steel)}
+.tl small{color:var(--fog);font-size:13px}
+.olist{display:grid}
+.olist button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;padding:12px 0;border-top:1px solid var(--steel)}
+.olist button:hover .t{color:var(--volt)}
+.feed{display:grid}
+.feed .fr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--steel)}
+.feed .fr:first-child{border-top:0}
+.feed .fr.new{animation:rowin .6s var(--ease-out)}
+@keyframes rowin{from{background:color-mix(in srgb,#39ff7a 10%,#121412);transform:translateY(-6px);opacity:0}to{background:transparent;transform:none;opacity:1}}
+.feed .thumb{width:36px;height:36px}
+.feed .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .m{font-size:12.5px;color:var(--fog);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .r{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+.feed .r small{display:block;font-weight:400;color:var(--fog);font-size:12px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--volt);font-weight:500}
+.live::before{content:"";width:7px;height:7px;background:var(--volt);animation:pulse 1.2s infinite}
+.feed-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.feed-home .fr:nth-child(2){border-top:0}
+
+.prc{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+.glist{display:grid;max-height:640px;overflow:auto}
+.glist button{display:flex;align-items:center;gap:10px;padding:8px 10px;text-align:left;font-size:14px;border-left:2px solid transparent;color:var(--fog)}
+.glist button:hover{background:var(--graphite);color:var(--bone)}
+.glist button[aria-selected=true]{background:var(--graphite);color:var(--bone);border-left-color:var(--volt)}
+.glist .thumb{width:30px;height:30px}
+.gsel{display:none}
+.ptbl th,.ptbl td{position:static}
+.ptbl td{font-size:14px}
+.ptbl tbody tr:hover td{background:var(--graphite)}
+.ptbl .soldout{color:var(--ash)}
+.ptbl .soldout .bd{margin-left:8px}
+.prc-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--steel)}
+.prc-h h2{flex:1;min-width:160px}
+.prc-h .inp2{height:40px;width:200px}
+
+.rank{display:grid}
+.rank>div{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--steel)}
+.rank>div:first-child{border-top:0}
+.rank .no{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--steel);font-size:13px;font-weight:600;color:var(--fog)}
+.rank>div:nth-child(-n+3) .no{border-color:var(--volt);color:var(--volt)}
+.rank .nm{display:flex;align-items:center;gap:10px;font-weight:500}
+.rank .thumb{width:32px;height:32px}
+.rank .r{text-align:right;font-weight:600;white-space:nowrap}
+.rank .r small{display:block;font-weight:400;color:var(--fog);font-size:12px}
+
+.calc{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.calc-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.calc-out{margin-top:16px;padding:16px;background:var(--graphite);border:1px solid var(--steel);font-size:15px}
+.calc-out b.big{display:block;font-size:30px;line-height:38px;font-weight:700;color:var(--volt);font-variant-numeric:tabular-nums}
+.calc-out.err{border-color:var(--peach);color:var(--peach)}
+.side-buy .in{padding:18px;display:grid;gap:12px}
+.side-buy .hd{display:flex;gap:12px;align-items:center}
+.side-buy .pl div{display:flex;justify-content:space-between;padding:8px 12px;border:1px solid var(--steel);border-top:0;font-size:14px}
+.side-buy .pl div:first-child{border-top:1px solid var(--steel)}
+.note2{font-size:13px;color:var(--fog);margin-top:10px}
+
+.help-c{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.help-c .in{padding:16px;display:grid;gap:4px;height:100%}
+.help-c .ico{width:22px;height:22px;color:var(--volt);margin-bottom:6px}
+.help-c b{font-weight:600}
+.help-c button{justify-self:start;margin-top:8px}
+
+/* ---------- Chat CS ---------- */
+.chat-fab{position:fixed;right:20px;bottom:20px;z-index:75;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px;background:var(--volt);color:var(--volt-ink);font-weight:600;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.chat-fab:hover{background:var(--volt-press)}
+.chat-fab .ico{width:20px;height:20px}
+body[data-screen=cms] .chat-fab,body[data-screen=cms] .chat-pn{display:none}
+.chat-pn{position:fixed;right:20px;bottom:84px;z-index:76;width:360px;max-width:calc(100vw - 24px);height:min(520px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--carbon);border:1px solid var(--steel);box-shadow:0 16px 40px rgba(0,0,0,.6);animation:rise 180ms var(--ease-out)}
+.chat-pn[hidden]{display:none}
+.chat-pn .hd{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--steel)}
+.chat-pn .hd .av2{width:36px;height:36px;border-radius:50%;background:var(--graphite);border:1px solid var(--steel);display:grid;place-items:center;color:var(--volt)}
+.chat-pn .hd b{display:block;font-weight:600;font-size:15px}
+.chat-pn .hd button{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;color:var(--fog)}
+.chat-pn .msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chat-pn .m{max-width:84%;padding:9px 12px;font-size:14px;line-height:20px;background:var(--graphite);border:1px solid var(--steel);align-self:flex-start;animation:rise 160ms var(--ease-out)}
+.chat-pn .m.me{align-self:flex-end;background:var(--volt-tint,color-mix(in srgb,#39ff7a 8%,#121412));border-color:color-mix(in srgb,#39ff7a 35%,#2a2f2a)}
+.chat-pn .m small{display:block;color:var(--fog);font-size:11.5px;margin-top:2px}
+.chat-pn .qr2{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.chat-pn .qr2 button{font-size:13px;padding:6px 10px;border:1px solid var(--steel);color:var(--fog)}
+.chat-pn .qr2 button:hover{color:var(--bone);border-color:var(--fog)}
+.chat-pn form{display:flex;border-top:1px solid var(--steel)}
+.chat-pn input{flex:1;height:50px;background:none;border:0;outline:0;padding:0 14px;font-size:16px}
+.chat-pn form button{width:52px;display:grid;place-items:center;color:var(--volt)}
+.chat-pn .ch{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--steel);font-size:12.5px;color:var(--fog);align-items:center;flex-wrap:wrap}
+.chat-pn .ch button{padding:4px 8px;border:1px solid var(--steel);color:var(--bone);font-size:12.5px}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;background:var(--fog);animation:pulse 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+
+@media (max-width:960px){
+  .two,.calc{grid-template-columns:minmax(0,1fr)}
+  .prc{grid-template-columns:minmax(0,1fr)}
+  .glist,.gsrch{display:none}.gsel{display:flex}
+  .help-c{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feed-home{grid-template-columns:minmax(0,1fr)}.feed-home .fr:nth-child(2){border-top:1px solid var(--steel)}
+}
+@media (max-width:600px){
+  .pgx-h h1{font-size:24px;line-height:32px}
+  .calc-f{grid-template-columns:minmax(0,1fr)}
+  .help-c{grid-template-columns:minmax(0,1fr)}
+  .ores .kv{grid-template-columns:110px minmax(0,1fr)}
+  .ptbl th,.ptbl td{padding:8px 8px;font-size:13px}
+  .chat-fab{right:12px;bottom:12px;height:48px;padding:0 16px}
+  .chat-fab span{display:none}
+  body[data-screen=checkout] .chat-fab{bottom:84px}
+  .chat-pn{right:12px;left:12px;width:auto;max-width:none;bottom:72px}
+  .prc-h .inp2{width:100%}
+}
 </style>
 <script>try{if(new URLSearchParams(location.search).has("mockup"))document.documentElement.classList.add("show-mk")}catch(e){}</script>
 </head>
@@ -469,6 +621,16 @@ tr.sel td{background:var(--volt-tint)}
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
   <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M3 10h18"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.5 5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="3"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="12" r="1"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9.5 17h5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h8M8 12h1M11.5 12h1M15 12h1M8 16h1M11.5 16h1M15 16h1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-7.5 17-2.5-7z"/><path d="m11 14 10-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="1.5"/><path d="M11 18h2"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
 </svg>
 
@@ -482,7 +644,31 @@ tr.sel td{background:var(--volt-tint)}
       <div class="acct"><button class="btn btn-s btn-sm" id="loginBtn" type="button" aria-haspopup="dialog" aria-expanded="false"><svg class="ico" id="loginIco"><use href="#i-user"/></svg><i class="av" id="loginAv" style="display:none"></i><span class="lbl">Masuk</span><svg class="ico" id="loginChev" style="display:none;width:14px;height:14px"><use href="#i-chev"/></svg></button><div class="umenu" id="umenu" role="menu" aria-label="Menu akun" hidden></div></div>
     </div>
   </div>
+  <nav class="nv" aria-label="Menu utama"><div class="wrap" id="nvBar">
+    <a href="#" data-go="home" data-nav="home"><svg class="ico"><use href="#i-home"/></svg>Beranda</a>
+    <button type="button" id="nvTopup" aria-haspopup="menu" aria-expanded="false"><svg class="ico"><use href="#i-pad"/></svg>Top up<svg class="ico" style="width:14px;height:14px"><use href="#i-chev"/></svg></button>
+    <a href="#" data-go="cek-pesanan" data-nav="cek-pesanan"><svg class="ico"><use href="#i-receipt"/></svg>Cek pesanan</a>
+    <a href="#" data-go="daftar-harga" data-nav="daftar-harga"><svg class="ico"><use href="#i-tag"/></svg>Daftar harga</a>
+    <a href="#" data-go="peringkat" data-nav="peringkat"><svg class="ico"><use href="#i-trophy"/></svg>Peringkat</a>
+    <a href="#" data-go="kalkulator-ml" data-nav="kalkulator-ml"><svg class="ico"><use href="#i-calc"/></svg>Kalkulator ML</a>
+    <a href="#" data-go="bantuan" data-nav="bantuan"><svg class="ico"><use href="#i-help"/></svg>Bantuan</a>
+  </div></nav>
 </header>
+<div class="nv-dd" id="nvDd" role="menu" aria-label="Kategori top up" hidden>
+  <button role="menuitem" data-topcat="games"><svg class="ico"><use href="#i-pad"/></svg>Game</button>
+  <button role="menuitem" data-topcat="voucher"><svg class="ico"><use href="#i-tag"/></svg>Voucher</button>
+  <button role="menuitem" data-topcat="pulsa"><svg class="ico"><use href="#i-phone"/></svg>Pulsa &amp; Data</button>
+  <button role="menuitem" data-topcat="ewallet"><svg class="ico"><use href="#i-card"/></svg>E-Wallet</button>
+  <button role="menuitem" data-topcat="live"><svg class="ico"><use href="#i-bolt"/></svg>Live Streaming</button>
+</div>
+<button class="chat-fab" id="chatFab" type="button" aria-expanded="false" aria-controls="chatPn"><svg class="ico"><use href="#i-chat"/></svg><span>Chat CS</span></button>
+<section class="chat-pn" id="chatPn" aria-label="Chat CS" hidden>
+  <div class="hd"><span class="av2"><svg class="ico"><use href="#i-chat"/></svg></span><div><b>CS Rusydani Diamond</b><span class="live">Online · balas &lt; 3 menit</span></div><button type="button" id="chatX" aria-label="Tutup chat"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="msgs" id="chatMsgs" aria-live="polite"></div>
+  <div class="qr2" id="chatQr"><button type="button">Cek status pesanan</button><button type="button">Salah input ID</button><button type="button">Metode pembayaran</button></div>
+  <div class="ch">Juga lewat: <button type="button" data-ch="WhatsApp">WhatsApp</button><button type="button" data-ch="KakaoTalk">KakaoTalk</button><button type="button" data-ch="Email">Email</button></div>
+  <form id="chatF" autocomplete="off"><input id="chatIn" placeholder="Tulis pesan…" aria-label="Tulis pesan"><button type="submit" aria-label="Kirim"><svg class="ico"><use href="#i-send"/></svg></button></form>
+</section>
 
 <!-- ===================== 1. HOME ===================== -->
 <main class="screen on" id="home">
@@ -537,6 +723,11 @@ tr.sel td{background:var(--volt-tint)}
     </section>
 
     <section class="sec">
+      <div class="sec-h"><h2>Transaksi terbaru <span class="live">Live</span></h2><a class="small fog" href="#" data-go="cek-pesanan">Cek pesanan kamu ›</a></div>
+      <div class="cf pnl"><div class="in" style="padding:8px 20px"><div class="feed feed-home" id="feedHome"></div></div></div>
+    </section>
+
+    <section class="sec">
       <div class="sec-h">
         <div class="tabs" role="tablist" id="cats">
           <button class="on" role="tab" data-cat="games">Games</button><button role="tab" data-cat="voucher">Voucher</button><button role="tab" data-cat="pulsa">Pulsa &amp; Data</button><button role="tab" data-cat="ewallet">E-Wallet</button><button role="tab" data-cat="live">Live Streaming</button>
@@ -555,6 +746,94 @@ tr.sel td{background:var(--volt-tint)}
     </section>
   </div>
   <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-info="faq">FAQ</a> · <a href="#" data-info="cs">Hubungi CS</a></div></footer>
+</main>
+
+<!-- ===================== CEK PESANAN ===================== -->
+<main class="screen" id="cek-pesanan">
+  <div class="wrap pgx">
+    <div class="pgx-h"><div class="crumb"><a href="#" data-go="home">Beranda</a> › Cek pesanan</div><h1>Cek pesanan<span class="tag micro" style="margin-left:8px;vertical-align:4px">Demo</span></h1><p>Lacak status pesanan pakai nomor invoice atau nomor WhatsApp yang dipakai saat checkout.</p></div>
+    <div class="two">
+      <div class="cf pnl"><div class="in">
+        <h2><svg class="ico"><use href="#i-search"/></svg>Lacak pesanan</h2>
+        <form id="ckF" novalidate style="margin-top:14px">
+          <div class="row2"><div class="fld2"><label for="ckIn">Nomor invoice / WhatsApp</label><div class="inp2" id="ckBox"><input id="ckIn" autocomplete="off" placeholder="RD-261211-K7P2QX atau 0812…"></div></div><button class="btn btn-p" type="submit">Cek pesanan</button></div>
+          <div class="ferr" id="ckErr" role="alert"></div>
+          <p class="small fog">Coba: <button type="button" class="volt" data-ck="RD-261211-K7P2QX">RD-261211-K7P2QX</button> · <button type="button" class="volt" data-ck="RD-261208-B2X8NV">RD-261208-B2X8NV</button> · <button type="button" class="volt" data-ck="081234564821">081234564821</button></p>
+        </form>
+        <div id="ckRes"></div>
+      </div></div>
+      <div class="cf pnl"><div class="in">
+        <div class="sec-h" style="margin-bottom:8px"><h2><svg class="ico"><use href="#i-bolt"/></svg>Transaksi terbaru</h2><span class="live">Live</span></div>
+        <div class="feed" id="feedCk"></div>
+        <p class="note2">Nama pembeli disamarkan. 10 transaksi terakhir, diperbarui otomatis.</p>
+      </div></div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-go="bantuan">Bantuan</a> · <a href="#" data-go="cek-pesanan">Cek pesanan</a></div></footer>
+</main>
+
+<!-- ===================== DAFTAR HARGA ===================== -->
+<main class="screen" id="daftar-harga">
+  <div class="wrap pgx">
+    <div class="pgx-h"><div class="crumb"><a href="#" data-go="home">Beranda</a> › Daftar harga</div><h1>Daftar harga<span class="tag micro" style="margin-left:8px;vertical-align:4px">Demo</span></h1><p>Harga sudah termasuk pajak. Harga Member dan Reseller berlaku otomatis saat kamu masuk.</p></div>
+    <div class="prc">
+      <div class="cf pnl"><div class="in" style="padding:12px">
+        <div class="inp2 gsrch" style="height:40px;margin-bottom:10px"><input id="prQ" placeholder="Cari game" aria-label="Cari game"></div>
+        <div class="glist" id="prList" role="listbox" aria-label="Pilih game"></div>
+        <div class="inp2 gsel"><select id="prSel" aria-label="Pilih game"></select></div>
+      </div></div>
+      <div class="cf pnl"><div class="in" style="padding:0">
+        <div class="prc-h"><span class="thumb" id="prThumb"></span><h2 id="prName">Mobile Legends</h2><div class="inp2"><input id="prNomQ" placeholder="Cari nominal" aria-label="Cari nominal"></div><a class="btn btn-p btn-sm" href="#" id="prBuy" data-go="checkout" data-game="mlbb">Top up</a></div>
+        <div style="overflow-x:auto"><table class="ptbl"><thead><tr><th>Nominal</th><th class="r">Umum</th><th class="r">Member</th><th class="r">Reseller</th></tr></thead><tbody id="prBody"></tbody></table></div>
+        <p class="note2" style="padding:0 20px 16px">Harga contoh untuk demo. Di versi asli, harga & stok tersinkron dari supplier dan diatur di CMS.</p>
+      </div></div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-go="bantuan">Bantuan</a> · <a href="#" data-go="cek-pesanan">Cek pesanan</a></div></footer>
+</main>
+
+<!-- ===================== PERINGKAT ===================== -->
+<main class="screen" id="peringkat">
+  <div class="wrap pgx">
+    <div class="pgx-h"><div class="crumb"><a href="#" data-go="home">Beranda</a> › Peringkat</div><h1>Peringkat<span class="tag micro" style="margin-left:8px;vertical-align:4px">Demo</span></h1><p>Periode Desember 2026, dihitung dari pesanan yang berhasil.</p></div>
+    <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="cf pnl"><div class="in"><h2 style="margin-bottom:8px"><svg class="ico"><use href="#i-trophy"/></svg>Pembeli teratas</h2><div class="rank" id="rkBuyers"></div></div></div>
+      <div class="cf pnl"><div class="in"><h2 style="margin-bottom:8px"><svg class="ico"><use href="#i-bolt"/></svg>Produk terlaris</h2><div class="rank" id="rkProducts"></div></div></div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-go="bantuan">Bantuan</a> · <a href="#" data-go="cek-pesanan">Cek pesanan</a></div></footer>
+</main>
+
+<!-- ===================== KALKULATOR ML ===================== -->
+<main class="screen" id="kalkulator-ml">
+  <div class="wrap pgx">
+    <div class="pgx-h"><div class="crumb"><a href="#" data-go="home">Beranda</a> › Kalkulator ML</div><h1>Kalkulator Mobile Legends</h1><p id="calcSub">Hitung jumlah menang beruntun untuk mencapai target winrate.</p></div>
+    <div class="tabs" role="tablist" id="calcTabs" style="margin-bottom:16px"><button class="on" role="tab" aria-selected="true" data-calc="wr">Winrate</button><button role="tab" aria-selected="false" data-calc="zd">Zodiac</button><button role="tab" aria-selected="false" data-calc="mw">Magic Wheel</button></div>
+    <div class="calc">
+      <div class="cf pnl"><div class="in" id="calcBox"></div></div>
+      <div class="cf side-buy"><div class="in">
+        <div class="hd"><span class="thumb"><img src="../static/img/mlbb-avatar-2026.jpg" alt="Mobile Legends"></span><div><b style="font-weight:600">Top up Mobile Legends</b><div class="small fog">Moonton</div></div></div>
+        <div class="pl" id="calcPl"></div>
+        <a class="btn btn-p" href="#" data-go="checkout" data-game="mlbb">Top up sekarang</a>
+      </div></div>
+    </div>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-go="bantuan">Bantuan</a> · <a href="#" data-go="cek-pesanan">Cek pesanan</a></div></footer>
+</main>
+
+<!-- ===================== BANTUAN ===================== -->
+<main class="screen" id="bantuan">
+  <div class="wrap pgx">
+    <div class="pgx-h"><div class="crumb"><a href="#" data-go="home">Beranda</a> › Bantuan</div><h1>Bantuan</h1><p>Ada kendala? Cari jawabannya di bawah atau hubungi CS kami, 24 jam.</p></div>
+    <div class="help-c">
+      <div class="cf"><div class="in"><svg class="ico"><use href="#i-chat"/></svg><b>Live chat</b><span class="small fog">Paling cepat, rata-rata balas &lt; 3 menit.</span><button class="btn btn-p btn-sm" type="button" data-chat>Mulai chat</button></div></div>
+      <div class="cf"><div class="in"><svg class="ico"><use href="#i-phone"/></svg><b>WhatsApp</b><span class="small fog">0811-2233-4455 (contoh)</span><button class="btn btn-s btn-sm" type="button" data-ch="WhatsApp">Buka WhatsApp</button></div></div>
+      <div class="cf"><div class="in"><svg class="ico"><use href="#i-chat"/></svg><b>KakaoTalk</b><span class="small fog">Untuk pelanggan Korea &amp; luar negeri.</span><button class="btn btn-s btn-sm" type="button" data-ch="KakaoTalk">Buka KakaoTalk</button></div></div>
+      <div class="cf"><div class="in"><svg class="ico"><use href="#i-mail"/></svg><b>Email</b><span class="small fog">support@contoh.id</span><button class="btn btn-s btn-sm" type="button" data-ch="Email">Kirim email</button></div></div>
+    </div>
+    <section class="sec"><div class="sec-h"><h2>Pertanyaan umum</h2><button class="link volt" type="button" data-go="cek-pesanan" style="font-weight:500">Cek status pesanan ›</button></div><div id="faqList"></div></section>
+  </div>
+  <footer><div class="wrap">Rusydani Diamond · <a href="#" data-info="about">Tentang</a> · <a href="#" data-info="terms">Syarat &amp; ketentuan</a> · <a href="#" data-info="privacy">Kebijakan privasi</a> · <a href="#" data-go="bantuan">Bantuan</a> · <a href="#" data-go="cek-pesanan">Cek pesanan</a></div></footer>
 </main>
 
 <!-- ===================== 2. CHECKOUT ===================== -->
@@ -959,6 +1238,10 @@ function go(id,gameKey,opts){
   $$(".mk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
   $("#hdr").style.display=id==="cms"?"none":"";
   syncAdminUrl(id);
+  document.body.dataset.screen=id;
+  $$(".nv [data-nav]").forEach(a=>a.toggleAttribute("aria-current",a.dataset.nav===id));
+  $$(".nv [data-nav]").forEach(a=>{if(a.dataset.nav===id)a.setAttribute("aria-current","page")});
+  if(typeof onPageShow==="function")onPageShow(id);
   scrollTo({top:0});
   if(id==="payment"){syncPaymentScreen();drawQR()}
   if(id==="success"){syncSuccessScreen();playSuccess()}
@@ -1180,16 +1463,23 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#umenu").hidden){closeUserMenu();$("#loginBtn").focus()}});
 
 /* admin: CMS tampil di /admin/ (halaman masuk admin ada di admin/index.html) */
-const siteDir=()=>location.pathname.replace(/[^/]*$/,"").replace(/admin\/$/,"");
+const PAGE_PATHS={cms:"admin/","cek-pesanan":"cek-pesanan/","daftar-harga":"daftar-harga/",peringkat:"peringkat/","kalkulator-ml":"kalkulator-ml/",bantuan:"bantuan/"};
+const PAGE_RE=/(admin|cek-pesanan|daftar-harga|peringkat|kalkulator-ml|bantuan)\/(index\.html)?$/;
+const siteDir=()=>location.pathname.replace(/[^/]*$/,"").replace(/(admin|cek-pesanan|daftar-harga|peringkat|kalkulator-ml|bantuan)\/$/,"");
 const adminUrl=()=>location.protocol==="file:"?"admin/index.html":siteDir()+"admin/";
+let navReplace=false,navFromPop=false;
 function syncAdminUrl(id){
-  if(location.protocol==="file:")return;
-  const atAdmin=/\/admin\/$/.test(location.pathname);
-  try{
-    if(id==="cms"&&!atAdmin)history.replaceState(null,"",siteDir()+"admin/");
-    else if(id!=="cms"&&atAdmin)history.replaceState(null,"",siteDir());
-  }catch(e){}
+  if(location.protocol==="file:"||navFromPop)return;
+  const onPage=PAGE_RE.test(location.pathname);
+  const want=PAGE_PATHS[id]?siteDir()+PAGE_PATHS[id]:(onPage?siteDir():null);
+  if(!want||want===location.pathname)return;
+  try{(navReplace||id==="cms"?history.replaceState:history.pushState).call(history,{screen:id},"",want)}catch(e){}
 }
+addEventListener("popstate",()=>{
+  const m=location.pathname.match(/(cek-pesanan|daftar-harga|peringkat|kalkulator-ml|bantuan|admin)\/$/);
+  const id=m?(m[1]==="admin"?"cms":m[1]):"home";
+  navFromPop=true;go(id);navFromPop=false;
+});
 document.addEventListener("click",e=>{
   if(!e.target.closest("#admOut"))return;
   try{localStorage.removeItem("rd_demo_admin")}catch(err){}
@@ -1604,6 +1894,177 @@ function openCmdPalette(){
 $("#cmdkBtn").onclick=openCmdPalette;
 loadCmsView("action");
 
+
+/* ===================== halaman toko tambahan (DEMO) ===================== */
+const DEMO_ORDERS=[
+  ["RD-261211-K7P2QX","mlbb","172 Diamonds","123456789 (2345)","RakaGG",45000,"QRIS","processing","11 Des 2026, 17:48"],
+  ["RD-261210-9LM3TA","ff","140 Diamonds","9876543210","RakaFF",19000,"Saldo","success","10 Des 2026, 20:05"],
+  ["RD-261208-B2X8NV","gi","Blessing of the Welkin Moon","812345678","Asia",79000,"DANA","pending","8 Des 2026, 21:20"],
+  ["RD-261205-Q4H6RD","mlbb","Weekly Diamond Pass","123456789 (2345)","RakaGG",27500,"Saldo","success","5 Des 2026, 18:32"],
+  ["RD-261203-ZT5W1C","pubg","325 UC","5123456789","RakaPM",75000,"BCA Virtual Account","failed","3 Des 2026, 15:15"],
+  ["RD-261128-M8D0SJ","val","475 Points","RakaVAL#ID1","",52000,"GoPay","success","28 Nov 2026, 22:44"],
+  ["RD-261120-F1N7UE","mlbb","86 Diamonds","123456789 (2345)","RakaGG",23590,"QRIS","success","20 Nov 2026, 16:02"]
+].map(([inv,g,item,acc,nick,amt,method,status,date])=>({inv,g,item,acc,nick,amt,method,status,date}));
+const DEMO_WA="081234564821";
+const ST_LBL={success:["Berhasil","ok"],processing:["Diproses","wait"],pending:["Menunggu pembayaran","mute"],failed:["Gagal, dana dikembalikan","bad"]};
+const gInfo=k=>catalog[k]||{short:k,ini:"?",avatar:null,unit:""};
+const thumbHtml=k=>{const g=gInfo(k);return `<span class="thumb">${g.avatar?`<img src="${g.avatar}" alt="">`:g.ini}</span>`};
+const maskWa=v=>v.replace(/^(\d{4})\d+(\d{4})$/,"$1••••$2");
+
+/* --- cek pesanan --- */
+function orderDetail(o){
+  const g=gInfo(o.g),st=ST_LBL[o.status];
+  const steps=[["Pesanan dibuat",o.date,"ok"],
+    ["Pembayaran diterima",o.status==="pending"?"Menunggu pembayaran":o.date,o.status==="pending"?"now":"ok"],
+    ["Diproses ke supplier",o.status==="processing"?"Sedang diproses":o.status==="pending"?"":"Selesai",o.status==="processing"?"now":o.status==="pending"?"":"ok"],
+    [o.status==="failed"?"Gagal, dana dikembalikan ke saldo":"Item terkirim",o.status==="success"?"Item sudah masuk ke akun":o.status==="failed"?"Refund otomatis ke saldo":"",o.status==="success"?"ok":o.status==="failed"?"bad":""]];
+  return `<div class="ores"><div style="display:flex;gap:12px;align-items:center">${thumbHtml(o.g)}<div style="flex:1"><b style="font-weight:600">${g.short} · ${o.item}</b><div class="small fog mono">${o.inv}</div></div><span class="bd ${st[1]}">${st[0]}</span></div>
+   <div class="kv"><span>Akun</span><span>${escH(o.acc)}${o.nick?" · "+escH(o.nick):""}</span><span>Total</span><span class="num" style="font-weight:600">${rp(o.amt)}</span><span>Metode</span><span>${o.method}</span><span>Waktu</span><span>${o.date} WIB</span></div>
+   <div class="tl">${steps.map(([t,d,c])=>`<div class="${c}"><span></span><span>${t}${d?`<br><small>${d}</small>`:""}</span></div>`).join("")}</div>
+   ${o.status==="pending"?`<a class="btn btn-p btn-sm" href="#" data-go="checkout" data-game="${o.g}" style="justify-self:start">Bayar sekarang</a>`:""}</div>`;
+}
+function runCheck(v){
+  v=(v||"").trim();const box=$("#ckBox"),err=$("#ckErr"),res=$("#ckRes");err.textContent="";box.classList.remove("err");
+  const bad=m=>{err.textContent=m;void box.offsetWidth;box.classList.add("err");res.innerHTML=""};
+  if(!v)return bad("Isi nomor invoice atau nomor WhatsApp.");
+  const inv=v.toUpperCase();
+  if(/^RD-/.test(inv)){const o=DEMO_ORDERS.find(x=>x.inv===inv);if(!o)return bad("Invoice tidak ditemukan. Periksa lagi penulisannya.");res.innerHTML=orderDetail(o);return}
+  const wa=v.replace(/\D/g,"").replace(/^62/,"0");
+  if(wa.length<10)return bad("Format belum benar. Contoh: RD-261211-K7P2QX atau 0812xxxxxxxx.");
+  if(wa!==DEMO_WA){res.innerHTML=`<div class="ores"><p class="fog">Belum ada pesanan untuk nomor ${maskWa(wa)}.</p></div>`;return}
+  res.innerHTML=`<div class="ores"><p class="small fog">${DEMO_ORDERS.length} pesanan untuk ${maskWa(wa)} · pilih untuk lihat detail</p><div class="olist">${DEMO_ORDERS.map(o=>`<button type="button" data-ck="${o.inv}"><span class="t" style="font-weight:500">${gInfo(o.g).short} · ${o.item}</span><span class="num" style="font-weight:600">${rp(o.amt)}</span><span class="small fog mono">${o.inv}</span><span class="bd ${ST_LBL[o.status][1]}" style="justify-self:end">${ST_LBL[o.status][0]}</span></button>`).join("")}</div></div>`;
+}
+$("#ckF").addEventListener("submit",e=>{e.preventDefault();runCheck($("#ckIn").value)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ck]");if(!b)return;e.preventDefault();$("#ckIn").value=b.dataset.ck;runCheck(b.dataset.ck)});
+
+/* --- transaksi terbaru (live feed, data contoh) --- */
+const FEED_NAMES=["Raka","Dimas","Nadia","Fajar","Salsa","Bima","Putri","Yoga","Citra","Arif","Intan","Rizky","Wulan","Hendra","Mira","Kevin","Jisoo","Minho","Haruto","Lina"];
+const FEED_ITEMS=[["mlbb","86 Diamond",23590],["mlbb","172 Diamond",46100],["mlbb","Weekly Diamond Pass",27500],["ff","140 Diamond",19000],["ff","355 Diamond",44100],["val","475 VP",52000],["gi","Welkin Moon",79000],["pubg","325 UC",71000],["hok","240 Token",45000],["hsr","Express Pass",79000],["mlbb","344 Diamond",91700],["codm","420 CP",59000]];
+const maskName=n=>n.length<=2?n[0]+"•":n.slice(0,2)+"•".repeat(Math.max(2,n.length-3))+n.slice(-1);
+let feedSeed=11;const frand=()=>(feedSeed=(feedSeed*9301+49297)%233280)/233280;
+let feed=[];
+function newFeedRow(secAgo){const it=FEED_ITEMS[Math.floor(frand()*FEED_ITEMS.length)];return {name:maskName(FEED_NAMES[Math.floor(frand()*FEED_NAMES.length)]),g:it[0],item:it[1],amt:it[2],at:Date.now()-secAgo*1000,ok:frand()>.12}}
+for(let i=0;i<10;i++)feed.push(newFeedRow(8+i*47+Math.floor(frand()*30)));
+const ago=t=>{const s2=Math.max(1,Math.round((Date.now()-t)/1000));return s2<60?`${s2} dtk lalu`:s2<3600?`${Math.floor(s2/60)} mnt lalu`:`${Math.floor(s2/3600)} jam lalu`};
+function renderFeed(fresh){
+  const html=feed.map((r,i)=>`<div class="fr ${fresh&&i===0?"new":""}">${thumbHtml(r.g)}<div><div class="t">${r.name} · ${gInfo(r.g).short}</div><div class="m">${r.item} · ${ago(r.at)}</div></div><div class="r num">${rp(r.amt)}<small class="${r.ok?"volt":""}">${r.ok?"Berhasil":"Diproses"}</small></div></div>`).join("");
+  if($("#feedCk"))$("#feedCk").innerHTML=html;
+  if($("#feedHome"))$("#feedHome").innerHTML=feed.slice(0,6).map((r,i)=>`<div class="fr ${fresh&&i===0?"new":""}">${thumbHtml(r.g)}<div><div class="t">${r.name} · ${gInfo(r.g).short}</div><div class="m">${r.item} · ${ago(r.at)}</div></div><div class="r num">${rp(r.amt)}<small class="${r.ok?"volt":""}">${r.ok?"Berhasil":"Diproses"}</small></div></div>`).join("");
+}
+renderFeed(false);
+setInterval(()=>{if(document.hidden)return;
+  feed.forEach(r=>{if(!r.ok&&frand()>.5)r.ok=true});
+  if(frand()>.45){feed.unshift(newFeedRow(1));feed=feed.slice(0,10);renderFeed(true)}else renderFeed(false);
+},4000);
+
+/* --- daftar harga --- */
+const PR_GAMES=catItems.games.filter(g=>catalog[g[3]]).map(g=>g[3]).filter((k,i,a)=>a.indexOf(k)===i);
+function priceRows(k){
+  if(k==="mlbb")return [...itemSets.main.map(it=>[`${it[0].toLocaleString("id-ID")} Diamond`,it[2]]),["Weekly Diamond Pass",27500],["Twilight Pass",149000]];
+  const g=gInfo(k);let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%997;
+  const base=[60,120,300,600,1200,2500,6000];const unit=g.unit||"Item";const per=180+(h%140);
+  return base.map(q=>[`${q.toLocaleString("id-ID")} ${unit}`,Math.round(q*per/100)*100]);
+}
+let prActive="mlbb";
+function renderPrList(){
+  const q=($("#prQ").value||"").toLowerCase();
+  $("#prList").innerHTML=PR_GAMES.filter(k=>gInfo(k).short.toLowerCase().includes(q)).map(k=>`<button role="option" aria-selected="${k===prActive}" data-pr="${k}">${thumbHtml(k)}${gInfo(k).short}</button>`).join("")||`<p class="small fog" style="padding:8px">Tidak ditemukan</p>`;
+  $("#prSel").innerHTML=PR_GAMES.map(k=>`<option value="${k}" ${k===prActive?"selected":""}>${gInfo(k).short}</option>`).join("");
+}
+function renderPrTable(){
+  const g=gInfo(prActive),q=($("#prNomQ").value||"").toLowerCase();
+  $("#prName").textContent=g.short;$("#prThumb").outerHTML=`<span class="thumb" id="prThumb">${g.avatar?`<img src="${g.avatar}" alt="">`:g.ini}</span>`;
+  $("#prBuy").dataset.game=prActive;$("#prBuy").textContent=`Top up ${g.short}`;
+  const rows=priceRows(prActive).filter(r=>r[0].toLowerCase().includes(q));
+  $("#prBody").innerHTML=rows.length?rows.map((r,i)=>{const sold=prActive==="mlbb"?i===6:i===4;return `<tr class="${sold?"soldout":""}"><td>${r[0]}${sold?'<span class="bd mute">Habis</span>':""}</td><td class="r" style="font-weight:600">${rp(r[1])}</td><td class="r">${rp(Math.round(r[1]*0.985))}</td><td class="r">${rp(Math.round(r[1]*0.97))}</td></tr>`}).join(""):`<tr><td colspan="4" class="fog">Nominal tidak ditemukan</td></tr>`;
+}
+$("#prQ").oninput=renderPrList;$("#prNomQ").oninput=renderPrTable;
+$("#prSel").onchange=e=>{prActive=e.target.value;renderPrList();renderPrTable()};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pr]");if(!b)return;prActive=b.dataset.pr;$("#prNomQ").value="";renderPrList();renderPrTable()});
+renderPrList();renderPrTable();
+
+/* --- peringkat --- */
+const RK_BUYERS=[["Wahyu F.",7661806,15],["Farhan M.",3962880,39],["Marlina I.",2067083,40],["Dani",2044558,35],["Reza W.",1659876,3],["Winda F.",1600164,1],["Septian",1128057,22],["Glen",792685,2],["Laras S.",688746,11],["Bayu A.",642185,9]];
+const RK_PRODUCTS=["mlbb","ff","val","gi","pubg","hok","mlbb-my","hsr","codm","rbx"];
+const maskFull=n=>n.split(" ").map((w,i)=>i===0?maskName(w):w).join(" ");
+$("#rkBuyers").innerHTML=RK_BUYERS.map((b,i)=>`<div><span class="no">${i+1}</span><span class="nm">${maskFull(b[0])}</span><span class="r num">${rp(b[1])}<small>${b[2]} pesanan</small></span></div>`).join("");
+$("#rkProducts").innerHTML=RK_PRODUCTS.filter(k=>catalog[k]).map((k,i)=>`<div><span class="no">${i+1}</span><a class="nm" href="#" data-go="checkout" data-game="${k}">${thumbHtml(k)}${gInfo(k).short}</a><span class="r"><svg class="ico fog" style="width:16px;height:16px"><use href="#i-right"/></svg></span></div>`).join("");
+
+/* --- kalkulator ML --- */
+let calcMode="wr";
+const CALC={
+  wr:{sub:"Hitung jumlah menang beruntun untuk mencapai target winrate.",
+      f:[["Jumlah pertandingan","cN","500"],["Winrate sekarang (%)","cC","52"],["Target winrate (%)","cT","60"]]},
+  zd:{sub:"Perkiraan maksimal diamond untuk mendapatkan skin Zodiac (sistem jaminan).",
+      f:[["Star Power sekarang","cP","0"],["Batas jaminan","cM","100"],["Diamond per putaran","cD","20"]]},
+  mw:{sub:"Perkiraan maksimal diamond untuk mendapatkan skin Legend Magic Wheel.",
+      f:[["Poin Magic sekarang","cP","0"],["Batas jaminan","cM","200"],["Diamond per putaran","cD","60"]]}
+};
+function renderCalc(){
+  const c=CALC[calcMode];$("#calcSub").textContent=c.sub;
+  $("#calcBox").innerHTML=`<div class="calc-f">${c.f.map(([l,id,ph])=>`<div class="fld2"><label for="${id}">${l}</label><div class="inp2"><input id="${id}" inputmode="decimal" value="${calcMode==="wr"?"":ph}" placeholder="${ph}"></div></div>`).join("")}</div><div class="calc-out" id="calcOut" role="status"></div>${calcMode!=="wr"?`<p class="note2">Batas jaminan & harga putaran adalah asumsi umum; cek ulang di dalam game karena bisa berubah tiap event. Di versi asli, nilai bawaan diatur admin di CMS.</p>`:""}`;
+  $$("#calcBox input").forEach(i=>i.oninput=calcRun);calcRun();
+}
+function calcRun(){
+  const v=id=>parseFloat(($("#"+id).value||"").replace(",","."));const out=$("#calcOut");out.classList.remove("err");
+  if(calcMode==="wr"){
+    const N=v("cN"),C=v("cC"),T=v("cT");
+    if([N,C,T].some(isNaN)){out.innerHTML="Isi ketiga kolom. Target harus lebih tinggi dari winrate sekarang.";return}
+    if(N<=0||C<0||C>100||T<=C||T>=100){out.classList.add("err");out.innerHTML="Target harus lebih tinggi dari winrate sekarang dan di bawah 100%.";return}
+    const W=Math.ceil(N*(T-C)/(100-T)-1e-9);
+    out.innerHTML=`Kamu butuh sekitar<b class="big">${W.toLocaleString("id-ID")} kemenangan beruntun</b>tanpa kalah untuk naik dari ${C}% ke ${T}% (total ${(N+W).toLocaleString("id-ID")} pertandingan).`;
+  }else{
+    const P=v("cP")||0,M=v("cM"),D=v("cD");
+    if(isNaN(M)||isNaN(D)||M<=0||D<=0||P<0||P>=M){out.classList.add("err");out.innerHTML="Nilai sekarang harus di bawah batas jaminan; batas & harga putaran harus lebih dari 0.";return}
+    const draws=Math.ceil(M-P),dia=draws*D;
+    const pk=itemSets.main.find(it=>it[0]>=dia);
+    out.innerHTML=`Maksimal sekitar<b class="big">${dia.toLocaleString("id-ID")} Diamond</b>(${draws} putaran lagi sampai jaminan). ${pk?`Paket terdekat: <b>${pk[0].toLocaleString("id-ID")} Diamond</b> · ${rp(pk[2])}.`:"Butuh beberapa paket besar, cek Daftar harga."}`;
+  }
+}
+$$("#calcTabs button").forEach(b=>b.onclick=()=>{$$("#calcTabs button").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-selected",x===b)});calcMode=b.dataset.calc;renderCalc()});
+$("#calcPl").innerHTML=itemSets.main.slice(0,3).map(it=>`<div><span>${it[0]} Diamond</span><b class="num" style="font-weight:600">${rp(it[2])}</b></div>`).join("");
+renderCalc();
+
+/* --- bantuan (FAQ) --- */
+const FAQ=[
+  ["Berapa lama item masuk setelah bayar?","Rata-rata kurang dari 1 menit setelah pembayaran diterima. Saat event besar bisa sampai 5 menit."],
+  ["Bagaimana kalau saya salah input User ID?","Sistem mengecek nama akun sebelum kamu bayar. Kalau item terkirim ke ID yang salah karena input pembeli, transaksi tidak bisa dibatalkan; hubungi CS untuk dibantu cek."],
+  ["Pesanan gagal, uang saya ke mana?","Dana otomatis dikembalikan ke saldo akun dan bisa dipakai lagi atau diajukan tarik."],
+  ["Bagaimana cara cek status pesanan?","Buka menu Cek pesanan, masukkan nomor invoice atau nomor WhatsApp yang dipakai saat checkout."],
+  ["Apa bedanya harga Umum, Member, dan Reseller?","Harga Member berlaku otomatis saat kamu masuk. Harga Reseller untuk akun yang disetujui sebagai reseller dengan volume tertentu."],
+  ["Bisa bayar pakai apa saja?","QRIS, e-wallet, virtual account bank, gerai retail, dan saldo akun. Pembayaran internasional menyusul."]
+];
+$("#faqList").innerHTML=FAQ.map(([q,a],i)=>`<details class="acc" ${i===0?"open":""}><summary>${q}<svg class="ico"><use href="#i-chev"/></svg></summary><p class="fog" style="padding:0 0 16px;font-size:14px">${a}</p></details>`).join("");
+
+/* --- menu Top up (dropdown kategori) --- */
+const nvDd=$("#nvDd"),nvBtn=$("#nvTopup");
+function closeNvDd(){nvDd.hidden=true;nvBtn.setAttribute("aria-expanded","false")}
+nvBtn.onclick=e=>{e.stopPropagation();if(!nvDd.hidden)return closeNvDd();const r=nvBtn.getBoundingClientRect();nvDd.style.left=Math.max(8,Math.min(r.left,innerWidth-232))+"px";nvDd.style.top=(r.bottom+4)+"px";nvDd.hidden=false;nvBtn.setAttribute("aria-expanded","true");nvDd.querySelector("button").focus({preventScroll:true})};
+nvDd.addEventListener("click",e=>{const b=e.target.closest("[data-topcat]");if(!b)return;closeNvDd();go("home");const t=$(`#cats [data-cat="${b.dataset.topcat}"]`);if(t){t.click();setTimeout(()=>$("#cats").scrollIntoView({behavior:"smooth",block:"center"}),60)}});
+document.addEventListener("click",e=>{if(!e.target.closest("#nvDd,#nvTopup"))closeNvDd()});
+addEventListener("scroll",()=>{if(!nvDd.hidden)closeNvDd()},{passive:true});
+$("#nvBar").addEventListener("scroll",()=>{if(!nvDd.hidden)closeNvDd()},{passive:true});
+
+/* --- Chat CS (demo) --- */
+const chatPn=$("#chatPn"),chatFab=$("#chatFab");let chatStarted=false;
+const nowHm=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")};
+function chatMsg(t,me){const m=document.createElement("div");m.className="m"+(me?" me":"");m.innerHTML=`${escH(t)}<small>${me?"Kamu":"CS"} · ${nowHm()}</small>`;$("#chatMsgs").append(m);$("#chatMsgs").scrollTop=1e6}
+function chatReply(t){const ty=document.createElement("div");ty.className="m";ty.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';$("#chatMsgs").append(ty);$("#chatMsgs").scrollTop=1e6;setTimeout(()=>{ty.remove();chatMsg(t)},1100)}
+const CHAT_AUTO={"Cek status pesanan":"Boleh kirim nomor invoice-nya kak? Kakak juga bisa cek sendiri di menu Cek pesanan ya.","Salah input ID":"Tenang kak, kirim nomor invoice + ID yang benar, admin bantu cek ke supplier.","Metode pembayaran":"Bisa QRIS, e-wallet, virtual account, gerai retail, dan saldo akun kak. Pembayaran internasional menyusul."};
+function openChat(){chatPn.hidden=false;chatFab.setAttribute("aria-expanded","true");if(!chatStarted){chatStarted=true;chatMsg("Halo kak, selamat datang di Rusydani Diamond. Ada yang bisa dibantu? (mode demo: balasan otomatis)")}setTimeout(()=>$("#chatIn").focus(),50)}
+function closeChat(){chatPn.hidden=true;chatFab.setAttribute("aria-expanded","false")}
+chatFab.onclick=()=>chatPn.hidden?openChat():closeChat();
+$("#chatX").onclick=closeChat;
+$("#chatF").onsubmit=e=>{e.preventDefault();const v=$("#chatIn").value.trim();if(!v)return;$("#chatIn").value="";chatMsg(v,true);chatReply("Terima kasih kak, pesan sudah diterima. Admin akan membalas sebentar lagi. (demo)")};
+$("#chatQr").onclick=e=>{const b=e.target.closest("button");if(!b)return;chatMsg(b.textContent,true);chatReply(CHAT_AUTO[b.textContent]||"Baik kak, admin cek dulu ya.")};
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-chat]")){openChat();return}
+  const c=e.target.closest("[data-ch]");if(c){toast(`Mode demo: tombol ${c.dataset.ch} akan membuka kanal resmi toko.`)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!chatPn.hidden)closeChat();closeNvDd()}});
+document.body.dataset.screen="home";
+function onPageShow(id){if(id==="cek-pesanan")renderFeed(false)}
+
 /* pulihkan status masuk + tautan dari halaman akun/ (#masuk, #topup-<game>) */
 (()=>{
   const n=accStore.get();if(n)setUser(n);
@@ -1614,6 +2075,7 @@ loadCmsView("action");
     if(!a){location.replace(adminUrl());return}
     clear();go("cms");return;
   }
+  if(PAGE_PATHS[h]&&h!=="cms"){clear();navReplace=true;go(h);navReplace=false;return}
   if(h==="masuk"){clear();if(userNick)location.replace(ACC_URL+"#ringkasan");else openLogin(ACC_URL+"#ringkasan");return}
   if(h.startsWith("topup-")){
     let pf={};try{pf=JSON.parse(localStorage.getItem(PREFILL_KEY)||"{}");localStorage.removeItem(PREFILL_KEY)}catch(e){}

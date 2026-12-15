@@ -1,4 +1,4 @@
-# Halaman akun pelanggan (HTML statis)
+# Situs demo HTML statis: toko, akun, admin, halaman pendukung
 
 Dashboard akun pelanggan versi **satu file HTML**, menyatu dengan halaman toko `design/mockup.html`.
 Data contoh sama dengan `apps/web/src/fixtures/account.ts` (DEMO, bukan data pelanggan); label "Demo" tampil di atas.
@@ -31,13 +31,34 @@ Ini simulasi tampilan, bukan autentikasi. Versi aplikasi asli memakai Better Aut
 
 Disembunyikan untuk pengunjung. Tambahkan `?mockup` di URL (mis. `/?mockup`) untuk memunculkannya saat demo internal.
 
+## Halaman toko lain (menu baris kedua header)
+
+| URL | Isi |
+|---|---|
+| `/cek-pesanan/` | Lacak pesanan via invoice / no. WhatsApp (status + timeline) + **Transaksi terbaru** (10 terakhir, nama disamarkan, update tiap ±4 dtk) |
+| `/daftar-harga/` | Harga per game & nominal untuk tier Umum / Member / Reseller, cari game & nominal, label Habis, tombol Top up |
+| `/peringkat/` | Pembeli teratas (nama disamarkan) + produk terlaris, periode bulan berjalan |
+| `/kalkulator-ml/` | Winrate (menang beruntun), Zodiac & Magic Wheel (maks. diamond sampai jaminan; asumsi bisa diubah) |
+| `/bantuan/` | Kanal kontak (live chat, WhatsApp, KakaoTalk, email) + FAQ |
+
+- Menu **Top up** = dropdown kategori (Game, Voucher, Pulsa & Data, E-Wallet, Live Streaming) → katalog beranda.
+- Tombol **Chat CS** mengambang di semua halaman toko (demo: balasan otomatis + pintasan WhatsApp/KakaoTalk/Email).
+- Beranda punya blok **Transaksi terbaru**.
+- Halaman-halaman ini dirender oleh `index.html`; folder `cek-pesanan/` dll. hanya berisi pengalih kecil agar URL bersih & bisa di-refresh. Navigasi memakai riwayat browser (tombol Kembali jalan).
+- Data semua halaman = contoh (Demo). Di aplikasi asli: harga/stok dari supplier + CMS, feed & peringkat dari pesanan nyata.
+
 ## Deploy (VPS, folder `site/`)
 
 ```
-site/index.html       ← design/mockup.html
-site/static/          ← static/
-site/akun/index.html  ← design/akun/index.html
-site/admin/index.html ← design/admin/index.html
+site/index.html                ← design/mockup.html
+site/static/                   ← static/
+site/akun/index.html           ← design/akun/index.html
+site/admin/index.html          ← design/admin/index.html
+site/cek-pesanan/index.html    ← design/cek-pesanan/index.html
+site/daftar-harga/index.html   ← design/daftar-harga/index.html
+site/peringkat/index.html      ← design/peringkat/index.html
+site/kalkulator-ml/index.html  ← design/kalkulator-ml/index.html
+site/bantuan/index.html        ← design/bantuan/index.html
 ```
 
 Tautan antarhalaman relatif (`akun/` dan `../`), jadi cukup salin dengan susunan di atas.
