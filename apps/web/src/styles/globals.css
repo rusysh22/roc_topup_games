@@ -178,6 +178,41 @@ body {
 .cf.is-selected > .in {
   background: var(--volt-tint);
 }
+/* Kartu yang bisa dipilih (ItemCard, C6): bingkai fog saat hover (mockup `.item:hover`). */
+.cf.is-pickable:hover:not(.is-selected) {
+  background: var(--fog);
+}
+
+/* Ikon nominal (mockup `.gem`): belah ketupat bone; `.many` = tumpukan kecil fog. Naik 2px saat
+   kartu di-hover (C6). */
+.gem {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  transition: transform var(--dur-fast);
+}
+.gem::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--bone);
+  transform: rotate(45deg);
+  opacity: 0.9;
+}
+.gem.many::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  right: -4px;
+  top: -2px;
+  background: var(--fog);
+  transform: rotate(45deg);
+}
+.is-pickable:hover .gem {
+  transform: translateY(-2px);
+}
 
 .chamfer-cover {
   /* Sampul game memakai potongan 12px (mockup `.gc .cv`), sedikit lebih besar dari --cut kartu. */

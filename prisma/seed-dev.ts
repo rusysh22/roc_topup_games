@@ -562,6 +562,47 @@ async function main() {
     }
   }
 
+  // Metode bayar DEMO (D-023). Biaya diambil literal dari tabel `methods` di design/mockup.html —
+  // ilustrasi, BUKAN tarif gateway sungguhan (OI-01). Kedaluwarsa = default 02 PAY-04.
+  // Gateway SANDBOX_FAKE: tidak ada pembayaran nyata sampai Batch 05 + adapter resmi.
+  const methods: {
+    code: string;
+    group: "QRIS" | "EWALLET" | "VA" | "RETAIL";
+    name: string;
+    flat?: number;
+    bp?: number;
+    min?: number;
+  }[] = [
+    { code: "QRIS", group: "QRIS", name: "QRIS", bp: 70 },
+    { code: "DANA", group: "EWALLET", name: "DANA", bp: 150 },
+    { code: "OVO", group: "EWALLET", name: "OVO", bp: 150 },
+    { code: "GOPAY", group: "EWALLET", name: "GoPay", bp: 200 },
+    { code: "SHOPEEPAY", group: "EWALLET", name: "ShopeePay", bp: 200 },
+    { code: "VA_BCA", group: "VA", name: "BCA Virtual Account", flat: 4_000 },
+    { code: "VA_BNI", group: "VA", name: "BNI Virtual Account", flat: 3_500 },
+    { code: "VA_BRI", group: "VA", name: "BRIVA", flat: 3_500 },
+    { code: "VA_MANDIRI", group: "VA", name: "Mandiri Virtual Account", flat: 3_500 },
+    { code: "ALFAMART", group: "RETAIL", name: "Alfamart", flat: 2_500, min: 20_000 },
+    { code: "INDOMARET", group: "RETAIL", name: "Indomaret", flat: 2_500, min: 20_000 },
+  ];
+  for (const [i, m] of methods.entries()) {
+    await db.paymentMethod.upsert({
+      where: { code: m.code },
+      create: {
+        code: m.code,
+        group: m.group,
+        gateway: "SANDBOX_FAKE",
+        nameId: m.name,
+        feeFlat: BigInt(m.flat ?? 0),
+        feeBp: m.bp ?? 0,
+        minAmount: BigInt(m.min ?? 0),
+        expiryMinutes: m.group === "VA" || m.group === "RETAIL" ? 24 * 60 : 60,
+        sortOrder: i * 10,
+      },
+      update: {},
+    });
+  }
+
   // Angka kepercayaan DEMO — production wajib diisi angka nyata lewat CMS (Batch 10) atau dikosongkan.
   await db.setting.upsert({
     where: { key: "home.trust" },
@@ -579,7 +620,7 @@ async function main() {
   });
 
   console.log(
-    `Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner.`,
+    `Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner, ${methods.length} metode bayar.`,
   );
 }
 

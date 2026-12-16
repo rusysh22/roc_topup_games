@@ -46,6 +46,19 @@ enum PricingMode {
   MARKUP
 }
 
+/// Grup metode bayar di checkout (02 CHK-11). "Saldo Rusydani" menyusul di Batch 07.
+enum PaymentGroup {
+  QRIS
+  EWALLET
+  VA
+  RETAIL
+}
+
+enum FeePaidBy {
+  BUYER
+  STORE
+}
+
 // ---------------------------------------------------------------- katalog
 
 model Category {
@@ -191,6 +204,35 @@ model SkuSupplier {
   updatedAt    DateTime  @updatedAt
 
   @@id([skuId, supplierId])
+}
+
+// ---------------------------------------------------------------- pembayaran
+
+/// Metode bayar (05 data model, D-023). Biaya = feeFlat + ceil(subtotal × feeBp / 10000);
+/// bila feePaidBy = STORE, pembeli tidak menanggung biaya. CRUD CMS menyusul di Batch 05.
+model PaymentMethod {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  group         PaymentGroup
+  /// Nama adapter gateway di server (mis. "SANDBOX_FAKE").
+  gateway       String
+  nameId        String
+  nameEn        String       @default("")
+  /// Kunci objek di storage (bukan URL penuh), seperti Game.coverKey.
+  logoKey       String?
+  feeFlat       BigInt       @default(0)
+  feeBp         Int          @default(0)
+  feePaidBy     FeePaidBy    @default(BUYER)
+  minAmount     BigInt       @default(0)
+  /// 0 = tanpa batas atas.
+  maxAmount     BigInt       @default(0)
+  expiryMinutes Int          @default(60)
+  active        Boolean      @default(true)
+  sortOrder     Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([active, group, sortOrder])
 }
 
 // ---------------------------------------------------------------- konten

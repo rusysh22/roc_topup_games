@@ -28,4 +28,14 @@ export default async function setup() {
     env: { ...process.env, DATABASE_URL: testUrl.toString() },
     stdio: "pipe",
   });
+
+  // `prisma dev` (PGlite) berbagi SATU sesi untuk semua koneksi (D-016): `search_path = rd_test`
+  // yang dipasang tes tertinggal dan membuat `db:deploy` berikutnya mendarat di rd_test, bukan
+  // public. Kembalikan setelah tes selesai. Di Postgres biasa (CI) ini tidak berefek.
+  return async function teardown() {
+    const c = new Client({ connectionString: url });
+    await c.connect();
+    await c.query("SET search_path TO public");
+    await c.end();
+  };
 }

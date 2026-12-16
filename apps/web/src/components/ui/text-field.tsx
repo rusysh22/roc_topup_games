@@ -13,6 +13,8 @@ type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
   label: string;
   hint?: ReactNode;
   error?: ReactNode;
+  /** Tandai salah tanpa pesan di field ini (mis. cek ID gagal, pesannya di luar field). */
+  invalid?: boolean;
   checking?: boolean;
   /** Elemen di kanan dalam field, mis. tombol bantuan (?) atau satuan. */
   suffix?: ReactNode;
@@ -23,6 +25,7 @@ export function TextField({
   label,
   hint,
   error,
+  invalid: invalidProp = false,
   checking = false,
   suffix,
   required,
@@ -36,7 +39,7 @@ export function TextField({
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
   const message = error ?? hint;
-  const invalid = Boolean(error);
+  const invalid = Boolean(error) || invalidProp;
 
   return (
     <div className={containerClassName}>
@@ -82,8 +85,8 @@ export function TextField({
       {message ? (
         <p
           id={hintId}
-          className={cx("mt-1.5 text-[13px] leading-5", invalid ? "text-peach" : "text-fog")}
-          role={invalid ? "alert" : undefined}
+          className={cx("mt-1.5 text-[13px] leading-5", error ? "text-peach" : "text-fog")}
+          role={error ? "alert" : undefined}
         >
           {message}
         </p>

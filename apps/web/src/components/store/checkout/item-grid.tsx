@@ -1,0 +1,160 @@
+"use client";
+
+import { Check } from "lucide-react";
+
+import { createTranslator, type Locale } from "@/i18n";
+import { cx } from "@/lib/cx";
+import { formatInteger, formatMoney } from "@/lib/format";
+import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
+
+import { SubTabs } from "./sub-tabs";
+
+/**
+ * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
+ * hover bingkai fog + ikon naik (C6), pilih bingkai volt + latar volt-tint + centang (C7).
+ * Grid 3 kolom, 2 kolom ≤600px. Tombol `aria-pressed`: satu nominal terpilih.
+ * Belum ada: harga coret (Batch 08), poin (Batch 07), qty (belum ada di model SKU).
+ */
+export function ItemGrid({
+  groups,
+  groupId,
+  selectedId,
+  locale,
+  onGroupChange,
+  onSelect,
+}: {
+  groups: CheckoutGroup[];
+  groupId: string;
+  selectedId: string | null;
+  locale: Locale;
+  onGroupChange: (id: string) => void;
+  onSelect: (item: CheckoutItem) => void;
+}) {
+  const t = createTranslator(locale);
+  const group = groups.find((g) => g.id === groupId) ?? groups[0];
+  if (!group) return <p className="text-[14px] text-fog">{t("checkout.item.empty")}</p>;
+
+  return (
+    <div>
+      {groups.length > 1 ? (
+        <SubTabs
+          items={groups.map((g) => ({ value: g.id, label: g.name[locale] }))}
+          value={group.id}
+          onValueChange={onGroupChange}
+          label={t("checkout.item.groups")}
+          idBase="items"
+          className="mb-4"
+        />
+      ) : null}
+      <div
+        id="items-panel"
+        role={groups.length > 1 ? "tabpanel" : undefined}
+        aria-labelledby={groups.length > 1 ? `items-tab-${group.id}` : undefined}
+      >
+        <div
+          role="group"
+          aria-label={t("checkout.steps.item")}
+          className="grid grid-cols-3 gap-2.5 max-[600px]:grid-cols-2"
+        >
+          {group.items.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              selected={item.id === selectedId}
+              locale={locale}
+              onSelect={() => onSelect(item)}
+              bestLabel={t("checkout.item.bestSeller")}
+              deliveryLabel={t(`checkout.item.delivery.${item.delivery}`)}
+              bonusLabel={
+                item.bonusQty > 0
+                  ? t("checkout.item.bonus", {
+                      base: formatInteger(item.baseQty, locale),
+                      bonus: formatInteger(item.bonusQty, locale),
+                    })
+                  : null
+              }
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ItemCard({
+  item,
+  selected,
+  locale,
+  onSelect,
+  bestLabel,
+  deliveryLabel,
+  bonusLabel,
+}: {
+  item: CheckoutItem;
+  selected: boolean;
+  locale: Locale;
+  onSelect: () => void;
+  bestLabel: string;
+  deliveryLabel: string;
+  bonusLabel: string | null;
+}) {
+  const qty = item.baseQty + item.bonusQty;
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      data-sku={item.code}
+      onClick={onSelect}
+      className={cx("cf is-pickable relative block w-full text-left", selected && "is-selected")}
+    >
+      {/* C7 — border menggambar diri mengelilingi kartu (stroke-dashoffset); kebalikannya saat
+          batal dipilih. Garis 2px dipotong separuh oleh tepi → tampil 1px seperti border. */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
+      >
+        <rect
+          width="100%"
+          height="100%"
+          pathLength={1}
+          fill="none"
+          stroke="var(--volt)"
+          strokeWidth={2}
+          strokeDasharray={1}
+          className="transition-[stroke-dashoffset] duration-[220ms] ease-[var(--ease-snap)]"
+          style={{ strokeDashoffset: selected ? 0 : 1 }}
+        />
+      </svg>
+      <span className="in relative flex min-h-32 flex-col gap-0.5 p-3.5">
+        {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
+        <span
+          className={cx(
+            "t-micro absolute top-3 right-4 max-[600px]:static max-[600px]:mb-1 max-[600px]:self-end",
+            item.bestSeller ? "text-volt" : "text-fog",
+          )}
+        >
+          {item.bestSeller ? bestLabel : deliveryLabel}
+        </span>
+        <span className="flex items-center gap-2.5 pr-14 max-[600px]:pr-0">
+          <span aria-hidden="true" className={cx("gem", qty > 300 && "many")} />
+          <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
+            {qty > 1 ? formatInteger(qty, locale) : item.name[locale]}
+          </span>
+        </span>
+        <span className="text-[12px] leading-4 text-fog">
+          {qty > 1 ? (bonusLabel ?? item.name[locale]) : " "}
+        </span>
+        <span className="num mt-auto pt-2.5 font-semibold">{formatMoney(item.price, locale)}</span>
+        <span
+          aria-hidden="true"
+          className={cx(
+            "absolute right-3.5 bottom-3.5 grid size-5 place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
+            selected ? "scale-100" : "scale-0",
+          )}
+        >
+          <Check size={14} strokeWidth={2.5} />
+        </span>
+      </span>
+    </button>
+  );
+}

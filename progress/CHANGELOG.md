@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-13 — Batch 03 / halaman produk & checkout UI
+
+- Rute `/[locale]/topup/[slug]`: header produk (C1), 5 langkah (C2), form akun dinamis + cek ID sandbox (C3–C5), grid nominal (C6/C7), metode bayar akordeon dengan total per opsi + "Termurah" + batas min/maks (C10/C11), promo (jujur belum tersedia), kontak WA/email.
+- Ringkasan sticky dengan total rolling (C8/C9), daftar langkah belum lengkap (C13), tombol Beli (C12), bar + sheet mobile (C14/C15), dialog konfirmasi + S&K (C16), Bayar → `POST /api/orders` 501 jujur (C17). Tab info + 6 game terkait.
+- DB: model `PaymentMethod` + migrasi `payment_methods` (CHECK constraint), seed 11 metode DEMO (D-023). API `POST /api/account-check` (rate limit, cache, timeout; SANDBOX_FAKE mati di production).
+- Perbaikan: teardown integrasi mengembalikan `search_path`; kontras teks kecil ash → fog; E2E `workers` 4 (antrean PGlite).
+- Tes: unit 100/100, integrasi 17/17, E2E 147/147 (+1 dilewati by design) termasuk axe + reduced motion checkout. Screenshot `design/screenshots/03-topup-*`.
+
 ## 2026-12-12 — Batch 02 / katalog + CMS shell
 
 - DB: `prisma dev` lokal (D-016); migrasi `catalog_init` + `audit_append_only` (trigger tolak UPDATE/DELETE/TRUNCATE); seed DEMO `npm run db:seed:dev`.

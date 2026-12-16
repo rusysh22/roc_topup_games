@@ -26,6 +26,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-020 — Tes integrasi di schema `rd_test`** (2026-12-12, Batch 02). Karena PGlite hanya satu database, tes memakai schema terpisah yang di-drop + dimigrasi ulang tiap run (`tests/integration/global-setup.ts`); data dev di `public` tidak disentuh.
 - **D-021 — Konvensi daftar CMS** (2026-12-12, Batch 02). Query daftar (rows + count) via `Promise.all` lewat pool, bukan `$transaction([...])` (Prisma memuat relasi paralel pada satu koneksi transaksi). Facet > 8 opsi dirender sebagai select, bukan chip. Label enum lewat `CodeLabel`/`i18n/codes.ts`, label field lewat `i18n/fields.ts`.
 - **D-022 — Pratinjau dashboard akun dengan data DEMO (Batch 01A)** (2026-12-12, pemilik). Calon klien meminta preview dashboard akun; UI `/account` dibangun lebih awal dari `fixtures/account.ts` berlabel DEMO, aksi tanpa backend memberi toast "mode demo". Production 404 kecuali build dengan `RD_ACCOUNT_PREVIEW=1`. Batch 04/07 mengganti sumber data, flag dihapus.
+- **D-023 — Model `PaymentMethod` masuk di Batch 03** (2026-12-13, pemilik: "sudah merge, lanjut batch 03" — rencana disetujui tanpa koreksi). Checkout butuh total per metode, jadi tabel metode bayar (grup QRIS/E-Wallet/VA/Retail, biaya `feeFlat` + `feeBp`, ditanggung pembeli/toko, batas min/maks pada **total**, `maxAmount` 0 = tanpa batas, kedaluwarsa) dibuat sekarang dengan seed DEMO. Rumus di `lib/checkout/totals.ts`, dipakai klien & server. CRUD CMS tetap Batch 05.
 
 ### Ditunda dari Batch 02 (bukan keputusan baru, hanya penjadwalan)
 
@@ -49,6 +50,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | ~~OI-11~~ | — | ~~Postgres lokal untuk development~~ → **ditutup 2026-12-12: `prisma dev` (D-016)** | — |
 | OI-13 | P2 | Data uji E2E di DB dev diarsipkan otomatis (bukan dihapus). Perlu skrip reset DB dev (`db:reset:dev`)? | Tidak memblokir |
 | OI-14 | P1 | PIN transaksi (diminta calon klien, sudah ada di pratinjau akun D-022): masuk scope MVP? Diminta saat bayar saldo / ubah keamanan / penarikan? Batas salah sebelum dikunci? Hash di server | Batch 04/07 |
+| OI-15 | P2 | Harga coret per SKU (kolom harga pembanding) + gambar bantuan "?" per field akun (contoh letak ID). Mockup memakainya, skema belum punya kolomnya → Batch 03 tidak menampilkannya. Tambah kolom + form CMS kapan? | Tidak memblokir (usul: Batch 08) |
 
 ## Ide nanti (bukan scope sekarang)
 

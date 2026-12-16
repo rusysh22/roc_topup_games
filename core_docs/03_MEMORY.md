@@ -35,6 +35,7 @@
 
 - 2026-12-12: Batch 02 selesai — DB katalog (Prisma + `prisma dev`), CMS shell + 6 modul CRUD katalog dengan izin server & audit append-only, beranda toko dari DB. Belum ada order/pembayaran/auth penuh. Dikerjakan Claude Opus 5.5 (D-010).
 - 2026-12-12: Batch 01A (sisipan, D-022) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien (dikerjakan paralel dengan Batch 02, digabung setelah Batch 02 ditutup).
+- 2026-12-13: Batch 03 selesai — halaman produk `/topup/[slug]` + checkout UI lengkap (cek ID sandbox, total per metode, konfirmasi). Tombol Bayar jujur membalas 501; belum ada order/pembayaran (Batch 05).
 
 ### Batch selesai
 
@@ -43,10 +44,11 @@
 - **02 Katalog + CMS shell** (2026-12-12) — gerbang hijau, unit 48/48, integrasi 17/17, E2E 86/86. AC (game + SKU dari CMS langsung tampil di toko) terbukti E2E. Laporan: `progress/batch_reports/02_BATCH_REPORT.md`.
 
 - **01A Pratinjau dashboard akun DEMO** (2026-12-12) — unit 56/56, E2E akun 30/30. Laporan: `progress/batch_reports/01A_BATCH_REPORT.md`.
+- **03 Halaman produk & checkout UI** (2026-12-13) — unit 100/100, integrasi 17/17, E2E 147/147 (+1 dilewati by design). Model `PaymentMethod` (D-023). Harga coret & bantuan "?" ditunda (OI-15). Laporan: `progress/batch_reports/03_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 03 — Halaman produk & checkout UI** (`12_BATCH_PROMPTS.md`). Pemilik minta lanjut batch demi batch tanpa jeda.
+- **Batch 04 — Auth & akun pengguna** (`12_BATCH_PROMPTS.md`). Pemilik minta lanjut batch demi batch tanpa jeda. Pratinjau akun DEMO (D-022) diganti sumber datanya ke sesi.
 
 ### Blocker / menunggu keputusan pemilik
 
@@ -79,6 +81,11 @@
 - `2026-12-12` — Halaman `/account` = data DEMO dari `src/fixtures/account.ts` (D-022). Gate `lib/preview.ts`: dev selalu tampil; production hanya bila **di-build** dengan `RD_ACCOUNT_PREVIEW=1` (halaman SSG, jadi flag saat runtime tidak berefek). Batch 04 mengganti sumber ke sesi, Batch 07 ke ledger; bentuk tipe dipertahankan, lalu hapus flag.
 - `2026-12-12` — Toast menerima `action: { label, onClick }` (mis. "Urungkan"). PIN divalidasi `lib/pin.ts` (format/lemah/konfirmasi) — server tetap wajib hash (OI-14).
 - `2026-12-12` — Server standalone (`node .next/standalone/apps/web/server.js`) mengganti nama proses jadi `next-server`; hentikan dengan PID, bukan `pkill -f server.js`. Salin `.next/static` ke standalone sebelum menjalankan.
+- `2026-12-13` — Checkout: rumus biaya/total di `lib/checkout/totals.ts` (klien + server, Batch 05 wajib hitung ulang di server). Cek ID lewat `server/fulfillment/account-check.ts` (adapter `AccountChecker`; SANDBOX_FAKE: field pertama berawalan `000` = tidak ditemukan). `POST /api/orders` sengaja 501 sampai Batch 05. Rate limit in-memory `server/rate-limit.ts`; `clientIp` percaya `x-forwarded-for` → proxy production wajib menimpanya.
+- `2026-12-13` — E2E: `workers` dibatasi 4 (`PW_WORKERS` untuk override). Default 9 worker mengantre di satu sesi PGlite → login CMS timeout. Gejala "makin banyak gagal tiap run" = antrean DB, bukan bug; cek dengan `--workers=1`.
+- `2026-12-13` — Teardown tes integrasi mengembalikan `search_path` ke `public`; sebelumnya `db:deploy` setelah tes integrasi bisa mendarat di `rd_test` (error P2021 tabel tidak ada saat seed).
+- `2026-12-13` — Kelas `.cf` di `globals.css` di luar `@layer` → utilitas `hover:` Tailwind kalah; pakai aturan CSS (`.cf.is-pickable:hover`). Playwright menganggap `aria-disabled` tidak enabled → klik perlu `force: true` (tombol Beli C13 sengaja tetap bisa diklik).
+- `2026-12-13` — `text-ash` hanya untuk placeholder/nonaktif: teks informasi kecil (mis. daftar metode di kepala grup) dan `<select>` kosong gagal kontras axe → `text-fog`. `next build` mengubah `apps/web/next-env.d.ts` (path `.next/types`) — kembalikan, jangan di-commit.
 - `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
 
 ## Kebersihan memori (WAJIB)

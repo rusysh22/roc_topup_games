@@ -36,7 +36,7 @@ CMS: http://localhost:3000/id/cms → login dev memilih pengguna demo (Owner/Ops
 | `npm test` | unit test (Vitest), termasuk guard desain & sinkron kamus |
 | `npm run test:integration` | tes integrasi layanan server terhadap Postgres (schema `rd_test`) |
 | `npm run build` | build produksi |
-| `npm run test:e2e` | E2E Playwright (butuh DB ter-migrasi + seed; pertama kali: `npx playwright install chromium`) |
+| `npm run test:e2e` | E2E Playwright (butuh DB ter-migrasi + seed; pertama kali: `npx playwright install chromium`). Default 4 worker karena DB lokal satu sesi; ubah dengan `PW_WORKERS=n` |
 | `npm run db:deploy` / `npm run db:seed:dev` | terapkan migrasi / isi data DEMO |
 
 CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua perintah di atas.

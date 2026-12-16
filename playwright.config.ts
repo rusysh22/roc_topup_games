@@ -9,6 +9,10 @@ export default defineConfig({
   testDir: "tests/e2e",
   globalTeardown: "./tests/e2e/global-teardown.ts",
   fullyParallel: true,
+  // DB lokal = satu sesi PGlite (D-016): semua query antre di satu koneksi. Default Playwright
+  // (setengah jumlah CPU, mis. 9 di mesin 18 core) membuat antrean > 20 dtk sejak Batch 03
+  // menambah 32 tes berat → login CMS timeout. 4 worker = stabil. Override: PW_WORKERS.
+  workers: Number(process.env.PW_WORKERS) || 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",

@@ -3,6 +3,7 @@
  * Any key drift fails `npm run typecheck` and `tests/unit/i18n.test.ts`.
  */
 import cmsEn from "./cms-en";
+import checkoutEn from "./checkout-en";
 import type { Messages } from "./id";
 
 const en = {
@@ -245,6 +246,7 @@ const en = {
     },
   },
   cms: cmsEn,
+  checkout: checkoutEn,
   health: {
     ok: "ok",
   },

@@ -7,6 +7,7 @@
  * Gaya: kalimat pendek, kata kerja langsung (07 §2) — "Pilih nominal", bukan "Unleash".
  */
 import cmsId from "./cms-id";
+import checkoutId from "./checkout-id";
 
 const id = {
   common: {
@@ -248,6 +249,7 @@ const id = {
     },
   },
   cms: cmsId,
+  checkout: checkoutId,
   health: {
     ok: "ok",
   },

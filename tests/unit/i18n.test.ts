@@ -96,6 +96,17 @@ describe("kamus id & en", () => {
       "account.settings.whatsapp",
       "account.settings.password",
       "account.gameIds.topUp",
+      // Checkout: nama metode, istilah serapan, dan contoh format yang sama di kedua bahasa.
+      "checkout.metaTitle",
+      "checkout.account.sandboxTag",
+      "checkout.item.bonus",
+      "checkout.item.delivery.MANUAL",
+      "checkout.payment.groups.QRIS",
+      "checkout.contact.whatsappPlaceholder",
+      "checkout.summary.subtotal",
+      "checkout.summary.total",
+      "checkout.confirm.rows.game",
+      "checkout.confirm.rows.whatsapp",
     ]);
     const identical = [...idFlat.keys()].filter(
       (key) => !sharedByDesign.has(key) && idFlat.get(key) === enFlat.get(key),
