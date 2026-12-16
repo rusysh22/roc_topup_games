@@ -37,6 +37,9 @@ a{color:inherit;text-decoration:none}
 .cf-sm{--cut:var(--cut-sm)}
 
 /* ---------- mockup switcher (bukan bagian produk) ---------- */
+/* Bar pemilih layar hanya untuk demo internal: tampil bila URL memuat ?mockup */
+:root{--mk-h:0px}html.show-mk{--mk-h:36px}
+.mk{display:none}html.show-mk .mk{display:block}
 .mk{position:sticky;top:0;z-index:50;background:#000;border-bottom:1px dashed var(--ash);font-size:12px}
 .mk .wrap{display:flex;gap:4px;align-items:center;height:36px;overflow-x:auto}
 .mk span{color:var(--ash);margin-right:8px;white-space:nowrap}
@@ -46,7 +49,7 @@ a{color:inherit;text-decoration:none}
 @keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---------- header ---------- */
-.hdr{position:sticky;top:36px;z-index:40;background:var(--void);border-bottom:1px solid transparent;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.hdr{position:sticky;top:var(--mk-h);z-index:40;background:var(--void);border-bottom:1px solid transparent;transition:background var(--dur-fast),border-color var(--dur-fast)}
 .hdr.scrolled{background:var(--graphite);border-color:var(--steel)}
 .hdr .wrap{display:flex;align-items:center;gap:24px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
@@ -67,6 +70,21 @@ a{color:inherit;text-decoration:none}
 .btn-s:hover{border-color:var(--bone)}
 .btn[disabled]{background:var(--graphite);color:var(--ash);cursor:not-allowed}
 .btn-sm{height:36px;padding:0 14px;font-size:14px}
+/* menu akun pengguna (dropdown profil) */
+.acct{position:relative}
+.acct .av{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--graphite);border:1px solid var(--steel);color:var(--volt);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.umenu{position:absolute;right:0;top:calc(100% + 8px);width:288px;max-width:calc(100vw - 24px);background:var(--carbon);border:1px solid var(--steel);box-shadow:0 12px 32px rgba(0,0,0,.55);z-index:60;animation:rise 160ms var(--ease-out)}
+.umenu[hidden]{display:none}
+.umenu .hd{padding:14px 16px;border-bottom:1px solid var(--steel)}
+.umenu .hd b{font-weight:600}
+.umenu .hd .tg{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--volt);color:var(--volt);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+.umenu .bal{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--fog)}
+.umenu .bal span b{color:var(--bone);font-variant-numeric:tabular-nums}
+.umenu a,.umenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;color:var(--fog);font-weight:500;font-size:14px;text-align:left}
+.umenu a:hover,.umenu a:focus-visible,.umenu button:hover,.umenu button:focus-visible{background:var(--graphite);color:var(--bone)}
+.umenu .sep{border-top:1px solid var(--steel)}
+.umenu .out{color:var(--peach)}
+.umenu .out:hover{color:var(--peach)}
 .ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;flex:none}
 
 /* ---------- home ---------- */
@@ -324,8 +342,12 @@ footer{margin-top:64px;border-top:1px solid var(--steel);padding:32px 0 96px;col
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---------- CMS ---------- */
-.cms{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:calc(100vh - 36px)}
+.cms{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;min-height:calc(100vh - var(--mk-h))}
 .cms-nav{grid-column:1/-1;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;border-bottom:1px solid var(--steel);background:var(--carbon);font-size:14px}
+.cms-nav .adm{display:flex;gap:8px;flex:none}
+.cms-nav .adm a,.cms-nav .adm button{display:inline-flex;align-items:center;height:32px;padding:0 10px;border:1px solid var(--steel);color:var(--fog);font-size:13px;font-weight:500;white-space:nowrap}
+.cms-nav .adm a:hover,.cms-nav .adm button:hover{color:var(--bone);border-color:var(--fog)}
+.cms-nav .adm .out{color:var(--peach)}.cms-nav .adm .out:hover{color:var(--peach);border-color:var(--peach)}
 .cms-nav .bc{color:var(--fog)}.cms-nav .bc b{color:var(--bone);font-weight:500}
 .cmdk{margin-left:auto;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--steel);color:var(--ash);width:300px;white-space:nowrap;overflow:hidden}
 .cmdk kbd{margin-left:auto;font-family:inherit;font-size:11px;border:1px solid var(--steel);padding:0 5px}
@@ -416,6 +438,7 @@ tr.sel td{background:var(--volt-tint)}
   .burst{display:none}
 }
 </style>
+<script>try{if(new URLSearchParams(location.search).has("mockup"))document.documentElement.classList.add("show-mk")}catch(e){}</script>
 </head>
 <body>
 
@@ -456,7 +479,7 @@ tr.sel td{background:var(--volt-tint)}
     <label class="search"><svg class="ico fog"><use href="#i-search"/></svg><input id="searchInp" placeholder="Cari game, voucher, pulsa…" aria-label="Cari"></label>
     <div class="hdr-r">
       <div class="lang" role="group" aria-label="Bahasa"><button class="on" data-lang="id">ID</button><button data-lang="en">EN</button></div>
-      <button class="btn btn-s btn-sm" id="loginBtn" type="button"><svg class="ico"><use href="#i-user"/></svg><span class="lbl">Masuk</span></button>
+      <div class="acct"><button class="btn btn-s btn-sm" id="loginBtn" type="button" aria-haspopup="dialog" aria-expanded="false"><svg class="ico" id="loginIco"><use href="#i-user"/></svg><i class="av" id="loginAv" style="display:none"></i><span class="lbl">Masuk</span><svg class="ico" id="loginChev" style="display:none;width:14px;height:14px"><use href="#i-chev"/></svg></button><div class="umenu" id="umenu" role="menu" aria-label="Menu akun" hidden></div></div>
     </div>
   </div>
 </header>
@@ -690,6 +713,7 @@ tr.sel td{background:var(--volt-tint)}
       <span class="bc" id="cmsBc">Pesanan › <b>Perlu tindakan</b></span>
       <div class="cmdk" id="cmdkBtn" role="button" tabindex="0"><svg class="ico"><use href="#i-search"/></svg>Cari invoice, no. WA, menu…<kbd>Ctrl K</kbd></div>
       <div class="lang"><button class="on" data-lang="id">ID</button><button data-lang="en">EN</button></div>
+      <div class="adm"><a href="#" data-go="home">Lihat toko</a><button type="button" class="out" id="admOut">Keluar</button></div>
     </div>
     <nav class="side" id="cmsSide">
       <div class="mod on" data-mod="orders"><svg class="ico"><use href="#i-box"/></svg>Pesanan</div>
@@ -934,6 +958,7 @@ function go(id,gameKey,opts){
   $$(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
   $$(".mk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
   $("#hdr").style.display=id==="cms"?"none":"";
+  syncAdminUrl(id);
   scrollTo({top:0});
   if(id==="payment"){syncPaymentScreen();drawQR()}
   if(id==="success"){syncSuccessScreen();playSuccess()}
@@ -1104,15 +1129,72 @@ const hot=[
 $("#hot").innerHTML=hot.map(h=>`<a class="hot-row" href="#" data-go="checkout" data-game="${h[3]}"><span class="thumb">${h[4]?`<img src="${h[4]}" alt="${h[1]}">`:h[0]}</span><span><b style="font-weight:600">${h[1]}</b><br><span class="small fog">${h[2]}</span></span><svg class="ico"><use href="#i-right"/></svg></a>`).join("");
 
 /* login & footer info & i18n */
-$("#loginBtn").onclick=()=>{
-  if(userNick){
-    openModal("Akun Member",`<p class="small fog" style="margin-bottom:14px">Masuk sebagai <b style="color:var(--bone)">${userNick}</b> · 1.420 poin</p><div style="display:flex;gap:8px"><button class="btn btn-s btn-sm" id="logoutConfirm" type="button">Keluar</button><button class="btn btn-p btn-sm" onclick="closeModal()" type="button">Lanjut belanja</button></div>`);
-    $("#logoutConfirm").onclick=()=>{userNick=null;$("#loginBtn .lbl").textContent=curLang==="en"?"Sign in":"Masuk";closeModal();toast("Berhasil keluar akun")};
-    return;
-  }
-  openModal("Masuk ke Rusydani Diamond",`<div class="fld" style="margin-bottom:12px"><label>Nomor WhatsApp / Username</label><div class="inp"><input id="loginInp" value="RakaGG" placeholder="08xxxxxxxxxx"></div></div><button class="btn btn-p" style="width:100%" id="loginSubmit" type="button">Masuk sekarang</button>`);
-  $("#loginSubmit").onclick=()=>{userNick=($("#loginInp").value||"RakaGG").trim();$("#loginBtn .lbl").textContent=userNick;closeModal();toast(`Selamat datang, ${userNick}!`)};
+/* akun pengguna: status masuk disimpan di browser agar menyatu dengan halaman akun/ */
+const ACC_KEY="rd_demo_user",PREFILL_KEY="rd_demo_prefill";
+const ACC_URL=location.protocol==="file:"?"akun/index.html":"akun/";
+const accStore={get(){try{return localStorage.getItem(ACC_KEY)}catch(e){return null}},set(v){try{v?localStorage.setItem(ACC_KEY,v):localStorage.removeItem(ACC_KEY)}catch(e){}}};
+const accT={
+  id:{tier:"Member",bal:"Saldo",pts:"Poin",out:"Keluar",bye:"Berhasil keluar akun",hi:n=>`Selamat datang, ${n}!`,need:"Masuk dulu untuk membuka akun kamu.",
+      items:[["ringkasan","Akun saya","i-grid"],["pesanan","Pesanan saya","i-box"],["saldo","Saldo","i-card"],["poin","Poin","i-tag"],["id-game","ID game tersimpan","i-user"],["pengaturan","Pengaturan & keamanan","i-shield"]]},
+  en:{tier:"Member",bal:"Balance",pts:"Points",out:"Sign out",bye:"Signed out",hi:n=>`Welcome, ${n}!`,need:"Sign in first to open your account.",
+      items:[["ringkasan","My account","i-grid"],["pesanan","My orders","i-box"],["saldo","Balance","i-card"],["poin","Points","i-tag"],["id-game","Saved game IDs","i-user"],["pengaturan","Settings & security","i-shield"]]}
 };
+const escH=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function closeUserMenu(){$("#umenu").hidden=true;$("#loginBtn").setAttribute("aria-expanded","false")}
+function openUserMenu(){
+  const t=accT[curLang]||accT.id;
+  $("#umenu").innerHTML=`<div class="hd"><b>${escH(userNick)}</b><span class="tg">${t.tier}</span><div class="bal"><span>${t.bal} <b>Rp 228.500</b></span><span>${t.pts} <b>923</b></span></div></div>`
+    +t.items.map(([h,l,ic])=>`<a role="menuitem" href="${ACC_URL}#${h}"><svg class="ico"><use href="#${ic}"/></svg>${l}</a>`).join("")
+    +`<button role="menuitem" type="button" class="out sep" id="logoutBtn"><svg class="ico"><use href="#i-right"/></svg>${t.out}</button>`;
+  $("#umenu").hidden=false;$("#loginBtn").setAttribute("aria-expanded","true");
+  const first=$("#umenu a");if(first)first.focus({preventScroll:true});
+}
+function setUser(n){
+  userNick=n||null;accStore.set(userNick);
+  $("#loginBtn .lbl").textContent=userNick||(i18n[curLang]||i18n.id).login;
+  $("#loginIco").style.display=userNick?"none":"";
+  $("#loginAv").style.display=userNick?"":"none";$("#loginAv").textContent=userNick?userNick[0].toUpperCase():"";
+  $("#loginChev").style.display=userNick?"":"none";
+  $("#loginBtn").setAttribute("aria-haspopup",userNick?"menu":"dialog");
+  closeUserMenu();
+}
+function openLogin(next){
+  const t=accT[curLang]||accT.id;
+  openModal("Masuk ke Rusydani Diamond",`${next?`<p class="small fog" style="margin-bottom:12px">${t.need}</p>`:""}<div class="fld" style="margin-bottom:12px"><label for="loginInp">Nomor WhatsApp / Username</label><div class="inp"><input id="loginInp" value="RakaGG" placeholder="08xxxxxxxxxx"></div></div><button class="btn btn-p" style="width:100%" id="loginSubmit" type="button">Masuk sekarang</button>`);
+  $("#loginSubmit").onclick=()=>{
+    const n=($("#loginInp").value||"RakaGG").trim()||"RakaGG";
+    setUser(n);closeModal();
+    if(next){location.href=next;return}
+    toast(t.hi(n));
+  };
+}
+$("#loginBtn").onclick=e=>{
+  e.stopPropagation();
+  if(!userNick){openLogin();return}
+  $("#umenu").hidden?openUserMenu():closeUserMenu();
+};
+document.addEventListener("click",e=>{
+  if(e.target.closest("#logoutBtn")){setUser(null);toast((accT[curLang]||accT.id).bye);return}
+  if(!e.target.closest(".acct"))closeUserMenu();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#umenu").hidden){closeUserMenu();$("#loginBtn").focus()}});
+
+/* admin: CMS tampil di /admin/ (halaman masuk admin ada di admin/index.html) */
+const siteDir=()=>location.pathname.replace(/[^/]*$/,"").replace(/admin\/$/,"");
+const adminUrl=()=>location.protocol==="file:"?"admin/index.html":siteDir()+"admin/";
+function syncAdminUrl(id){
+  if(location.protocol==="file:")return;
+  const atAdmin=/\/admin\/$/.test(location.pathname);
+  try{
+    if(id==="cms"&&!atAdmin)history.replaceState(null,"",siteDir()+"admin/");
+    else if(id!=="cms"&&atAdmin)history.replaceState(null,"",siteDir());
+  }catch(e){}
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#admOut"))return;
+  try{localStorage.removeItem("rd_demo_admin")}catch(err){}
+  location.href=adminUrl();
+});
 
 function showFooterInfo(k){
   const map={
@@ -1521,6 +1603,23 @@ function openCmdPalette(){
 }
 $("#cmdkBtn").onclick=openCmdPalette;
 loadCmsView("action");
+
+/* pulihkan status masuk + tautan dari halaman akun/ (#masuk, #topup-<game>) */
+(()=>{
+  const n=accStore.get();if(n)setUser(n);
+  const h=location.hash.slice(1);if(!h)return;
+  const clear=()=>history.replaceState(null,"",location.pathname+location.search);
+  if(h==="cms"){
+    let a=null;try{a=localStorage.getItem("rd_demo_admin")}catch(e){a="demo"}
+    if(!a){location.replace(adminUrl());return}
+    clear();go("cms");return;
+  }
+  if(h==="masuk"){clear();if(userNick)location.replace(ACC_URL+"#ringkasan");else openLogin(ACC_URL+"#ringkasan");return}
+  if(h.startsWith("topup-")){
+    let pf={};try{pf=JSON.parse(localStorage.getItem(PREFILL_KEY)||"{}");localStorage.removeItem(PREFILL_KEY)}catch(e){}
+    clear();go("checkout",h.slice(6),pf.uid?pf:{});
+  }
+})();
 </script>
 </body>
 </html>
