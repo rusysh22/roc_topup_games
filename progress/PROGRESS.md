@@ -1,6 +1,6 @@
 # Progres Proyek — Rusydani Diamond
 
-Terakhir diperbarui: 2026-12-13
+Terakhir diperbarui: 2026-12-16
 
 Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Selesai` · `🔁 Perlu revisi`
 
@@ -12,7 +12,7 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 01A | Pratinjau dashboard akun (DEMO) | ✅ | 2026-12-12 | [01A](batch_reports/01A_BATCH_REPORT.md) | Sisipan D-022, E2E akun 30/30 |
 | 02 | Katalog + CMS shell | ✅ | 2026-12-12 | [02](batch_reports/02_BATCH_REPORT.md) | Unit 48/48, integrasi 17/17, E2E 86/86; DB `prisma dev` (D-016) |
 | 03 | Halaman produk & checkout UI | ✅ | 2026-12-13 | [03](batch_reports/03_BATCH_REPORT.md) | Unit 100/100, integrasi 17/17, E2E 147/147; `PaymentMethod` (D-023); Bayar jujur 501 |
-| 04 | Auth & akun pengguna | ⬜ | | | |
+| 04 | Auth & akun pengguna | ✅ | 2026-12-16 | [04](batch_reports/04_BATCH_REPORT.md) | Unit 112/112, integrasi 28/28, E2E 155/155 (+1 dilewati by design); CMS 2FA wajib (D-025) |
 | 05 | Order engine + payment (sandbox) | ⬜ | | | Adapter nyata menunggu OI-01 |
 | 06 | Fulfillment & antrean manual | ⬜ | | | Adapter nyata menunggu OI-02 |
 | 07 | Saldo, poin, tier, reseller | ⬜ | | | |
@@ -23,8 +23,8 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 
 ## Berikutnya
 
-**Batch 04 — Auth & akun pengguna.** Tidak ada blocker. Dikerjakan Claude Opus 5.5 (D-010). Pratinjau akun DEMO (Batch 01A) diganti sumber datanya ke sesi; PIN transaksi menunggu OI-14.
+**Batch 05 — Order engine + payment (sandbox).** Gateway nyata menunggu OI-01 → dikerjakan dengan adapter `SANDBOX_FAKE` (bisa jalan tanpa keputusan). Dikerjakan Claude Opus 5.5 (D-010).
 
 ## Open item yang perlu keputusan pemilik
 
-Lihat `core_docs/13_DECISIONS_AND_OPEN_ITEMS.md` — P0: OI-01 (gateway), OI-02 (supplier), OI-04 (badan usaha & PSE). P1: OI-05 (izin aset game — artwork di `static/img/` belum dipakai), OI-14 (PIN transaksi). P2 baru: OI-15 (harga coret + bantuan "?"). OI-11 ditutup (D-016).
+Lihat `core_docs/13_DECISIONS_AND_OPEN_ITEMS.md` — P0: OI-01 (gateway), OI-02 (supplier), OI-04 (badan usaha & PSE). P1: OI-05 (izin aset game — artwork di `static/img/` belum dipakai), OI-14 (PIN transaksi). P1 baru: OI-17 (kredensial Google OAuth + SMTP production). P2: OI-15 (harga coret + bantuan "?"), OI-16 (TOTP tanpa proteksi replay). OI-11 ditutup (D-016).

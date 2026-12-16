@@ -370,6 +370,44 @@ export const FIELDS = {
     "16:6 ratio, e.g. 1600×600 px.",
   ),
 
+  // Pengguna CMS
+  "cmsUser.name": f(
+    "Nama",
+    "Nama yang tampil di CMS dan log audit.",
+    "Name",
+    "Name shown in the CMS and the audit log.",
+  ),
+  "cmsUser.email": f(
+    "Email",
+    "Email akun yang diundang. Orang ini masuk CMS dengan akun beremail ini (terverifikasi). Tidak bisa diubah setelah dibuat.",
+    "Email",
+    "Email of the invited account. This person signs in to the CMS with a verified account using this email. Cannot be changed later.",
+  ),
+  "cmsUser.role": f(
+    "Peran",
+    "Menentukan menu dan tindakan yang boleh dipakai.",
+    "Role",
+    "Decides which menus and actions are allowed.",
+  ),
+  "cmsUser.active": f(
+    "Aktif",
+    "Pengguna nonaktif tidak bisa membuka CMS. Riwayatnya tetap tersimpan.",
+    "Active",
+    "Inactive users cannot open the CMS. Their history is kept.",
+  ),
+  "cmsUser.account": f(
+    "Akun",
+    "Terhubung setelah orang ini masuk CMS pertama kali.",
+    "Account",
+    "Linked after this person first signs in to the CMS.",
+  ),
+  "cmsUser.twoFactor": f(
+    "2FA",
+    "Verifikasi 2 langkah wajib untuk semua pengguna CMS.",
+    "2FA",
+    "Two-step verification is required for every CMS user.",
+  ),
+
   // Audit
   "audit.createdAt": f("Waktu", "Waktu perubahan (WIB).", "Time", "Time of change (WIB)."),
   "audit.actorName": f(

@@ -21,7 +21,19 @@ import { ItemGrid } from "./item-grid";
 import { MobileBar } from "./mobile-bar";
 import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
+import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { Step } from "./step";
+
+/** Pembeli yang masuk (CHK-04/16). `null` = tamu: checkout tidak berubah. */
+export type CheckoutViewer = {
+  /** WhatsApp dari profil, format tampil (+62…), atau "" bila belum diisi. */
+  whatsapp: string;
+  email: string;
+  /** ID tersimpan untuk game ini; `values` hanya berisi kunci field produk. */
+  saved: SavedOption[];
+  canSaveMore: boolean;
+  maxSaved: number;
+};
 
 /**
  * Pulau checkout (02 §6.3): langkah 1–5 + ringkasan sticky (desktop) / bar + sheet (mobile)
@@ -57,18 +69,25 @@ export function Checkout({
   product,
   methods,
   locale,
+  viewer = null,
+  initialSavedId,
   children,
 }: {
   product: ProductDetail;
   methods: PayMethod[];
   locale: Locale;
+  viewer?: CheckoutViewer | null;
+  /** `?id=` dari Akun › ID game → field akun langsung terisi ID itu. */
+  initialSavedId?: string;
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
 }) {
   const t = createTranslator(locale);
 
   // ---------------------------------------------------------------- langkah 1: akun
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(
+    () => viewer?.saved.find((s) => s.id === initialSavedId)?.values ?? {},
+  );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [checkState, setCheckState] = useState<{ key: string; result: IdCheck } | null>(null);
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
@@ -141,6 +160,20 @@ export function Checkout({
     (validation.ok && (check.status === "FOUND" || (manual && manualConfirm)));
 
   // ---------------------------------------------------------------- langkah 2: nominal
+  // ID tersimpan yang sama persis dengan isian sekarang (dipilih atau diketik ulang).
+  const matchedSaved =
+    viewer?.saved.find((s) =>
+      product.fields.every((f) => (s.values[f.key] ?? "") === (values[f.key] ?? "")),
+    ) ?? null;
+  const [saveId, setSaveId] = useState(false);
+  const willSaveId = viewer !== null && saveId && matchedSaved === null && validation.ok;
+
+  function pickSaved(id: string) {
+    const picked = viewer?.saved.find((s) => s.id === id);
+    setValues(picked ? { ...picked.values } : {});
+    setTouched(picked ? Object.fromEntries(product.fields.map((f) => [f.key, true])) : {});
+  }
+
   const [groupId, setGroupId] = useState(product.groups[0]?.id ?? "");
   const [itemId, setItemId] = useState<string | null>(null);
   const item: CheckoutItem | null = useMemo(() => {
@@ -163,9 +196,9 @@ export function Checkout({
   // ---------------------------------------------------------------- langkah 4–5
   const [promo, setPromo] = useState("");
   const [promoTried, setPromoTried] = useState(false);
-  const [wa, setWa] = useState("");
+  const [wa, setWa] = useState(viewer?.whatsapp ?? "");
   const [waTouched, setWaTouched] = useState(false);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(viewer?.email ?? "");
   const [emailTouched, setEmailTouched] = useState(false);
   const waNorm = normalizeWhatsApp(wa);
   const emailOk = isValidEmail(email);
@@ -226,6 +259,22 @@ export function Checkout({
   async function pay() {
     if (!item || !methodObj || !waNorm) return;
     setSubmit("sending");
+    if (willSaveId) {
+      // Simpan ID saat konfirmasi (CHK-16). Gagal simpan tidak menghalangi pembayaran.
+      try {
+        await fetch("/api/account/game-ids", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            game: product.slug,
+            account: validation.values,
+            nickname: check.status === "FOUND" ? check.nickname : undefined,
+          }),
+        });
+      } catch {
+        // Diabaikan: pembeli tetap bisa menyimpan dari Akun › ID game.
+      }
+    }
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -274,6 +323,14 @@ export function Checkout({
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.account}
           >
+            {viewer && viewer.saved.length > 0 && product.fields.length > 0 ? (
+              <SavedIdPicker
+                saved={viewer.saved}
+                value={matchedSaved?.id ?? ""}
+                locale={locale}
+                onPick={pickSaved}
+              />
+            ) : null}
             <AccountStep
               fields={product.fields}
               values={values}
@@ -287,6 +344,15 @@ export function Checkout({
               onBlur={(key) => setTouched((v) => ({ ...v, [key]: true }))}
               onManualConfirm={(on) => setConfirmedKey(on ? accountKey : null)}
             />
+            {viewer && product.fields.length > 0 && matchedSaved === null ? (
+              <SaveIdOption
+                checked={saveId}
+                canSaveMore={viewer.canSaveMore}
+                max={viewer.maxSaved}
+                locale={locale}
+                onChange={setSaveId}
+              />
+            ) : null}
           </Step>
 
           <Step

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { LOCALE_COOKIE, isLocale, resolveLocale } from "@/i18n/config";
+import { PATH_HEADER } from "@/lib/auth/safe-next";
 
 /**
  * Next 16: berkas ini adalah pengganti `middleware.ts` (PROXY_FILENAME = "proxy").
@@ -15,7 +16,13 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const first = pathname.split("/").filter(Boolean)[0];
 
-  if (isLocale(first)) return NextResponse.next();
+  if (isLocale(first)) {
+    // Path asli untuk server component (layout tidak tahu URL anak): dipakai `requireUser`
+    // agar `?next=` mengarah ke halaman yang diminta, bukan ke induk layout.
+    const headers = new Headers(request.headers);
+    headers.set(PATH_HEADER, `${pathname}${search}`);
+    return NextResponse.next({ request: { headers } });
+  }
 
   const locale = resolveLocale({
     cookieValue: request.cookies.get(LOCALE_COOKIE)?.value,

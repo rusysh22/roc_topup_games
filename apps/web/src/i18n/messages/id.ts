@@ -8,6 +8,8 @@
  */
 import cmsId from "./cms-id";
 import checkoutId from "./checkout-id";
+import accountLiveId from "./account-live-id";
+import authId from "./auth-id";
 
 const id = {
   common: {
@@ -90,10 +92,6 @@ const id = {
   account: {
     title: "Akun saya",
     nav: "Menu akun",
-    demoTag: "Demo",
-    demoNotice:
-      "Pratinjau dengan data contoh. Tidak ada transaksi yang diproses dan perubahan tidak disimpan.",
-    demoAction: "Mode demo: aksi ini belum memproses data asli.",
     hello: "Halo, {name}",
     memberSince: "Member sejak {date}",
     tier: {
@@ -226,7 +224,6 @@ const id = {
     twoFa: {
       title: "Aktifkan verifikasi 2 langkah",
       step1: "1. Pindai kode QR dengan Google Authenticator atau aplikasi sejenis.",
-      qrLabel: "Contoh kode QR (demo)",
       manual: "Tidak bisa memindai? Masukkan kunci ini",
       step2: "2. Masukkan 6 digit kode dari aplikasi.",
       code: "Kode verifikasi",
@@ -250,6 +247,8 @@ const id = {
   },
   cms: cmsId,
   checkout: checkoutId,
+  auth: authId,
+  accountLive: accountLiveId,
   health: {
     ok: "ok",
   },

@@ -4,6 +4,8 @@
  */
 import cmsEn from "./cms-en";
 import checkoutEn from "./checkout-en";
+import accountLiveEn from "./account-live-en";
+import authEn from "./auth-en";
 import type { Messages } from "./id";
 
 const en = {
@@ -87,10 +89,6 @@ const en = {
   account: {
     title: "My account",
     nav: "Account menu",
-    demoTag: "Demo",
-    demoNotice:
-      "Preview with sample data. No transactions are processed and changes are not saved.",
-    demoAction: "Demo mode: this action does not process real data yet.",
     hello: "Hi, {name}",
     memberSince: "Member since {date}",
     tier: {
@@ -223,7 +221,6 @@ const en = {
     twoFa: {
       title: "Turn on two-step verification",
       step1: "1. Scan the QR code with Google Authenticator or a similar app.",
-      qrLabel: "Sample QR code (demo)",
       manual: "Can't scan? Enter this key",
       step2: "2. Enter the 6-digit code from the app.",
       code: "Verification code",
@@ -247,6 +244,8 @@ const en = {
   },
   cms: cmsEn,
   checkout: checkoutEn,
+  auth: authEn,
+  accountLive: accountLiveEn,
   health: {
     ok: "ok",
   },

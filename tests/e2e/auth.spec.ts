@@ -1,0 +1,113 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { isolateIp, PASSWORD, readOtp, signUpVerified, uniqueEmail } from "./helpers/auth";
+
+/**
+ * Batch 04 — auth toko (02 ACC-01, §6.10): daftar → OTP email (salah/benar) → menu profil →
+ * keluar → masuk password / kode email; error jelas dan tanpa enumerasi email.
+ * Email dibaca dari kotak surat dev (`apps/web/.data/mail`).
+ */
+
+const isMobile = () => test.info().project.name.startsWith("mobile");
+
+async function axe(page: Page): Promise<string[]> {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  return result.violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+  );
+}
+
+test("daftar: validasi, OTP salah ditolak, OTP benar → masuk + menu profil → keluar", async ({
+  page,
+}) => {
+  await isolateIp(page);
+  await page.goto("/id/auth/sign-up");
+  await page.locator("form button[type=submit]").click();
+  await expect(page.getByText("Nama 2–60 karakter.")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  // Form React 19 di-reset setelah aksi: isi setelah pesan error tampil.
+  const email = uniqueEmail("auth");
+  const started = Date.now() - 1000;
+  await page.locator("input[name=name]").fill("Raka");
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill(PASSWORD);
+  await page.locator("input[name=confirm]").fill(PASSWORD);
+  await page.locator("input[name=agree]").check();
+  await page.locator("form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/id\/auth\/verify/);
+
+  await page.locator("input[name=otp]").fill("000000");
+  await page.locator("form button[type=submit]").first().click();
+  await expect(page.getByRole("alert").filter({ hasText: "Kode salah" })).toBeVisible();
+  await page.locator("input[name=otp]").fill(await readOtp(email, started));
+  await page.locator("form button[type=submit]").first().click();
+  await expect(page).toHaveURL(/\/id\/account$/);
+
+  await page.goto("/id");
+  const menu = page.getByRole("button", { name: "Menu akun Raka" });
+  await expect(menu).toBeVisible();
+  await menu.click();
+  await expect(page.getByRole("menu")).toContainText(email);
+  await page.getByRole("menuitem", { name: "Keluar" }).click();
+  await expect(page.getByText("Kamu sudah keluar.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Masuk" })).toBeVisible();
+});
+
+test("masuk: password salah → pesan umum; benar → kembali ke ?next", async ({ page }) => {
+  const { email } = await signUpVerified(page);
+  await page.context().clearCookies();
+  await page.goto("/id/auth/sign-in?next=%2Fid%2Faccount%2Fgame-ids");
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill("bukan-password");
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Email atau password salah" }),
+  ).toBeVisible();
+  await page.locator("input[name=password]").fill(PASSWORD);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/\/id\/account\/game-ids$/);
+});
+
+test("masuk dengan kode email", async ({ page }) => {
+  const { email } = await signUpVerified(page);
+  await page.context().clearCookies();
+  await page.goto("/id/auth/sign-in");
+  await page.getByRole("tab", { name: "Kode email" }).click();
+  const started = Date.now() - 1000;
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("form button[type=submit]").click();
+  await page.locator("input[name=otp]").fill(await readOtp(email, started));
+  await page.locator("form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/id\/account$/);
+});
+
+test("?next tidak bisa dipakai untuk redirect ke situs lain", async ({ page }) => {
+  const { email } = await signUpVerified(page);
+  await page.context().clearCookies();
+  await page.goto("/id/auth/sign-in?next=%2F%2Fevil.example%2Fx");
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill(PASSWORD);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/127\.0\.0\.1:3000\/id\/account$/);
+});
+
+test("halaman auth tanpa pelanggaran aksesibilitas & tanpa overflow", async ({ page }) => {
+  for (const path of ["/id/auth/sign-in", "/id/auth/forgot", "/en/auth/sign-up"]) {
+    await page.goto(path);
+    expect(await axe(page), path).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+  if (isMobile()) {
+    // Target sentuh tombol utama ≥ 44px (07 §7).
+    await page.goto("/id/auth/sign-in");
+    const box = await page.getByRole("button", { name: "Masuk", exact: true }).boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+});

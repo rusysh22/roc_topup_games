@@ -1,7 +1,5 @@
-import { Eye } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Tag } from "@/components/ui/tag";
 import type { DemoOrder, OrderStatus } from "@/fixtures/account";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -43,25 +41,6 @@ export function Panel({
     <section aria-labelledby={labelledBy} className={cx("cf", className)}>
       <div className={cx("in p-5 max-[600px]:p-4", innerClassName)}>{children}</div>
     </section>
-  );
-}
-
-/** Pemberitahuan DEMO (04 DON'T #9): data contoh wajib berlabel. */
-export function DemoNotice({ locale }: { locale: Locale }) {
-  const t = createTranslator(locale);
-  return (
-    <div
-      role="note"
-      className="flex items-start gap-3 border border-dashed border-steel px-4 py-3 text-[13px] leading-5 text-fog"
-    >
-      <Eye size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <p>
-        <Tag tone="bone" className="mr-2 align-[1px]">
-          {t("account.demoTag")}
-        </Tag>
-        {t("account.demoNotice")}
-      </p>
-    </div>
   );
 }
 

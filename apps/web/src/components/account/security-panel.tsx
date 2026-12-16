@@ -1,63 +1,43 @@
 "use client";
 
 import { KeyRound, LockKeyhole, Monitor, ShieldCheck, Smartphone } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
+import {
+  changePasswordAction,
+  confirmTwoFactorAction,
+  disableTwoFactorAction,
+  revokeOtherSessionsAction,
+  revokeSessionAction,
+  startTwoFactorAction,
+  type AccountActionResult,
+  type TwoFactorSetup,
+} from "@/app/[locale]/(store)/account/actions";
+import { PasswordField } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
 import { CodeBadge } from "@/components/ui/code-badge";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { DEMO_SESSIONS, DEMO_TOTP_SECRET, DEMO_USER } from "@/fixtures/account";
-import { createTranslator } from "@/i18n";
+import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
-import { formatDateTimeShortWib, formatDateWib } from "@/lib/format";
-import { validatePin, type PinError } from "@/lib/pin";
-
-import { DemoActionButton } from "./demo-action";
+import { formatDateTimeShortWib } from "@/lib/format";
+import { describeUserAgent } from "@/lib/user-agent";
 
 /**
- * Keamanan akun — ACC-07 (password, 2FA TOTP, sesi aktif) + PIN transaksi (OI-14, usulan).
- * Pratinjau DEMO (D-022): aktivasi hanya mengubah state lokal untuk memperlihatkan alur;
- * implementasi nyata (Better Auth 2FA, hash PIN di server) di Batch 04/07.
+ * Keamanan akun — ACC-07 dengan Better Auth: ganti password (perangkat lain keluar), 2FA TOTP
+ * (QR asli + kode cadangan), sesi aktif + cabut. PIN transaksi menunggu OI-14 (teks jujur).
  */
 
-/** Pola mirip QR 21×21 dengan 3 penanda sudut — CONTOH visual, tidak bisa dipindai. */
-function SampleQr({ label }: { label: string }) {
-  const size = 21;
-  const finder = (r: number, c: number) => {
-    for (const [or, oc] of [
-      [0, 0],
-      [0, size - 7],
-      [size - 7, 0],
-    ] as const) {
-      const y = r - or;
-      const x = c - oc;
-      if (y >= 0 && y < 7 && x >= 0 && x < 7) {
-        return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4);
-      }
-      if (y >= -1 && y <= 7 && x >= -1 && x <= 7) return false;
-    }
-    return null;
-  };
-  const cells: boolean[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const f = finder(r, c);
-      cells.push(f ?? (r * 7 + c * 13 + r * c) % 5 < 2);
-    }
-  }
-  return (
-    <div role="img" aria-label={label} className="inline-block bg-bone p-2.5">
-      <div className="grid size-[147px] grid-cols-[repeat(21,1fr)]">
-        {cells.map((on, i) => (
-          <span key={i} className={on ? "bg-void" : undefined} />
-        ))}
-      </div>
-    </div>
-  );
-}
+export type SessionRow = {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  current: boolean;
+};
 
 function StatusText({ on, locale }: { on: boolean; locale: Locale }) {
   const t = createTranslator(locale);
@@ -79,7 +59,7 @@ function SecurityRow({
   title: string;
   info: string;
   status?: ReactNode;
-  action: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <li className="flex items-start gap-3 border-b border-steel py-4 max-[600px]:flex-wrap">
@@ -91,75 +71,60 @@ function SecurityRow({
         </p>
         <p className="text-[13px] leading-5 text-fog">{info}</p>
       </div>
-      <div className="shrink-0 max-[600px]:w-full max-[600px]:pl-[52px]">{action}</div>
+      {action ? (
+        <div className="shrink-0 max-[600px]:w-full max-[600px]:pl-[52px]">{action}</div>
+      ) : null}
     </li>
   );
 }
 
-const onlyDigits = (value: string) => value.replace(/\D/g, "").slice(0, 6);
+function Alert({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="alert"
+      className="border-l-2 border-peach bg-peach-tint px-3 py-2 text-[14px] text-peach"
+    >
+      {children}
+    </p>
+  );
+}
 
-export function SecurityPanel({ locale }: { locale: Locale }) {
+export function SecurityPanel({
+  locale,
+  twoFactorEnabled,
+  hasPassword,
+  isCms,
+  sessions,
+}: {
+  locale: Locale;
+  twoFactorEnabled: boolean;
+  hasPassword: boolean;
+  isCms: boolean;
+  sessions: SessionRow[];
+}) {
   const t = createTranslator(locale);
   const toast = useToast();
+  const [pending, startTransition] = useTransition();
+  const tr = (r: Extract<AccountActionResult, { ok: false }>) => t(r.error as MessageKey, r.vars);
 
-  const [twoFaOn, setTwoFaOn] = useState(false);
-  const [twoFaOpen, setTwoFaOpen] = useState(false);
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState(false);
+  // ----- ganti password
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwError, setPwError] = useState<{ field?: string; text: string } | null>(null);
 
-  const [pinOn, setPinOn] = useState(false);
-  const [pinOpen, setPinOpen] = useState(false);
-  const [pin, setPin] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
-  const [pinError, setPinError] = useState<PinError | null>(null);
+  // ----- 2FA: "password" → "setup" (QR + kode) → "backup" (tampilkan kode cadangan)
+  const [tfStep, setTfStep] = useState<"closed" | "password" | "setup" | "backup" | "disable">(
+    "closed",
+  );
+  const [tfError, setTfError] = useState("");
+  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
 
-  const [sessions, setSessions] = useState([...DEMO_SESSIONS]);
-
-  function closeTwoFa() {
-    setTwoFaOpen(false);
-    setCode("");
-    setCodeError(false);
+  function closeTf() {
+    setTfStep("closed");
+    setTfError("");
+    setSetup(null);
   }
 
-  function verifyTwoFa() {
-    if (!/^\d{6}$/.test(code)) {
-      setCodeError(true);
-      return;
-    }
-    setTwoFaOn(true);
-    closeTwoFa();
-    toast({
-      tone: "success",
-      title: t("account.twoFa.enabled"),
-      description: t("account.demoAction"),
-    });
-  }
-
-  function closePin() {
-    setPinOpen(false);
-    setPin("");
-    setPinConfirm("");
-    setPinError(null);
-  }
-
-  function savePin() {
-    const error = validatePin(pin, pinConfirm);
-    setPinError(error);
-    if (error) return;
-    setPinOn(true);
-    closePin();
-    toast({
-      tone: "success",
-      title: t("account.pinDialog.saved"),
-      description: t("account.demoAction"),
-    });
-  }
-
-  const pinMessage: Record<PinError, string> = {
-    format: t("account.pinDialog.errorFormat"),
-    weak: t("account.pinDialog.errorWeak"),
-    match: t("account.pinDialog.errorMatch"),
-  };
+  const others = sessions.filter((s) => !s.current);
 
   return (
     <div>
@@ -167,67 +132,81 @@ export function SecurityPanel({ locale }: { locale: Locale }) {
         <SecurityRow
           icon={<LockKeyhole size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.password")}
-          info={t("account.settings.passwordInfo", {
-            date: formatDateWib(DEMO_USER.passwordChangedAt, locale),
-          })}
+          info={hasPassword ? t("accountLive.password.info") : t("accountLive.password.noPassword")}
           action={
-            <DemoActionButton locale={locale}>
-              {t("account.settings.changePassword")}
-            </DemoActionButton>
+            hasPassword ? (
+              <Button variant="secondary" size="sm" onClick={() => setPwOpen(true)}>
+                {t("account.settings.changePassword")}
+              </Button>
+            ) : null
           }
         />
         <SecurityRow
           icon={<ShieldCheck size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.twoFa")}
-          info={t("account.settings.twoFaInfo")}
-          status={<StatusText on={twoFaOn} locale={locale} />}
+          info={
+            isCms
+              ? `${t("account.settings.twoFaInfo")} ${t("accountLive.twoFa.requiredCms")}`
+              : t("account.settings.twoFaInfo")
+          }
+          status={<StatusText on={twoFactorEnabled} locale={locale} />}
           action={
-            twoFaOn ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => {
-                  setTwoFaOn(false);
-                  toast({ tone: "info", title: t("account.twoFa.disabled") });
-                }}
-              >
-                {t("account.settings.disable")}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={() => setTwoFaOpen(true)}>
+            twoFactorEnabled ? (
+              isCms ? null : (
+                <Button variant="danger" size="sm" onClick={() => setTfStep("disable")}>
+                  {t("account.settings.disable")}
+                </Button>
+              )
+            ) : hasPassword ? (
+              <Button size="sm" onClick={() => setTfStep("password")}>
                 {t("account.settings.enable")}
               </Button>
-            )
+            ) : null
           }
         />
         <SecurityRow
           icon={<KeyRound size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.pin")}
-          info={t("account.settings.pinInfo")}
-          status={<StatusText on={pinOn} locale={locale} />}
-          action={
-            <Button
-              variant={pinOn ? "secondary" : "primary"}
-              size="sm"
-              onClick={() => setPinOpen(true)}
-            >
-              {pinOn ? t("account.settings.changePin") : t("account.settings.setPin")}
-            </Button>
-          }
+          info={t("accountLive.pinSoon")}
+          status={<span className="text-[13px] leading-5 text-fog">{t("accountLive.soon")}</span>}
         />
       </ul>
 
-      <h3 className="t-h3 mt-6">{t("account.settings.sessions")}</h3>
-      <p className="text-[13px] leading-5 text-fog">{t("account.settings.sessionsNote")}</p>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="t-h3">{t("account.settings.sessions")}</h3>
+          <p className="text-[13px] leading-5 text-fog">{t("account.settings.sessionsNote")}</p>
+        </div>
+        {others.length > 0 ? (
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const res = await revokeOtherSessionsAction(locale);
+                toast(
+                  res.ok
+                    ? { tone: "success", title: t("accountLive.sessions.revokedOthers") }
+                    : { tone: "error", title: tr(res) },
+                );
+              })
+            }
+          >
+            {t("accountLive.sessions.revokeOthers")}
+          </Button>
+        ) : null}
+      </div>
       <ul className="mt-3 border-t border-steel">
         {sessions.map((session) => {
-          const Icon = session.device.includes("Windows") ? Monitor : Smartphone;
+          const device = describeUserAgent(session.userAgent);
+          const Icon = device.mobile ? Smartphone : Monitor;
           return (
             <li key={session.id} className="flex items-center gap-3 border-b border-steel py-3">
               <Icon size={20} strokeWidth={1.5} className="shrink-0 text-fog" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-3 font-medium">
-                  {session.device}
+                  {device.label ?? t("accountLive.sessions.unknownDevice")}
                   {session.current ? (
                     <span className="text-[13px] leading-5 text-volt">
                       {t("account.settings.thisDevice")}
@@ -235,9 +214,8 @@ export function SecurityPanel({ locale }: { locale: Locale }) {
                   ) : null}
                 </p>
                 <p className="text-[13px] leading-5 text-fog">
-                  {session.location} ·{" "}
                   {t("account.settings.lastActive", {
-                    when: formatDateTimeShortWib(session.lastActive, locale),
+                    when: formatDateTimeShortWib(session.updatedAt, locale),
                   })}
                 </p>
               </div>
@@ -245,10 +223,17 @@ export function SecurityPanel({ locale }: { locale: Locale }) {
                 <Button
                   variant="danger"
                   size="sm"
-                  onClick={() => {
-                    setSessions((list) => list.filter((s) => s.id !== session.id));
-                    toast({ tone: "success", title: t("account.settings.revoked") });
-                  }}
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await revokeSessionAction(locale, session.id);
+                      toast(
+                        res.ok
+                          ? { tone: "success", title: t("account.settings.revoked") }
+                          : { tone: "error", title: tr(res) },
+                      );
+                    })
+                  }
                 >
                   {t("account.settings.revoke")}
                 </Button>
@@ -257,97 +242,217 @@ export function SecurityPanel({ locale }: { locale: Locale }) {
           );
         })}
       </ul>
+      {others.length === 0 ? (
+        <p className="mt-3 text-[13px] leading-5 text-fog">{t("accountLive.sessions.none")}</p>
+      ) : null}
 
+      {/* ----- Ganti password */}
       <Dialog
-        open={twoFaOpen}
-        onClose={closeTwoFa}
-        title={t("account.twoFa.title")}
+        open={pwOpen}
+        onClose={() => {
+          setPwOpen(false);
+          setPwError(null);
+        }}
+        title={t("accountLive.password.title")}
+        description={t("accountLive.password.note")}
         closeLabel={t("common.close")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={closeTwoFa}>
-              {t("common.close")}
-            </Button>
-            <Button onClick={verifyTwoFa}>{t("account.twoFa.verify")}</Button>
-          </>
-        }
       >
-        <p className="text-fog">{t("account.twoFa.step1")}</p>
-        <div className="mt-4">
-          <SampleQr label={t("account.twoFa.qrLabel")} />
-        </div>
-        <CodeBadge
-          code={DEMO_TOTP_SECRET}
-          locale={locale}
-          label={t("account.twoFa.manual")}
-          className="mt-4"
-        />
-        <p className="mt-5 text-fog">{t("account.twoFa.step2")}</p>
-        <TextField
-          label={t("account.twoFa.code")}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(e) => {
-            setCode(onlyDigits(e.target.value));
-            setCodeError(false);
-          }}
-          hint={codeError ? undefined : t("account.twoFa.codeHint")}
-          error={codeError ? t("account.twoFa.codeError") : undefined}
-          className="font-mono tracking-[0.3em]"
-          containerClassName="mt-3 max-w-[240px]"
-        />
+        <form
+          className="mt-4 flex flex-col gap-4"
+          noValidate
+          action={(form) =>
+            startTransition(async () => {
+              const res = await changePasswordAction(locale, form);
+              if (!res.ok) {
+                setPwError({ field: res.field, text: tr(res) });
+                return;
+              }
+              setPwOpen(false);
+              setPwError(null);
+              toast({ tone: "success", title: t("accountLive.password.changed") });
+            })
+          }
+        >
+          {pwError && !pwError.field ? <Alert>{pwError.text}</Alert> : null}
+          <PasswordField
+            locale={locale}
+            label={t("accountLive.password.current")}
+            name="current"
+            autoComplete="current-password"
+            required
+            error={pwError?.field === "current" ? pwError.text : undefined}
+          />
+          <PasswordField
+            locale={locale}
+            label={t("accountLive.password.next")}
+            name="next"
+            autoComplete="new-password"
+            required
+            error={pwError?.field === "next" ? pwError.text : undefined}
+          />
+          <PasswordField
+            locale={locale}
+            label={t("accountLive.password.confirm")}
+            name="confirm"
+            autoComplete="new-password"
+            required
+            error={pwError?.field === "confirm" ? pwError.text : undefined}
+          />
+          <div className="flex justify-end">
+            <Button type="submit" loading={pending} loadingLabel={t("common.processing")}>
+              {t("accountLive.password.save")}
+            </Button>
+          </div>
+        </form>
       </Dialog>
 
+      {/* ----- 2FA: konfirmasi password (aktifkan / nonaktifkan) */}
       <Dialog
-        open={pinOpen}
-        onClose={closePin}
-        title={t("account.pinDialog.title")}
-        description={t("account.settings.pinInfo")}
-        closeLabel={t("common.close")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={closePin}>
-              {t("common.close")}
-            </Button>
-            <Button onClick={savePin}>{t("account.pinDialog.save")}</Button>
-          </>
+        open={tfStep === "password" || tfStep === "disable"}
+        onClose={closeTf}
+        title={
+          tfStep === "disable"
+            ? t("accountLive.twoFa.disableTitle")
+            : t("accountLive.twoFa.passwordTitle")
         }
+        description={
+          tfStep === "disable"
+            ? t("accountLive.twoFa.disableIntro")
+            : t("accountLive.twoFa.passwordIntro")
+        }
+        closeLabel={t("common.close")}
       >
-        <div className="mt-4 grid gap-4 min-[481px]:grid-cols-2">
-          <TextField
-            label={t("account.pinDialog.pin")}
-            type="password"
-            inputMode="numeric"
-            autoComplete="new-password"
-            maxLength={6}
-            value={pin}
-            onChange={(e) => {
-              setPin(onlyDigits(e.target.value));
-              setPinError(null);
-            }}
-            error={pinError && pinError !== "match" ? pinMessage[pinError] : undefined}
-            className="font-mono tracking-[0.3em]"
+        <form
+          key={tfStep}
+          className="mt-4 flex flex-col gap-4"
+          noValidate
+          action={(form) =>
+            startTransition(async () => {
+              const password = String(form.get("password") ?? "");
+              if (tfStep === "disable") {
+                const res = await disableTwoFactorAction(locale, password);
+                if (!res.ok) {
+                  setTfError(tr(res));
+                  return;
+                }
+                closeTf();
+                toast({ tone: "info", title: t("account.twoFa.disabled") });
+                return;
+              }
+              const res = await startTwoFactorAction(locale, password);
+              if (!res.ok) {
+                setTfError(t(res.error as MessageKey, res.vars));
+                return;
+              }
+              setTfError("");
+              setSetup(res.setup);
+              setTfStep("setup");
+            })
+          }
+        >
+          {tfError ? <Alert>{tfError}</Alert> : null}
+          <PasswordField
+            locale={locale}
+            label={t("auth.fields.password")}
+            name="password"
+            autoComplete="current-password"
+            required
           />
-          <TextField
-            label={t("account.pinDialog.confirm")}
-            type="password"
-            inputMode="numeric"
-            autoComplete="new-password"
-            maxLength={6}
-            value={pinConfirm}
-            onChange={(e) => {
-              setPinConfirm(onlyDigits(e.target.value));
-              setPinError(null);
-            }}
-            error={pinError === "match" ? pinMessage.match : undefined}
-            className="font-mono tracking-[0.3em]"
-          />
-        </div>
-        {pinError ? null : (
-          <p className="mt-2 text-[13px] leading-5 text-fog">{t("account.pinDialog.hint")}</p>
-        )}
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant={tfStep === "disable" ? "danger" : "primary"}
+              loading={pending}
+              loadingLabel={t("common.processing")}
+            >
+              {tfStep === "disable"
+                ? t("account.settings.disable")
+                : t("accountLive.twoFa.continue")}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* ----- 2FA: QR + kode verifikasi */}
+      <Dialog
+        open={tfStep === "setup"}
+        onClose={closeTf}
+        title={t("account.twoFa.title")}
+        closeLabel={t("common.close")}
+      >
+        {setup ? (
+          <form
+            noValidate
+            action={(form) =>
+              startTransition(async () => {
+                const res = await confirmTwoFactorAction(locale, String(form.get("code") ?? ""));
+                if (!res.ok) {
+                  setTfError(tr(res));
+                  return;
+                }
+                setTfError("");
+                setTfStep("backup");
+                toast({ tone: "success", title: t("account.twoFa.enabled") });
+              })
+            }
+          >
+            <p className="text-fog">{t("account.twoFa.step1")}</p>
+            <div className="mt-4 inline-block bg-bone p-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG data URL buatan server */}
+              <img
+                src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qrSvg)}`}
+                alt={t("accountLive.twoFa.qrLabel")}
+                width={168}
+                height={168}
+              />
+            </div>
+            <CodeBadge
+              code={setup.secret}
+              locale={locale}
+              label={t("account.twoFa.manual")}
+              className="mt-4"
+            />
+            <p className="mt-5 text-fog">{t("account.twoFa.step2")}</p>
+            {tfError ? (
+              <div className="mt-3">
+                <Alert>{tfError}</Alert>
+              </div>
+            ) : null}
+            <TextField
+              label={t("account.twoFa.code")}
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              hint={t("account.twoFa.codeHint")}
+              className="font-mono tracking-[0.3em]"
+              containerClassName="mt-3 max-w-[240px]"
+            />
+            <div className="mt-5 flex justify-end">
+              <Button type="submit" loading={pending} loadingLabel={t("common.processing")}>
+                {t("account.twoFa.verify")}
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+
+      {/* ----- 2FA: kode cadangan (sekali tampil) */}
+      <Dialog
+        open={tfStep === "backup"}
+        onClose={closeTf}
+        title={t("accountLive.twoFa.backupTitle")}
+        description={t("accountLive.twoFa.backupIntro")}
+        closeLabel={t("common.close")}
+        footer={<Button onClick={closeTf}>{t("common.close")}</Button>}
+      >
+        <ul className="mt-4 grid grid-cols-2 gap-2 font-mono text-[14px]">
+          {setup?.backupCodes.map((c) => (
+            <li key={c} className="border border-steel bg-graphite px-3 py-2">
+              {c}
+            </li>
+          ))}
+        </ul>
       </Dialog>
     </div>
   );

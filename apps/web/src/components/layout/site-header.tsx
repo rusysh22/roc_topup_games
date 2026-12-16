@@ -1,10 +1,9 @@
 "use client";
 
-import { Search, User } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -12,6 +11,7 @@ import { localePath } from "@/lib/routes";
 
 import { Container } from "./container";
 import { LanguageSwitcher } from "./language-switcher";
+import { UserMenu } from "./user-menu";
 
 /** Logo teks (mockup `.logo`): belah ketupat volt + "Rusydani" + "Diamond" hijau. */
 export function Logo({ locale }: { locale: Locale }) {
@@ -33,7 +33,7 @@ export function Logo({ locale }: { locale: Locale }) {
 /**
  * Header storefront — 07 §7, G1: tinggi 64, sticky; latar void → graphite + border bawah
  * saat scroll > 8px (warna saja, aman untuk reduced motion). Search di tengah (disembunyikan
- * ≤600px), bahasa + Masuk di kanan. Hasil pencarian (H10) menyusul.
+ * ≤600px), bahasa + Masuk / menu akun (UserMenu) di kanan. Hasil pencarian (H10) menyusul.
  */
 export function SiteHeader({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
@@ -73,18 +73,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
 
         <div className="ml-auto flex items-center gap-2 min-[601px]:gap-4">
           <LanguageSwitcher locale={locale} />
-          <Link
-            href={localePath(locale, "/login")}
-            aria-label={t("header.signIn")}
-            className={buttonClasses({
-              variant: "secondary",
-              size: "sm",
-              className: "px-2.5 min-[601px]:px-3.5",
-            })}
-          >
-            <User size={18} strokeWidth={1.5} aria-hidden="true" />
-            <span className="hidden min-[601px]:inline">{t("header.signIn")}</span>
-          </Link>
+          <UserMenu locale={locale} />
         </div>
       </Container>
     </header>

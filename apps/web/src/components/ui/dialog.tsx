@@ -36,7 +36,13 @@ export function Dialog({
   const titleId = useId();
   const descId = useId();
 
+  // Prop `open` terbaru: event native `close` juga terpicu saat induk sendiri menutup dialog
+  // (`el.close()` di efek). Tanpa penjaga ini `onClose` terpanggil ulang dan bisa membatalkan
+  // transisi antar-dialog (mis. password → setup 2FA).
+  const openRef = useRef(open);
+
   useEffect(() => {
+    openRef.current = open;
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
@@ -48,7 +54,9 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={onClose}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

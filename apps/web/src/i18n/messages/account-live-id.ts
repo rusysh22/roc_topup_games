@@ -1,0 +1,97 @@
+/**
+ * Kamus akun dengan data asli (Batch 04) — melengkapi `account.*` (label menu, tier, dsb.).
+ * Fitur yang belum ada sumber datanya ditulis jujur sebagai "belum tersedia", bukan angka contoh.
+ */
+const accountLiveId = {
+  soon: "Segera hadir",
+  balanceSoon: "Isi saldo dan bayar pakai saldo tersedia setelah fitur pembayaran aktif.",
+  pointsSoon: "Poin mulai terkumpul setelah fitur pesanan aktif.",
+  resellerSoon: "Pendaftaran reseller segera dibuka.",
+  ordersEmptyTitle: "Belum ada pesanan",
+  ordersEmptyMessage: "Pesanan yang kamu buat saat masuk akan tampil di sini.",
+  browseGames: "Lihat game",
+  idsEmptyCta: "Tambah ID pertama",
+  gameIds: {
+    formTitle: "Tambah ID game",
+    game: "Game",
+    gamePlaceholder: "Pilih game",
+    label: "Label",
+    labelPlaceholder: "Mis. Akun utama",
+    labelHint: "Opsional. Maks {max} karakter.",
+    save: "Simpan ID",
+    cancel: "Batal",
+    saved: "ID tersimpan",
+    alreadySaved: "ID ini sudah tersimpan",
+    rename: "Ubah label",
+    renameTitle: "Ubah label {label}",
+    renamed: "Label diperbarui",
+    limit: "Batas {max} ID tercapai. Hapus salah satu dulu.",
+    noGames: "Belum ada game yang bisa disimpan ID-nya.",
+    errors: {
+      gameNotFound: "Game tidak ditemukan atau sudah tidak aktif.",
+      noFields: "Game ini tidak membutuhkan ID.",
+      invalidFields: "Periksa lagi data akun game.",
+      labelInvalid: "Label 1–{max} karakter.",
+      notFound: "ID tidak ditemukan.",
+      generic: "Gagal menyimpan. Coba lagi.",
+    },
+  },
+  profile: {
+    edit: "Ubah profil",
+    title: "Ubah profil",
+    phone: "Nomor WhatsApp",
+    phonePlaceholder: "08xxxxxxxxxx",
+    phoneHint: "Dipakai untuk mengisi kontak di checkout. Opsional.",
+    phoneEmpty: "Belum diisi",
+    save: "Simpan",
+    saved: "Profil diperbarui",
+    nameInvalid: "Nama 2–60 karakter.",
+    phoneInvalid: "Masukkan nomor WhatsApp Indonesia yang valid.",
+    unverified: "Belum terverifikasi",
+  },
+  password: {
+    info: "Dipakai untuk masuk dengan email.",
+    noPassword: "Akun ini masuk dengan Google. Buat password lewat Lupa password.",
+    title: "Ganti password",
+    current: "Password saat ini",
+    next: "Password baru",
+    confirm: "Ulangi password baru",
+    note: "Semua perangkat lain akan otomatis keluar.",
+    save: "Simpan password",
+    changed: "Password diganti. Perangkat lain sudah dikeluarkan.",
+    wrongCurrent: "Password saat ini salah.",
+  },
+  sessions: {
+    unknownDevice: "Perangkat tidak dikenal",
+    since: "Masuk {when}",
+    revokeOthers: "Keluarkan perangkat lain",
+    revokedOthers: "Semua perangkat lain dikeluarkan",
+    none: "Tidak ada perangkat lain yang masuk.",
+  },
+  twoFa: {
+    passwordTitle: "Konfirmasi password",
+    passwordIntro: "Masukkan password untuk mengubah verifikasi 2 langkah.",
+    continue: "Lanjut",
+    qrLabel: "Kode QR untuk aplikasi autentikator",
+    cmsRequired:
+      "Akses CMS mewajibkan verifikasi 2 langkah. Aktifkan 2FA di bagian Keamanan di bawah, lalu buka CMS lagi.",
+    cmsReady: "2FA sudah aktif. Akses CMS siap.",
+    openCms: "Buka CMS",
+    backupTitle: "Simpan kode cadangan",
+    backupIntro:
+      "Pakai salah satu kode ini bila HP hilang. Tiap kode hanya sekali pakai. Simpan di tempat aman — tidak akan ditampilkan lagi.",
+    disableTitle: "Nonaktifkan verifikasi 2 langkah",
+    disableIntro: "Akunmu jadi hanya dilindungi password.",
+    requiredCms: "Wajib untuk akun tim CMS.",
+    needPassword: "Buat password dulu untuk mengaktifkan 2FA.",
+  },
+  pinSoon: "PIN transaksi menyusul bersama fitur bayar pakai saldo.",
+  deleteSoon: "Untuk sementara, hapus akun lewat CS.",
+  errors: {
+    generic: "Terjadi kesalahan. Coba lagi.",
+    rateLimited: "Terlalu banyak percobaan. Tunggu {seconds} detik.",
+  },
+};
+
+export default accountLiveId;
+export type AccountLiveMessages = typeof accountLiveId;

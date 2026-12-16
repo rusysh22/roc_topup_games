@@ -38,6 +38,14 @@ const checkoutId = {
     rateLimited: "Terlalu banyak percobaan cek ID. Coba lagi sebentar lagi.",
     manualNote: "Pastikan ID benar. Kesalahan ID bukan tanggung jawab kami.",
     confirm: "Saya sudah memastikan data akun benar",
+    saved: {
+      label: "ID tersimpan",
+      manual: "Isi manual",
+      save: "Simpan ID ini ke akun",
+      saveHint: "Muncul di daftar ID tersimpan untuk top up berikutnya.",
+      limit: "Batas {max} ID tersimpan tercapai.",
+      manage: "Kelola ID game",
+    },
     errors: {
       required: "{label} wajib diisi",
       format: "Format {label} tidak sesuai",

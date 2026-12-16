@@ -20,7 +20,7 @@ const cmsId = {
   modules: {
     catalog: { label: "Katalog", hint: "Game, kategori, SKU & harga" },
     promotions: { label: "Promosi", hint: "Banner beranda" },
-    settings: { label: "Pengaturan", hint: "Log audit" },
+    settings: { label: "Pengaturan", hint: "Pengguna CMS & log audit" },
   },
   items: {
     games: "Game",
@@ -29,6 +29,7 @@ const cmsId = {
     skuGroups: "Grup SKU",
     accountSchemas: "Skema input akun",
     banners: "Banner",
+    cmsUsers: "Pengguna CMS",
     audit: "Log audit",
   },
   intro: {
@@ -39,6 +40,8 @@ const cmsId = {
     skuGroups: "Pengelompokan nominal dalam satu game, mis. Diamond atau Pass mingguan.",
     accountSchemas: "Data akun yang diminta saat checkout, mis. User ID dan Zone ID.",
     banners: "Banner promo di beranda. Tampil bila Aktif dan dalam periode tayang.",
+    cmsUsers:
+      "Tim yang boleh membuka CMS. Undang lewat email; peran menentukan menu. 2FA wajib untuk semua.",
     audit: "Catatan semua perubahan. Tidak bisa diubah atau dihapus.",
   },
   palette: {
@@ -155,15 +158,20 @@ const cmsId = {
     imageTooLarge: "Gambar lebih dari 2 MB.",
     imageType: "Format gambar harus PNG, JPG, atau WebP.",
     imageEmpty: "Berkas gambar kosong.",
+    email: "Masukkan alamat email yang valid.",
+    selfRole: "Kamu tidak bisa mengubah peranmu sendiri.",
+    selfActive: "Kamu tidak bisa menonaktifkan dirimu sendiri.",
+    lastOwner: "Harus ada minimal satu Owner aktif.",
   },
   login: {
     title: "Masuk CMS",
-    devIntro:
-      "Mode pengembangan: pilih pengguna contoh untuk masuk. Login dengan sandi + 2FA hadir di tahap berikutnya.",
-    signInAs: "Masuk sebagai {name}",
-    noUsers: "Belum ada pengguna CMS. Jalankan seed data dev terlebih dahulu.",
-    unavailableTitle: "Login CMS belum tersedia",
-    unavailableMessage: "Login back office dengan sandi dan 2FA sedang disiapkan.",
+    intro: "Masuk dengan email dan password akun yang diundang ke CMS.",
+    twoFaNote:
+      "Verifikasi 2 langkah wajib untuk CMS. Setelah password, masukkan kode dari aplikasi autentikator.",
+    expired: "Sesi CMS berakhir setelah {hours} jam. Masuk lagi untuk melanjutkan.",
+    denied:
+      "Akun {email} tidak terdaftar sebagai pengguna CMS aktif. Minta Owner mengundang email ini.",
+    switchAccount: "Keluar & ganti akun",
   },
   game: {
     sections: {
@@ -228,6 +236,13 @@ const cmsId = {
     },
     tabs: { main: "Utama", schedule: "Jadwal & gambar" },
     preview: "Pratinjau judul",
+  },
+  cmsUser: {
+    general: "Pengguna",
+    access: "Akses & keamanan",
+    inviteNote:
+      "Setelah disimpan, undangan dikirim ke email ini. Orang ini mendaftar atau masuk dengan email tersebut, lalu wajib mengaktifkan 2FA sebelum bisa membuka CMS.",
+    you: "Kamu",
   },
   audit: {
     changes: "Perubahan",

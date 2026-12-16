@@ -35,6 +35,14 @@ const checkoutEn = {
     rateLimited: "Too many ID checks. Try again in a moment.",
     manualNote: "Make sure the ID is correct. We are not responsible for a wrong ID.",
     confirm: "I have double-checked my account details",
+    saved: {
+      label: "Saved IDs",
+      manual: "Enter manually",
+      save: "Save this ID to my account",
+      saveHint: "It will appear in your saved IDs for your next top-up.",
+      limit: "You have reached the limit of {max} saved IDs.",
+      manage: "Manage game IDs",
+    },
     errors: {
       required: "{label} is required",
       format: "{label} format is not valid",

@@ -11,7 +11,14 @@ import type { Permission } from "@/server/policy";
  * Modul lain (Pesanan, Supplier, Pembayaran, …) didaftarkan saat batch-nya dibangun.
  */
 export type CmsItemId =
-  "games" | "categories" | "skus" | "skuGroups" | "accountSchemas" | "banners" | "audit";
+  | "games"
+  | "categories"
+  | "skus"
+  | "skuGroups"
+  | "accountSchemas"
+  | "banners"
+  | "cmsUsers"
+  | "audit";
 
 export type CmsModuleId = "catalog" | "promotions" | "settings";
 
@@ -50,8 +57,11 @@ export const CMS_MODULES: readonly CmsModule[] = [
     id: "settings",
     icon: Settings,
     accent: "bone",
-    href: "/cms/settings/audit",
-    items: [{ id: "audit", href: "/cms/settings/audit", permission: "audit.view" }],
+    href: "/cms/settings/users",
+    items: [
+      { id: "cmsUsers", href: "/cms/settings/users", permission: "cms.users.manage" },
+      { id: "audit", href: "/cms/settings/audit", permission: "audit.view" },
+    ],
   },
 ];
 

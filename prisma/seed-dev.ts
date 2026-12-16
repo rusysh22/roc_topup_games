@@ -4,11 +4,19 @@
  * - Nama game/produk GENERIK (bukan merek nyata) sampai aset & izin resmi tersedia (OI-05).
  * - Idempoten: aman dijalankan berulang (upsert berdasarkan kunci unik).
  * - JANGAN dijalankan di production: skrip menolak bila NODE_ENV=production.
- * - Pengguna CMS demo untuk login dev (Batch 02); Batch 04 menggantinya dengan akun sungguhan.
+ * - Pengguna CMS demo (Batch 04): akun Better Auth sungguhan — email terverifikasi, password,
+ *   dan 2FA TOTP dengan rahasia yang diketahui (lihat `lib/auth/dev-credentials.ts`), supaya
+ *   login CMS dev & E2E melewati alur yang sama dengan production.
  */
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient, type Prisma } from "../apps/web/src/generated/prisma/client";
+import {
+  base32,
+  DEV_CMS_PASSWORD,
+  DEV_CMS_TOTP_SECRET,
+  devCredentials,
+} from "../apps/web/src/lib/auth/dev-credentials";
 import { resolveTierPrices, TIERS, type Tier } from "../apps/web/src/server/catalog/pricing";
 
 if (process.env.NODE_ENV === "production") {
@@ -378,14 +386,74 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-async function main() {
+/** Akun CMS demo: User + kredensial password + 2FA TOTP + tautan CmsUser. Idempoten. */
+async function seedCmsUsers() {
+  const password = process.env.SEED_CMS_PASSWORD || DEV_CMS_PASSWORD;
+  const totpSecret = process.env.SEED_CMS_TOTP_SECRET || DEV_CMS_TOTP_SECRET;
   for (const u of CMS_USERS) {
+    const key = u.role.toLowerCase();
+    const creds = await devCredentials(
+      password,
+      totpSecret,
+      Array.from(
+        { length: 10 },
+        (_, i) => `${key.slice(0, 4).padEnd(4, "x")}-${String(i).padStart(5, "0")}`,
+      ),
+    );
+    const user = await db.user.upsert({
+      where: { email: u.email },
+      create: {
+        id: `seed-user-${key}`,
+        email: u.email,
+        name: u.name,
+        emailVerified: true,
+        twoFactorEnabled: true,
+      },
+      update: { name: u.name, emailVerified: true, twoFactorEnabled: true },
+    });
+    await db.account.upsert({
+      where: { id: `seed-account-${key}` },
+      create: {
+        id: `seed-account-${key}`,
+        accountId: user.id,
+        providerId: "credential",
+        userId: user.id,
+        password: creds.passwordHash,
+      },
+      update: { password: creds.passwordHash },
+    });
+    await db.twoFactor.upsert({
+      where: { id: `seed-2fa-${key}` },
+      create: {
+        id: `seed-2fa-${key}`,
+        userId: user.id,
+        secret: creds.encryptedTotpSecret,
+        backupCodes: creds.encryptedBackupCodes,
+        verified: true,
+      },
+      update: {
+        secret: creds.encryptedTotpSecret,
+        backupCodes: creds.encryptedBackupCodes,
+        verified: true,
+        failedVerificationCount: 0,
+        lockedUntil: null,
+      },
+    });
     await db.cmsUser.upsert({
       where: { email: u.email },
-      create: u,
-      update: { name: u.name, role: u.role, active: true },
+      create: { ...u, userId: user.id },
+      update: { name: u.name, role: u.role, active: true, userId: user.id },
     });
   }
+  console.log(
+    `Akun CMS demo: ${CMS_USERS.map((u) => u.email).join(", ")}\n` +
+      `  password: ${password === DEV_CMS_PASSWORD ? DEV_CMS_PASSWORD : "(dari SEED_CMS_PASSWORD)"}\n` +
+      `  2FA (tambahkan ke aplikasi autentikator): otpauth://totp/Rusydani%20Diamond?secret=${base32(totpSecret)}&issuer=Rusydani%20Diamond`,
+  );
+}
+
+async function main() {
+  await seedCmsUsers();
 
   const supplier = await db.supplier.upsert({
     where: { code: "SANDBOX" },

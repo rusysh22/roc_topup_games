@@ -19,7 +19,7 @@ const cmsEn = {
   modules: {
     catalog: { label: "Catalog", hint: "Games, categories, SKUs & prices" },
     promotions: { label: "Promotions", hint: "Home banners" },
-    settings: { label: "Settings", hint: "Audit log" },
+    settings: { label: "Settings", hint: "CMS users & audit log" },
   },
   items: {
     games: "Games",
@@ -28,6 +28,7 @@ const cmsEn = {
     skuGroups: "SKU groups",
     accountSchemas: "Account input schemas",
     banners: "Banners",
+    cmsUsers: "CMS users",
     audit: "Audit log",
   },
   intro: {
@@ -37,6 +38,8 @@ const cmsEn = {
     skuGroups: "Groups items within a game, e.g. Diamonds or Weekly pass.",
     accountSchemas: "Account data asked at checkout, e.g. User ID and Zone ID.",
     banners: "Promo banners on the home page. Shown when Active and within schedule.",
+    cmsUsers:
+      "People who can open the CMS. Invite by email; the role decides the menus. 2FA is required for everyone.",
     audit: "A record of every change. It cannot be edited or deleted.",
   },
   palette: {
@@ -153,15 +156,19 @@ const cmsEn = {
     imageTooLarge: "Image is larger than 2 MB.",
     imageType: "Image must be PNG, JPG, or WebP.",
     imageEmpty: "The image file is empty.",
+    email: "Enter a valid email address.",
+    selfRole: "You cannot change your own role.",
+    selfActive: "You cannot deactivate yourself.",
+    lastOwner: "There must be at least one active Owner.",
   },
   login: {
     title: "CMS sign in",
-    devIntro:
-      "Development mode: pick a sample user to sign in. Password + 2FA sign-in arrives in a later stage.",
-    signInAs: "Sign in as {name}",
-    noUsers: "No CMS users yet. Run the dev seed first.",
-    unavailableTitle: "CMS sign-in is not available yet",
-    unavailableMessage: "Back-office sign-in with password and 2FA is being prepared.",
+    intro: "Sign in with the email and password of the account invited to the CMS.",
+    twoFaNote:
+      "Two-step verification is required for the CMS. After your password, enter the code from your authenticator app.",
+    expired: "CMS sessions end after {hours} hours. Sign in again to continue.",
+    denied: "The account {email} is not an active CMS user. Ask an Owner to invite this email.",
+    switchAccount: "Sign out & switch account",
   },
   game: {
     sections: {
@@ -225,6 +232,13 @@ const cmsEn = {
     },
     tabs: { main: "Main", schedule: "Schedule & image" },
     preview: "Title preview",
+  },
+  cmsUser: {
+    general: "User",
+    access: "Access & security",
+    inviteNote:
+      "After saving, an invitation is sent to this email. The person signs up or signs in with that email, then must turn on 2FA before opening the CMS.",
+    you: "You",
   },
   audit: {
     changes: "Changes",

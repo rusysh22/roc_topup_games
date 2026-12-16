@@ -85,33 +85,34 @@ model AccountSchema {
 }
 
 model Game {
-  id              String        @id @default(cuid())
-  slug            String        @unique
+  id              String         @id @default(cuid())
+  slug            String         @unique
   nameId          String
-  nameEn          String        @default("")
-  publisher       String        @default("")
+  nameEn          String         @default("")
+  publisher       String         @default("")
   categoryId      String
-  category        Category      @relation(fields: [categoryId], references: [id])
+  category        Category       @relation(fields: [categoryId], references: [id])
   accountSchemaId String?
   accountSchema   AccountSchema? @relation(fields: [accountSchemaId], references: [id])
-  deliveryType    DeliveryType  @default(AUTO)
-  supportsIdCheck Boolean       @default(false)
-  region          String        @default("")
+  deliveryType    DeliveryType   @default(AUTO)
+  supportsIdCheck Boolean        @default(false)
+  region          String         @default("")
   /// Kunci objek di storage (bukan URL penuh); URL dibentuk saat render.
   coverKey        String?
   iconKey         String?
   /// Inisial pada sampul placeholder bila belum ada cover (07 §6, OI-05).
-  initials        String        @default("")
-  termsId         String        @default("")
-  termsEn         String        @default("")
-  howToId         String        @default("")
-  howToEn         String        @default("")
-  status          PublishStatus @default(DRAFT)
-  sortOrder       Int           @default(0)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  initials        String         @default("")
+  termsId         String         @default("")
+  termsEn         String         @default("")
+  howToId         String         @default("")
+  howToEn         String         @default("")
+  status          PublishStatus  @default(DRAFT)
+  sortOrder       Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   groups          SkuGroup[]
   skus            Sku[]
+  savedIds        SavedGameId[]
 
   @@index([categoryId, status, sortOrder])
 }
@@ -132,30 +133,30 @@ model SkuGroup {
 }
 
 model Sku {
-  id           String        @id @default(cuid())
-  code         String        @unique
-  gameId       String
-  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  groupId      String?
-  group        SkuGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  nameId       String
-  nameEn       String        @default("")
-  iconKey      String?
-  baseQty      Int           @default(0)
-  bonusQty     Int           @default(0)
-  deliveryType DeliveryType  @default(AUTO)
-  bestSeller   Boolean       @default(false)
-  active       Boolean       @default(true)
-  pricingMode  PricingMode   @default(MANUAL)
+  id             String        @id @default(cuid())
+  code           String        @unique
+  gameId         String
+  game           Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  groupId        String?
+  group          SkuGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  nameId         String
+  nameEn         String        @default("")
+  iconKey        String?
+  baseQty        Int           @default(0)
+  bonusQty       Int           @default(0)
+  deliveryType   DeliveryType  @default(AUTO)
+  bestSeller     Boolean       @default(false)
+  active         Boolean       @default(true)
+  pricingMode    PricingMode   @default(MANUAL)
   /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.
-  roundTo      Int           @default(100)
+  roundTo        Int           @default(100)
   /// Alasan nonaktif otomatis (mis. guard rugi), kosong bila nonaktif manual.
-  inactiveReason String      @default("")
-  sortOrder    Int           @default(0)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  prices       SkuPrice[]
-  suppliers    SkuSupplier[]
+  inactiveReason String        @default("")
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  prices         SkuPrice[]
+  suppliers      SkuSupplier[]
 
   @@index([gameId, active, sortOrder])
 }
@@ -270,15 +271,120 @@ model Setting {
 
 // ---------------------------------------------------------------- CMS & audit
 
-/// Pengguna back office. Batch 04 menghubungkan ke akun Better Auth + 2FA.
+/// Pengguna back office. Masuk lewat akun Better Auth (`User`) dengan email yang sama;
+/// `userId` ditautkan saat masuk CMS pertama kali (email harus terverifikasi). 2FA wajib (09 §5).
 model CmsUser {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String
   role      CmsRole
   active    Boolean  @default(true)
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- Auth (Better Auth, Batch 04)
+// Nama model & kolom mengikuti skema bawaan Better Auth 1.7 (core get-tables + plugin
+// two-factor). Jangan ganti nama tanpa memetakan ulang di `server/auth.ts`.
+
+/// Akun pengguna toko (05 §3 User). Tier harga dipakai Batch 07.
+model User {
+  id               String        @id
+  name             String
+  email            String        @unique
+  emailVerified    Boolean       @default(false)
+  image            String?
+  phone            String        @default("")
+  tier             PriceTier     @default(PUBLIC)
+  locale           String        @default("id")
+  twoFactorEnabled Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  twoFactors       TwoFactor[]
+  gameIds          SavedGameId[]
+  cmsUser          CmsUser?
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Kredensial per penyedia: `credential` (hash password) atau `google`.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Token sekali pakai (OTP email, reset password). OTP disimpan ter-hash.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Rahasia TOTP (terenkripsi oleh Better Auth) + kode cadangan.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// ID game tersimpan (ACC-04), maks 20 per pengguna — batas ditegakkan di layanan.
+/// `fields` = nilai per field AccountSchema, mis. {"userId":"123","zoneId":"4567"}.
+model SavedGameId {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  label     String
+  fields    Json
+  nickname  String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, gameId])
 }
 
 /// Append-only: trigger menolak UPDATE/DELETE (05 §3).

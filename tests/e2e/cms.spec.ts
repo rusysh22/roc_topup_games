@@ -1,17 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { signInCms, type CmsSeedUser } from "./helpers/auth";
+
 /**
  * Batch 02 — CMS shell + CRUD katalog (12 §BATCH 02, 09). Butuh DB ter-seed
- * (`npm run db:seed:dev`) dan login dev (NODE_ENV ≠ production).
+ * (`npm run db:seed:dev`): akun CMS demo dengan password + 2FA (Batch 04, login asli).
  * AC: admin membuat game + SKU + harga → langsung tampil di storefront.
  */
 
-async function signIn(page: Page, name: string) {
-  await page.goto("/id/cms/login", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: `Masuk sebagai ${name}` }).click();
-  // Dev server + DB satu koneksi bisa lambat saat banyak worker paralel.
-  await expect(page).toHaveURL(/\/id\/cms$/, { timeout: 20_000 });
+async function signIn(page: Page, name: CmsSeedUser) {
+  await signInCms(page, name);
 }
 
 async function pick(page: Page, label: string, option: string) {

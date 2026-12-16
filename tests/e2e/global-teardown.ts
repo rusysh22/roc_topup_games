@@ -4,7 +4,8 @@ import { Client } from "pg";
 
 /**
  * Bersihkan jejak E2E di DB dev: game "Uji Game …" yang dibuat tes CMS diarsipkan
- * (ARCHIVED → hilang dari toko, riwayat audit tetap utuh). Tidak menghapus apa pun.
+ * (ARCHIVED → hilang dari toko, riwayat audit tetap utuh). Akun toko uji `e2e-…@example.test`
+ * dihapus (data pribadi uji, bukan data bisnis).
  */
 export default async function teardown() {
   if (existsSync(".env")) process.loadEnvFile(".env");
@@ -20,8 +21,13 @@ export default async function teardown() {
     await client.query(
       `UPDATE "${schema}"."Game" SET status = 'ARCHIVED' WHERE slug LIKE 'uji-%' AND "nameId" LIKE 'Uji Game %' AND status <> 'ARCHIVED'`,
     );
+    // Akun uji E2E (Batch 04): sesi, kredensial, 2FA, ID tersimpan ikut terhapus (cascade).
+    // Hanya pola `e2e-…@example.test` (domain cadangan RFC 2606) — tidak menyentuh akun lain.
+    // Undangan CMS dari tes (`cms-auth.spec.ts`) ikut dihapus; riwayatnya tetap di log audit.
+    await client.query(`DELETE FROM "${schema}"."CmsUser" WHERE email LIKE 'e2e-%@example.test'`);
+    await client.query(`DELETE FROM "${schema}"."User" WHERE email LIKE 'e2e-%@example.test'`);
   } catch (error) {
-    console.warn("[e2e teardown] gagal mengarsipkan data uji:", error);
+    console.warn("[e2e teardown] gagal membersihkan data uji:", error);
   } finally {
     await client.end().catch(() => {});
   }

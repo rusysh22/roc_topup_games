@@ -1,91 +1,60 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { headers } from "next/headers";
 
-import { cookies, headers } from "next/headers";
+import { cmsSessionExpired } from "@/lib/auth/cms-session";
 
 import type { Actor } from "./audit";
 import { db } from "./db";
+import { currentSession } from "./user-session";
 
 /**
- * Sesi CMS SEMENTARA (Batch 02) — cookie bertanda tangan HMAC berisi id CmsUser + kedaluwarsa.
- * Login hanya lewat halaman dev "masuk sebagai pengguna seed", yang MATI di production.
- * Batch 04 menggantinya dengan Better Auth + 2FA wajib (09 §5); fungsi `getCmsActor`
- * tetap jadi satu-satunya pintu sehingga pemanggil tidak perlu berubah.
+ * Akses CMS (Batch 04, 09 §5) — satu pintu untuk layout, halaman, dan aksi CMS.
+ *
+ * Login CMS = login Better Auth biasa (email + password + 2FA), lalu:
+ * 1. Akun ditautkan ke `CmsUser` lewat `userId`; tautan pertama dibuat otomatis bila email
+ *    akun SUDAH terverifikasi dan sama dengan email undangan CMS (belum tertaut ke akun lain).
+ * 2. `CmsUser` harus aktif.
+ * 3. 2FA wajib aktif — tanpa itu pengguna diarahkan mendaftarkan 2FA dulu.
+ * 4. Sesi CMS berlaku maks 12 jam sejak login; setelahnya wajib masuk ulang (password + 2FA).
+ *
+ * Login dev "masuk sebagai pengguna seed" (D-019, Batch 02) sudah dihapus.
  */
 
-export const CMS_COOKIE = "rd_cms";
-const MAX_AGE_SECONDS = 60 * 60 * 8;
+export type CmsAccess =
+  | { status: "ok"; actor: Actor }
+  | { status: "signedOut" }
+  | { status: "noAccess"; email: string }
+  | { status: "needs2fa" }
+  | { status: "expired" };
 
-/** Login dev hanya di luar production. Satu tempat, dipakai halaman & server action. */
-export function devLoginEnabled(): boolean {
-  return process.env.NODE_ENV !== "production";
-}
-
-function secret(): string {
-  const value = process.env.CMS_SESSION_SECRET;
-  if (value && value.length >= 32) return value;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("CMS_SESSION_SECRET wajib diisi (≥ 32 karakter) di production");
-  }
-  return "rd-dev-only-cms-session-secret-not-for-production";
-}
-
-function sign(payload: string): string {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
-}
-
-export function encodeSession(userId: string, nowMs = Date.now()): string {
-  const payload = Buffer.from(
-    JSON.stringify({ uid: userId, exp: Math.floor(nowMs / 1000) + MAX_AGE_SECONDS }),
-  ).toString("base64url");
-  return `${payload}.${sign(payload)}`;
-}
-
-export function decodeSession(token: string | undefined, nowMs = Date.now()): string | null {
-  if (!token) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const expected = Buffer.from(sign(payload));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      uid?: unknown;
-      exp?: unknown;
-    };
-    if (typeof data.uid !== "string" || typeof data.exp !== "number") return null;
-    if (data.exp * 1000 < nowMs) return null;
-    return data.uid;
-  } catch {
-    return null;
-  }
-}
-
-export async function setCmsSession(userId: string): Promise<void> {
-  const store = await cookies();
-  store.set(CMS_COOKIE, encodeSession(userId), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: MAX_AGE_SECONDS,
+async function findCmsUser(userId: string, email: string, emailVerified: boolean) {
+  const linked = await db.cmsUser.findUnique({ where: { userId } });
+  if (linked) return linked;
+  if (!emailVerified) return null;
+  // Tautkan undangan berdasarkan email — hanya bila belum tertaut ke akun lain (race-safe).
+  const linkedNow = await db.cmsUser.updateMany({
+    where: { email: email.toLowerCase(), userId: null },
+    data: { userId },
   });
+  if (linkedNow.count === 0) return null;
+  return db.cmsUser.findUnique({ where: { userId } });
 }
 
-export async function clearCmsSession(): Promise<void> {
-  const store = await cookies();
-  store.delete(CMS_COOKIE);
-}
-
-/** Pelaku CMS dari cookie, atau `null` bila belum masuk / pengguna nonaktif. */
-export async function getCmsActor(): Promise<Actor | null> {
-  const store = await cookies();
-  const uid = decodeSession(store.get(CMS_COOKIE)?.value);
-  if (!uid) return null;
-  const user = await db.cmsUser.findUnique({ where: { id: uid } });
-  if (!user || !user.active) return null;
+export async function resolveCmsAccess(nowMs = Date.now()): Promise<CmsAccess> {
+  const s = await currentSession();
+  if (!s) return { status: "signedOut" };
+  const cms = await findCmsUser(s.user.id, s.user.email, s.user.emailVerified);
+  if (!cms || !cms.active) return { status: "noAccess", email: s.user.email };
+  if (!s.user.twoFactorEnabled) return { status: "needs2fa" };
+  if (cmsSessionExpired(s.session.createdAt, nowMs)) return { status: "expired" };
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  return { id: user.id, name: user.name, role: user.role, ip };
+  return { status: "ok", actor: { id: cms.id, name: cms.name, role: cms.role, ip } };
+}
+
+/** Pelaku CMS, atau `null` bila belum masuk / tanpa akses / 2FA belum aktif / sesi kedaluwarsa. */
+export async function getCmsActor(): Promise<Actor | null> {
+  const access = await resolveCmsAccess();
+  return access.status === "ok" ? access.actor : null;
 }

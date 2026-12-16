@@ -86,8 +86,7 @@ describe("kamus id & en", () => {
       "cms.sku.markupBp",
       "cms.sku.markupFlat",
       "cms.sku.margin",
-      // Akun: istilah yang sama di kedua bahasa (Demo, Tier, Member, Reseller, Invoice, Email, WhatsApp, Password).
-      "account.demoTag",
+      // Akun: istilah yang sama di kedua bahasa (Tier, Member, Reseller, Invoice, Email, WhatsApp, Password).
       "account.tier.label",
       "account.tier.MEMBER",
       "account.tier.RESELLER",
@@ -96,6 +95,13 @@ describe("kamus id & en", () => {
       "account.settings.whatsapp",
       "account.settings.password",
       "account.gameIds.topUp",
+      // Auth & akun (Batch 04): Email, Password, Game, Label, contoh nomor 08xxxxxxxxxx.
+      "auth.fields.email",
+      "auth.fields.password",
+      "auth.signIn.tabPassword",
+      "accountLive.gameIds.game",
+      "accountLive.gameIds.label",
+      "accountLive.profile.phonePlaceholder",
       // Checkout: nama metode, istilah serapan, dan contoh format yang sama di kedua bahasa.
       "checkout.metaTitle",
       "checkout.account.sandboxTag",

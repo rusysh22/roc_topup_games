@@ -3,21 +3,17 @@
 import { redirect } from "next/navigation";
 
 import { localePath } from "@/lib/routes";
+import { authHeaders } from "@/server/auth-actions";
+import { auth } from "@/server/auth";
 import { safeLocale } from "@/server/cms-actions";
-import { db } from "@/server/db";
-import { clearCmsSession, devLoginEnabled, setCmsSession } from "@/server/session";
 
-/** Login dev: masuk sebagai pengguna CMS seed. Ditolak di production (Batch 04: Better Auth + 2FA). */
-export async function devSignInAction(locale: string, userId: string): Promise<void> {
-  const loc = safeLocale(locale);
-  if (!devLoginEnabled()) redirect(localePath(loc, "/cms/login"));
-  const user = await db.cmsUser.findUnique({ where: { id: userId } });
-  if (!user || !user.active) redirect(localePath(loc, "/cms/login"));
-  await setCmsSession(user.id);
-  redirect(localePath(loc, "/cms"));
-}
-
+/** Keluar dari CMS = keluar dari sesi akun (satu sesi Better Auth). */
 export async function signOutAction(locale: string): Promise<void> {
-  await clearCmsSession();
-  redirect(localePath(safeLocale(locale), "/cms/login"));
+  const loc = safeLocale(locale);
+  try {
+    await auth.api.signOut({ headers: await authHeaders(loc) });
+  } catch {
+    // Sesi sudah tidak ada → tetap anggap keluar.
+  }
+  redirect(localePath(loc, "/cms/login"));
 }

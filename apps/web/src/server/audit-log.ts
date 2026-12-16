@@ -35,7 +35,12 @@ export async function listAudit(actor: Actor, query: ListQuery = {}) {
  * boleh melihat riwayatnya (bukan seluruh log audit).
  */
 export async function recordHistory(actor: Actor, entity: string, entityId: string) {
-  const permission = entity === "Banner" ? "promos.manage" : "catalog.manage";
+  const permission =
+    entity === "Banner"
+      ? "promos.manage"
+      : entity === "CmsUser"
+        ? "cms.users.manage"
+        : "catalog.manage";
   if (!can(actor.role, permission) && !can(actor.role, "audit.view")) return [];
   return db.auditLog.findMany({
     where: { entity, entityId },

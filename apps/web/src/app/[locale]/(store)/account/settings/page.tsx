@@ -1,59 +1,79 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DemoActionButton } from "@/components/account/demo-action";
 import { Panel, SectionHeader } from "@/components/account/parts";
+import { ProfilePanel } from "@/components/account/profile-panel";
 import { SecurityPanel } from "@/components/account/security-panel";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { DEMO_USER } from "@/fixtures/account";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { localePath } from "@/lib/routes";
+import { db } from "@/server/db";
+import { requireUser } from "@/server/user-session";
 
-/** Pengaturan — profil, keamanan (ACC-07 + PIN OI-14), bahasa, hapus akun (ACC-08). */
+/** Pengaturan — profil, keamanan (ACC-07; PIN menunggu OI-14), bahasa, hapus akun (ACC-08). */
 export default async function AccountSettingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const user = DEMO_USER;
-  const profile = [
-    { label: t("account.settings.name"), value: user.name, extra: null },
-    {
-      label: t("account.settings.email"),
-      value: user.email,
-      extra: (
-        <span className="text-[13px] leading-5 text-volt">{t("account.settings.verified")}</span>
-      ),
-    },
-    { label: t("account.settings.whatsapp"), value: user.whatsappMasked, extra: null },
-  ];
+  const { user, session } = await requireUser(locale, `/${locale}/account/settings`);
+  const fromCms = (await searchParams).cms2fa === "1";
+  const [sessions, credential, cms] = await Promise.all([
+    db.session.findMany({
+      where: { userId: user.id, expiresAt: { gt: new Date() } },
+      orderBy: { updatedAt: "desc" },
+      take: 20,
+      select: { id: true, userAgent: true, ipAddress: true, createdAt: true, updatedAt: true },
+    }),
+    db.account.findFirst({
+      where: { userId: user.id, providerId: "credential" },
+      select: { id: true },
+    }),
+    db.cmsUser.findFirst({ where: { userId: user.id, active: true }, select: { id: true } }),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader as="h1" title={t("account.settings.title")} />
 
+      {/* CMS mewajibkan 2FA (09 §5): pengguna CMS tanpa 2FA diarahkan ke sini dari CMS. */}
+      {cms && !user.twoFactorEnabled ? (
+        <p
+          role="alert"
+          className="border-l-2 border-peach bg-peach-tint px-3 py-2 text-[14px] text-peach"
+        >
+          {t("accountLive.twoFa.cmsRequired")}
+        </p>
+      ) : cms && fromCms ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-volt bg-volt-tint px-3 py-2 text-[14px]"
+        >
+          {t("accountLive.twoFa.cmsReady")}
+          <Link
+            href={localePath(locale, "/cms")}
+            className="font-semibold text-volt underline-offset-4 hover:underline"
+          >
+            {t("accountLive.twoFa.openCms")}
+          </Link>
+        </p>
+      ) : null}
+
       <Panel labelledBy="set-profile">
-        <SectionHeader
-          id="set-profile"
-          title={t("account.settings.profile")}
-          action={<DemoActionButton locale={locale}>{t("account.settings.edit")}</DemoActionButton>}
+        <SectionHeader id="set-profile" title={t("account.settings.profile")} />
+        <ProfilePanel
+          locale={locale}
+          name={user.name}
+          email={user.email}
+          emailVerified={user.emailVerified}
+          phone={user.phone}
         />
-        <dl className="border-t border-steel">
-          {profile.map((row) => (
-            <div
-              key={row.label}
-              className="grid gap-1 border-b border-steel py-3 min-[601px]:grid-cols-[160px_1fr]"
-            >
-              <dt className="text-[13px] leading-6 text-fog">{row.label}</dt>
-              <dd className="flex flex-wrap items-center gap-x-3">
-                {row.value}
-                {row.extra}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </Panel>
 
       <Panel labelledBy="set-security">
@@ -61,7 +81,13 @@ export default async function AccountSettingsPage({
         <p className="-mt-2 mb-3 text-[13px] leading-5 text-fog">
           {t("account.settings.securityNote")}
         </p>
-        <SecurityPanel locale={locale} />
+        <SecurityPanel
+          locale={locale}
+          twoFactorEnabled={user.twoFactorEnabled}
+          hasPassword={credential !== null}
+          isCms={cms !== null}
+          sessions={sessions.map((s) => ({ ...s, current: s.id === session.id }))}
+        />
       </Panel>
 
       <Panel
@@ -74,19 +100,13 @@ export default async function AccountSettingsPage({
         <LanguageSwitcher locale={locale} />
       </Panel>
 
-      <Panel
-        labelledBy="set-delete"
-        innerClassName="flex flex-wrap items-center justify-between gap-4"
-      >
-        <div>
-          <h2 id="set-delete" className="t-h3">
-            {t("account.settings.deleteAccount")}
-          </h2>
-          <p className="text-[13px] leading-5 text-fog">{t("account.settings.deleteNote")}</p>
-        </div>
-        <DemoActionButton locale={locale} variant="danger">
+      <Panel labelledBy="set-delete">
+        <h2 id="set-delete" className="t-h3">
           {t("account.settings.deleteAccount")}
-        </DemoActionButton>
+        </h2>
+        <p className="text-[13px] leading-5 text-fog">
+          {t("account.settings.deleteNote")} {t("accountLive.deleteSoon")}
+        </p>
       </Panel>
     </div>
   );

@@ -2,6 +2,16 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-16 — Batch 04 / auth & akun pengguna
+
+- Better Auth 1.7.30: daftar email + password dengan verifikasi OTP, masuk password / OTP email, lupa password, Google bila dikonfigurasi, 2FA TOTP + kode cadangan, sesi + cabut. Rate limit auth per IP & per email. Email dev ke kotak surat lokal `/id/dev/mail`, production SMTP (D-024). Migrasi `auth_init`.
+- Halaman `/auth/*` (masuk, daftar, verifikasi, lupa, reset, 2FA) id/en; `?next=` aman. Header: tombol Masuk → menu akun.
+- `/account` dari sesi (DEMO D-022 dihapus): ringkasan jujur, ID game nyata (maks 20, urungkan), profil, ganti password, sesi aktif, 2FA aktif/nonaktif; PIN "belum tersedia" (OI-14).
+- CMS: login asli + 2FA wajib + sesi 12 jam, ditolak bila tidak diundang/nonaktif (D-025, menggantikan D-019). Pengaturan › Pengguna CMS (Owner): undang via email, peran, aktif, guard diri sendiri & Owner terakhir, audit. Seed: 5 akun CMS demo dengan password + TOTP diketahui (D-026).
+- Checkout pengguna login: WA/email terisi, pilih ID tersimpan, `?id=` dari akun, "Simpan ID ini" opt-in (D-027).
+- Perbaikan: `?next=` layout akun (header `x-rd-path`), dialog 2FA batal (guard `onClose` Dialog), terlempar ke halaman masuk setelah rotasi token (`cookies()`), nama tombol menu akun (axe), build gagal tanpa `BETTER_AUTH_SECRET` (fase build dikecualikan).
+- Tes: unit 112/112, integrasi 28/28 (auth 11 baru), E2E 155/155 (+1 dilewati by design). Screenshot `design/screenshots/04-*`.
+
 ## 2026-12-13 — Batch 03 / halaman produk & checkout UI
 
 - Rute `/[locale]/topup/[slug]`: header produk (C1), 5 langkah (C2), form akun dinamis + cek ID sandbox (C3–C5), grid nominal (C6/C7), metode bayar akordeon dengan total per opsi + "Termurah" + batas min/maks (C10/C11), promo (jujur belum tersedia), kontak WA/email.

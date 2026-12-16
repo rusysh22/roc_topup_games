@@ -25,7 +25,8 @@
 - 2026-12-11: Referensi UI yang dipelajari: maplecgg.com (beranda, halaman gift skin), codashop.com (halaman Mobile Legends). Kelemahan yang dihindari tercatat di `02_PRD.md` §1.
 - 2026-12-11 (npm registry, terpasang & teruji Batch 00): next 16.5.1, react 19.3.1, tailwindcss 4.3.5, prisma/@prisma/client 7.10.1 (tag `latest` = 8.0.0-rc → dihindari), zod 4.6.7, typescript 5.9.3, eslint 10.16.0, eslint-config-next 16.5.1, prettier 3.10.2, vitest 5.1.2, @playwright/test 1.66.0, node lokal 24.15.0.
 - 2026-12-11 (terpasang Batch 01): @fontsource-variable/lexend 5.3.1, @fontsource/jetbrains-mono 5.3.1, lucide-react 1.90.0, @axe-core/playwright 4.14.1.
-- 2026-12-11 (dicatat, belum diinstal): better-auth 1.7.30 (Batch 04), pg-boss 12.41.0 (Batch 05/06). Cek ulang versi saat dipasang.
+- 2026-12-11 (dicatat, belum diinstal): pg-boss 12.41.0 (Batch 05/06). Cek ulang versi saat dipasang.
+- 2026-12-16 (terpasang Batch 04): better-auth 1.7.30, nodemailer 10.6.7, qrcode 1.5.4.
 - 2026-12-11 (fontTools, file woff2): Lexend tidak punya `tnum` → D-013.
 - (Isi di sini hanya hal yang sudah dicek dari sumber resmi. Sertakan tanggal & sumber.)
 
@@ -36,6 +37,7 @@
 - 2026-12-12: Batch 02 selesai — DB katalog (Prisma + `prisma dev`), CMS shell + 6 modul CRUD katalog dengan izin server & audit append-only, beranda toko dari DB. Belum ada order/pembayaran/auth penuh. Dikerjakan Claude Opus 5.5 (D-010).
 - 2026-12-12: Batch 01A (sisipan, D-022) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien (dikerjakan paralel dengan Batch 02, digabung setelah Batch 02 ditutup).
 - 2026-12-13: Batch 03 selesai — halaman produk `/topup/[slug]` + checkout UI lengkap (cek ID sandbox, total per metode, konfirmasi). Tombol Bayar jujur membalas 501; belum ada order/pembayaran (Batch 05).
+- 2026-12-16: Batch 04 selesai — Better Auth nyata (toko + CMS), `/account` dari sesi (DEMO dihapus), Pengguna CMS + 2FA wajib, checkout terisi untuk pengguna login.
 
 ### Batch selesai
 
@@ -45,10 +47,11 @@
 
 - **01A Pratinjau dashboard akun DEMO** (2026-12-12) — unit 56/56, E2E akun 30/30. Laporan: `progress/batch_reports/01A_BATCH_REPORT.md`.
 - **03 Halaman produk & checkout UI** (2026-12-13) — unit 100/100, integrasi 17/17, E2E 147/147 (+1 dilewati by design). Model `PaymentMethod` (D-023). Harga coret & bantuan "?" ditunda (OI-15). Laporan: `progress/batch_reports/03_BATCH_REPORT.md`.
+- **04 Auth & akun pengguna** (2026-12-16) — unit 112/112, integrasi 28/28, E2E 155/155 (+1 dilewati by design). D-024–D-027 (D-019 & D-022 digantikan). Laporan: `progress/batch_reports/04_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 04 — Auth & akun pengguna** (`12_BATCH_PROMPTS.md`). Pemilik minta lanjut batch demi batch tanpa jeda. Pratinjau akun DEMO (D-022) diganti sumber datanya ke sesi.
+- **Batch 05 — Order engine + payment (sandbox)** (`12_BATCH_PROMPTS.md`). Gateway nyata menunggu OI-01 → adapter `SANDBOX_FAKE`. Order untuk pengguna login ditautkan ke `User`; `POST /api/orders` (kini 501) diganti.
 
 ### Blocker / menunggu keputusan pemilik
 
@@ -78,7 +81,6 @@
 - `2026-12-12` — Wizard: tombol "Lanjut" dan "Buat" butuh `key` berbeda, kalau tidak React memakai ulang elemen `<button>` dan klik Lanjut terakhir ikut men-submit form.
 - `2026-12-12` — Akses FS dinamis di server (storage) wajib diberi `/*turbopackIgnore: true*/`, kalau tidak build standalone men-trace seluruh proyek.
 - `2026-12-12` — `.gitattributes` memaksa LF; checkout Windows lama bisa CRLF → `npm run format` menormalkan.
-- `2026-12-12` — Halaman `/account` = data DEMO dari `src/fixtures/account.ts` (D-022). Gate `lib/preview.ts`: dev selalu tampil; production hanya bila **di-build** dengan `RD_ACCOUNT_PREVIEW=1` (halaman SSG, jadi flag saat runtime tidak berefek). Batch 04 mengganti sumber ke sesi, Batch 07 ke ledger; bentuk tipe dipertahankan, lalu hapus flag.
 - `2026-12-12` — Toast menerima `action: { label, onClick }` (mis. "Urungkan"). PIN divalidasi `lib/pin.ts` (format/lemah/konfirmasi) — server tetap wajib hash (OI-14).
 - `2026-12-12` — Server standalone (`node .next/standalone/apps/web/server.js`) mengganti nama proses jadi `next-server`; hentikan dengan PID, bukan `pkill -f server.js`. Salin `.next/static` ke standalone sebelum menjalankan.
 - `2026-12-13` — Checkout: rumus biaya/total di `lib/checkout/totals.ts` (klien + server, Batch 05 wajib hitung ulang di server). Cek ID lewat `server/fulfillment/account-check.ts` (adapter `AccountChecker`; SANDBOX_FAKE: field pertama berawalan `000` = tidak ditemukan). `POST /api/orders` sengaja 501 sampai Batch 05. Rate limit in-memory `server/rate-limit.ts`; `clientIp` percaya `x-forwarded-for` → proxy production wajib menimpanya.
@@ -86,6 +88,15 @@
 - `2026-12-13` — Teardown tes integrasi mengembalikan `search_path` ke `public`; sebelumnya `db:deploy` setelah tes integrasi bisa mendarat di `rd_test` (error P2021 tabel tidak ada saat seed).
 - `2026-12-13` — Kelas `.cf` di `globals.css` di luar `@layer` → utilitas `hover:` Tailwind kalah; pakai aturan CSS (`.cf.is-pickable:hover`). Playwright menganggap `aria-disabled` tidak enabled → klik perlu `force: true` (tombol Beli C13 sengaja tetap bisa diklik).
 - `2026-12-13` — `text-ash` hanya untuk placeholder/nonaktif: teks informasi kecil (mis. daftar metode di kepala grup) dan `<select>` kosong gagal kontras axe → `text-fog`. `next build` mengubah `apps/web/next-env.d.ts` (path `.next/types`) — kembalikan, jangan di-commit.
+- `2026-12-16` — Auth: `server/auth.ts` (Better Auth), sesi toko `server/user-session.ts` (`currentUser`/`requireUser(locale, next)`), CMS `server/session.ts` `resolveCmsAccess()` → `server/cms-auth.ts` (`requireActor`). UI memanggil `auth.api.*` dari server action; plugin `nextCookies` wajib terakhir.
+- `2026-12-16` — Ganti password, aktif/nonaktif 2FA, verifikasi TOTP **merotasi token sesi**. Render ulang di respons yang sama hanya melihat token baru lewat `cookies()`, bukan `headers()` → `currentSession` membangun header Cookie dari `cookies()`. Jangan ubah ke `headers()` saja.
+- `2026-12-16` — Path asli untuk `?next=` di layout: `proxy.ts` menaruh header `x-rd-path` (`PATH_HEADER`), dibaca `requestedPathWithin()`. Layout tidak tahu path anaknya tanpa ini.
+- `2026-12-16` — `Dialog` (native `<dialog>`): event `close` juga terpicu saat induk menutup lewat prop `open` → `onClose` hanya dipanggil bila masih `openRef.current`. Tanpa itu transisi dialog A → B batal.
+- `2026-12-16` — `.sr-only` global di `globals.css` di luar `@layer` mengalahkan `min-[…]:not-sr-only`. Untuk teks yang hanya terlihat di desktop pakai dua span (sr-only + `aria-hidden hidden min-[601px]:inline`). Nama tombol harus memuat teks terlihat (axe `label-content-name-mismatch`) → jangan `aria-label` yang berbeda dari isi.
+- `2026-12-16` — React 19: form `action` mereset field tak terkontrol setelah aksi selesai (termasuk gagal) → tes E2E mengisi ulang semua field sebelum kirim ulang.
+- `2026-12-16` — Akun CMS dev: owner@/ops@/cs@/finance@/content@demo.local, password + rahasia TOTP di `lib/auth/dev-credentials.ts` (D-026); seed mencetak URI otpauth. E2E: `signInCms(page, "owner")` (cache cookie per worker), `signUpVerified` + `isolateIp(page)` (x-forwarded-for acak agar rate limit auth tidak saling kena antar worker). Email dev dibaca dari `.data/mail` (`/id/dev/mail`).
+- `2026-12-16` — `next build` berjalan dengan NODE_ENV=production dan memuat modul server saat mengumpulkan data halaman → validasi env yang melempar error harus mengecualikan `NEXT_PHASE=phase-production-build` (contoh `lib/auth/secret.ts`).
+- `2026-12-16` — Vitest kadang gagal "failed to find the runner" / semua file 0 tes saat build atau dev berat berjalan bersamaan → jalankan ulang sendiri sebelum mencari bug.
 - `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
 
 ## Kebersihan memori (WAJIB)

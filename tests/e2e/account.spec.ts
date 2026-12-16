@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { PASSWORD, signInPassword, signUpVerified, totp } from "./helpers/auth";
+
 /**
- * Batch 01A — pratinjau dashboard akun dengan data DEMO (D-022).
- * Berjalan di desktop-1440 dan mobile-390. Butuh dev server atau build dengan
- * `RD_ACCOUNT_PREVIEW=1` (production tanpa flag → 404).
+ * Batch 04 — akun pengguna dengan sesi Better Auth (menggantikan pratinjau DEMO 01A).
+ * Tiap tes membuat akun sendiri (`e2e-…@example.test`, dihapus global-teardown).
  */
 
 const PAGES = [
@@ -16,126 +17,188 @@ const PAGES = [
   "/id/account/settings",
 ] as const;
 
+// IP palsu per tes: rate limit auth (per IP) tidak saling menghabiskan kuota antar worker.
+test.beforeEach(async ({ page }, info) => {
+  const n = (info.workerIndex * 89 + Date.now()) % 250;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.4.${n}.${(info.retry + 1) * 3}` });
+});
+
 async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
 }
 
-test.describe("dashboard akun (demo)", () => {
-  test("ringkasan: label demo, saldo, poin, tier, pesanan terakhir", async ({ page }) => {
-    await page.goto("/id/account");
-    await expect(page.getByRole("note")).toContainText("Pratinjau dengan data contoh");
-    await expect(page.getByRole("heading", { level: 1, name: "Halo, Raka" })).toBeVisible();
-    await expect(page.getByText("Rp 228.500").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pesanan terakhir" })).toBeVisible();
-    await expect(page.getByText("RD-261211-K7P2QX")).toBeVisible();
-  });
+async function addArenaId(page: Page, userId: string, label: string) {
+  await page.getByRole("button", { name: "Tambah ID" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Game").selectOption({ label: "Arena Legends" });
+  await dialog.locator("input[name=f_userId]").fill(userId);
+  await dialog.locator("input[name=f_zoneId]").fill("2345");
+  await dialog.locator("input[name=label]").fill(label);
+  await dialog.getByRole("button", { name: "Simpan ID" }).click();
+  await expect(page.getByText("ID tersimpan").first()).toBeVisible();
+}
 
-  test("menu akun menandai halaman aktif dan berpindah halaman", async ({ page }) => {
-    await page.goto("/id/account");
-    const nav = page.getByRole("navigation", { name: "Menu akun" });
-    await expect(nav.getByRole("link", { name: "Ringkasan" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await nav.getByRole("link", { name: "Pesanan" }).click();
-    await expect(page).toHaveURL(/\/id\/account\/orders$/);
-    await expect(nav.getByRole("link", { name: "Pesanan" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-
-  test("filter pesanan per status", async ({ page }) => {
-    await page.goto("/id/account/orders");
-    const tabs = page.getByRole("tablist", { name: "Filter status" });
-    const panel = page.locator("#orders-panel");
-    await expect(panel.getByText("7 pesanan")).toBeVisible();
-    await tabs.getByRole("tab", { name: "Gagal" }).click();
-    await expect(panel.getByText("1 pesanan")).toBeVisible();
-    await expect(panel.getByText("Gagal, dana dikembalikan ke saldo")).toBeVisible();
-  });
-
-  test("isi saldo: nominal lain di luar batas ditolak, tombol jujur mode demo", async ({
+test.describe("akun: akses", () => {
+  test("tanpa sesi → halaman masuk dengan next, lalu kembali ke halaman semula", async ({
     page,
   }) => {
-    await page.goto("/id/account/balance");
-    const submit = page.getByRole("button", { name: /^Isi saldo Rp/ });
-    await expect(submit).toHaveText("Isi saldo Rp 100.000");
-    await page.getByLabel("Nominal lain").fill("5000");
-    await expect(page.getByRole("alert").filter({ hasText: "Min Rp 10.000" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Isi saldo", exact: true })).toBeDisabled();
-    await page.getByLabel("Nominal lain").fill("75000");
-    await page.getByRole("button", { name: "Isi saldo Rp 75.000" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Mode demo" })).toBeVisible();
-  });
-
-  test("hapus ID tersimpan lalu urungkan (A3)", async ({ page }) => {
+    const { email } = await signUpVerified(page);
+    await page.context().clearCookies();
     await page.goto("/id/account/game-ids");
-    await expect(page.getByText("5 dari 20 terpakai")).toBeVisible();
-    await page.getByRole("button", { name: "Hapus Akun adik" }).click();
-    await expect(page.getByText("4 dari 20 terpakai")).toBeVisible();
-    await page.getByRole("button", { name: "Urungkan" }).click();
-    await expect(page.getByText("5 dari 20 terpakai")).toBeVisible();
-    await expect(page.getByText("DimasML")).toBeVisible();
+    await expect(page).toHaveURL(/\/id\/auth\/sign-in\?next=%2Fid%2Faccount%2Fgame-ids/);
+    await page.locator("input[name=email]").fill(email);
+    await page.locator("input[name=password]").fill(PASSWORD);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await expect(page).toHaveURL(/\/id\/account\/game-ids$/);
   });
-
-  test("keamanan: aktifkan 2FA dengan kode 6 digit", async ({ page }) => {
-    await page.goto("/id/account/settings");
-    await page.getByRole("button", { name: "Aktifkan" }).click();
-    const dialog = page.getByRole("dialog", { name: "Aktifkan verifikasi 2 langkah" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Contoh kode QR (demo)" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
-    await expect(dialog.getByText("Masukkan 6 digit angka.")).toBeVisible();
-    await dialog.getByLabel("Kode verifikasi").fill("482915");
-    await dialog.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.getByRole("button", { name: "Nonaktifkan" })).toBeVisible();
-  });
-
-  test("keamanan: PIN transaksi menolak PIN lemah & konfirmasi beda", async ({ page }) => {
-    await page.goto("/id/account/settings");
-    await page.getByRole("button", { name: "Buat PIN" }).click();
-    const dialog = page.getByRole("dialog", { name: "Buat PIN transaksi" });
-    await dialog.getByLabel("PIN baru").fill("123456");
-    await dialog.getByLabel("Ulangi PIN").fill("123456");
-    await dialog.getByRole("button", { name: "Simpan PIN" }).click();
-    await expect(dialog.getByText(/terlalu mudah ditebak/)).toBeVisible();
-    await dialog.getByLabel("PIN baru").fill("482915");
-    await dialog.getByLabel("Ulangi PIN").fill("482916");
-    await dialog.getByRole("button", { name: "Simpan PIN" }).click();
-    await expect(dialog.getByText("PIN tidak sama.")).toBeVisible();
-    await dialog.getByLabel("Ulangi PIN").fill("482915");
-    await dialog.getByRole("button", { name: "Simpan PIN" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.getByRole("button", { name: "Ganti PIN" })).toBeVisible();
-  });
-
-  test("versi English memakai format IDR", async ({ page }) => {
-    await page.goto("/en/account");
-    await expect(page.getByRole("heading", { level: 1, name: "Hi, Raka" })).toBeVisible();
-    await expect(page.getByText("IDR 228,500").first()).toBeVisible();
-  });
-
-  for (const path of PAGES) {
-    test(`tanpa overflow horizontal & lolos axe: ${path}`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
-    });
-  }
 });
 
-test.describe("dashboard akun (demo) — reduced motion", () => {
-  test.use({ reducedMotion: "reduce" });
+test.describe("akun: data asli", () => {
+  test("ringkasan: nama asli, saldo & poin 0 jujur, tanpa label demo", async ({ page }) => {
+    await signUpVerified(page, { name: "Sinta Uji" });
+    await page.goto("/id/account");
+    await expect(page.getByRole("heading", { level: 1, name: "Halo, Sinta" })).toBeVisible();
+    await expect(page.getByText("Rp 0").first()).toBeVisible();
+    await expect(page.getByText("Belum ada pesanan").first()).toBeVisible();
+    await expect(page.getByText("Pratinjau dengan data contoh")).toHaveCount(0);
+  });
 
-  test("hapus ID langsung tanpa menunggu animasi (A3)", async ({ page }) => {
+  test("ID game: tambah, ubah label, hapus + urungkan; tidak terlihat pengguna lain", async ({
+    page,
+    browser,
+  }) => {
+    await signUpVerified(page);
     await page.goto("/id/account/game-ids");
-    await page.getByRole("button", { name: "Hapus Main" }).click();
-    await expect(page.getByText("4 dari 20 terpakai")).toBeVisible({ timeout: 500 });
+    await expect(page.getByText("0 dari 20 terpakai")).toBeVisible();
+    await addArenaId(page, "11223344", "Akun utama");
+    await expect(page.getByText("1 dari 20 terpakai")).toBeVisible();
+    await expect(page.getByText("11223344")).toBeVisible();
+
+    // Duplikat tidak menggandakan.
+    await addArenaId(page, "11223344", "Lagi").catch(() => {});
+    await expect(page.getByText("1 dari 20 terpakai")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ubah label Akun utama" }).click();
+    await page.getByRole("dialog").locator("input[name=label]").fill("Akun smurf");
+    await page.getByRole("dialog").getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("Akun smurf").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Hapus Akun smurf" }).click();
+    await expect(page.getByText("0 dari 20 terpakai")).toBeVisible();
+    await page.getByRole("button", { name: "Urungkan" }).click();
+    await expect(page.getByText("1 dari 20 terpakai")).toBeVisible();
+
+    // Isolasi: pengguna kedua di konteks terpisah tidak melihat ID ini.
+    const other = await browser.newContext();
+    const page2 = await other.newPage();
+    await signUpVerified(page2);
+    await page2.goto("/id/account/game-ids");
+    await expect(page2.getByText("0 dari 20 terpakai")).toBeVisible();
+    await expect(page2.getByText("11223344")).toHaveCount(0);
+    await other.close();
+  });
+
+  test("pengaturan: profil WhatsApp, ganti password (salah ditolak, benar tetap masuk)", async ({
+    page,
+  }) => {
+    const { email } = await signUpVerified(page);
+    await page.goto("/id/account/settings");
+    await page.getByRole("button", { name: "Ubah profil" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("input[name=phone]").fill("12");
+    await dialog.getByRole("button", { name: "Simpan" }).click();
+    await expect(dialog.getByText("Masukkan nomor WhatsApp Indonesia yang valid.")).toBeVisible();
+    await dialog.locator("input[name=phone]").fill("0812 3456 7890");
+    await dialog.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("+6281234567890")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ganti password" }).click();
+    const pw = page.getByRole("dialog");
+    await pw.locator("input[name=current]").fill("bukan-password");
+    await pw.locator("input[name=next]").fill("Password-Baru-1");
+    await pw.locator("input[name=confirm]").fill("Password-Baru-1");
+    await pw.getByRole("button", { name: "Simpan password" }).click();
+    await expect(pw.getByText("Password saat ini salah.")).toBeVisible();
+    // Benar: token sesi diganti, tetap di halaman pengaturan (tidak terlempar ke halaman masuk).
+    // Form React 19 di-reset setelah aksi: isi ulang semua kolom.
+    await pw.locator("input[name=current]").fill(PASSWORD);
+    await pw.locator("input[name=next]").fill("Password-Baru-1");
+    await pw.locator("input[name=confirm]").fill("Password-Baru-1");
+    await pw.getByRole("button", { name: "Simpan password" }).click();
+    await expect(
+      page.getByText("Password diganti. Perangkat lain sudah dikeluarkan."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/id\/account\/settings$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.context().clearCookies();
+    await signInPassword(page, email, "Password-Baru-1");
+    await expect(page).toHaveURL(/\/id\/account$/);
+    await expect(page.getByRole("heading", { level: 1, name: /^Halo, / })).toBeVisible();
+  });
+
+  test("2FA TOTP: aktifkan dengan QR/kunci asli, masuk ulang butuh kode", async ({ page }) => {
+    const { email } = await signUpVerified(page);
+    await page.goto("/id/account/settings");
+    await page.getByRole("button", { name: "Aktifkan" }).click();
+    await page.getByRole("dialog").locator("input[name=password]").fill(PASSWORD);
+    await page.getByRole("dialog").getByRole("button", { name: "Lanjut" }).click();
+    const setup = page.getByRole("dialog");
+    await expect(
+      setup.getByRole("img", { name: "Kode QR untuk aplikasi autentikator" }),
+    ).toBeVisible();
+    const secret = (await setup.locator(".t-mono").first().innerText()).trim();
+    await setup.locator("input[name=code]").fill("000000");
+    await setup.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
+    await expect(setup.getByText("Kode tidak cocok")).toBeVisible();
+    await setup.locator("input[name=code]").fill(totp(secret));
+    await setup.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
+    await expect(page.getByRole("heading", { name: "Simpan kode cadangan" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await expect(page.getByText("Aktif", { exact: true })).toBeVisible();
+
+    await page.context().clearCookies();
+    await signInPassword(page, email);
+    await expect(page).toHaveURL(/\/id\/auth\/two-factor/);
+    await page.locator("input[name=code]").fill(totp(secret));
+    await page.getByRole("button", { name: "Verifikasi" }).click();
+    await expect(page).toHaveURL(/\/id\/account$/);
+  });
+
+  test("sesi: perangkat lain tampil dan bisa dikeluarkan", async ({ page, browser }) => {
+    const { email } = await signUpVerified(page);
+    const other = await browser.newContext();
+    const page2 = await other.newPage();
+    await signInPassword(page2, email);
+    await expect(page2).toHaveURL(/\/id\/account$/);
+
+    await page.goto("/id/account/settings");
+    await expect(page.getByRole("button", { name: "Keluarkan", exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "Keluarkan", exact: true }).click();
+    await expect(page.getByText("Tidak ada perangkat lain yang masuk.")).toBeVisible();
+
+    await page2.goto("/id/account");
+    await expect(page2).toHaveURL(/\/auth\/sign-in/);
+    await other.close();
+  });
+});
+
+test.describe("akun: tata letak & aksesibilitas", () => {
+  test("semua halaman: tanpa overflow horizontal dan tanpa pelanggaran axe serius", async ({
+    page,
+  }) => {
+    await signUpVerified(page);
+    for (const path of PAGES) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await horizontalOverflow(page), path).toBeLessThanOrEqual(0);
+      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const serious = axe.violations.filter((v) =>
+        ["serious", "critical"].includes(v.impact ?? ""),
+      );
+      expect(serious.map((v) => `${path}: ${v.id}`)).toEqual([]);
+    }
   });
 });

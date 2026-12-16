@@ -97,6 +97,33 @@ export const CODES = {
       "Promotions, banners & content.",
     ),
   },
+  cmsAccount: {
+    LINKED: c(
+      "Terhubung",
+      "Linked",
+      "volt",
+      "Sudah masuk dengan akun email ini.",
+      "Has signed in with this email account.",
+    ),
+    INVITED: c(
+      "Menunggu",
+      "Pending",
+      "bone",
+      "Diundang, belum masuk ke CMS.",
+      "Invited, has not signed in to the CMS yet.",
+      true,
+    ),
+  },
+  twoFa: {
+    on: c("Aktif", "On", "volt", "Verifikasi 2 langkah aktif.", "Two-step verification is on."),
+    off: c(
+      "Belum",
+      "Off",
+      "peach",
+      "Wajib diaktifkan sebelum bisa membuka CMS.",
+      "Must be turned on before the CMS can be opened.",
+    ),
+  },
   accountFieldType: {
     text: c("Teks", "Text", "fog"),
     number: c("Angka", "Number", "fog"),
@@ -116,6 +143,7 @@ export const CODES = {
     Sku: c("SKU", "SKU", "fog"),
     AccountSchema: c("Skema input akun", "Account schema", "fog"),
     Banner: c("Banner", "Banner", "fog"),
+    CmsUser: c("Pengguna CMS", "CMS user", "fog"),
   },
 } as const satisfies Record<string, Record<string, Entry>>;
 
