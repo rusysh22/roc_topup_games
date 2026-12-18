@@ -113,6 +113,12 @@ describe("kamus id & en", () => {
       "checkout.summary.total",
       "checkout.confirm.rows.game",
       "checkout.confirm.rows.whatsapp",
+      // Order: istilah yang sama di kedua bahasa (Invoice, ATM, Game, Subtotal, Total).
+      "order.invoice",
+      "order.va.atm",
+      "order.details.game",
+      "order.details.subtotal",
+      "order.details.total",
     ]);
     const identical = [...idFlat.keys()].filter(
       (key) => !sharedByDesign.has(key) && idFlat.get(key) === enFlat.get(key),

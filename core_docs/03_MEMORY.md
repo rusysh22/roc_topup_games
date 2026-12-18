@@ -25,7 +25,7 @@
 - 2026-12-11: Referensi UI yang dipelajari: maplecgg.com (beranda, halaman gift skin), codashop.com (halaman Mobile Legends). Kelemahan yang dihindari tercatat di `02_PRD.md` §1.
 - 2026-12-11 (npm registry, terpasang & teruji Batch 00): next 16.5.1, react 19.3.1, tailwindcss 4.3.5, prisma/@prisma/client 7.10.1 (tag `latest` = 8.0.0-rc → dihindari), zod 4.6.7, typescript 5.9.3, eslint 10.16.0, eslint-config-next 16.5.1, prettier 3.10.2, vitest 5.1.2, @playwright/test 1.66.0, node lokal 24.15.0.
 - 2026-12-11 (terpasang Batch 01): @fontsource-variable/lexend 5.3.1, @fontsource/jetbrains-mono 5.3.1, lucide-react 1.90.0, @axe-core/playwright 4.14.1.
-- 2026-12-11 (dicatat, belum diinstal): pg-boss 12.41.0 (Batch 05/06). Cek ulang versi saat dipasang.
+- 2026-12-19 (npm, terpasang Batch 05): pg-boss 12.43.0 di `@rd/worker`.
 - 2026-12-16 (terpasang Batch 04): better-auth 1.7.30, nodemailer 10.6.7, qrcode 1.5.4.
 - 2026-12-11 (fontTools, file woff2): Lexend tidak punya `tnum` → D-013.
 - (Isi di sini hanya hal yang sudah dicek dari sumber resmi. Sertakan tanggal & sumber.)
@@ -38,6 +38,7 @@
 - 2026-12-12: Batch 01A (sisipan, D-022) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien (dikerjakan paralel dengan Batch 02, digabung setelah Batch 02 ditutup).
 - 2026-12-13: Batch 03 selesai — halaman produk `/topup/[slug]` + checkout UI lengkap (cek ID sandbox, total per metode, konfirmasi). Tombol Bayar jujur membalas 501; belum ada order/pembayaran (Batch 05).
 - 2026-12-16: Batch 04 selesai — Better Auth nyata (toko + CMS), `/account` dari sesi (DEMO dihapus), Pengguna CMS + 2FA wajib, checkout terisi untuk pengguna login.
+- 2026-12-19: Batch 05 selesai — Order engine + payment sandbox (`SANDBOX_FAKE`), `/[locale]/order/[invoice]?t=` (QR/VA/e-wallet/retail, SSE + polling), `@rd/worker` (`pg-boss` `expire-order` + `reconcile-payment`), CMS Pesanan (all/action/detail, tanpa aksi fulfillment) & CRUD Metode pembayaran. Belum ada fulfillment supplier / saldo (Batch 06–07).
 
 ### Batch selesai
 
@@ -48,14 +49,15 @@
 - **01A Pratinjau dashboard akun DEMO** (2026-12-12) — unit 56/56, E2E akun 30/30. Laporan: `progress/batch_reports/01A_BATCH_REPORT.md`.
 - **03 Halaman produk & checkout UI** (2026-12-13) — unit 100/100, integrasi 17/17, E2E 147/147 (+1 dilewati by design). Model `PaymentMethod` (D-023). Harga coret & bantuan "?" ditunda (OI-15). Laporan: `progress/batch_reports/03_BATCH_REPORT.md`.
 - **04 Auth & akun pengguna** (2026-12-16) — unit 112/112, integrasi 28/28, E2E 155/155 (+1 dilewati by design). D-024–D-027 (D-019 & D-022 digantikan). Laporan: `progress/batch_reports/04_BATCH_REPORT.md`.
+- **05 Order engine + payment (sandbox)** (2026-12-19) — unit 118/118, integrasi 35/35, E2E 169/169 (+1 dilewati by design), worker `pg-boss` smoke OK. D-028–D-029. Laporan: `progress/batch_reports/05_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 05 — Order engine + payment (sandbox)** (`12_BATCH_PROMPTS.md`). Gateway nyata menunggu OI-01 → adapter `SANDBOX_FAKE`. Order untuk pengguna login ditautkan ke `User`; `POST /api/orders` (kini 501) diganti.
+- **Batch 06 — Fulfillment otomatis + worker (sandbox)** (`12_BATCH_PROMPTS.md`). Supplier nyata menunggu OI-02 → adapter `SANDBOX_FAKE`. Konsumsi `OutboxJob` (`fulfill`), CRUD Supplier CMS, dan aksi pengiriman/refund di CMS Pesanan.
 
 ### Blocker / menunggu keputusan pemilik
 
-- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–04.
+- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–05.
 - OI-05 aset game: pemilik menaruh artwork judul nyata di `static/img/` (2026-12-12) — jangan dipakai sebelum ada keputusan izin.
 
 ## Catatan kerja (gotcha) — tambahkan saat ditemukan
@@ -98,6 +100,7 @@
 - `2026-12-16` — `next build` berjalan dengan NODE_ENV=production dan memuat modul server saat mengumpulkan data halaman → validasi env yang melempar error harus mengecualikan `NEXT_PHASE=phase-production-build` (contoh `lib/auth/secret.ts`).
 - `2026-12-16` — Vitest kadang gagal "failed to find the runner" / semua file 0 tes saat build atau dev berat berjalan bersamaan → jalankan ulang sendiri sebelum mencari bug.
 - `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
+- `2026-12-19` — Order engine (Batch 05): `deriveOrderToken(idempotencyKey)` memakai HMAC deterministik agar request paralel mengembalikan token identik; `SANDBOX_FAKE` & `/simulate-pay` mati total di production; `dev-outbox` E2E (`tests/e2e/helpers/auth.ts`) membaca file JSON langsung sehingga 4 worker paralel kadang menemui file yang belum selesai ditulis (`PW_WORKERS=1` bersih); `PaymentMethod` di CMS membutuhkan mapping `ENTITY_PREFIX` di `record-history.tsx` dan izin `suppliers.manage` di `audit-log.ts`.
 
 ## Kebersihan memori (WAJIB)
 

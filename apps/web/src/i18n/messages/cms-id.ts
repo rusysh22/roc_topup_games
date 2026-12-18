@@ -18,11 +18,16 @@ const cmsId = {
   greeting: "Halo, {name}",
   homeIntro: "Pilih modul untuk mulai bekerja.",
   modules: {
+    orders: { label: "Pesanan", hint: "Semua pesanan & perlu tindakan" },
+    payments: { label: "Pembayaran", hint: "Metode bayar & biaya" },
     catalog: { label: "Katalog", hint: "Game, kategori, SKU & harga" },
     promotions: { label: "Promosi", hint: "Banner beranda" },
     settings: { label: "Pengaturan", hint: "Pengguna CMS & log audit" },
   },
   items: {
+    ordersAll: "Semua pesanan",
+    ordersAction: "Perlu tindakan",
+    paymentMethods: "Metode pembayaran",
     games: "Game",
     categories: "Kategori",
     skus: "Produk/SKU",
@@ -33,6 +38,9 @@ const cmsId = {
     audit: "Log audit",
   },
   intro: {
+    ordersAll: "Semua pesanan pelanggan beserta rincian item dan pembayaran.",
+    ordersAction: "Pesanan yang tertahan (nominal berbeda) atau gagal yang butuh perhatian tim.",
+    paymentMethods: "Metode bayar, biaya admin, batas nominal, dan masa berlaku tagihan.",
     games:
       "Game yang dijual di toko. Hanya game berstatus Aktif dengan minimal satu SKU aktif yang tampil.",
     categories: "Tab kategori di beranda toko.",
@@ -246,6 +254,30 @@ const cmsId = {
   },
   audit: {
     changes: "Perubahan",
+  },
+  paymentMethod: {
+    sections: {
+      general: "Umum",
+      generalIntro: "Kode unik, nama tampilan di checkout, grup, dan gateway.",
+      fees: "Biaya & batas",
+      feesIntro: "Biaya = tetap + persen (basis poin), ditanggung pembeli atau toko.",
+      status: "Status & urutan",
+      statusIntro: "Hanya metode aktif yang tampil di checkout.",
+    },
+    tabs: { main: "Utama", fees: "Biaya & batas" },
+  },
+  order: {
+    tabs: { summary: "Ringkasan", payments: "Pembayaran", timeline: "Linimasa" },
+    sections: {
+      buyer: "Pembeli & akun",
+      lines: "Item pesanan",
+      totals: "Rincian biaya",
+      payments: "Riwayat pembayaran",
+      events: "Peristiwa order",
+    },
+    batch06Note:
+      "Aksi pengiriman & refund (proses ulang, tandai sukses, refund) hadir di Batch 06/07.",
+    noEvents: "Belum ada peristiwa.",
   },
 } as const;
 

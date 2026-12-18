@@ -59,6 +59,32 @@ enum FeePaidBy {
   STORE
 }
 
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  PROCESSING
+  MANUAL_QUEUE
+  ON_HOLD
+  SUCCESS
+  FAILED
+  REFUNDED
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+}
+
+enum OutboxStatus {
+  PENDING
+  DISPATCHED
+  FAILED
+}
+
 // ---------------------------------------------------------------- katalog
 
 model Category {
@@ -113,6 +139,7 @@ model Game {
   groups          SkuGroup[]
   skus            Sku[]
   savedIds        SavedGameId[]
+  orderLines      OrderLine[]
 
   @@index([categoryId, status, sortOrder])
 }
@@ -157,6 +184,7 @@ model Sku {
   updatedAt      DateTime      @updatedAt
   prices         SkuPrice[]
   suppliers      SkuSupplier[]
+  orderLines     OrderLine[]
 
   @@index([gameId, active, sortOrder])
 }
@@ -232,6 +260,7 @@ model PaymentMethod {
   sortOrder     Int          @default(0)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  payments      Payment[]
 
   @@index([active, group, sortOrder])
 }
@@ -306,6 +335,7 @@ model User {
   accounts         Account[]
   twoFactors       TwoFactor[]
   gameIds          SavedGameId[]
+  orders           Order[]
   cmsUser          CmsUser?
 }
 
@@ -402,4 +432,130 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([entity, entityId, createdAt])
+}
+
+// ---------------------------------------------------------------- pesanan & pembayaran (Batch 05)
+
+/// Pesanan pelanggan (05 §3, 02 §6.4). Semua harga dikunci saat dibuat; status hanya diubah
+/// lewat `transitionOrder()`. `publicTokenHash` = SHA-256 hex token halaman status.
+model Order {
+  id              String      @id @default(cuid())
+  invoice         String      @unique
+  publicTokenHash String
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  phone           String
+  email           String      @default("")
+  locale          String      @default("id")
+  status          OrderStatus @default(AWAITING_PAYMENT)
+  tier            PriceTier   @default(PUBLIC)
+  subtotal        BigInt
+  fee             BigInt
+  promoDiscount   BigInt      @default(0)
+  pointsUsed      Int         @default(0)
+  total           BigInt
+  pointsEarned    Int         @default(0)
+  idempotencyKey  String      @unique
+  ip              String      @default("")
+  expiresAt       DateTime
+  paidAt          DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  lines           OrderLine[]
+  payments        Payment[]
+  events          OrderEvent[]
+
+  @@index([status, expiresAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model OrderLine {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  skuId       String
+  sku         Sku      @relation(fields: [skuId], references: [id])
+  gameId      String
+  game        Game     @relation(fields: [gameId], references: [id])
+  qty         Int      @default(1)
+  unitPrice   BigInt
+  costPrice   BigInt   @default(0)
+  accountData Json
+  nickname    String   @default("")
+  skuNameId   String
+  skuNameEn   String   @default("")
+  gameNameId  String
+  gameNameEn  String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  methodId    String
+  method      PaymentMethod @relation(fields: [methodId], references: [id])
+  methodCode  String
+  methodGroup PaymentGroup
+  gateway     String
+  gatewayRef  String?       @unique
+  amount      BigInt
+  status      PaymentStatus @default(PENDING)
+  qrString    String        @default("")
+  vaNumber    String        @default("")
+  payCode     String        @default("")
+  deeplink    String        @default("")
+  payload     Json?
+  expiresAt   DateTime
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([orderId, status])
+}
+
+/// Append-only: trigger DB menolak UPDATE/DELETE/TRUNCATE.
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type       String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actor      String
+  data       Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  source      String
+  eventId     String
+  payloadHash String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  result      String    @default("")
+
+  @@unique([source, eventId])
+}
+
+model OutboxJob {
+  id             String       @id @default(cuid())
+  jobName        String
+  idempotencyKey String       @unique
+  payload        Json
+  status         OutboxStatus @default(PENDING)
+  runAt          DateTime     @default(now())
+  attempts       Int          @default(0)
+  lastError      String       @default("")
+  dispatchedAt   DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([status, runAt])
 }

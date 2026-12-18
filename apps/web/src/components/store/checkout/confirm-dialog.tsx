@@ -15,7 +15,8 @@ import { formatMoney } from "@/lib/format";
  * dialog menampilkan pesan jujur — tidak ada order, tidak ada tagihan, tidak ada sukses palsu.
  */
 
-export type SubmitState = "idle" | "sending" | "notReady" | "failed";
+export type SubmitState =
+  "idle" | "sending" | "notReady" | "priceChanged" | "rateLimited" | "gatewayDown" | "failed";
 
 export function ConfirmDialog({
   open,
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   needsAgreement,
   agreed,
   submit,
+  updatedTotal,
   locale,
   onAgree,
   onClose,
@@ -39,6 +41,7 @@ export function ConfirmDialog({
   needsAgreement: boolean;
   agreed: boolean;
   submit: SubmitState;
+  updatedTotal?: bigint | null;
   locale: Locale;
   onAgree: (value: boolean) => void;
   onClose: () => void;
@@ -49,6 +52,24 @@ export function ConfirmDialog({
   const points = contentLines(terms);
   const blocked = needsAgreement && !agreed;
   const done = submit === "notReady";
+  const hasMessage =
+    submit === "notReady" ||
+    submit === "priceChanged" ||
+    submit === "rateLimited" ||
+    submit === "gatewayDown" ||
+    submit === "failed";
+  const messageText =
+    submit === "priceChanged"
+      ? t("checkout.confirm.priceChanged", {
+          amount: formatMoney(updatedTotal ?? total, locale),
+        })
+      : submit === "rateLimited"
+        ? t("checkout.confirm.rateLimited")
+        : submit === "gatewayDown"
+          ? t("checkout.confirm.gatewayDown")
+          : submit === "failed"
+            ? t("checkout.confirm.failed")
+            : t("checkout.confirm.notReady");
 
   return (
     <Dialog
@@ -120,18 +141,18 @@ export function ConfirmDialog({
         </label>
       ) : null}
 
-      {submit === "notReady" || submit === "failed" ? (
+      {hasMessage ? (
         <p
           role="status"
           data-testid="submit-result"
           className={
-            submit === "failed"
-              ? "mt-4 flex gap-2.5 border border-peach px-3.5 py-3 text-[14px] leading-5 text-peach"
-              : "mt-4 flex gap-2.5 border border-steel bg-graphite px-3.5 py-3 text-[14px] leading-5"
+            submit === "notReady"
+              ? "mt-4 flex gap-2.5 border border-steel bg-graphite px-3.5 py-3 text-[14px] leading-5"
+              : "mt-4 flex gap-2.5 border border-peach px-3.5 py-3 text-[14px] leading-5 text-peach"
           }
         >
           <Info size={18} strokeWidth={1.5} aria-hidden="true" className="mt-px flex-none" />
-          {t(submit === "failed" ? "checkout.confirm.failed" : "checkout.confirm.notReady")}
+          {messageText}
         </p>
       ) : null}
     </Dialog>

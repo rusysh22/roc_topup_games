@@ -53,11 +53,11 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
   await buy(page).click();
   const dialog = page.getByRole("dialog", { name: "Konfirmasi pesanan" });
   await dialog.getByTestId("pay").click();
-  await expect(dialog.getByTestId("submit-result")).toBeVisible();
+  await expect(page).toHaveURL(/\/id\/order\/INV-/);
   expect(saves).toEqual([200]);
 
-  // Muat ulang: ID muncul di "ID tersimpan" dan terpilih karena isian sama; opsi simpan hilang.
-  await page.reload();
+  // Kembali ke halaman produk: ID muncul di "ID tersimpan" dan terpilih karena isian sama; opsi simpan hilang.
+  await page.goto("/id/topup/arena-legends");
   const picker = page.locator("#saved-id");
   await expect(picker).toBeVisible();
   await picker.selectOption({ index: 1 });

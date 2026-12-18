@@ -122,6 +122,9 @@ const checkoutEn = {
     back: "Review again",
     paying: "Processing order…",
     notReady: "Payments are not live yet. No order was created and you were not charged.",
+    priceChanged: "The price or fee just changed ({amount}). Refreshing the page.",
+    rateLimited: "Too many order attempts. Wait a moment and try again.",
+    gatewayDown: "This payment method is currently unavailable. Choose another method.",
     failed: "Could not reach the server. Please try again.",
   },
   info: {

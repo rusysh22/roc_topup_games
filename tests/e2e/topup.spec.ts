@@ -73,7 +73,9 @@ test.describe("halaman produk", () => {
 });
 
 test.describe("alur checkout", () => {
-  test("cek ID → nominal → metode → kontak → konfirmasi → Bayar jujur 501", async ({ page }) => {
+  test("cek ID → nominal → metode → kontak → konfirmasi → Bayar membuat order & arahkan ke /order", async ({
+    page,
+  }) => {
     await page.goto("/id/topup/arena-legends");
     await fillArenaAccount(page);
 
@@ -109,11 +111,9 @@ test.describe("alur checkout", () => {
     await expect(dialog).toContainText("+6281234567890"); // WA dinormalisasi ke 62 (CHK-16)
     await dialog.getByTestId("pay").click();
 
-    await expect(dialog.getByTestId("submit-result")).toContainText(
-      "Pembayaran belum aktif. Pesanan belum dibuat dan kamu tidak ditagih.",
-    );
-    expect(orders).toEqual([501]);
-    await expect(page).toHaveURL(/\/id\/topup\/arena-legends$/);
+    await expect(page).toHaveURL(/\/id\/order\/INV-[A-Z0-9]+\?t=[0-9a-f]{64}/);
+    expect(orders).toEqual([201]);
+    await expect(page.getByTestId("order-total")).toContainText("Rp 46.927");
   });
 
   test("ID tidak ditemukan → pesan peach, langkah 1 belum lengkap", async ({ page }) => {
@@ -191,22 +191,35 @@ test.describe("tanpa cek ID & batas metode", () => {
 });
 
 test.describe("API checkout", () => {
-  test("POST /api/orders tidak pernah membuat order (501) dan menolak body rusak (400)", async ({
+  test("POST /api/orders membuat order (201) + idempoten (200) dan menolak body rusak (400)", async ({
     request,
   }) => {
+    const key = `e2e-${Date.now()}-0123456789abcdef`;
+    const body = {
+      game: "arena-legends",
+      sku: "AL-DM-172",
+      method: "QRIS",
+      account: { userId: "12345678", zoneId: "2345" },
+      whatsapp: "6281234567890",
+      locale: "id",
+    };
     const ok = await request.post("/api/orders", {
-      headers: { "idempotency-key": "e2e-0123456789abcdef", "x-forwarded-for": "10.9.9.1" },
-      data: {
-        game: "arena-legends",
-        sku: "AL-DM-172",
-        method: "QRIS",
-        account: { userId: "12345678", zoneId: "2345" },
-        whatsapp: "6281234567890",
-        locale: "id",
-      },
+      headers: { "idempotency-key": key, "x-forwarded-for": "10.9.9.1" },
+      data: body,
     });
-    expect(ok.status()).toBe(501);
-    expect(await ok.json()).toEqual({ status: "NOT_IMPLEMENTED" });
+    expect(ok.status()).toBe(201);
+    const json1 = (await ok.json()) as { status: string; invoice: string; token: string };
+    expect(json1.status).toBe("CREATED");
+    expect(json1.invoice).toMatch(/^INV-/);
+
+    const dup = await request.post("/api/orders", {
+      headers: { "idempotency-key": key, "x-forwarded-for": "10.9.9.1" },
+      data: body,
+    });
+    expect(dup.status()).toBe(200);
+    const json2 = (await dup.json()) as { invoice: string; token: string };
+    expect(json2.invoice).toBe(json1.invoice);
+    expect(json2.token).toBe(json1.token);
 
     const bad = await request.post("/api/orders", {
       headers: { "x-forwarded-for": "10.9.9.1" },

@@ -17,11 +17,16 @@ const cmsEn = {
   greeting: "Hi, {name}",
   homeIntro: "Pick a module to start working.",
   modules: {
+    orders: { label: "Orders", hint: "All orders & needs action" },
+    payments: { label: "Payments", hint: "Payment methods & fees" },
     catalog: { label: "Catalog", hint: "Games, categories, SKUs & prices" },
     promotions: { label: "Promotions", hint: "Home banners" },
     settings: { label: "Settings", hint: "CMS users & audit log" },
   },
   items: {
+    ordersAll: "All orders",
+    ordersAction: "Needs action",
+    paymentMethods: "Payment methods",
     games: "Games",
     categories: "Categories",
     skus: "Products/SKUs",
@@ -32,6 +37,9 @@ const cmsEn = {
     audit: "Audit log",
   },
   intro: {
+    ordersAll: "All customer orders with line items and payment details.",
+    ordersAction: "Orders on hold (amount mismatch) or failed that need review.",
+    paymentMethods: "Payment methods, admin fees, amount limits, and expiry duration.",
     games: "Games sold in the store. Only Active games with at least one active SKU are shown.",
     categories: "Category tabs on the store home page.",
     skus: "Purchasable items with per-tier prices and supplier cost.",
@@ -242,6 +250,30 @@ const cmsEn = {
   },
   audit: {
     changes: "Changes",
+  },
+  paymentMethod: {
+    sections: {
+      general: "General",
+      generalIntro: "Unique code, checkout display name, group, and gateway adapter.",
+      fees: "Fees & limits",
+      feesIntro: "Fee = flat + percentage (basis points), paid by buyer or store.",
+      status: "Status & order",
+      statusIntro: "Only active methods appear at checkout.",
+    },
+    tabs: { main: "Main", fees: "Fees & limits" },
+  },
+  order: {
+    tabs: { summary: "Summary", payments: "Payments", timeline: "Timeline" },
+    sections: {
+      buyer: "Buyer & account",
+      lines: "Order items",
+      totals: "Amount breakdown",
+      payments: "Payment attempts",
+      events: "Order events",
+    },
+    batch06Note:
+      "Fulfillment & refund actions (retry, mark success, refund) arrive in Batch 06/07.",
+    noEvents: "No events yet.",
   },
 } satisfies Messages["cms"];
 

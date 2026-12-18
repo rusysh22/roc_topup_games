@@ -124,6 +124,9 @@ const checkoutId = {
     back: "Periksa lagi",
     paying: "Memproses pesanan…",
     notReady: "Pembayaran belum aktif. Pesanan belum dibuat dan kamu tidak ditagih.",
+    priceChanged: "Harga atau biaya baru saja diperbarui ({amount}). Halaman dimuat ulang.",
+    rateLimited: "Terlalu banyak percobaan membuat pesanan. Tunggu sebentar lalu coba lagi.",
+    gatewayDown: "Metode pembayaran ini sedang gangguan. Pilih metode lain.",
     failed: "Gagal menghubungi server. Coba lagi.",
   },
   info: {

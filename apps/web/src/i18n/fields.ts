@@ -430,6 +430,114 @@ export const FIELDS = {
     "Reason",
     "Recorded reason, if any.",
   ),
+
+  // Metode bayar
+  "paymentMethod.code": f(
+    "Kode",
+    "Kode unik metode, huruf besar. Contoh: QRIS, BCA_VA.",
+    "Code",
+    "Unique method code, uppercase. Example: QRIS, BCA_VA.",
+  ),
+  "paymentMethod.name": f(
+    "Nama tampilan",
+    "Nama metode yang dilihat pembeli di checkout.",
+    "Display name",
+    "Method name shown to buyers at checkout.",
+  ),
+  "paymentMethod.group": f(
+    "Grup",
+    "Kelompok metode bayar di checkout.",
+    "Group",
+    "Payment group at checkout.",
+  ),
+  "paymentMethod.gateway": f(
+    "Gateway",
+    "Adapter gateway yang memproses tagihan.",
+    "Gateway",
+    "Gateway adapter handling charges.",
+  ),
+  "paymentMethod.feeFlat": f(
+    "Biaya tetap",
+    "Tambahan biaya tetap dalam Rupiah.",
+    "Flat fee",
+    "Fixed fee in Rupiah.",
+  ),
+  "paymentMethod.feeBp": f(
+    "Biaya % (bp)",
+    "Basis poin: 100 = 1%, 70 = 0,7%.",
+    "Fee % (bp)",
+    "Basis points: 100 = 1%, 70 = 0.7%.",
+  ),
+  "paymentMethod.feePaidBy": f(
+    "Penanggung biaya",
+    "Apakah biaya ditambahkan ke tagihan pembeli atau ditanggung toko.",
+    "Fee paid by",
+    "Whether the fee is added to the buyer total or absorbed by the store.",
+  ),
+  "paymentMethod.minAmount": f(
+    "Minimal",
+    "Total tagihan minimum yang diizinkan.",
+    "Minimum",
+    "Minimum allowed order total.",
+  ),
+  "paymentMethod.maxAmount": f(
+    "Maksimal",
+    "Total tagihan maksimum (0 = tanpa batas).",
+    "Maximum",
+    "Maximum allowed order total (0 = no limit).",
+  ),
+  "paymentMethod.expiryMinutes": f(
+    "Kedaluwarsa (mnt)",
+    "Batas waktu pembayaran dalam menit.",
+    "Expiry (min)",
+    "Payment deadline in minutes.",
+  ),
+  "paymentMethod.sortOrder": f(
+    "Urutan",
+    "Angka kecil tampil lebih dulu.",
+    "Order",
+    "Smaller numbers appear first.",
+  ),
+  "paymentMethod.active": f(
+    "Aktif",
+    "Metode nonaktif tidak tampil di checkout.",
+    "Active",
+    "Inactive methods are hidden at checkout.",
+  ),
+
+  // Pesanan
+  "order.invoice": f("Invoice", "Nomor unik tagihan pesanan.", "Invoice", "Unique order invoice."),
+  "order.createdAt": f("Waktu", "Waktu pesanan dibuat.", "Time", "Order creation time."),
+  "order.product": f("Produk", "Game dan SKU yang dibeli.", "Product", "Game and SKU purchased."),
+  "order.phone": f("Pembeli", "Nomor WhatsApp pembeli.", "Buyer", "Buyer WhatsApp number."),
+  "order.method": f(
+    "Metode",
+    "Metode pembayaran yang dipilih.",
+    "Method",
+    "Selected payment method.",
+  ),
+  "order.status": f("Status", "Status pesanan saat ini.", "Status", "Current order status."),
+  "order.total": f(
+    "Total",
+    "Total tagihan termasuk biaya.",
+    "Total",
+    "Total amount including fee.",
+  ),
+  "order.subtotal": f(
+    "Subtotal",
+    "Harga item terkunci saat order dibuat.",
+    "Subtotal",
+    "Item price locked at creation.",
+  ),
+  "order.fee": f("Biaya", "Biaya metode pembayaran.", "Fee", "Payment method fee."),
+  "order.email": f("Email", "Email pembeli (opsional).", "Email", "Buyer email (optional)."),
+  "order.account": f(
+    "Akun tujuan",
+    "Data akun game yang diisi pembeli.",
+    "Target account",
+    "Game account data entered.",
+  ),
+  "order.expiresAt": f("Kedaluwarsa", "Batas waktu pembayaran.", "Expires at", "Payment deadline."),
 } as const satisfies Record<string, Entry>;
 
 export type FieldKey = keyof typeof FIELDS;

@@ -1,4 +1,13 @@
-import { History, LayoutGrid, Megaphone, Package, Settings, type LucideIcon } from "lucide-react";
+import {
+  CreditCard,
+  History,
+  LayoutGrid,
+  Megaphone,
+  Package,
+  ReceiptText,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { Permission } from "@/server/policy";
 
@@ -8,9 +17,12 @@ import type { Permission } from "@/server/policy";
  * server tetap mengecek izin di setiap halaman & aksi.
  *
  * Label lewat kamus: `cms.modules.<id>.label/hint` dan `cms.items.<item>`.
- * Modul lain (Pesanan, Supplier, Pembayaran, …) didaftarkan saat batch-nya dibangun.
+ * Modul lain (Supplier, Pelanggan, …) didaftarkan saat batch-nya dibangun.
  */
 export type CmsItemId =
+  | "ordersAll"
+  | "ordersAction"
+  | "paymentMethods"
   | "games"
   | "categories"
   | "skus"
@@ -20,7 +32,7 @@ export type CmsItemId =
   | "cmsUsers"
   | "audit";
 
-export type CmsModuleId = "catalog" | "promotions" | "settings";
+export type CmsModuleId = "orders" | "payments" | "catalog" | "promotions" | "settings";
 
 export type CmsItem = { id: CmsItemId; href: string; permission: Permission };
 
@@ -33,6 +45,25 @@ export type CmsModule = {
 };
 
 export const CMS_MODULES: readonly CmsModule[] = [
+  {
+    id: "orders",
+    icon: ReceiptText,
+    accent: "volt",
+    href: "/cms/orders",
+    items: [
+      { id: "ordersAll", href: "/cms/orders", permission: "orders.view" },
+      { id: "ordersAction", href: "/cms/orders/action", permission: "orders.view" },
+    ],
+  },
+  {
+    id: "payments",
+    icon: CreditCard,
+    accent: "bone",
+    href: "/cms/payments/methods",
+    items: [
+      { id: "paymentMethods", href: "/cms/payments/methods", permission: "suppliers.manage" },
+    ],
+  },
   {
     id: "catalog",
     icon: Package,
@@ -78,7 +109,9 @@ export function visibleModules(canAccess: (p: Permission) => boolean): CmsModule
 /** Modul aktif dari pathname tanpa locale, mis. "/cms/catalog/skus/abc" → catalog. */
 export function activeModule(path: string): { module?: CmsModule; item?: CmsItem } {
   for (const m of CMS_MODULES) {
-    for (const i of m.items) {
+    // Urutkan item terpanjang dulu agar `/cms/orders/action` menang atas `/cms/orders`.
+    const ordered = [...m.items].sort((a, b) => b.href.length - a.href.length);
+    for (const i of ordered) {
       if (path === i.href || path.startsWith(`${i.href}/`)) return { module: m, item: i };
     }
   }

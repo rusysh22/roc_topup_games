@@ -1,10 +1,12 @@
+import { existsSync } from "node:fs";
+import { PgBoss } from "pg-boss";
+
 /**
- * Entry worker Rusydani Diamond.
- *
- * Status Batch 00: STUB. Belum ada pg-boss dan belum ada job nyata — itu masuk
- * Batch 05/06 (`core_docs/05_ARCHITECTURE.md` §1 "Monolit modular", §2).
- * Menjalankan proses ini sekarang hanya menulis satu baris log lalu keluar,
- * supaya `npm run typecheck` dan CI mencakup paket ini sejak awal.
+ * Worker Rusydani Diamond (pg-boss) — 05 §1, 10 §1.3, Batch 05.
+ * Dijalankan langsung via `node src/index.ts` (Node 24 strip types: tanpa enum/namespace).
+ * Menjadwalkan:
+ * - `expire-order` setiap 1 menit (order kedaluwarsa → EXPIRED)
+ * - `reconcile-payment` setiap 5 menit (order > 2 menit → `getStatus`)
  */
 
 export type WorkerJobName =
@@ -17,11 +19,66 @@ export type WorkerJob = {
 };
 
 export function describeWorker(): string {
-  return "rd-worker: scaffold, belum ada job terdaftar (Batch 05/06)";
+  return "rd-worker: pg-boss active (expire-order, reconcile-payment)";
 }
 
-function main(): void {
+async function runInternalJob(job: "expire-order" | "reconcile-payment"): Promise<void> {
+  const baseUrl = process.env.APP_URL || "http://127.0.0.1:3000";
+  const authSecret =
+    process.env.BETTER_AUTH_SECRET || "rd-dev-only-better-auth-secret-not-for-production";
+  const secret = process.env.WORKER_SECRET || `worker:${authSecret}`;
+  const res = await fetch(`${baseUrl}/api/internal/jobs`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-worker-secret": secret,
+    },
+    body: JSON.stringify({ job }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    throw new Error(`internal job ${job} failed: ${res.status}`);
+  }
+}
+
+async function main(): Promise<void> {
+  if (existsSync(".env")) process.loadEnvFile(".env");
+  else if (existsSync("../../.env")) process.loadEnvFile("../../.env");
+
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    console.log(describeWorker());
+    return;
+  }
+
+  const boss = new PgBoss({ connectionString, max: 1 });
+  boss.on("error", (err) => console.error("pg-boss error:", err));
+
+  await boss.start();
+  await boss.createQueue("expire-order");
+  await boss.createQueue("reconcile-payment");
+
+  await boss.schedule("expire-order", "* * * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.schedule("reconcile-payment", "*/5 * * * *", {}, { tz: "Asia/Jakarta" });
+
+  await boss.work("expire-order", async () => {
+    await runInternalJob("expire-order");
+  });
+  await boss.work("reconcile-payment", async () => {
+    await runInternalJob("reconcile-payment");
+  });
+
   console.log(describeWorker());
+
+  const stop = async () => {
+    await boss.stop();
+    process.exit(0);
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

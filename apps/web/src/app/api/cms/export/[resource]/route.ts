@@ -7,6 +7,8 @@ import { listCategories } from "@/server/catalog/categories";
 import type { ListResult } from "@/server/catalog/common";
 import { listGames } from "@/server/catalog/games";
 import { listSkus, priceOf, primaryCost } from "@/server/catalog/skus";
+import { listCmsOrders } from "@/server/cms/orders";
+import { listCmsPaymentMethods } from "@/server/cms/payment-methods";
 import { currentActor } from "@/server/cms-auth";
 import { ForbiddenError } from "@/server/policy";
 
@@ -86,6 +88,49 @@ const EXPORTERS: Record<string, Exporter> = {
       priceOf(r, "PUBLIC"),
       codeLabel("pricingMode", r.pricingMode, locale),
       codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  paymentMethods: {
+    columns: [
+      "paymentMethod.code",
+      "paymentMethod.name",
+      "paymentMethod.group",
+      "paymentMethod.gateway",
+      "paymentMethod.feeFlat",
+      "paymentMethod.feePaidBy",
+      "paymentMethod.active",
+    ],
+    fetch: (actor, page, filters, q) => listCmsPaymentMethods(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listCmsPaymentMethods>>["rows"][number], locale) => [
+      r.code,
+      r.nameId,
+      codeLabel("paymentGroup", r.group, locale),
+      r.gateway,
+      r.feeFlat,
+      codeLabel("feePaidBy", r.feePaidBy, locale),
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  orders: {
+    columns: [
+      "order.invoice",
+      "order.createdAt",
+      "order.product",
+      "order.phone",
+      "order.method",
+      "order.status",
+      "order.total",
+    ],
+    fetch: (actor, page, filters, q) =>
+      listCmsOrders(actor, { page, filters, q }, { needsActionOnly: filters.needsAction === "1" }),
+    row: (r: Awaited<ReturnType<typeof listCmsOrders>>["rows"][number], locale) => [
+      r.invoice,
+      r.createdAt.toISOString(),
+      r.lines[0] ? `${r.lines[0].gameNameId} · ${r.lines[0].skuNameId}` : "",
+      r.phone,
+      r.payments[0]?.method.nameId ?? r.payments[0]?.methodCode ?? "",
+      codeLabel("orderStatus", r.status, locale),
+      r.total,
     ],
   },
 };

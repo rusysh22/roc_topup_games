@@ -7,5 +7,8 @@
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg-boss": "^12.43.0"
   }
 }

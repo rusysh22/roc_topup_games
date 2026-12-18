@@ -144,6 +144,36 @@ export const CODES = {
     AccountSchema: c("Skema input akun", "Account schema", "fog"),
     Banner: c("Banner", "Banner", "fog"),
     CmsUser: c("Pengguna CMS", "CMS user", "fog"),
+    PaymentMethod: c("Metode bayar", "Payment method", "fog"),
+    Order: c("Pesanan", "Order", "fog"),
+  },
+  orderStatus: {
+    AWAITING_PAYMENT: c("Menunggu bayar", "Awaiting payment", "bone", "", "", true),
+    PAID: c("Dibayar", "Paid", "bone"),
+    PROCESSING: c("Diproses", "Processing", "bone", "", "", true),
+    MANUAL_QUEUE: c("Antrean manual", "Manual queue", "bone"),
+    ON_HOLD: c("Ditahan (verifikasi)", "On hold", "peach"),
+    SUCCESS: c("Selesai", "Completed", "volt"),
+    FAILED: c("Gagal", "Failed", "peach"),
+    REFUNDED: c("Dikembalikan", "Refunded", "fog"),
+    EXPIRED: c("Kedaluwarsa", "Expired", "fog"),
+    CANCELLED: c("Dibatalkan", "Cancelled", "fog"),
+  },
+  paymentStatus: {
+    PENDING: c("Menunggu", "Pending", "bone", "", "", true),
+    PAID: c("Dibayar", "Paid", "volt"),
+    EXPIRED: c("Kedaluwarsa", "Expired", "fog"),
+    FAILED: c("Gagal", "Failed", "peach"),
+  },
+  paymentGroup: {
+    QRIS: c("QRIS", "QRIS", "fog"),
+    EWALLET: c("E-Wallet", "E-Wallet", "fog"),
+    VA: c("Virtual Account", "Virtual Account", "fog"),
+    RETAIL: c("Gerai retail", "Retail store", "fog"),
+  },
+  feePaidBy: {
+    BUYER: c("Pembeli", "Buyer", "fog"),
+    STORE: c("Toko", "Store", "volt"),
   },
 } as const satisfies Record<string, Record<string, Entry>>;
 

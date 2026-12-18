@@ -2,10 +2,11 @@
  * English dictionary. Must satisfy the exact shape of `id.ts` (see `satisfies Messages`).
  * Any key drift fails `npm run typecheck` and `tests/unit/i18n.test.ts`.
  */
-import cmsEn from "./cms-en";
-import checkoutEn from "./checkout-en";
 import accountLiveEn from "./account-live-en";
 import authEn from "./auth-en";
+import checkoutEn from "./checkout-en";
+import cmsEn from "./cms-en";
+import orderEn from "./order-en";
 import type { Messages } from "./id";
 
 const en = {
@@ -246,6 +247,7 @@ const en = {
   checkout: checkoutEn,
   auth: authEn,
   accountLive: accountLiveEn,
+  order: orderEn,
   health: {
     ok: "ok",
   },

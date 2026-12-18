@@ -2,6 +2,16 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-19 — Batch 05 / order engine + payment (sandbox)
+
+- Migrasi `20261218170000_orders_payment`: `Order`, `OrderLine`, `Payment`, `OrderEvent` (trigger append-only `order_event_no_update_delete` & `order_event_no_truncate`), `WebhookEvent`, `OutboxJob`.
+- Order engine (`server/orders/*`, `lib/orders/rules.ts`): token publik deterministik `deriveOrderToken(idempotencyKey)` + `publicTokenHash` (`timingSafeEqual`, D-028), state machine `transitionOrder()` (`FOR UPDATE` + `ALLOWED_TRANSITIONS` + `OrderEvent` + `OutboxJob`), `createOrder()` (idempoten, server-side `quoteMethod`, `409 PRICE_CHANGED`, charge gateway di luar transaksi DB), Turnstile opsional (D-029).
+- Adapter `PaymentGateway` & `SANDBOX_FAKE` (HMAC-SHA256 webhook verification, non-production only), webhook idempoten `WebhookEvent` (`ON_HOLD` saat nominal dibayar berbeda), job `expireDueOrders()` & `reconcilePendingPayments()`, worker `pg-boss` (`apps/worker/src/index.ts`, `@rd/worker`) + `/api/internal/jobs`.
+- Storefront `/[locale]/order/[invoice]?t=` (`OrderView`): QR SVG + corner pulse (`qrcode`), VA monospace + salin + akordeon m-Banking/ATM, e-wallet deeplink, kode retail, countdown & stepper (P1–P6), SSE (`/api/orders/[invoice]/stream`) + fallback polling 5 dtk, simulator non-prod (`simulate-pay`).
+- CMS: **Metode pembayaran** (`/cms/payments/methods` CRUD + bulk + CSV + audit `PaymentMethod`) dan **Pesanan** (`/cms/orders`, `/cms/orders/action`, `/cms/orders/[id]` Odoo-style status bar & tab Ringkasan/Pembayaran/Linimasa, masking WA `maskPhone`, CSV).
+- Perbaikan saat verifikasi: kontras `text-ash` → `text-fog` di panel QRIS (axe WCAG 2 AA), E2E VA memakai kode `VA_BCA`, `RecordHistory`/`recordHistory` mendukung `PaymentMethod` → `suppliers.manage`.
+- Tes: unit 118/118, integrasi 35/35 (`orders.test.ts` 7 baru), E2E 169/169 (+1 dilewati by design, `PW_WORKERS=1`). Screenshot `design/screenshots/05-*.png` (11 layar).
+
 ## 2026-12-16 — Batch 04 / auth & akun pengguna
 
 - Better Auth 1.7.30: daftar email + password dengan verifikasi OTP, masuk password / OTP email, lupa password, Google bila dikonfigurasi, 2FA TOTP + kode cadangan, sesi + cabut. Rate limit auth per IP & per email. Email dev ke kotak surat lokal `/id/dev/mail`, production SMTP (D-024). Migrasi `auth_init`.

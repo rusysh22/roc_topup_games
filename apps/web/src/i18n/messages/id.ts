@@ -10,6 +10,7 @@ import cmsId from "./cms-id";
 import checkoutId from "./checkout-id";
 import accountLiveId from "./account-live-id";
 import authId from "./auth-id";
+import orderId from "./order-id";
 
 const id = {
   common: {
@@ -249,6 +250,7 @@ const id = {
   checkout: checkoutId,
   auth: authId,
   accountLive: accountLiveId,
+  order: orderId,
   health: {
     ok: "ok",
   },

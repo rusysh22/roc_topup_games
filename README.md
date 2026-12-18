@@ -2,7 +2,7 @@
 
 Platform top up game & produk digital — storefront dark-mode bilingual (ID/EN) + CMS back office.
 
-**Status:** Batch 00–02 selesai (bootstrap, design system, katalog + CMS). Berikutnya Batch 03 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
+**Status:** Batch 00–05 selesai (bootstrap, design system, katalog + CMS, checkout, auth & akun, order engine + payment sandbox). Berikutnya Batch 06 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
 
 - Gambaran & cara kerja vibe coding: [core_docs/00_VIBE_CODING_GUIDE.md](core_docs/00_VIBE_CODING_GUIDE.md)
 - Kebutuhan produk: [core_docs/02_PRD.md](core_docs/02_PRD.md)
@@ -26,10 +26,11 @@ npm run dev              # http://localhost:3000 → dialihkan ke /id atau /en
 
 Salin `.env.example` ke `.env` dulu. Untuk `prisma dev` wajib `DATABASE_POOL_MAX=1` (D-016). Alternatif: Postgres lewat `docker compose up -d` (`compose.yaml`, termasuk MinIO & Mailpit).
 
-CMS: http://localhost:3000/id/cms → login dev memilih pengguna demo (Owner/Ops/CS/Finance/Konten). Login dev hanya aktif di luar production; auth penuh menyusul Batch 04.
+CMS: http://localhost:3000/id/cms → masuk dengan akun CMS yang diundang + 2FA TOTP (akun demo seed: `owner@demo.local` / `Rahasia-Dev-123`; kode/URI TOTP tercetak saat `npm run db:seed:dev`).
 
 | Perintah | Fungsi |
 |---|---|
+| `npm run dev -w @rd/worker` | jalankan worker `pg-boss` (`expire-order` & `reconcile-payment`) |
 | `npm run format:check` / `npm run format` | cek / rapikan format |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript web + worker |
@@ -41,9 +42,9 @@ CMS: http://localhost:3000/id/cms → login dev memilih pengguna demo (Owner/Ops
 
 CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua perintah di atas.
 
-Katalog komponen & semua state-nya: http://localhost:3000/id/dev/ui (hanya mode dev).
+Katalog komponen & semua state-nya: http://localhost:3000/id/dev/ui (hanya mode dev). Outbox email dev: http://localhost:3000/id/dev/mail.
 
-Pratinjau dashboard akun (data DEMO, D-022): http://localhost:3000/id/account. Untuk build production demo/staging: `RD_ACCOUNT_PREVIEW=1 npm run build` (tanpa flag → 404). Screenshot: `design/screenshots/account-preview/`.
+Akun pelanggan (auth asli & 2FA): http://localhost:3000/id/account.
 
 ## Catatan agent
 

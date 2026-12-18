@@ -38,9 +38,11 @@ export async function recordHistory(actor: Actor, entity: string, entityId: stri
   const permission =
     entity === "Banner"
       ? "promos.manage"
-      : entity === "CmsUser"
-        ? "cms.users.manage"
-        : "catalog.manage";
+      : entity === "PaymentMethod"
+        ? "suppliers.manage"
+        : entity === "CmsUser"
+          ? "cms.users.manage"
+          : "catalog.manage";
   if (!can(actor.role, permission) && !can(actor.role, "audit.view")) return [];
   return db.auditLog.findMany({
     where: { entity, entityId },

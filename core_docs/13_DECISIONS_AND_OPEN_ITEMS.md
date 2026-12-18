@@ -31,6 +31,8 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-025 — Login CMS = akun Better Auth + `CmsUser`** (2026-12-16, Batch 04; menggantikan D-019). Tautan otomatis hanya lewat email **terverifikasi** yang diundang Owner (Pengaturan › Pengguna CMS, email undangan); 2FA TOTP wajib (tanpa 2FA → diarahkan ke pengaturan akun); sesi CMS maks 12 jam sejak dibuat; keluar CMS = keluar sesi. Guard: tidak bisa ubah peran/nonaktifkan diri sendiri, Owner aktif terakhir dilindungi.
 - **D-026 — Akun CMS seed dev memakai kredensial yang diketahui** (2026-12-16, Batch 04). Password + rahasia TOTP tetap (`lib/auth/dev-credentials.ts`, override `SEED_CMS_PASSWORD`/`SEED_CMS_TOTP_SECRET`) agar demo & E2E bisa masuk (E2E menghitung TOTP). Seed menolak berjalan di production.
 - **D-027 — Status masuk di header diambil di klien; simpan ID dari checkout opt-in** (2026-12-16, Batch 04). Header memanggil `/api/auth/get-session` (beranda tidak perlu membaca cookie di server). Checkout menyimpan ID game ke akun hanya bila "Simpan ID ini" dicentang, lewat `POST /api/account/game-ids` (same-origin, maks 20). Dependensi baru: `better-auth`, `nodemailer`, `qrcode`.
+- **D-028 — Token publik order deterministik dari `idempotencyKey`** (2026-12-19, Batch 05). `deriveOrderToken(idempotencyKey)` memakai HMAC-SHA256 atas `resolveAuthSecret()`, dan DB hanya menyimpan `sha256(token)` (`publicTokenHash`) yang diverifikasi `timingSafeEqual` — membuat 10 request paralel idempoten mengembalikan token dan URL `/order/[invoice]?t=` yang persis sama tanpa menyimpan token mentah di DB.
+- **D-029 — Fallback env non-production untuk Turnstile, sandbox webhook, & internal worker** (2026-12-19, Batch 05). Ketika `TURNSTILE_SECRET` belum diisi (dev/E2E sebelum OI-09), `verifyTurnstile()` dilewati bersih (`configured: false`). `SANDBOX_WEBHOOK_SECRET` dan `WORKER_SECRET` memiliki fallback derivasi `resolveAuthSecret()` di luar production; `SANDBOX_FAKE` & endpoint `/simulate-pay` terkunci mati di `NODE_ENV === "production"`. Dependensi baru: `pg-boss@12.43.0` di `@rd/worker`.
 
 ### Ditunda dari Batch 02 (bukan keputusan baru, hanya penjadwalan)
 
@@ -40,7 +42,7 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 
 | ID | Prioritas | Pertanyaan | Memblokir |
 |---|---|---|---|
-| OI-01 | P0 | Payment gateway mana? (Xendit / Midtrans / Tripay / Duitku / lain) + akun sandbox | Adapter nyata Batch 05, rilis |
+| OI-01 | P0 | Payment gateway mana? (Xendit / Midtrans / Tripay / Duitku / lain) + akun sandbox (Batch 05 memakai `SANDBOX_FAKE`) | Adapter nyata, rilis |
 | OI-02 | P0 | Supplier H2H mana? (Digiflazz / VIP Reseller / Apigames / lain) + akses dev | Adapter nyata Batch 06, rilis |
 | OI-03 | P1 | Penyedia WhatsApp API (resmi Meta Cloud API / BSP / gateway lain)? | Notifikasi WA Batch 09 |
 | OI-04 | P0 | Badan usaha, alamat, NPWP untuk footer & invoice; pendaftaran PSE Komdigi | Rilis publik |

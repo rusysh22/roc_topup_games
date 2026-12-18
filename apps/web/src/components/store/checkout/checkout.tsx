@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TextField } from "@/components/ui/text-field";
@@ -82,6 +83,7 @@ export function Checkout({
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
 }) {
+  const router = useRouter();
   const t = createTranslator(locale);
 
   // ---------------------------------------------------------------- langkah 1: akun
@@ -239,6 +241,7 @@ export function Checkout({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [submit, setSubmit] = useState<SubmitState>("idle");
+  const [updatedTotal, setUpdatedTotal] = useState<bigint | null>(null);
   const idemKey = useRef("");
 
   function onBuy() {
@@ -252,6 +255,7 @@ export function Checkout({
     }
     idemKey.current = newKey();
     setAgreed(false);
+    setUpdatedTotal(null);
     setSubmit("idle");
     setConfirmOpen(true);
   }
@@ -287,9 +291,37 @@ export function Checkout({
           whatsapp: waNorm,
           email: email.trim() || undefined,
           locale,
+          expectedTotal: total.toString(),
         }),
       });
-      // Batch 05 mengganti ini dengan redirect ke halaman pembayaran.
+      const data = (await res.json().catch(() => null)) as {
+        status?: string;
+        invoice?: string;
+        token?: string;
+        currentTotal?: string;
+      } | null;
+
+      if ((res.status === 201 || res.status === 200) && data?.invoice && data?.token) {
+        setConfirmOpen(false);
+        router.push(
+          `/${locale}/order/${encodeURIComponent(data.invoice)}?t=${encodeURIComponent(data.token)}` as never,
+        );
+        return;
+      }
+      if (res.status === 409 && data?.status === "PRICE_CHANGED") {
+        setUpdatedTotal(data.currentTotal ? BigInt(data.currentTotal) : null);
+        setSubmit("priceChanged");
+        router.refresh();
+        return;
+      }
+      if (res.status === 429) {
+        setSubmit("rateLimited");
+        return;
+      }
+      if (res.status === 502) {
+        setSubmit("gatewayDown");
+        return;
+      }
       setSubmit(res.status === 501 ? "notReady" : "failed");
     } catch {
       setSubmit("failed");
@@ -513,6 +545,7 @@ export function Checkout({
         needsAgreement={product.delivery === "MANUAL" || check.status !== "FOUND"}
         agreed={agreed}
         submit={submit}
+        updatedTotal={updatedTotal}
         locale={locale}
         onAgree={setAgreed}
         onClose={() => setConfirmOpen(false)}
