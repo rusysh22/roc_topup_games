@@ -4,8 +4,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PriceTier, ResellerAppStatus, WalletAdjustStatus } from "@/generated/prisma/enums";
 import { maskPhone } from "@/lib/orders/rules";
 
-import type { Actor } from "../audit";
-import { listResult, paging, searchTerm, type ListQuery } from "../catalog/common";
+import { writeAudit, type Actor } from "../audit";
+import { listResult, NotFoundError, paging, searchTerm, type ListQuery } from "../catalog/common";
 import { db } from "../db";
 import { assertCan, can } from "../policy";
 
@@ -181,4 +181,170 @@ export async function listCmsResellerApps(actor: Actor, query: ListQuery = {}) {
   ]);
 
   return listResult(rows, total, page);
+}
+
+/**
+ * Poin pengguna (feedback klien, OI-18): dapat / pakai / kedaluwarsa / sisa per akun.
+ * "Dipakai" = penukaran dikurangi poin yang dikembalikan saat order batal (ADJUST ORDER_RELEASE).
+ */
+export async function listCmsPointBalances(actor: Actor, query: ListQuery = {}) {
+  assertCan(actor.role, "orders.view");
+  const { skip, take, page } = paging(query);
+  const q = searchTerm(query.q);
+  const where: Prisma.UserWhereInput = {
+    pointEntries: { some: {} },
+    ...(q && {
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+      ],
+    }),
+  };
+  const [users, total] = await Promise.all([
+    db.user.findMany({
+      where,
+      orderBy: [{ pointBalance: "desc" }, { createdAt: "desc" }],
+      skip,
+      take,
+      select: { id: true, name: true, email: true, tier: true, pointBalance: true },
+    }),
+    db.user.count({ where }),
+  ]);
+  const sums = users.length
+    ? await db.pointEntry.groupBy({
+        by: ["userId", "type", "refType"],
+        where: { userId: { in: users.map((u) => u.id) } },
+        _sum: { points: true },
+      })
+    : [];
+  const agg = new Map<
+    string,
+    { earned: number; used: number; expired: number; adjusted: number }
+  >();
+  for (const u of users) agg.set(u.id, { earned: 0, used: 0, expired: 0, adjusted: 0 });
+  for (const s of sums) {
+    const a = agg.get(s.userId);
+    if (!a) continue;
+    const pts = s._sum.points ?? 0;
+    if (s.type === "EARN") a.earned += pts;
+    else if (s.type === "REDEEM") a.used += -pts;
+    else if (s.type === "EXPIRE") a.expired += -pts;
+    else if (s.refType === "ORDER_RELEASE") a.used -= pts;
+    else a.adjusted += pts;
+  }
+  return listResult(
+    users.map((u) => ({ ...u, ...agg.get(u.id)! })),
+    total,
+    page,
+  );
+}
+
+/** Daftar redeem kode promo (feedback klien, OI-18). */
+export async function listCmsPromoRedemptions(actor: Actor, query: ListQuery = {}) {
+  assertCan(actor.role, "promos.manage");
+  const { skip, take, page } = paging(query);
+  const q = searchTerm(query.q);
+  const f = query.filters ?? {};
+  const status =
+    f.status && ["RESERVED", "USED", "RELEASED"].includes(f.status)
+      ? (f.status as "RESERVED")
+      : undefined;
+  const where: Prisma.PromoRedemptionWhereInput = {
+    ...(status && { status }),
+    ...(f.promo && { promoId: f.promo }),
+    ...(q && {
+      OR: [
+        { promo: { code: { contains: q, mode: "insensitive" } } },
+        { order: { invoice: { contains: q, mode: "insensitive" } } },
+        { order: { email: { contains: q, mode: "insensitive" } } },
+      ],
+    }),
+  };
+  const [rows, total] = await Promise.all([
+    db.promoRedemption.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }],
+      skip,
+      take,
+      include: {
+        promo: { select: { id: true, code: true } },
+        order: {
+          select: {
+            id: true,
+            invoice: true,
+            status: true,
+            email: true,
+            total: true,
+            user: { select: { name: true } },
+          },
+        },
+      },
+    }),
+    db.promoRedemption.count({ where }),
+  ]);
+  return listResult(rows, total, page);
+}
+
+const VALID_TIER_EDIT: readonly PriceTier[] = ["PUBLIC", "MEMBER", "RESELLER"];
+
+export class CustomerConflictError extends Error {
+  constructor(readonly field: "email" | "phone") {
+    super(`conflict:${field}`);
+  }
+}
+
+/**
+ * Edit profil pelanggan dari CMS (feedback klien): nama, email, WhatsApp, level (tier).
+ * Izin `customers.manage`. Email berubah → status verifikasi direset & sesi dicabut.
+ */
+export async function updateCmsCustomer(
+  actor: Actor,
+  userId: string,
+  input: { name: string; email: string; phone: string; tier: string },
+) {
+  assertCan(actor.role, "customers.manage");
+  if (!VALID_TIER_EDIT.includes(input.tier as PriceTier)) throw new Error("tier");
+  const tier = input.tier as PriceTier;
+  return db.$transaction(async (tx) => {
+    const before = await tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, phone: true, tier: true, emailVerified: true },
+    });
+    if (!before) throw new NotFoundError();
+    const emailChanged = before.email !== input.email;
+    if (emailChanged) {
+      const dup = await tx.user.findFirst({
+        where: { email: input.email, id: { not: userId } },
+        select: { id: true },
+      });
+      if (dup) throw new CustomerConflictError("email");
+    }
+    if (input.phone && input.phone !== before.phone) {
+      const dup = await tx.user.findFirst({
+        where: { phone: input.phone, id: { not: userId } },
+        select: { id: true },
+      });
+      if (dup) throw new CustomerConflictError("phone");
+    }
+    const after = await tx.user.update({
+      where: { id: userId },
+      data: {
+        name: input.name,
+        email: input.email,
+        phone: input.phone,
+        tier,
+        ...(emailChanged && { emailVerified: false }),
+      },
+      select: { id: true, name: true, email: true, phone: true, tier: true, emailVerified: true },
+    });
+    if (emailChanged) await tx.session.deleteMany({ where: { userId } });
+    await writeAudit(tx, actor, {
+      action: "update",
+      entity: "User",
+      entityId: userId,
+      before,
+      after,
+    });
+    return after;
+  });
 }

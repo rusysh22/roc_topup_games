@@ -11,7 +11,7 @@ import { discountPercent, formatInteger, formatMoney, formatScaled } from "@/lib
 import { localePath } from "@/lib/routes";
 import type { HomeAnnouncement } from "@/server/catalog/storefront";
 
-import type { ContinueItem, FlashItem, HotItem, TrustData } from "./types";
+import type { FlashItem, HotItem, TrustData } from "./types";
 
 /** Kotak inisial 40×40 (mockup `.thumb`) — ikon game sampai aset resmi tersedia. */
 function Thumb({ initials }: { initials: string }) {
@@ -22,44 +22,6 @@ function Thumb({ initials }: { initials: string }) {
     >
       {initials}
     </span>
-  );
-}
-
-/** Panel "Lanjutkan top up" (mockup `.cont`) — disembunyikan ≤960px. */
-export function ContinuePanel({
-  items,
-  locale,
-}: {
-  items: readonly ContinueItem[];
-  locale: Locale;
-}) {
-  const t = createTranslator(locale);
-  return (
-    <aside className="cf hidden min-[961px]:block">
-      <div className="in p-[18px]">
-        <h2 className="t-h3 mb-3">{t("home.continueTitle")}</h2>
-        <ul>
-          {items.map((item) => (
-            <li key={item.slug}>
-              <Link
-                href={localePath(locale, `/topup/${item.slug}`)}
-                className="group flex items-center gap-3 border-t border-steel py-2.5"
-              >
-                <Thumb initials={item.initials} />
-                <span className="min-w-0">
-                  <span className="block transition-colors duration-[140ms] group-hover:text-volt">
-                    {item.name}
-                  </span>
-                  <span className="block truncate text-[13px] leading-5 text-fog">
-                    {item.account[locale]}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </aside>
   );
 }
 

@@ -67,6 +67,8 @@ export type ProductDetail = {
   region: string;
   /** Slug kategori (untuk game terkait). */
   category: string;
+  /** Pop up info kategori (CMS › Kategori). `key` berubah saat isi diubah → tampil lagi. */
+  categoryNotice?: { key: string; title: L10n; body: L10n };
   delivery: DeliveryType;
   /** Game mendukung cek nickname lewat supplier (CHK-03). */
   idCheck: boolean;
@@ -101,7 +103,17 @@ export async function getProduct(
     where: { slug, status: "ACTIVE", category: { active: true } },
     include: {
       accountSchema: true,
-      category: { select: { slug: true } },
+      category: {
+        select: {
+          slug: true,
+          updatedAt: true,
+          noticeActive: true,
+          noticeTitleId: true,
+          noticeTitleEn: true,
+          noticeId: true,
+          noticeEn: true,
+        },
+      },
       groups: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
       skus: {
         where: { active: true, prices: { some: { tier } } },
@@ -184,6 +196,14 @@ export async function getProduct(
     coverUrl: mediaUrl(game.coverKey),
     region: game.region,
     category: game.category.slug,
+    ...(game.category.noticeActive &&
+      game.category.noticeId.trim() && {
+        categoryNotice: {
+          key: `${game.category.slug}:${game.category.updatedAt.getTime()}`,
+          title: l10n(game.category.noticeTitleId, game.category.noticeTitleEn),
+          body: l10n(game.category.noticeId, game.category.noticeEn),
+        },
+      }),
     delivery: game.deliveryType,
     idCheck: game.supportsIdCheck,
     fields,

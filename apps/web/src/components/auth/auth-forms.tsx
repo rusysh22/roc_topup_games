@@ -6,7 +6,9 @@ import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { Turnstile } from "@/components/ui/turnstile";
 import type { Locale } from "@/i18n/config";
+import { COUNTRY_CODES } from "@/lib/checkout/account";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
 import type { AuthFormState } from "@/server/auth-actions";
@@ -111,6 +113,32 @@ export function SignUpForm({
           error={tk(state.fields?.email)}
           required
         />
+        <TextField
+          label={t("auth.fields.phone")}
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder={t("auth.fields.phonePlaceholder")}
+          hint={t("auth.fields.phoneHint")}
+          defaultValue={state.values?.phone ?? ""}
+          error={tk(state.fields?.phone)}
+          required
+          leading={
+            <select
+              name="cc"
+              aria-label={t("auth.fields.countryCode")}
+              defaultValue={state.values?.cc ?? "62"}
+              className="num h-full cursor-pointer bg-transparent pr-1 pl-3 text-[14px] font-medium outline-none"
+            >
+              {COUNTRY_CODES.map((c) => (
+                <option key={c.code} value={c.code} className="bg-graphite">
+                  {c.iso} +{c.code}
+                </option>
+              ))}
+            </select>
+          }
+        />
         <PasswordField
           locale={locale}
           label={t("auth.fields.password")}
@@ -129,6 +157,7 @@ export function SignUpForm({
           required
         />
         <Checkbox name="agree" label={t("auth.signUp.agree")} error={tk(state.fields?.agree)} />
+        <Turnstile locale={locale} resetKey={state} />
         <SubmitButton pending={pending} label={t("auth.signUp.submit")} locale={locale} />
       </form>
       <p className="text-center text-[14px] text-fog">
@@ -197,6 +226,7 @@ export function ForgotForm({ locale, action }: { locale: Locale; action: Action 
         error={tk(state.fields?.email)}
         required
       />
+      <Turnstile locale={locale} resetKey={state} />
       <SubmitButton pending={pending} label={t("auth.forgot.submit")} locale={locale} />
       <Link
         href={localePath(locale, "/auth/sign-in")}

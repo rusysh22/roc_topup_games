@@ -1,5 +1,7 @@
 import "server-only";
 
+import { Prisma } from "@/generated/prisma/client";
+
 import type { Actor } from "../audit";
 import { db } from "../db";
 import { assertCan } from "../policy";
@@ -23,6 +25,69 @@ function wibMidnightUtc(date: Date): Date {
 function pctDelta(curr: bigint, prev: bigint): number | null {
   if (prev === 0n) return curr > 0n ? 100 : 0;
   return Number(((curr - prev) * 100n) / prev);
+}
+
+/** Awal bulan WIB (UTC) untuk `date`, digeser `offset` bulan. */
+export function wibMonthStart(date: Date, offset = 0): Date {
+  const d = new Date(date.getTime() + WIB_MS);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + offset;
+  const first = new Date(Date.UTC(y, m, 1));
+  return new Date(first.getTime() - WIB_MS);
+}
+
+type MonthAgg = { orders: number; revenue: bigint; cost: bigint };
+
+async function monthAggregate(from: Date, to: Date): Promise<MonthAgg> {
+  const schema = process.env.DATABASE_SCHEMA || "public";
+  if (!/^[a-zA-Z0-9_]+$/.test(schema)) throw new Error("DATABASE_SCHEMA tidak valid");
+  const orderT = Prisma.raw(`"${schema}"."Order"`);
+  const lineT = Prisma.raw(`"${schema}"."OrderLine"`);
+  const [o] = await db.$queryRaw<{ orders: bigint; revenue: bigint | null }[]>(
+    Prisma.sql`SELECT COUNT(*)::bigint AS orders, SUM(total)::bigint AS revenue FROM ${orderT}
+      WHERE status = 'SUCCESS' AND COALESCE("completedAt", "createdAt") >= ${from}
+      AND COALESCE("completedAt", "createdAt") < ${to}`,
+  );
+  const [c] = await db.$queryRaw<{ cost: bigint | null }[]>(
+    Prisma.sql`SELECT SUM(l."costPrice" * l.qty)::bigint AS cost FROM ${lineT} l
+      JOIN ${orderT} o ON o.id = l."orderId"
+      WHERE o.status = 'SUCCESS' AND COALESCE(o."completedAt", o."createdAt") >= ${from}
+      AND COALESCE(o."completedAt", o."createdAt") < ${to}`,
+  );
+  return { orders: Number(o?.orders ?? 0n), revenue: o?.revenue ?? 0n, cost: c?.cost ?? 0n };
+}
+
+/**
+ * Ringkasan bulan berjalan (feedback klien, OI-18): pesanan sukses, omzet, modal, laba kotor,
+ * total pengguna. Pembanding = periode yang sama di bulan lalu (MTD vs MTD).
+ */
+export async function getCmsMonthlySummary(actor: Actor, now = new Date()) {
+  assertCan(actor.role, "dashboard.view");
+  const start = wibMonthStart(now);
+  const prevStart = wibMonthStart(now, -1);
+  const prevEnd = new Date(
+    Math.min(prevStart.getTime() + (now.getTime() - start.getTime()), start.getTime()),
+  );
+  const [cur, prev, users, newUsers, prevNewUsers] = await Promise.all([
+    monthAggregate(start, new Date(now.getTime() + 1)),
+    monthAggregate(prevStart, prevEnd),
+    db.user.count(),
+    db.user.count({ where: { createdAt: { gte: start, lte: now } } }),
+    db.user.count({ where: { createdAt: { gte: prevStart, lt: prevEnd } } }),
+  ]);
+  return {
+    monthStart: start,
+    orders: cur.orders,
+    ordersDeltaPct: pctDelta(BigInt(cur.orders), BigInt(prev.orders)),
+    revenue: cur.revenue,
+    revenueDeltaPct: pctDelta(cur.revenue, prev.revenue),
+    cost: cur.cost,
+    costDeltaPct: pctDelta(cur.cost, prev.cost),
+    grossProfit: cur.revenue - cur.cost,
+    users,
+    newUsers,
+    newUsersDeltaPct: pctDelta(BigInt(newUsers), BigInt(prevNewUsers)),
+  };
 }
 
 export type DashboardSeriesPoint = {

@@ -30,6 +30,9 @@ const cmsEn = {
     settings: { label: "Settings", hint: "CMS users, store & audit log" },
   },
   items: {
+    articles: "Articles & events",
+    pointsList: "User points",
+    promoRedemptions: "Promo redemptions",
     dashboardOverview: "Operational summary",
     ordersAll: "All orders",
     ordersAction: "Needs action",
@@ -67,6 +70,12 @@ const cmsEn = {
     audit: "Audit log",
   },
   intro: {
+    articles:
+      "Game news, events, and promos. The four latest articles appear on the home page after the game list; all of them on the News & events page.",
+    pointsList:
+      "Points per customer: earned, used (net of returns from cancelled orders), expired, and current balance.",
+    promoRedemptions:
+      "Every promo code use per order. Filter by code to see who used it and how much discount they got.",
     dashboardOverview:
       "Today's revenue and profit KPIs vs yesterday, 30-day chart, action queue, and supplier balances.",
     ordersAll: "All customer orders with line items and payment details.",
@@ -137,6 +146,8 @@ const cmsEn = {
     selectRow: "Select row {name}",
     groupBy: "Group by",
     groupNone: "No grouping",
+    removeFilter: "Remove filter {name}",
+    bulkLabel: "For selected rows",
     open: "Open {name}",
     yes: "Yes",
     no: "No",
@@ -228,11 +239,37 @@ const cmsEn = {
     selfActive: "You cannot deactivate yourself.",
     lastOwner: "There must be at least one active Owner.",
   },
+  setup2fa: {
+    title: "Turn on two-step verification",
+    intro:
+      "CMS access for {email} requires 2FA. One time only: install an app, add the account, then enter its code.",
+    step1: "Install an authenticator app",
+    step1Info:
+      "Google Authenticator, Microsoft Authenticator, Authy or 1Password — free on Play Store / App Store.",
+    step2: "Add the account to the app",
+    tabQr: "Scan QR code",
+    tabKey: "Enter key",
+    qrInfo: "Open the app, choose add account (+), then scan this QR code.",
+    key: "Secret key",
+    account: "Account",
+    type: "Type",
+    typeValue: "Time-based (TOTP), 6 digits",
+    openApp: "Open directly in the authenticator app",
+    openAppInfo: "Use this when you opened this page on the same phone as the app.",
+    step3: "Enter the code from the app",
+    passwordIntro: "Confirm your password once to create the 2FA QR code.",
+    showQr: "Show QR code",
+    done: "Two-step verification is on. Save the backup codes below before continuing.",
+    copyAll: "Copy all codes",
+    copied: "Backup codes copied",
+    download: "Download .txt",
+    openCms: "Go to CMS",
+  },
   login: {
     title: "CMS sign in",
     intro: "Sign in with the email and password of the account invited to the CMS.",
     twoFaNote:
-      "Two-step verification is required for the CMS. After your password, enter the code from your authenticator app.",
+      "Two-step verification is required for the CMS. Your first sign-in shows a QR code for your authenticator app; after that just enter its 6-digit code.",
     expired: "CMS sessions end after {hours} hours. Sign in again to continue.",
     denied: "The account {email} is not an active CMS user. Ask an Owner to invite this email.",
     switchAccount: "Sign out & switch account",
@@ -401,6 +438,22 @@ const cmsEn = {
     newCost: "New cost",
   },
   customer: {
+    memberSince: "Member since {date}",
+    edit: "Edit profile",
+    editTitle: "Edit customer profile",
+    editNote:
+      "Changing the email signs the customer out of every device and asks them to verify the email again.",
+    fieldName: "Name",
+    fieldEmail: "Email",
+    fieldPhone: "WhatsApp",
+    fieldTier: "Price level",
+    countryCode: "Country code",
+    editSave: "Save profile",
+    editSaved: "Customer profile saved.",
+    editErrors: {
+      taken: "Already used by another account.",
+      invalid: "Invalid value.",
+    },
     profile: "Account profile",
     balance: "Wallet balance",
     points: "Available points",
@@ -422,6 +475,21 @@ const cmsEn = {
     fee: "Fee",
     note: "Note",
   },
+  article: {
+    tabs: { main: "Card & schedule", body: "Article body" },
+    sections: {
+      card: "Article card",
+      cardIntro:
+        "Title, small label above the image, the game the top up button opens, and publish time.",
+      body: "Body",
+      bodyIntro: "The excerpt appears below the title. Separate paragraphs with a blank line.",
+    },
+  },
+  category: {
+    noticeSection: "Info pop up",
+    noticeIntro:
+      "Shown once per session when a buyer opens the top up page of a game in this category, e.g. maintenance hours or region rules. Changing the text shows it again.",
+  },
   storeSettings: {
     resellerMode: "Reseller application mode",
     resellerFee: "Reseller activation fee (IDR)",
@@ -433,6 +501,14 @@ const cmsEn = {
     homeTrustMin: "Minimum completed orders to show the Trust block on home page",
   },
   dashboard: {
+    monthTitle: "This month · {month}",
+    monthOrders: "Successful orders",
+    monthRevenue: "Revenue",
+    monthCost: "Cost of goods",
+    monthGross: "Gross profit {amount}",
+    totalUsers: "Total users",
+    newUsers: "+{count} new users this month",
+    vsLastMonth: "vs same period last month",
     kpiRevenue: "Today's revenue",
     kpiProfit: "Today's gross profit",
     kpiOrders: "Completed / failed today",

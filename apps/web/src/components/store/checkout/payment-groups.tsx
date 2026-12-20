@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import {
+  feeRuleText,
   PAYMENT_GROUPS,
   type MethodQuote,
   type PaymentGroup,
@@ -209,7 +210,16 @@ function PayOption({
                   : t("checkout.payment.noFee")}
             </span>
           </>
-        ) : null}
+        ) : (
+          <span className="t-micro block font-normal text-fog">
+            {(() => {
+              const rule = feeRuleText(method, locale);
+              return rule
+                ? t("checkout.payment.fee", { amount: rule })
+                : t("checkout.payment.noFee");
+            })()}
+          </span>
+        )}
       </span>
     </button>
   );

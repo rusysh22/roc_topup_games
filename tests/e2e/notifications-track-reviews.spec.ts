@@ -165,6 +165,7 @@ test.describe("Batch 09 — Notifikasi, lacak pesanan, ulasan & filter akun", ()
     await page.locator("[data-sku='AL-DM-86']").click();
     await page.locator('[data-method="QRIS"]').click();
     await page.fill("#wa", "081234567890");
+    await page.fill("#email", "e2e-buyer@example.test");
     await page.getByTestId(isMobile() ? "mobile-buy" : "buy").click();
     const dlg = page.getByRole("dialog");
     const agreeBox = dlg.locator("input[type='checkbox']");

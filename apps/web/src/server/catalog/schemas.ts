@@ -49,6 +49,12 @@ export const categoryInput = z.object({
   pointRateBp: int(0, 1000).default(100),
   sortOrder: int(0, 9999).default(0),
   active: bool,
+  // Pop up info saat membuka halaman top up game di kategori ini (feedback klien, Batch 12B).
+  noticeActive: bool,
+  noticeTitleId: text(80),
+  noticeTitleEn: text(80),
+  noticeId: text(1200),
+  noticeEn: text(1200),
 });
 export type CategoryInput = z.infer<typeof categoryInput>;
 
@@ -191,6 +197,25 @@ export const bannerInput = z
     message: "dateOrder",
   });
 export type BannerInput = z.infer<typeof bannerInput>;
+
+/** Artikel / berita & event game (Batch 12B). `publishedAt` kosong = sekarang. */
+export const articleInput = z.object({
+  slug,
+  tag: text(24),
+  titleId: requiredText(120),
+  titleEn: text(120),
+  excerptId: text(240),
+  excerptEn: text(240),
+  bodyId: text(20000),
+  bodyEn: text(20000),
+  gameId: optionalId,
+  status: publishStatus,
+  publishedAt: z.preprocess(
+    (v) => (v === "" || v == null ? new Date() : v),
+    z.coerce.date({ error: "date" }),
+  ),
+});
+export type ArticleInput = z.infer<typeof articleInput>;
 
 /** Map issue Zod → `{ "field.path": "kode" }` (kode pertama per field). */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

@@ -44,6 +44,8 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 ### Ditunda dari Batch 02 (bukan keputusan baru, hanya penjadwalan)
 
 - Cache beranda → Batch 11 (D-018). Tema terang CMS → belum dijadwalkan. (CRUD Supplier + backup per SKU & Kanban CMS selesai di Batch 06.)
+- **D-037 — Email wajib, WhatsApp opsional berkode negara di checkout** (2026-12-20, feedback klien, Batch 12A). Notifikasi transaksi utama lewat email (SMTP Hostinger, OI-17). `Order.phone` boleh kosong; nomor disimpan digit E.164 tanpa `+`. Identitas tamu untuk rate limit/promo memakai email bila nomor kosong; lacak pesanan menerima 4 digit akhir WA atau email.
+- **D-038 — Setup 2FA CMS saat login pertama** (2026-12-20, Batch 12A). `cmsSignInAction` memanggil `enableTwoFactor` dengan password yang baru diketik lalu membuka `/cms/setup-2fa`; halaman membaca rahasia TOTP *belum terverifikasi* dari tabel `TwoFactor` (dekripsi `symmetricDecrypt` + `auth.$context.secretConfig`) untuk QR/kunci/`otpauth://` — tanpa menyimpan rahasia di cookie. Bergantung pada format penyimpanan Better Auth 1.7 (cek ulang saat upgrade).
 
 ## Open items
 
@@ -66,6 +68,11 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | OI-15 | P2 | Harga coret per SKU (kolom harga pembanding) + gambar bantuan "?" per field akun (contoh letak ID). Mockup memakainya, skema belum punya kolomnya → Batch 03 tidak menampilkannya. Tambah kolom + form CMS kapan? | Tidak memblokir (usul: Batch 08) |
 | OI-16 | P2 | TOTP Better Auth tidak menolak kode yang sama dipakai ulang dalam jendela 30 dtk (tanpa proteksi replay). Cukup dengan rate limit, atau tambah penyimpanan kode terpakai? | Batch 11 (hardening) |
 | OI-17 | P1 | Kredensial produksi: Google OAuth client (redirect `{BETTER_AUTH_URL}/api/auth/callback/google`) + SMTP/penyedia email transaksional (domain pengirim, SPF/DKIM) | Masuk Google & email di production, rilis |
+| OI-18 | P1 | Feedback klien: halaman **Daftar harga** publik, **dashboard per bulan** (pesanan, omzet, modal, total pengguna), CMS **poin pengguna** (dapat/pakai/sisa), **daftar redeem** per kode promo, **edit profil pengguna** (nama/email/WA/level) dari CMS, **pop up per kategori game** | Batch 12B |
+| OI-19 | P1 | Login: email+password saja, atau juga nomor/username? Usul: email **atau** nomor WA + password (username menambah risiko enumerasi & dukungan lupa akun) | Batch 12B |
+| OI-20 | P1 | Captcha ("verif robot") di daftar/masuk/lupa password: Cloudflare Turnstile (sudah dipakai checkout bila `TURNSTILE_SECRET` diisi) — setuju? | Batch 12B |
+| OI-21 | P2 | **API reseller** (kunci API, IP whitelist, endpoint cek harga/order/status, webhook) — butuh spesifikasi & tarif reseller | Batch 13 |
+| OI-22 | P2 | 2FA pembeli & PIN transaksi: usul 2FA **opsional** untuk pembeli (wajib untuk CMS), PIN **wajib** hanya saat bayar pakai saldo (lanjutan OI-14) | Batch 12B |
 
 ## Ide nanti (bukan scope sekarang)
 

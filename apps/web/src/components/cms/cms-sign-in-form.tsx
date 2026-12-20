@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { FormAlert, PasswordField, useAuthT } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { Turnstile } from "@/components/ui/turnstile";
 import type { Locale } from "@/i18n/config";
 import type { AuthFormState } from "@/server/auth-actions";
 
@@ -40,6 +41,7 @@ export function CmsSignInForm({ locale, action }: { locale: Locale; action: Acti
         error={tk(state.fields?.password)}
         required
       />
+      <Turnstile locale={locale} resetKey={state} />
       <Button type="submit" block size="lg" loading={pending} loadingLabel={t("common.processing")}>
         {t("auth.signIn.submit")}
       </Button>

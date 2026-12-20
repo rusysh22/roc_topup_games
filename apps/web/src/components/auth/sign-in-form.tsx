@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { TextField } from "@/components/ui/text-field";
+import { Turnstile } from "@/components/ui/turnstile";
 import type { Locale } from "@/i18n/config";
 import { localePath, toRoute } from "@/lib/routes";
 import type { AuthFormState } from "@/server/auth-actions";
@@ -62,13 +63,15 @@ export function SignInForm({
           <form action={pwSubmit} className="flex flex-col gap-4" noValidate>
             <FormAlert state={pwState} locale={locale} />
             <TextField
-              label={t("auth.fields.email")}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder={t("auth.fields.emailPlaceholder")}
-              defaultValue={pwState.values?.email ?? ""}
-              error={tk(pwState.fields?.email)}
+              label={t("auth.fields.login")}
+              name="login"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={t("auth.fields.loginPlaceholder")}
+              defaultValue={pwState.values?.login ?? ""}
+              error={tk(pwState.fields?.login)}
               required
             />
             <PasswordField
@@ -82,6 +85,7 @@ export function SignInForm({
             <Link href={forgotHref} className="-mt-1 self-end text-[14px] text-fog hover:text-bone">
               {t("auth.signIn.forgot")}
             </Link>
+            <Turnstile locale={locale} resetKey={pwState} />
             <Button
               type="submit"
               block
@@ -126,6 +130,7 @@ export function SignInForm({
               error={tk(sendState.fields?.email)}
               required
             />
+            <Turnstile locale={locale} resetKey={sendState} />
             <Button
               type="submit"
               block

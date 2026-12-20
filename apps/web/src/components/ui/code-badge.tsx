@@ -15,9 +15,12 @@ export function CodeBadge({
   code,
   locale,
   label,
+  copyValue,
   className,
 }: {
   code: string;
+  /** Nilai yang disalin bila berbeda dari tampilan (mis. kunci dikelompokkan dengan spasi). */
+  copyValue?: string;
   locale: Locale;
   /** Label di atas kode, mis. "Nomor Virtual Account". */
   label?: string;
@@ -34,7 +37,7 @@ export function CodeBadge({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(copyValue ?? code);
       setCopied(true);
     } catch {
       // Clipboard ditolak (izin/iframe): biarkan pengguna menyalin manual dari teks.
@@ -45,7 +48,14 @@ export function CodeBadge({
     <div className={className}>
       {label ? <p className="mb-1.5 text-[13px] leading-5 text-fog">{label}</p> : null}
       <div className="flex items-center gap-3 border border-steel bg-graphite py-2 pr-2 pl-3.5">
-        <span className="t-mono min-w-0 flex-1 break-all select-all">{code}</span>
+        <span
+          className={cx(
+            "t-mono min-w-0 flex-1 select-all",
+            code.includes(" ") ? "break-words" : "break-all",
+          )}
+        >
+          {code}
+        </span>
         <button
           type="button"
           onClick={copy}

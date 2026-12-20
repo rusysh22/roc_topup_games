@@ -179,6 +179,8 @@ export const CODES = {
     Review: c("Ulasan", "Review", "fog"),
     BlacklistEntry: c("Daftar hitam", "Blacklist entry", "peach"),
     ReconciliationRun: c("Rekonsiliasi harian", "Daily reconciliation", "volt"),
+    Article: c("Artikel", "Article", "fog"),
+    ResellerApiKey: c("Kunci API reseller", "Reseller API key", "fog"),
   },
   notificationChannel: {
     WHATSAPP: c("WhatsApp", "WhatsApp", "volt"),
@@ -270,6 +272,33 @@ export const CODES = {
       "Supplier succeeded, order failed",
       "peach",
     ),
+  },
+  promoRedemptionStatus: {
+    RESERVED: c(
+      "Dipesan",
+      "Reserved",
+      "bone",
+      "Kuota dipegang sampai pesanan dibayar atau kedaluwarsa.",
+      "Quota held until the order is paid or expires.",
+    ),
+    USED: c(
+      "Terpakai",
+      "Used",
+      "volt",
+      "Pesanan dibayar; promo terpakai.",
+      "Order paid; promo used.",
+    ),
+    RELEASED: c(
+      "Dilepas",
+      "Released",
+      "fog",
+      "Pesanan batal/kedaluwarsa; kuota kembali.",
+      "Order cancelled or expired; quota returned.",
+    ),
+  },
+  orderChannel: {
+    WEB: c("Toko", "Store", "fog"),
+    API: c("API reseller", "Reseller API", "bone"),
   },
   manualStatus: {
     WAITING: c("Menunggu", "Waiting", "bone"),

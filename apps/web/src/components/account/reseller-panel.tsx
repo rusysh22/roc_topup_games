@@ -3,7 +3,7 @@
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
@@ -41,6 +41,7 @@ export function ResellerPanel({
   sandboxAllowed,
   methods,
   latestApp,
+  apiPanel,
 }: {
   locale: Locale;
   tier: "PUBLIC" | "MEMBER" | "RESELLER";
@@ -51,6 +52,8 @@ export function ResellerPanel({
   sandboxAllowed: boolean;
   methods: SerializedPayMethod[];
   latestApp: ResellerAppView | null;
+  /** Panel API reseller (hanya tier Reseller). */
+  apiPanel?: ReactNode;
 }) {
   const t = createTranslator(locale);
   const router = useRouter();
@@ -293,6 +296,7 @@ export function ResellerPanel({
           </form>
         )}
       </Panel>
+      {apiPanel}
     </div>
   );
 }

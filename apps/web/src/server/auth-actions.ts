@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { authErrorKey } from "@/lib/auth/schemas";
 
 import { LOCALE_HEADER } from "./auth";
+import { verifyTurnstile } from "./fraud/turnstile";
 import { MailNotConfiguredError } from "./mail/transport";
 import { rateLimit } from "./rate-limit";
 
@@ -53,6 +54,19 @@ export async function limitAuth(
     }
   }
   return null;
+}
+
+/** Verifikasi robot (Turnstile) dari form auth. `null` = lolos / belum dikonfigurasi. */
+export async function checkCaptcha(
+  form: FormData,
+  values?: Record<string, string>,
+): Promise<AuthFormState | null> {
+  const token = form.get("cf-turnstile-response");
+  const res = await verifyTurnstile(
+    typeof token === "string" ? token : undefined,
+    await clientIpFromHeaders(),
+  );
+  return res.ok ? null : { error: "auth.errors.captcha", values };
 }
 
 /** Kode error dari APIError Better Auth (body.code), atau undefined. */

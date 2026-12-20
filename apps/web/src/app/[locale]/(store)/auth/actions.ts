@@ -10,20 +10,24 @@ import {
   fieldErrors,
   otpSignInSchema,
   resetSchema,
-  signInSchema,
+  signInIdSchema,
   signUpSchema,
   totpSchema,
 } from "@/lib/auth/schemas";
+import { parseLoginId } from "@/lib/auth/login-id";
 import { safeNext } from "@/lib/auth/safe-next";
+import { normalizePhoneIntl } from "@/lib/checkout/account";
 import { localePath, toRoute } from "@/lib/routes";
 import { auth, googleConfigured } from "@/server/auth";
 import {
   apiErrorCode,
   authFailure,
   authHeaders,
+  checkCaptcha,
   limitAuth,
   type AuthFormState,
 } from "@/server/auth-actions";
+import { db } from "@/server/db";
 
 /**
  * Server action halaman `/auth/*` (PRD ACC-01). Pola: Zod → rate limit → `auth.api.*`
@@ -51,30 +55,49 @@ export async function signInPasswordAction(
   _prev: AuthFormState,
   form: FormData,
 ): Promise<AuthFormState> {
-  const raw = { email: str(form, "email"), password: str(form, "password") };
-  const parsed = signInSchema.safeParse(raw);
-  const values = { email: raw.email };
+  const raw = { login: str(form, "login"), password: str(form, "password") };
+  const parsed = signInIdSchema.safeParse(raw);
+  const values = { login: raw.login };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
-  const limited = await limitAuth("sign-in", parsed.data.email, 10);
+  const id = parseLoginId(parsed.data.login);
+  if (!id) return { fields: { login: "auth.errors.loginInvalid" }, values };
+  const limited = await limitAuth("sign-in", id.value, 10);
   if (limited) return { ...limited, values };
+  const captcha = await checkCaptcha(form, values);
+  if (captcha) return captcha;
 
+  const email = await resolveLoginEmail(id);
   let twoFactor = false;
   try {
     const res = await auth.api.signInEmail({
-      body: { email: parsed.data.email, password: parsed.data.password },
+      body: { email, password: parsed.data.password },
       headers: await authHeaders(locale),
     });
     twoFactor = "twoFactorRedirect" in res && Boolean(res.twoFactorRedirect);
   } catch (error) {
     if (apiErrorCode(error) === "EMAIL_NOT_VERIFIED") {
       // `sendOnSignIn` sudah mengirim OTP baru → lanjut ke halaman verifikasi.
-      redirect(withQuery(localePath(locale, "/auth/verify"), { email: parsed.data.email, next }));
+      redirect(withQuery(localePath(locale, "/auth/verify"), { email, next }));
     }
     return authFailure(error, values);
   }
   const target = safeNext(next, home(locale));
   if (twoFactor) redirect(withQuery(localePath(locale, "/auth/two-factor"), { next: target }));
   redirect(toRoute(target));
+}
+
+/**
+ * Nomor WA → email akun. Nomor tidak terdaftar / dipakai >1 akun → alamat yang pasti gagal,
+ * sehingga respons sama dengan password salah (tidak membocorkan nomor terdaftar).
+ */
+async function resolveLoginEmail(id: { kind: "email" | "phone"; value: string }): Promise<string> {
+  if (id.kind === "email") return id.value;
+  const users = await db.user.findMany({
+    where: { phone: id.value },
+    select: { email: true },
+    take: 2,
+  });
+  return users.length === 1 && users[0] ? users[0].email : "no-account@invalid.local";
 }
 
 export async function sendSignInOtpAction(
@@ -87,6 +110,8 @@ export async function sendSignInOtpAction(
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const limited = await limitAuth("otp-send", parsed.data.email, 5);
   if (limited) return { ...limited, values: raw };
+  const captcha = await checkCaptcha(form, raw);
+  if (captcha) return captcha;
   try {
     // Akun tidak terdaftar: Better Auth diam-diam tidak mengirim (anti enumerasi).
     await auth.api.sendVerificationOTP({
@@ -140,15 +165,30 @@ export async function signUpAction(
     confirm: str(form, "confirm"),
     agree: str(form, "agree"),
   };
-  const values = { name: raw.name, email: raw.email };
+  const cc = str(form, "cc") || "62";
+  const values = { name: raw.name, email: raw.email, phone: str(form, "phone"), cc };
   const parsed = signUpSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const phone = normalizePhoneIntl(cc, values.phone);
+  if (!phone) {
+    return {
+      fields: { phone: values.phone.trim() ? "auth.errors.phoneInvalid" : "auth.errors.required" },
+      values,
+    };
+  }
   const limited = await limitAuth("sign-up", parsed.data.email, 5);
   if (limited) return { ...limited, values };
+  const captcha = await checkCaptcha(form, values);
+  if (captcha) return captcha;
+  const phoneTaken = await db.user.findFirst({
+    where: { phone, email: { not: parsed.data.email } },
+    select: { id: true },
+  });
+  if (phoneTaken) return { fields: { phone: "auth.errors.phoneTaken" }, values };
   try {
     // Email sudah terdaftar: Better Auth membalas sukses semu (anti enumerasi), OTP tidak
     // dikirim. Pengguna diarahkan ke verifikasi yang sama → tidak membocorkan status akun.
-    await auth.api.signUpEmail({
+    const res = await auth.api.signUpEmail({
       body: {
         name: parsed.data.name,
         email: parsed.data.email,
@@ -157,6 +197,14 @@ export async function signUpAction(
       },
       headers: await authHeaders(locale),
     });
+    // Akun baru (belum terverifikasi & tanpa nomor) → simpan nomor WA. Akun lama tidak disentuh.
+    const userId = (res as { user?: { id?: string } } | null)?.user?.id;
+    if (userId) {
+      await db.user.updateMany({
+        where: { id: userId, emailVerified: false, phone: "" },
+        data: { phone },
+      });
+    }
   } catch (error) {
     if (apiErrorCode(error)?.startsWith("USER_ALREADY_EXISTS")) {
       redirect(withQuery(localePath(locale, "/auth/verify"), { email: parsed.data.email, next }));
@@ -220,6 +268,8 @@ export async function forgotPasswordAction(
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const limited = await limitAuth("forgot", parsed.data.email, 5);
   if (limited) return { ...limited, values: raw };
+  const captcha = await checkCaptcha(form, raw);
+  if (captcha) return captcha;
   try {
     await auth.api.forgetPasswordEmailOTP({
       body: { email: parsed.data.email },

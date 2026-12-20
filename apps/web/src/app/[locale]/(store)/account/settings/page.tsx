@@ -24,7 +24,7 @@ export default async function AccountSettingsPage({
   const t = createTranslator(locale);
   const { user, session } = await requireUser(locale, `/${locale}/account/settings`);
   const fromCms = (await searchParams).cms2fa === "1";
-  const [sessions, credential, cms] = await Promise.all([
+  const [sessions, credential, cms, pinRow] = await Promise.all([
     db.session.findMany({
       where: { userId: user.id, expiresAt: { gt: new Date() } },
       orderBy: { updatedAt: "desc" },
@@ -36,6 +36,7 @@ export default async function AccountSettingsPage({
       select: { id: true },
     }),
     db.cmsUser.findFirst({ where: { userId: user.id, active: true }, select: { id: true } }),
+    db.user.findUnique({ where: { id: user.id }, select: { pinHash: true } }),
   ]);
 
   return (
@@ -85,6 +86,7 @@ export default async function AccountSettingsPage({
           locale={locale}
           twoFactorEnabled={user.twoFactorEnabled}
           hasPassword={credential !== null}
+          hasPin={Boolean(pinRow?.pinHash)}
           isCms={cms !== null}
           sessions={sessions.map((s) => ({ ...s, current: s.id === session.id }))}
         />

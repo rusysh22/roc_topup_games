@@ -21,13 +21,20 @@ const bodySchema = z.object({
   account: z
     .record(z.string().max(32), z.string().max(128))
     .refine((r) => Object.keys(r).length <= 8),
-  whatsapp: z.string().regex(/^628\d{8,11}$/),
-  email: z.string().trim().max(254).optional(),
+  // WhatsApp opsional (digit E.164 tanpa "+"; +62 = 628…); email wajib (feedback klien).
+  whatsapp: z
+    .string()
+    .regex(/^[1-9]\d{7,14}$/)
+    .refine((v) => !v.startsWith("62") || /^628\d{8,11}$/.test(v))
+    .optional(),
+  email: z.string().trim().min(3).max(254),
   locale: z.enum(["id", "en"]),
   expectedTotal: z.string().regex(/^\d+$/).optional(),
   pointsUsed: z.number().int().min(0).max(10_000_000).optional(),
   promoCode: z.string().trim().max(40).optional(),
   turnstileToken: z.string().trim().max(2048).optional(),
+  pin: z.string().trim().max(12).optional(),
+  pinConfirm: z.string().trim().max(12).optional(),
 });
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -47,11 +54,11 @@ export async function POST(req: NextRequest) {
   if (!parsed.success || key.length < 16 || key.length > 64) {
     return NextResponse.json({ status: "BAD_REQUEST" }, { status: 400, headers: NO_STORE });
   }
-  if (parsed.data.email && !isValidEmail(parsed.data.email)) {
+  if (!isValidEmail(parsed.data.email)) {
     return NextResponse.json({ status: "BAD_REQUEST" }, { status: 400, headers: NO_STORE });
   }
 
-  const waLimit = checkOrderRateLimits(ip, parsed.data.whatsapp);
+  const waLimit = checkOrderRateLimits(ip, parsed.data.whatsapp ?? parsed.data.email.toLowerCase());
   if (!waLimit.ok) {
     return NextResponse.json(
       { status: "RATE_LIMITED" },
@@ -65,7 +72,7 @@ export async function POST(req: NextRequest) {
     skuCode: parsed.data.sku,
     methodCode: parsed.data.method,
     account: parsed.data.account,
-    whatsapp: parsed.data.whatsapp,
+    whatsapp: parsed.data.whatsapp ?? "",
     email: parsed.data.email,
     locale: parsed.data.locale,
     idempotencyKey: key,
@@ -76,6 +83,8 @@ export async function POST(req: NextRequest) {
     pointsUsed: parsed.data.pointsUsed,
     promoCode: parsed.data.promoCode,
     turnstileToken: parsed.data.turnstileToken,
+    pin: parsed.data.pin,
+    pinConfirm: parsed.data.pinConfirm,
   });
 
   if (!result.ok) {
@@ -83,6 +92,9 @@ export async function POST(req: NextRequest) {
       {
         status: result.code,
         ...(result.currentTotal !== undefined && { currentTotal: result.currentTotal }),
+        ...(result.attemptsLeft !== undefined && { attemptsLeft: result.attemptsLeft }),
+        ...(result.lockedUntil !== undefined && { lockedUntil: result.lockedUntil }),
+        ...(result.pinError !== undefined && { pinError: result.pinError }),
       },
       { status: result.httpStatus, headers: NO_STORE },
     );

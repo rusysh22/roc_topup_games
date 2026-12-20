@@ -112,13 +112,16 @@ const checkoutId = {
     },
   },
   contact: {
-    whatsapp: "Nomor WhatsApp",
+    whatsapp: "Nomor WhatsApp (opsional)",
     whatsappPlaceholder: "08xxxxxxxxxx",
-    whatsappHint: "Bukti pembayaran dan status pesanan dikirim ke nomor ini.",
-    whatsappError: "Masukkan nomor WhatsApp Indonesia yang valid",
-    email: "Email (opsional)",
+    whatsappPlaceholderIntl: "Nomor tanpa kode negara",
+    whatsappHint: "Opsional — untuk kabar status pesanan dan dihubungi CS bila ada kendala.",
+    whatsappError: "Nomor WhatsApp tidak valid untuk kode negara ini",
+    countryCode: "Kode negara",
+    email: "Email",
     emailPlaceholder: "nama@contoh.com",
-    emailError: "Format email tidak valid",
+    emailHint: "Bukti transaksi dan kabar pesanan dikirim ke email ini.",
+    emailError: "Masukkan email yang valid",
   },
   summary: {
     title: "Ringkasan pesanan",
@@ -136,12 +139,14 @@ const checkoutId = {
     sheetLabel: "Ringkasan pesanan",
   },
   confirm: {
+    captcha: "Verifikasi robot gagal. Selesaikan verifikasi di atas tombol bayar lalu coba lagi.",
     title: "Konfirmasi pesanan",
     rows: {
       game: "Game",
       item: "Nominal",
       account: "Akun",
       method: "Pembayaran",
+      email: "Email",
       whatsapp: "WhatsApp",
     },
     checkId: "Pastikan data akun sudah benar. Item dikirim ke akun ini dan tidak bisa dipindahkan.",
@@ -158,6 +163,24 @@ const checkoutId = {
     blocked: "Pesanan tidak dapat diproses karena data tercantum dalam daftar blokir.",
     gatewayDown: "Metode pembayaran ini sedang gangguan. Pilih metode lain.",
     failed: "Gagal menghubungi server. Coba lagi.",
+  },
+  pin: {
+    title: "Masukkan PIN transaksi",
+    info: "Pembayaran pakai saldo selalu meminta PIN 6 digit.",
+    createTitle: "Buat PIN transaksi",
+    createInfo:
+      "Pembayaran pakai saldo wajib PIN. Buat PIN 6 digit sekarang; PIN ini dipakai untuk pembayaran saldo berikutnya.",
+    label: "PIN",
+    new: "PIN baru",
+    confirm: "Ulangi PIN",
+    errors: {
+      format: "PIN harus 6 angka.",
+      match: "PIN dan ulangan PIN tidak sama.",
+      weak: "PIN terlalu mudah ditebak. Hindari angka sama atau berurutan.",
+      wrong: "PIN salah. Sisa {left} kali percobaan sebelum dikunci.",
+      locked:
+        "PIN dikunci 15 menit karena salah 5 kali. Coba lagi nanti atau atur ulang PIN di Pengaturan.",
+    },
   },
   info: {
     label: "Informasi produk",

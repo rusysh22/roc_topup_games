@@ -6,17 +6,22 @@ import { deriveOrderToken, verifyOrderToken } from "@/server/orders/tokens";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 
 /**
- * POST /api/track — lacak pesanan tamu lewat nomor invoice + 4 digit akhir WhatsApp (TRK-01/02).
+ * POST /api/track — lacak pesanan tamu lewat nomor invoice + 4 digit akhir WhatsApp atau email
+ * pesanan (TRK-01/02; WhatsApp opsional sejak feedback klien).
  * Batas 10 percobaan/jam/IP; galat seragam 404 NOT_FOUND tanpa membocorkan eksistensi invoice.
  */
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   invoice: z.string().trim().min(4).max(40),
-  last4: z
-    .string()
-    .trim()
-    .regex(/^\d{4}$/),
+  // 4 digit akhir WhatsApp, atau email pesanan (WhatsApp opsional sejak feedback klien).
+  last4: z.union([
+    z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/),
+    z.string().trim().toLowerCase().email().max(254),
+  ]),
   locale: z.enum(["id", "en"]).optional(),
 });
 
@@ -48,13 +53,20 @@ export async function POST(req: NextRequest) {
     select: {
       invoice: true,
       phone: true,
+      email: true,
       idempotencyKey: true,
       publicTokenHash: true,
     },
   });
 
+  const proof = parsed.data.last4;
   const last4Phone = order ? order.phone.replace(/\D/g, "").slice(-4) : "";
-  if (!order || last4Phone !== parsed.data.last4) {
+  const matches =
+    order !== null &&
+    (proof.includes("@")
+      ? order.email.trim().toLowerCase() === proof
+      : last4Phone.length === 4 && last4Phone === proof);
+  if (!order || !matches) {
     return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
   }
 

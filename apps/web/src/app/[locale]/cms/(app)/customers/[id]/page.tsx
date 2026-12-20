@@ -9,7 +9,7 @@ import { actorWith } from "@/server/cms-auth";
 import { getCmsCustomer } from "@/server/cms/customers";
 import { can } from "@/server/policy";
 
-import { requestAdjustAction } from "./actions";
+import { editCustomerAction, requestAdjustAction } from "./actions";
 import { CustomerDetail } from "./customer-detail";
 
 export default async function CmsCustomerDetailPage({
@@ -33,6 +33,8 @@ export default async function CmsCustomerDetailPage({
       backHref={localePath(locale, "/cms/customers")}
       canRequestAdjust={can(actor.role, "wallet.adjust.request")}
       onRequestAdjust={requestAdjustAction.bind(null, id, locale)}
+      canEdit={can(actor.role, "customers.manage")}
+      onEdit={editCustomerAction.bind(null, id, locale)}
       history={<RecordHistory locale={locale} rows={history} />}
       customer={{
         id: row.id,

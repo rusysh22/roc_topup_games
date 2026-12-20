@@ -25,6 +25,8 @@ import { updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
 import { refundOrderToBalance } from "@/server/wallet/refund";
 
+const TEST_PIN = "482915";
+
 let seq = 0;
 const uid = () => `b8${Date.now().toString(36)}${(seq++).toString(36)}`;
 const tag = uid();
@@ -318,6 +320,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     const results = await Promise.all(
       Array.from({ length: 10 }, (_, idx) =>
         createOrder({
+          // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+          pin: TEST_PIN,
+          pinConfirm: TEST_PIN,
           gameSlug,
           skuCode,
           methodCode: qrisCode,
@@ -366,6 +371,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     const results = await Promise.all(
       Array.from({ length: 8 }, (_, idx) =>
         createOrder({
+          // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+          pin: TEST_PIN,
+          pinConfirm: TEST_PIN,
           gameSlug,
           skuCode,
           methodCode: qrisCode,
@@ -438,6 +446,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
 
     // 1. Order lalu kedaluwarsa → melepaskan promo + flash sale
     const o1 = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode,
       methodCode: qrisCode,
@@ -465,6 +476,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     // 2. Klaim ulang setelah dilepas -> berhasil dengan Balance -> FAILED -> refund melepaskan lagi
     const buyer = await makeUser({ tier: "MEMBER", balance: 50_000n });
     const o2 = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode,
       methodCode: "BALANCE",
@@ -556,6 +570,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     // newUserOnly: user sudah punya 1 order PAID/SUCCESS -> ditolak
     const uPaid = await makeUser({ tier: "MEMBER", balance: 100_000n });
     const firstOrder = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode,
       methodCode: "BALANCE",
@@ -574,6 +591,9 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     // quotaPerUser = 1 dengan WA sama
     const uNew = await makeUser({ tier: "MEMBER", points: 1000 });
     const promoOrder = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode,
       methodCode: qrisCode,

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 
 import type { SerializedPayMethod } from "@/components/account/balance-panel";
+import { ResellerApiPanel } from "@/components/account/reseller-api-panel";
 import { ResellerPanel } from "@/components/account/reseller-panel";
 import { isLocale } from "@/i18n/config";
+import { siteBaseUrl } from "@/lib/seo";
 import { db } from "@/server/db";
 import { getStoreSettings } from "@/server/settings";
 import { requireUser } from "@/server/user-session";
@@ -17,7 +19,7 @@ export default async function AccountResellerPage({
   if (!isLocale(locale)) notFound();
   const { user } = await requireUser(locale, `/${locale}/account/reseller`);
 
-  const [dbUser, settings, balance, methodRows, latestApp] = await Promise.all([
+  const [dbUser, settings, balance, methodRows, latestApp, apiKey] = await Promise.all([
     db.user.findUnique({
       where: { id: user.id },
       select: { tier: true, emailVerified: true },
@@ -32,7 +34,18 @@ export default async function AccountResellerPage({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     }),
+    db.resellerApiKey.findUnique({
+      where: { userId: user.id },
+      select: {
+        keyPrefix: true,
+        ipWhitelist: true,
+        callbackUrl: true,
+        lastUsedAt: true,
+        createdAt: true,
+      },
+    }),
   ]);
+  const tier = dbUser?.tier ?? user.tier;
 
   const methods: SerializedPayMethod[] = methodRows.map((m) => ({
     code: m.code,
@@ -48,7 +61,26 @@ export default async function AccountResellerPage({
   return (
     <ResellerPanel
       locale={locale}
-      tier={dbUser?.tier ?? user.tier}
+      tier={tier}
+      apiPanel={
+        tier === "RESELLER" ? (
+          <ResellerApiPanel
+            locale={locale}
+            baseUrl={siteBaseUrl()}
+            apiKey={
+              apiKey
+                ? {
+                    keyPrefix: apiKey.keyPrefix,
+                    ipWhitelist: apiKey.ipWhitelist,
+                    callbackUrl: apiKey.callbackUrl,
+                    lastUsedAt: apiKey.lastUsedAt?.toISOString() ?? null,
+                    createdAt: apiKey.createdAt.toISOString(),
+                  }
+                : null
+            }
+          />
+        ) : null
+      }
       emailVerified={dbUser?.emailVerified ?? user.emailVerified}
       mode={settings.resellerMode}
       activationFee={settings.resellerActivationFee.toString()}

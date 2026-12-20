@@ -20,7 +20,9 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
 
   const links = [
     { href: "games", label: t("footer.games") },
+    { href: "price-list", label: t("footer.priceList") },
     { href: "promo", label: t("footer.promo") },
+    { href: "articles", label: t("footer.articles") },
     { href: "track", label: t("footer.track") },
     { href: "page/about", label: t("footer.about") },
     { href: "page/terms", label: t("footer.terms") },

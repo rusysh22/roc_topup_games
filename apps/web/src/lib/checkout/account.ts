@@ -69,6 +69,56 @@ export function normalizeWhatsApp(raw: string): string | null {
   return `62${digits}`;
 }
 
+/** Kode negara WhatsApp di checkout (+62 default). Urutan = urutan di pemilih. */
+export const COUNTRY_CODES = [
+  { code: "62", iso: "ID" },
+  { code: "60", iso: "MY" },
+  { code: "65", iso: "SG" },
+  { code: "63", iso: "PH" },
+  { code: "66", iso: "TH" },
+  { code: "84", iso: "VN" },
+  { code: "673", iso: "BN" },
+  { code: "670", iso: "TL" },
+  { code: "61", iso: "AU" },
+  { code: "81", iso: "JP" },
+  { code: "82", iso: "KR" },
+  { code: "852", iso: "HK" },
+  { code: "886", iso: "TW" },
+  { code: "966", iso: "SA" },
+  { code: "971", iso: "AE" },
+  { code: "44", iso: "GB" },
+  { code: "1", iso: "US" },
+] as const;
+
+/**
+ * Nomor WhatsApp internasional → digit E.164 tanpa "+", atau null bila tidak valid.
+ * +62 memakai aturan Indonesia (`normalizeWhatsApp`); negara lain: 0 di depan dibuang,
+ * total 8–15 digit. Kode negara yang ikut diketik ("+60…", "60…") tidak digandakan.
+ */
+export function normalizePhoneIntl(countryCode: string, raw: string): string | null {
+  if (countryCode === "62") return normalizeWhatsApp(raw);
+  let digits = raw.replace(/[\s.\-()]/g, "");
+  const hadPlus = digits.startsWith("+");
+  if (hadPlus) digits = digits.slice(1);
+  if (!/^\d+$/.test(digits)) return null;
+  if (hadPlus || digits.startsWith(countryCode)) {
+    if (!digits.startsWith(countryCode)) return null;
+    digits = digits.slice(countryCode.length);
+  }
+  digits = digits.replace(/^0+/, "");
+  const full = `${countryCode}${digits}`;
+  return /^[1-9]\d{7,14}$/.test(full) && digits.length >= 6 ? full : null;
+}
+
+/** Kode negara dari nomor tersimpan (digit E.164), default 62. */
+export function countryCodeOf(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const match = [...COUNTRY_CODES]
+    .sort((a, b) => b.code.length - a.code.length)
+    .find((c) => digits.startsWith(c.code));
+  return match?.code ?? "62";
+}
+
 /** Email opsional: kosong = valid; selain itu format sederhana. */
 export function isValidEmail(raw: string): boolean {
   const v = raw.trim();

@@ -32,6 +32,12 @@ export const signInSchema = z.object({
   password: z.string().min(1, "auth.errors.required").max(PASSWORD_MAX, "auth.errors.passwordLong"),
 });
 
+/** Masuk dengan email ATAU nomor WhatsApp (D-040); identitas diurai `parseLoginId`. */
+export const signInIdSchema = z.object({
+  login: z.string().trim().min(1, "auth.errors.required").max(254, "auth.errors.loginInvalid"),
+  password: z.string().min(1, "auth.errors.required").max(PASSWORD_MAX, "auth.errors.passwordLong"),
+});
+
 export const emailSchema = z.object({ email });
 
 export const otpSignInSchema = z.object({ email, otp });

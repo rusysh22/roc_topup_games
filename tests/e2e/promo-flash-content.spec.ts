@@ -159,6 +159,8 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
       await flashItem.click();
 
       await page.fill("#wa", "081234567890");
+
+      await page.fill("#email", "e2e-buyer@example.test");
       await shot(page, "checkout-flash");
 
       await buy(page).click();

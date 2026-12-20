@@ -71,9 +71,11 @@ export function readPromoScope(json: unknown): PromoScope {
   };
 }
 
-export function promoUserKey(userId?: string, phone?: string): string | null {
+export function promoUserKey(userId?: string, phone?: string, email?: string): string | null {
   if (userId) return `user:${userId}`;
   if (phone && phone.trim()) return `wa:${phone.trim()}`;
+  // WhatsApp opsional untuk tamu → batas per pengguna memakai email.
+  if (email && email.trim()) return `email:${email.trim().toLowerCase()}`;
   return null;
 }
 
@@ -90,6 +92,7 @@ export async function validateAndQuotePromo(
     tier: PriceTier;
     userId?: string;
     phone?: string;
+    email?: string;
     hasFlashSale: boolean;
     now?: Date;
   },
@@ -153,7 +156,7 @@ export async function validateAndQuotePromo(
   }
 
   if (promo.quotaPerUser > 0) {
-    const uKey = promoUserKey(input.userId, input.phone);
+    const uKey = promoUserKey(input.userId, input.phone, input.email);
     if (uKey) {
       const usedCount = await client.promoRedemption.count({
         where: {
@@ -206,6 +209,7 @@ export async function reservePromoTx(
     tier: PriceTier;
     userId?: string;
     phone: string;
+    email?: string;
     hasFlashSale: boolean;
     now?: Date;
   },
@@ -231,7 +235,7 @@ export async function reservePromoTx(
     return { ok: false, code: "QUOTA_EXHAUSTED" };
   }
 
-  const uKey = promoUserKey(input.userId, input.phone) ?? `wa:${input.phone}`;
+  const uKey = promoUserKey(input.userId, input.phone, input.email) ?? `wa:${input.phone}`;
   await tx.promoRedemption.create({
     data: {
       promoId: check.promoId,

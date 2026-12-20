@@ -31,6 +31,8 @@ import { ForbiddenError } from "@/server/policy";
 import { getStoreSettings, updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
 
+const TEST_PIN = "482915";
+
 let seq = 0;
 const uid = () => `b10${Date.now().toString(36)}${(seq++).toString(36)}`;
 const tag = uid();
@@ -329,6 +331,9 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
     expect(blList.rows.some((r) => r.id === blRes.id)).toBe(true);
 
     const blockedAttempt = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: skuBigCode,
       methodCode: qrisCode,
@@ -350,6 +355,9 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
     expect(offRes.ok).toBe(true);
 
     const allowedAttempt = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: skuBigCode,
       methodCode: qrisCode,
@@ -369,6 +377,9 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
   it("holds large new-account orders (>= threshold) as ON_HOLD on both BALANCE and webhook, and releases via OPS action", async () => {
     // 1. Gateway webhook path -> ON_HOLD + AdminAlert FRAUD_REVIEW
     const bigGw = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: skuBigCode,
       methodCode: qrisCode,
@@ -422,6 +433,9 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
 
     // 3. Repeat buyer (buyerNewId sekarang punya 1 order SUCCESS) tidak ditahan meski >= threshold
     const bigBalanceRepeat = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: skuBigCode,
       methodCode: balCode,
