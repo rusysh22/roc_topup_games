@@ -2,6 +2,13 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-20 — Batch 11 / hardening & launch readiness
+
+- Keamanan (`next.config.ts`, `server/orders/rate-limit.ts`, `api/{orders,search,orders/[invoice]/review}/route.ts`): header keamanan (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS kondisional HTTPS), rate limit order IP + WA PRD §7.8 (`10/10 mnt`), rate limit `/api/search` (`60/mnt`) & `/review` (`20/jam`), serta verifikasi IDOR/webhook.
+- SEO & Aksesibilitas (`lib/seo.ts`, `app/{sitemap,robots}.ts`, `proxy.ts`, `[locale]/layout.tsx`, `topup/[slug]`, `games`, `promo`, `track`, `page/[slug]`, `(store)/layout.tsx`): `/sitemap.xml` dinamis + `/robots.txt` dikecualikan di `proxy.ts`, OpenGraph + `canonical` + `hreflang` (`id`/`en`/`x-default`), dan skip-to-content keyboard link menuju `#main-content`.
+- Keandalan & Dokumentasi (`scripts/{db-backup-restore,load-test-orders}.mjs`, `core_docs/15_LAUNCH_AND_RUNBOOK.md`): `npm run db:verify-backup` (checksum SHA-256 + restore terisolasi `rd_restore_verify`), `npm run test:load` (`60` order paralel + burst idempotensi → `524 order/mnt`, `0` error/duplikasi), runbook insiden, dan checklist rilis + open item legal.
+- Tes: unit 140/140 (`batch11.test.ts`), integrasi 61/61, Playwright `hardening.spec.ts` 8/8 (desktop & mobile + CSP + SEO + IDOR + WCAG).
+
 ## 2026-12-20 — Batch 10 / dashboard, laporan, rekonsiliasi & antifraud
 
 - Migrasi `20261220120000_dashboard_reports_recon_fraud`: enum `BlacklistKind`; model `BlacklistEntry`, `ReconciliationRun`; relasi pada `CmsUser`; seed 6 order historis `SUCCESS` & 2 ulasan nyata + setting `fraud.newAccountThreshold` (`1000000`) & `home.trustMinTransactions` (`5`).

@@ -2,7 +2,7 @@
 
 Platform top up game & produk digital — storefront dark-mode bilingual (ID/EN) + CMS back office.
 
-**Status:** Batch 00–10 selesai (bootstrap, design system, katalog + CMS, checkout, auth & akun, order engine + payment sandbox, fulfillment & antrean manual, saldo/poin/tier/reseller, promo/flash sale/pencarian instan/konten, notifikasi/lacak pesanan/ulasan, dashboard 30h/laporan + CSV/rekonsiliasi harian/antifraud & HOME-07 live). Berikutnya Batch 11 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
+**Status:** Seluruh **Batch 00–11** selesai (storefront & checkout, auth & 2FA, order engine & fulfillment sandbox, saldo/poin/reseller, promo/flash sale/konten, notifikasi/lacak/ulasan, dashboard/laporan CSV/rekonsiliasi/antifraud, serta hardening keamanan, SEO, WCAG 2.2 AA, backup/restore, load test & runbook rilis). Rangkuman kesiapan rilis dan open items legal ada di [core_docs/15_LAUNCH_AND_RUNBOOK.md](core_docs/15_LAUNCH_AND_RUNBOOK.md) & [progress/PROGRESS.md](progress/PROGRESS.md).
 
 - Gambaran & cara kerja vibe coding: [core_docs/00_VIBE_CODING_GUIDE.md](core_docs/00_VIBE_CODING_GUIDE.md)
 - Kebutuhan produk: [core_docs/02_PRD.md](core_docs/02_PRD.md)
@@ -39,6 +39,7 @@ CMS: http://localhost:3000/id/cms → masuk dengan akun CMS yang diundang + 2FA 
 | `npm run build` | build produksi |
 | `npm run test:e2e` | E2E Playwright (butuh DB ter-migrasi + seed; pertama kali: `npx playwright install chromium`). Default 4 worker karena DB lokal satu sesi; ubah dengan `PW_WORKERS=n` |
 | `npm run db:deploy` / `npm run db:seed:dev` | terapkan migrasi / isi data DEMO |
+| `npm run db:verify-backup` / `npm run test:load` | verifikasi snapshot/restore DB & uji beban `>= 50 order/menit` ke server lokal |
 
 CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua perintah di atas.
 

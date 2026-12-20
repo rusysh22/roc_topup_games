@@ -1,0 +1,109 @@
+# 15 — Launch Readiness, Hardening & Incident Runbooks
+
+Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit keamanan, ringkasan performa & SEO, checklist rilis produksi, runbook insiden operasional, prosedur backup/restore DB, serta daftar open item legal/bisnis pemilik.
+
+---
+
+## 1. Audit Keamanan (Security Hardening)
+
+| Area | Status | Implementasi & Bukti |
+|---|---|---|
+| **CSP & HTTP Headers** | ✅ Diterapkan | `apps/web/next.config.ts` mengirim `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`, `base-uri 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, dan `Strict-Transport-Security` saat URL `https://`. |
+| **Cookies & Sesi Auth** | ✅ Diterapkan | `Better Auth` (`server/auth.ts`) memakai prefix `rd`, `HttpOnly`, `SameSite=Lax`, `Secure` di production (`NODE_ENV=production`), verifikasi OTP email, 2FA TOTP wajib seluruh peran CMS (`server/session.ts`), dan pencabutan sesi saat reset password. |
+| **Rate Limit Publik** | ✅ Diterapkan | `POST /api/orders` (`checkOrderRateLimits()`: 10/10 mnt per IP & per WA, configurable via env), `POST /api/track` (10/jam per IP), `POST /api/account-check` (20/mnt per IP), `POST /api/promo/check` (30/mnt per IP), `GET /api/search` (60/mnt per IP), `POST /api/orders/[invoice]/review` (20/jam per IP), plus rate limit Better Auth. *Catatan produksi:* untuk deployment multi-instance horizontal, ganti store in-memory di `server/rate-limit.ts` ke Redis/Valkey atau enforce di reverse proxy / WAF Cloudflare. |
+| **IDOR Protection** | ✅ Terverifikasi | Order publik (`/api/orders/[invoice]`, `/stream`, `/review`) mensyaratkan token acak 32-byte (`sha256` + `timingSafeEqual`) atau kepemilikan `userId` sesi; akun ID game (`/api/account/game-ids`), topup saldo, & reseller memeriksa `currentSession()` + `sameOrigin()`; seluruh CMS list/action/export memeriksa `assertCan(actor.role, permission)`. |
+| **Webhook Integrity** | ✅ Terverifikasi | Gateway & supplier webhook (`/api/webhooks/payment/[gw]`, `/api/webhooks/supplier/[sp]`) memverifikasi signature HMAC dari `rawBody` (`arrayBuffer`) dan menjaga idempotensi via `WebhookEvent` unik (`gw`/`sp` + `eventId`). Endpoint internal `/api/internal/jobs` dikunci header `x-worker-secret` dengan `timingSafeEqual`. |
+| **CSV Formula Injection** | ✅ Diterapkan | Seluruh ekspor CSV CMS & saldo akun melewati `toCsv()` (`lib/cms-url.ts`), menetralkan awalan `=`, `+`, `-`, `@`, `\t`, `\r` dengan prefiks `'`. |
+| **Database Trigger** | ✅ Terapkan | Tabel `AuditLog`, `OrderEvent`, `WalletEntry`, `PointEntry` dilindungi trigger PostgreSQL `rd_reject_mutation()` yang menolak `UPDATE`, `DELETE`, dan `TRUNCATE` di tingkat DB. |
+
+---
+
+## 2. Performa, SEO & Aksesibilitas (PRD §9)
+
+- **SEO**:
+  - `apps/web/src/app/sitemap.ts` (dinamis seluruh rute utama `/id` & `/en`, produk game `ACTIVE`, halaman statis `CmsPage ACTIVE`, lengkap dengan tag `alternates.languages`).
+  - `apps/web/src/app/robots.ts` (blok `/cms/`, `/account/`, `/auth/`, `/dev/`, `/api/`, mengarah ke `/sitemap.xml`).
+  - `apps/web/src/proxy.ts` mengecualikan `sitemap.xml` dan `robots.txt` agar tidak teralihkan ke prefix locale.
+  - Metadata `openGraph`, `twitter`, `canonical`, dan `hreflang` (`id`, `en`, `x-default`) aktif di root `[locale]/layout.tsx`, `topup/[slug]`, `games`, `promo`, `track`, dan `page/[slug]`.
+  - JSON-LD `Product` & `AggregateRating` aktif di halaman produk `/topup/[slug]` saat ulasan > 0.
+- **Performa**:
+  - Font **Lexend Variable** & **JetBrains Mono** self-host lewat `@fontsource-variable/lexend` dan `@fontsource/jetbrains-mono` (nol request font pihak ketiga).
+  - Media CMS (`/api/media/[...key]`) diset `cache-control: public, max-age=31536000, immutable` & dibatasi `<= 2 MB` saat unggah.
+  - Halaman beranda & produk masih menggunakan `force-dynamic` sesuai D-018; jika trafik tinggi melebihi kapasitas DB tunggal, aktifkan caching/revalidasi selektif via CDN/edge atau tag `revalidatePath` di CMS (di luar scope MVP saat ini).
+- **Aksesibilitas (WCAG 2.2 AA)**:
+  - Skip-to-main link (`#main-content`) di `[locale]/(store)/layout.tsx`.
+  - Global `:focus-visible` `2px solid #39ff7a` (`--volt`), elemen tabel horizontal memiliki `tabIndex={0}`, `reduced-motion` mematikan seluruh transisi >150ms dan animasi partikel sukses, serta diaudit otomatis `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`).
+
+---
+
+## 3. Backup & Restore Database
+
+1. **Verifikasi otomatis lokal (npm script)**:
+   - Jalankan `npm run db:verify-backup` (`scripts/db-backup-restore.mjs`): membuat snapshot konsisten tabel inti ke `backups/`, memverifikasi SHA-256 checksum, memulihkan tabel `Order` ke schema terisolasi `rd_restore_verify`, mencocokkan jumlah baris, lalu membersihkan kembali.
+2. **Prosedur produksi (PostgreSQL 17+)**:
+   ```bash
+   # Backup harian terkompresi (cron 03:00 WIB)
+   pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl -f "rd_$(date +%Y%m%d_%H%M).dump"
+
+   # Restore ke database baru / pemulihan darurat
+   pg_restore --clean --if-exists --no-owner --no-acl -d "$DATABASE_URL_TARGET" rd_YYYYMMDD_HHMM.dump
+   npx prisma migrate deploy --config=prisma.config.ts
+   ```
+   Simpan hasil backup di object storage terenkripsi (S3/R2/GCS) di luar server DB, dengan uji restore bulanan ke instance staging.
+
+---
+
+## 4. Runbook Insiden Operasional
+
+### A. Saldo Supplier Habis (`OUT_OF_BALANCE`)
+- **Gejala**: `AdminAlert` `OUT_OF_BALANCE` aktif di CMS Dashboard / Supplier, atau SKU otomatis berpindah ke supplier cadangan / order `FAILED`.
+- **Tindakan cepat**:
+  1. Buka CMS **Supplier › Daftar supplier** (`/id/cms/suppliers`) untuk melihat supplier yang menyentuh batas minimum.
+  2. Top up deposit langsung ke portal H2H supplier terkait.
+  3. Klik **Sinkron harga** di CMS untuk menyegarkan kolom saldo & mereset guard rugi jika harga berubah.
+  4. Resolve alert terkait, lalu buka **Pesanan › Perlu tindakan** (`/id/cms/orders/action`) dan jalankan **Proses ulang** (atau **Ganti supplier** ke cadangan aktif).
+
+### B. Payment Gateway Down / Webhook Tertunda
+- **Gejala**: Pembeli sudah transfer tetapi status order tetap `AWAITING_PAYMENT`, atau gateway mengembalikan error `502 GATEWAY_ERROR`.
+- **Tindakan cepat**:
+  1. Jika satu metode bayar (mis. QRIS/VA tertentu) gangguan, nonaktifkan sementara metodenya di **Pembayaran › Metode pembayaran** agar checkout tidak gagal.
+  2. Untuk order yang sudah dibayar pembeli namun webhook belum masuk: jalankan job `reconcile-payment` (worker atau `POST /api/internal/jobs` dengan `{ "job": "reconcile-payment" }`), dan cek CSV settlement di **Pembayaran › Rekonsiliasi harian** (`/id/cms/payments/reconciliation`).
+
+### C. Antrean Fulfillment (`OutboxJob`) Menumpuk / Worker Mati
+- **Gejala**: Order bertahan di `PAID` atau `PROCESSING` lebih dari 2 menit.
+- **Tindakan cepat**:
+  1. Periksa proses worker `@rd/worker` (`apps/worker/src/index.ts`) & koneksi PostgreSQL (`pgboss` schema).
+  2. Hidupkan ulang worker, atau paksa sweep darurat via `POST /api/internal/jobs` dengan header `x-worker-secret` dan body `{ "job": "dispatch-outbox" }`.
+
+### D. Lonjakan Order Ditahan Fraud (`ON_HOLD` / `FRAUD_REVIEW`)
+- **Gejala**: Banyak order masuk ke **Perlu tindakan** berstatus `Ditahan (verifikasi)`.
+- **Tindakan cepat**:
+  1. Verifikasi bukti transfer / kesesuaian akun pembeli lewat CMS Pesanan.
+  2. Jika sah → klik **Lepas tahanan** pada detail order (`/id/cms/orders/[id]`).
+  3. Jika terbukti penyalahgunaan → tambahkan WA/Email/ID/IP ke **Pelanggan › Daftar hitam** (`/id/cms/customers/blacklist/new`) lalu proses **Refund manual** jika diperlukan.
+
+---
+
+## 5. Checklist Rilis Produksi & Open Items Legal
+
+### Checklist Teknis Sebelum Go-Live
+- [ ] `NODE_ENV=production` aktif (mengunci mati `SANDBOX_FAKE`, `/simulate-pay`, dan `/dev/*`).
+- [ ] `DATABASE_URL` menunjuk PostgreSQL produksi + `npm run db:deploy` selesai.
+- [ ] `BETTER_AUTH_SECRET` acak ≥ 32 byte diisi; `BETTER_AUTH_URL` & `APP_URL` memakai `https://`.
+- [ ] Adapter nyata **Payment Gateway (`OI-01`)**, **Supplier H2H (`OI-02`)**, **WhatsApp API (`OI-03`)**, dan **SMTP + Google OAuth (`OI-17`)** terpasang & teruji di staging.
+- [ ] `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET` aktif untuk proteksi bot checkout (`OI-09`).
+- [ ] Worker `@rd/worker` berjalan sebagai service terpisah (`npm run start -w @rd/worker`) dan cron backup DB aktif.
+- [ ] Server dijalankan dari standalone build (`node .next/standalone/apps/web/server.js`) dengan `public/` & `.next/static/` disalin (`OI-12`) dan reverse proxy menimpa `x-forwarded-for`.
+
+### Open Items Pemilik / Legal Sebelum Rilis Publik
+| ID | Prioritas | Item Terbuka | Catatan |
+|---|---|---|---|
+| **OI-01** | **P0** | Payment gateway produksi (Xendit/Midtrans/Tripay/Duitku) & kredensial merchant | Saat ini sandbox (`SANDBOX_FAKE`). |
+| **OI-02** | **P0** | Supplier H2H produksi (Digiflazz/VIP Reseller/Apigames) & webhook callback | Saat ini sandbox (`SANDBOX_FAKE`). |
+| **OI-04** | **P0** | Badan usaha, alamat resmi, NPWP untuk footer/invoice & pendaftaran PSE Komdigi | Kepatuhan legal Indonesia (UU PDP & PSE). |
+| **OI-03** | **P1** | Penyedia WhatsApp API (`WA_PROVIDER_URL` / BSP / Meta Cloud) | Adapter jujur mengembalikan `NOT_CONFIGURED` bila kosong. |
+| **OI-05** | **P1** | Izin & lisensi final penggunaan artwork/logo game dari publisher/distributor | Aset di `static/img/` siap diganti kapan saja lewat CMS Game. |
+| **OI-17** | **P1** | Kredensial SMTP transaksional produksi & Google OAuth client | Domain pengirim, SPF/DKIM/DMARC. |
+| **OI-14** | **P1** | Keputusan implementasi PIN transaksi saldo (opsional fase 2 / sebelum rilis dompet besar) | Validasi UI/UX sudah siap jika diaktifkan. |
+| **OI-09 / OI-12** | **P2** | Domain, hosting, Cloud Storage S3/R2/MinIO (`STORAGE_DIR`), & reverse proxy HTTPS | Sesuai arsitektur `05_ARCHITECTURE.md`. |
+| **OI-16** | **P2** | Penyimpanan replay TOTP 30 detik (opsional penguatan 2FA lanjutan) | Rate limit 10/menit pada endpoint 2FA sudah aktif. |

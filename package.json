@@ -28,7 +28,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed:dev": "node --env-file-if-exists=.env --import tsx prisma/seed-dev.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:verify-backup": "node scripts/db-backup-restore.mjs",
+    "test:load": "node scripts/load-test-orders.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

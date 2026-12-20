@@ -56,10 +56,11 @@
 - **08 Promo, flash sale & konten** (2026-12-19) — unit 130/130, integrasi 54/54, E2E 197/198 (+1 dilewati by design). D-033. Laporan: `progress/batch_reports/08_BATCH_REPORT.md`.
 - **09 Notifikasi, lacak & ulasan** (2026-12-20) — unit 135/135, integrasi 57/57, E2E 201/202 (+1 dilewati by design). D-034. Laporan: `progress/batch_reports/09_BATCH_REPORT.md`.
 - **10 Dashboard, laporan, rekonsiliasi** (2026-12-20) — unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe/overflow bersih. D-035. Laporan: `progress/batch_reports/10_BATCH_REPORT.md`.
+- **11 Hardening & launch readiness** (2026-12-20) — CSP/header, rate limit publik PRD §7.8, `/sitemap.xml` + `/robots.txt` + hreflang/OG, skip link WCAG, `db:verify-backup`, load test 524 order/mnt, runbook insiden (`15_LAUNCH_AND_RUNBOOK.md`). Unit 140/140, integrasi 61/61, E2E hardening 8/8. D-036. Laporan: `progress/batch_reports/11_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 11 — Hardening & launch readiness** (`12_BATCH_PROMPTS.md`). Security headers / CSP, rate limit audit, beban / k6, adapter produksi (OI-01..04, OI-09), runbook deploy.
+- **Rilis produksi** — seluruh batch engineering MVP (00–11) selesai; menunggu keputusan/kredensial open items P0/P1 pemilik (`OI-01..05`, `OI-09`, `OI-12`, `OI-17`).
 
 ### Blocker / menunggu keputusan pemilik
 
@@ -111,6 +112,7 @@
 - `2026-12-19` — Promo, flash sale & konten (Batch 08): jalankan dev server selalu via `npm run dev -w @rd/web` agar `process.cwd()` = `apps/web` sehingga `.data/{mail,media}` cocok dengan `tests/e2e/helpers/auth.ts`; aksi wizard Flash Sale redirect langsung ke daftar karena tidak ada halaman detail `[id]`; `store.spec.ts` mengharuskan `FlashSale` aktif kosong secara default di `seed-dev.ts`.
 - `2026-12-20` — Notifikasi, lacak & ulasan (Batch 09): palet Tailwind hanya menyediakan `--volt` / `--peach` (tidak ada `amber`, kelas tak dikenal membuat `<Star>` hanya outline tanpa isi); div rating bintang butuh `role="img"` agar `aria-label` lulus axe `aria-prohibited-attr`; Next merender `<div role="alert" id="__next-route-announcer__">` tersembunyi sehingga E2E galat form wajib memakai `form [role='alert']`; `dispatchDueOutboxJobs()` memisahkan antrean fulfillment dan `notify`.
 - `2026-12-20` — Dashboard, laporan, rekonsiliasi (Batch 10): elemen grid berisi tabel (`overflow-x-auto`) atau `<pre overflow-auto>` wajib `min-w-0` dan `tabIndex={0}` agar viewport `390px` tidak overflow dan lolos axe `scrollable-region-focusable`; komponen `ConfirmDialog` harus menyertakan `"blocked"` dalam `hasMessage`; import `"server-only"` bersama file util `check.ts` pada unit test Vitest memakai path relatif (`../../lib/checkout/account`), karena alias `@/` hanya aktif di `vitest.integration.config.ts`.
+- `2026-12-20` — Hardening (Batch 11): `proxy.ts` wajib mengecualikan `sitemap.xml` dan `robots.txt` agar tidak diarahkan ke `/id/sitemap.xml`; `rd_reject_mutation()` mencegah `DELETE` pada `Order` yang memiliki `OrderEvent`, sehingga skrip `load-test-orders.mjs` menandai order uji dengan `CANCELLED` (bukan `DELETE`); E2E `AxeBuilder` di halaman animasi stagger (`GameCard`) butuh tunggu singkat ~500ms agar elemen selesai fade-in ke `Bone`/`Fog` kontras penuh.
 
 ## Kebersihan memori (WAJIB)
 

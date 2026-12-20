@@ -19,11 +19,11 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 08 | Promo, flash sale, konten | ✅ | 2026-12-19 | [08](batch_reports/08_BATCH_REPORT.md) | Unit 130/130, integrasi 54/54, E2E 197/198 (+1 skip); promo atomik, wizard flash sale, pencarian instan, modul Konten |
 | 09 | Notifikasi, lacak, ulasan | ✅ | 2026-12-20 | [09](batch_reports/09_BATCH_REPORT.md) | Unit 135/135, integrasi 57/57, E2E 201/202 (+1 skip); notifikasi 3 kanal + `/track` + ulasan/rating/schema.org + filter akun; WA tunggu OI-03 |
 | 10 | Dashboard, laporan, rekonsiliasi | ✅ | 2026-12-20 | [10](batch_reports/10_BATCH_REPORT.md) | Unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe; Dashboard 30h, 5 laporan + CSV, wizard rekonsiliasi, audit detail, blacklist/fraud, HOME-07 |
-| 11 | Hardening & launch readiness | ⬜ | | | Menunggu OI legal |
+| 11 | Hardening & launch readiness | ✅ | 2026-12-20 | [11](batch_reports/11_BATCH_REPORT.md) | Unit 140/140, integrasi 61/61, E2E hardening 8/8; CSP/header, rate limit §7.8, sitemap/robots/OG/hreflang, skip link WCAG, `db:verify-backup`, load test 524/mnt, runbook (`15_LAUNCH_AND_RUNBOOK.md`) |
 
 ## Berikutnya
 
-**Batch 11 — Hardening & launch readiness.** Audit keamanan/CSP, rate limit & uji beban, kesiapan deploy produksi, dan penutupan open items di [core_docs/12_BATCH_PROMPTS.md](core_docs/12_BATCH_PROMPTS.md).
+**Kesiapan rilis produksi.** Seluruh batch implementasi (Batch 00–11) selesai; tersisa pemenuhan open items legal & integrasi vendor produksi di [core_docs/13_DECISIONS_AND_OPEN_ITEMS.md](core_docs/13_DECISIONS_AND_OPEN_ITEMS.md) dan [core_docs/15_LAUNCH_AND_RUNBOOK.md](core_docs/15_LAUNCH_AND_RUNBOOK.md).
 
 ## Open item yang perlu keputusan pemilik
 
