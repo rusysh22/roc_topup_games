@@ -33,6 +33,12 @@ export const FIELDS = {
     "Order",
     "Smaller numbers appear first.",
   ),
+  "category.pointRateBp": f(
+    "Rate poin (basis poin)",
+    "100 = 1% dari total pesanan menjadi poin saat sukses.",
+    "Points rate (bps)",
+    "100 = 1% of order total earned as points on completion.",
+  ),
   "category.active": f(
     "Aktif",
     "Kategori nonaktif tidak tampil di toko.",
@@ -538,6 +544,454 @@ export const FIELDS = {
     "Game account data entered.",
   ),
   "order.expiresAt": f("Kedaluwarsa", "Batas waktu pembayaran.", "Expires at", "Payment deadline."),
+
+  // Supplier & pemetaan
+  "supplier.code": f(
+    "Kode supplier",
+    "Identitas unik supplier, huruf besar.",
+    "Supplier code",
+    "Unique uppercase supplier code.",
+  ),
+  "supplier.name": f(
+    "Nama supplier",
+    "Nama penyedia stok produk.",
+    "Supplier name",
+    "Product supplier name.",
+  ),
+  "supplier.adapter": f(
+    "Adapter",
+    "Driver integrasi server untuk supplier ini.",
+    "Adapter",
+    "Server integration adapter for this supplier.",
+  ),
+  "supplier.secretRef": f(
+    "Ref rahasia",
+    "Nama variabel environment kredensial (bukan isi rahasianya).",
+    "Secret ref",
+    "Environment variable name holding credentials (never raw value).",
+  ),
+  "supplier.balance": f(
+    "Saldo deposit",
+    "Saldo deposit saat ini di supplier.",
+    "Deposit balance",
+    "Current deposit balance at supplier.",
+  ),
+  "supplier.lowBalanceThreshold": f(
+    "Batas saldo rendah",
+    "Peringatan muncul jika saldo di bawah nominal ini.",
+    "Low balance threshold",
+    "Alert triggers when balance drops below this amount.",
+  ),
+  "supplier.skusCount": f(
+    "Jumlah SKU",
+    "Banyaknya SKU yang dipetakan ke supplier ini.",
+    "SKUs count",
+    "Number of SKUs mapped to this supplier.",
+  ),
+  "supplier.active": f(
+    "Aktif",
+    "Supplier nonaktif tidak dipilih saat pengiriman.",
+    "Active",
+    "Inactive suppliers are skipped during fulfillment.",
+  ),
+  "skuSupplier.skuId": f(
+    "Produk / SKU",
+    "SKU di toko yang dihubungkan.",
+    "Product / SKU",
+    "Store SKU to map.",
+  ),
+  "skuSupplier.supplierId": f(
+    "Supplier",
+    "Supplier penyedia item.",
+    "Supplier",
+    "Fulfillment supplier.",
+  ),
+  "skuSupplier.supplierCode": f(
+    "Kode di supplier",
+    "Kode produk milik supplier.",
+    "Supplier SKU code",
+    "Product code at supplier side.",
+  ),
+  "skuSupplier.costPrice": f(
+    "Harga modal",
+    "Modal beli terbaru dari supplier.",
+    "Cost price",
+    "Latest buy cost from supplier.",
+  ),
+  "skuSupplier.priority": f(
+    "Prioritas",
+    "1 = utama, 2+ = cadangan.",
+    "Priority",
+    "1 = primary, 2+ = backup.",
+  ),
+  "skuSupplier.syncedAt": f(
+    "Sinkron terakhir",
+    "Waktu terakhir harga/saldo disinkron.",
+    "Last synced",
+    "Last sync timestamp.",
+  ),
+
+  // Pelanggan, dompet & reseller (Batch 07)
+  "customer.name": f("Nama", "Nama akun pelanggan.", "Name", "Customer account name."),
+  "customer.email": f("Email", "Alamat email akun pelanggan.", "Email", "Customer email address."),
+  "customer.phone": f("WhatsApp", "Nomor kontak pelanggan.", "WhatsApp", "Customer phone number."),
+  "customer.tier": f(
+    "Tier",
+    "Tier harga aktif pelanggan.",
+    "Tier",
+    "Customer active pricing tier.",
+  ),
+  "customer.balance": f(
+    "Saldo",
+    "Saldo dompet akun pelanggan.",
+    "Balance",
+    "Customer wallet balance.",
+  ),
+  "customer.points": f(
+    "Poin",
+    "Saldo poin tersedia pelanggan.",
+    "Points",
+    "Customer available points.",
+  ),
+  "customer.orders": f("Pesanan", "Jumlah pesanan pelanggan.", "Orders", "Customer order count."),
+
+  // Kode promo (Batch 08)
+  "promoCode.code": f(
+    "Kode",
+    "Huruf kapital & angka tanpa spasi.",
+    "Code",
+    "Uppercase code without spaces.",
+  ),
+  "promoCode.description": f(
+    "Deskripsi",
+    "Ditampilkan ke pembeli saat promo aktif.",
+    "Description",
+    "Shown to buyers when promo applies.",
+  ),
+  "promoCode.type": f(
+    "Tipe diskon",
+    "Persentase atau nominal tetap.",
+    "Discount type",
+    "Percentage or flat IDR amount.",
+  ),
+  "promoCode.value": f(
+    "Nilai diskon",
+    "Basis poin untuk % (1000 = 10%) atau Rupiah.",
+    "Discount value",
+    "Basis points for % (1000 = 10%) or IDR.",
+  ),
+  "promoCode.maxDiscount": f(
+    "Maksimal diskon",
+    "Batas potongan dalam Rupiah (0 = tanpa batas).",
+    "Max discount",
+    "Discount cap in IDR (0 = uncapped).",
+  ),
+  "promoCode.minSubtotal": f(
+    "Minimal transaksi",
+    "Minimal subtotal item sebelum diskon (0 = bebas).",
+    "Minimum spend",
+    "Minimum item subtotal before discount (0 = none).",
+  ),
+  "promoCode.quotaTotal": f(
+    "Kuota total",
+    "Total penggunaan seluruh toko (0 = tanpa batas).",
+    "Total quota",
+    "Store-wide usage limit (0 = unlimited).",
+  ),
+  "promoCode.quotaUsed": f("Terpakai", "Jumlah klaim saat ini.", "Used", "Current claim count."),
+  "promoCode.quotaPerUser": f(
+    "Batas per pengguna",
+    "Maksimal klaim per akun / WhatsApp (0 = bebas).",
+    "Limit per user",
+    "Max uses per account / WhatsApp (0 = unlimited).",
+  ),
+  "promoCode.startsAt": f(
+    "Mulai tayang",
+    "Kosongkan bila langsung berlaku.",
+    "Starts at",
+    "Leave empty to start immediately.",
+  ),
+  "promoCode.endsAt": f(
+    "Berakhir pada",
+    "Kosongkan bila tanpa batas waktu.",
+    "Ends at",
+    "Leave empty for no expiry.",
+  ),
+  "promoCode.isPublic": f(
+    "Tampil di checkout",
+    "Tampilkan sebagai saran kode di toko & halaman promo.",
+    "Show at checkout",
+    "Display as public suggestion in store & promo page.",
+  ),
+  "promoCode.newUserOnly": f(
+    "Hanya transaksi pertama",
+    "Berlaku hanya jika belum pernah checkout sukses.",
+    "First order only",
+    "Valid only with no prior paid order.",
+  ),
+  "promoCode.allowWithFlashSale": f(
+    "Gabung flash sale",
+    "Boleh dipakai untuk item flash sale.",
+    "Stack with flash sale",
+    "Allow combining with flash sale prices.",
+  ),
+  "promoCode.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
+  "promoCode.scopeGames": f(
+    "Batas game",
+    "Pilih game tertentu atau kosongkan untuk semua.",
+    "Game scope",
+    "Pick specific games or leave empty for all.",
+  ),
+  "promoCode.scopeCategories": f(
+    "Batas kategori",
+    "Kosongkan untuk semua kategori.",
+    "Category scope",
+    "Leave empty for all categories.",
+  ),
+  "promoCode.scopeMethods": f(
+    "Batas metode bayar",
+    "Kosongkan untuk semua metode.",
+    "Payment method scope",
+    "Leave empty for all methods.",
+  ),
+  "promoCode.scopeTiers": f(
+    "Batas tier",
+    "Kosongkan untuk semua tier.",
+    "Tier scope",
+    "Leave empty for all tiers.",
+  ),
+
+  // Flash sale (Batch 08)
+  "flashSale.title": f(
+    "Judul promo",
+    "Nama kampanye flash sale.",
+    "Campaign title",
+    "Flash sale campaign name.",
+  ),
+  "flashSale.skuId": f(
+    "SKU target",
+    "Item yang diberi harga flash sale.",
+    "Target SKU",
+    "Item to discount during flash sale.",
+  ),
+  "flashSale.price": f(
+    "Harga flash sale",
+    "Harga jual khusus selama kampanye.",
+    "Flash price",
+    "Promotional selling price during campaign.",
+  ),
+  "flashSale.quota": f(
+    "Kuota flash",
+    "Batas unit yang dijual dengan harga flash.",
+    "Flash quota",
+    "Stock cap sold at flash price.",
+  ),
+  "flashSale.sold": f(
+    "Terjual",
+    "Unit terjual / terpesan saat ini.",
+    "Sold",
+    "Units sold or reserved so far.",
+  ),
+  "flashSale.startsAt": f("Mulai", "Waktu mulai (WIB).", "Starts at", "Start timestamp (WIB)."),
+  "flashSale.endsAt": f("Berakhir", "Waktu berakhir (WIB).", "Ends at", "End timestamp (WIB)."),
+  "flashSale.allowPromo": f(
+    "Boleh gabung kode promo",
+    "Izinkan kode promo yang mendukung flash sale.",
+    "Allow promo code",
+    "Allow promo codes that stack with flash sale.",
+  ),
+  "flashSale.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
+
+  // Pengumuman (Batch 08)
+  "announcement.text": f(
+    "Teks pengumuman",
+    "Ditampilkan di bar atas beranda.",
+    "Announcement text",
+    "Displayed in the top bar on home.",
+  ),
+  "announcement.href": f(
+    "Tautan tujuan",
+    "Opsional, mis. /promo.",
+    "Target link",
+    "Optional path, e.g. /promo.",
+  ),
+  "announcement.tone": f(
+    "Warna aksen",
+    "Nada garis tepi pengumuman.",
+    "Accent tone",
+    "Left border highlight tone.",
+  ),
+  "announcement.sortOrder": f(
+    "Urutan",
+    "Angka kecil tampil lebih dulu.",
+    "Sort order",
+    "Lower numbers show first.",
+  ),
+  "announcement.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
+  "announcement.startsAt": f("Mulai", "Opsional.", "Starts at", "Optional start time."),
+  "announcement.endsAt": f("Berakhir", "Opsional.", "Ends at", "Optional end time."),
+
+  // Halaman statis & FAQ (Batch 08)
+  "cmsPage.slug": f(
+    "Slug URL",
+    "Contoh: about, terms, privacy.",
+    "URL slug",
+    "Example: about, terms, privacy.",
+  ),
+  "cmsPage.title": f(
+    "Judul halaman",
+    "Judul H1 di halaman toko.",
+    "Page title",
+    "H1 heading on storefront.",
+  ),
+  "cmsPage.body": f(
+    "Isi halaman",
+    "Pisahkan paragraf dengan baris baru.",
+    "Page content",
+    "Separate paragraphs with new lines.",
+  ),
+  "cmsPage.metaDesc": f(
+    "Deskripsi meta",
+    "Ringkasan SEO singkat (opsional).",
+    "Meta description",
+    "Short SEO summary (optional).",
+  ),
+  "cmsPage.status": f(
+    "Status",
+    "Aktif = tayang di toko.",
+    "Status",
+    "Active = published in store.",
+  ),
+  "cmsPage.sortOrder": f("Urutan", "Urutan tampilan.", "Sort order", "Display order."),
+
+  "faq.category": f(
+    "Topik",
+    "Contoh: order, wallet, promo.",
+    "Topic",
+    "Example: order, wallet, promo.",
+  ),
+  "faq.question": f(
+    "Pertanyaan",
+    "Tampil sebagai judul akordeon.",
+    "Question",
+    "Accordion heading text.",
+  ),
+  "faq.answer": f("Jawaban", "Penjelasan untuk pembeli.", "Answer", "Helpful answer for buyers."),
+  "faq.sortOrder": f(
+    "Urutan",
+    "Angka kecil tampil lebih dulu.",
+    "Sort order",
+    "Lower numbers appear first.",
+  ),
+  "faq.active": f(
+    "Status",
+    "Aktif = tampil di halaman bantuan.",
+    "Status",
+    "Active = shown on help page.",
+  ),
+
+  "searchAlias.gameId": f(
+    "Game",
+    "Produk tujuan saat kata kunci dicari.",
+    "Game",
+    "Target product when alias is searched.",
+  ),
+  "searchAlias.alias": f(
+    "Alias / singkatan",
+    "Contoh: mlbb, ff, gi, valo.",
+    "Alias / shorthand",
+    "Example: mlbb, ff, gi, valo.",
+  ),
+
+  "notificationTemplate.event": f(
+    "Event",
+    "Pemicu notifikasi otomatis.",
+    "Event",
+    "Automatic notification trigger.",
+  ),
+  "notificationTemplate.channel": f(
+    "Kanal",
+    "WhatsApp, Email, atau In-App.",
+    "Channel",
+    "WhatsApp, Email, or In-App.",
+  ),
+  "notificationTemplate.name": f(
+    "Nama template",
+    "Nama pengingat internal di CMS.",
+    "Template name",
+    "Internal template label in CMS.",
+  ),
+  "notificationTemplate.subject": f(
+    "Subjek",
+    "Judul untuk Email dan In-App. Mendukung variabel {invoice}, {game}, dll.",
+    "Subject",
+    "Title for Email and In-App. Supports variables like {invoice}, {game}.",
+  ),
+  "notificationTemplate.body": f(
+    "Isi pesan",
+    "Variabel: {invoice}, {nickname}, {game}, {item}, {total}, {payUrl}, {serial}, {status}, {amount}, {balance}.",
+    "Message body",
+    "Variables: {invoice}, {nickname}, {game}, {item}, {total}, {payUrl}, {serial}, {status}, {amount}, {balance}.",
+  ),
+  "notificationTemplate.active": f(
+    "Status",
+    "Nonaktifkan bila tidak ingin mengirim ke kanal ini.",
+    "Status",
+    "Turn off to stop sending on this channel.",
+  ),
+
+  "review.orderInvoice": f(
+    "Invoice",
+    "Nomor pesanan terkait.",
+    "Invoice",
+    "Related order invoice.",
+  ),
+  "review.game": f("Game", "Produk yang diulas.", "Game", "Reviewed game."),
+  "review.authorMask": f(
+    "Penulis",
+    "Nama atau nomor disamarkan di toko.",
+    "Author",
+    "Masked name or phone.",
+  ),
+  "review.rating": f("Rating", "Nilai bintang 1–5.", "Rating", "1–5 star score."),
+  "review.comment": f("Komentar", "Ulasan pembeli.", "Comment", "Buyer feedback."),
+  "review.hidden": f(
+    "Sembunyikan dari toko",
+    "Jika aktif, ulasan dikecualikan dari halaman produk & agregat rating.",
+    "Hide from store",
+    "When checked, excluded from product page & rating average.",
+  ),
+  "review.reply": f(
+    "Balasan resmi CMS",
+    "Tampil di bawah ulasan pembeli.",
+    "Official reply",
+    "Shown below the buyer's review.",
+  ),
+
+  "blacklist.kind": f(
+    "Jenis blokir",
+    "Pilih nomor WhatsApp, email, ID akun game, atau IP.",
+    "Block type",
+    "Choose WhatsApp number, email, game ID, or IP address.",
+  ),
+  "blacklist.value": f(
+    "Nilai yang diblokir",
+    "Nomor HP dinormalisasi otomatis (mis. 0812…); ID game dicocokkan persis.",
+    "Blocked value",
+    "Phone numbers normalize automatically (e.g. 0812…); game IDs match case-insensitively.",
+  ),
+  "blacklist.reason": f(
+    "Alasan",
+    "Catatan internal alasan pemblokiran.",
+    "Reason",
+    "Internal note explaining why this entry is blocked.",
+  ),
+  "blacklist.active": f(
+    "Status",
+    "Hanya entri aktif yang menolak checkout.",
+    "Status",
+    "Only active entries reject checkout.",
+  ),
 } as const satisfies Record<string, Entry>;
 
 export type FieldKey = keyof typeof FIELDS;

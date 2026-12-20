@@ -46,8 +46,9 @@ enum PricingMode {
   MARKUP
 }
 
-/// Grup metode bayar di checkout (02 CHK-11). "Saldo Rusydani" menyusul di Batch 07.
+/// Grup metode bayar di checkout (02 CHK-11).
 enum PaymentGroup {
+  BALANCE
   QRIS
   EWALLET
   VA
@@ -85,18 +86,100 @@ enum OutboxStatus {
   FAILED
 }
 
+enum FulfillmentStatus {
+  QUEUED
+  SENT
+  RETRYING
+  SUCCESS
+  FAILED
+}
+
+enum ManualTaskStatus {
+  WAITING
+  IN_PROGRESS
+  ON_HOLD
+  DONE
+  FAILED
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum WalletEntryType {
+  TOPUP
+  PURCHASE
+  REFUND
+  ADJUST
+}
+
+enum WalletAdjustStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PointEntryType {
+  EARN
+  REDEEM
+  EXPIRE
+  ADJUST
+}
+
+enum ResellerAppStatus {
+  PENDING
+  AWAITING_PAYMENT
+  APPROVED
+  REJECTED
+}
+
+enum PromoType {
+  PERCENT
+  FLAT
+}
+
+enum PromoRedemptionStatus {
+  RESERVED
+  USED
+  RELEASED
+}
+
+enum NotificationChannel {
+  WHATSAPP
+  EMAIL
+  IN_APP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+  NOT_CONFIGURED
+  SKIPPED
+}
+
+enum BlacklistKind {
+  PHONE
+  EMAIL
+  GAME_ID
+  IP
+}
+
 // ---------------------------------------------------------------- katalog
 
 model Category {
-  id        String   @id @default(cuid())
-  slug      String   @unique
-  nameId    String
-  nameEn    String   @default("")
-  sortOrder Int      @default(0)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  games     Game[]
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameId      String
+  nameEn      String   @default("")
+  pointRateBp Int      @default(100)
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  games       Game[]
 }
 
 /// Skema field data akun yang diminta di checkout (User ID, Zone ID, server, …).
@@ -140,6 +223,8 @@ model Game {
   skus            Sku[]
   savedIds        SavedGameId[]
   orderLines      OrderLine[]
+  searchAliases   SearchAlias[]
+  reviews         Review[]
 
   @@index([categoryId, status, sortOrder])
 }
@@ -177,6 +262,8 @@ model Sku {
   pricingMode    PricingMode   @default(MANUAL)
   /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.
   roundTo        Int           @default(100)
+  /// SLA antrean manual (menit), dipakai saat `deliveryType = MANUAL`.
+  manualSlaMinutes Int         @default(120)
   /// Alasan nonaktif otomatis (mis. guard rugi), kosong bila nonaktif manual.
   inactiveReason String        @default("")
   sortOrder      Int           @default(0)
@@ -185,6 +272,8 @@ model Sku {
   prices         SkuPrice[]
   suppliers      SkuSupplier[]
   orderLines     OrderLine[]
+  costLogs       CostChangeLog[]
+  flashSales     FlashSale[]
 
   @@index([gameId, active, sortOrder])
 }
@@ -217,6 +306,8 @@ model Supplier {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   skus                SkuSupplier[]
+  fulfillments        Fulfillment[]
+  costLogs            CostChangeLog[]
 }
 
 model SkuSupplier {
@@ -261,6 +352,7 @@ model PaymentMethod {
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   payments      Payment[]
+  walletTopups  WalletTopup[]
 
   @@index([active, group, sortOrder])
 }
@@ -308,10 +400,17 @@ model CmsUser {
   name      String
   role      CmsRole
   active    Boolean  @default(true)
-  userId    String?  @unique
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  userId               String?               @unique
+  user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  assignedTasks        ManualTask[]
+  requestedAdjustments WalletAdjustRequest[] @relation("AdjustRequester")
+  reviewedAdjustments  WalletAdjustRequest[] @relation("AdjustReviewer")
+  reviewedResellers    ResellerApplication[]
+  reviewReplies        Review[]
+  blacklistEntries     BlacklistEntry[]
+  reconciliationRuns   ReconciliationRun[]
 }
 
 // ---------------------------------------------------------------- Auth (Better Auth, Batch 04)
@@ -326,17 +425,26 @@ model User {
   emailVerified    Boolean       @default(false)
   image            String?
   phone            String        @default("")
-  tier             PriceTier     @default(PUBLIC)
-  locale           String        @default("id")
-  twoFactorEnabled Boolean       @default(false)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  sessions         Session[]
-  accounts         Account[]
-  twoFactors       TwoFactor[]
-  gameIds          SavedGameId[]
-  orders           Order[]
-  cmsUser          CmsUser?
+  tier                 PriceTier             @default(PUBLIC)
+  pointBalance         Int                   @default(0)
+  locale               String                @default("id")
+  twoFactorEnabled     Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sessions             Session[]
+  accounts             Account[]
+  twoFactors           TwoFactor[]
+  gameIds              SavedGameId[]
+  orders               Order[]
+  cmsUser              CmsUser?
+  wallet               WalletAccount?
+  walletEntries        WalletEntry[]
+  walletTopups         WalletTopup[]
+  walletAdjustRequests WalletAdjustRequest[]
+  pointEntries         PointEntry[]
+  resellerApplications ResellerApplication[]
+  notifications        NotificationLog[]
+  reviews              Review[]
 }
 
 model Session {
@@ -453,6 +561,12 @@ model Order {
   fee             BigInt
   promoDiscount   BigInt      @default(0)
   pointsUsed      Int         @default(0)
+  pointsDiscount  BigInt      @default(0)
+  promoCodeId     String?
+  promoCode       PromoCode?  @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  flashSaleId     String?
+  flashSale       FlashSale?  @relation(fields: [flashSaleId], references: [id], onDelete: SetNull)
+  flashSaleReleased Boolean   @default(false)
   total           BigInt
   pointsEarned    Int         @default(0)
   idempotencyKey  String      @unique
@@ -465,6 +579,9 @@ model Order {
   lines           OrderLine[]
   payments        Payment[]
   events          OrderEvent[]
+  promoRedemption PromoRedemption?
+  review          Review?
+  notifications   NotificationLog[]
 
   @@index([status, expiresAt])
   @@index([userId, createdAt])
@@ -485,10 +602,12 @@ model OrderLine {
   accountData Json
   nickname    String   @default("")
   skuNameId   String
-  skuNameEn   String   @default("")
-  gameNameId  String
-  gameNameEn  String   @default("")
-  createdAt   DateTime @default(now())
+  skuNameEn    String        @default("")
+  gameNameId   String
+  gameNameEn   String        @default("")
+  createdAt    DateTime      @default(now())
+  fulfillments Fulfillment[]
+  manualTask   ManualTask?
 
   @@index([orderId])
 }
@@ -558,4 +677,448 @@ model OutboxJob {
   createdAt      DateTime     @default(now())
 
   @@index([status, runAt])
+}
+
+// ---------------------------------------------------------------- fulfillment & antrean manual (Batch 06)
+
+/// Percobaan pengiriman item ke supplier (10 §2.2-2.3).
+/// `attemptRef` = `<orderLineId>-a<attempt>` agar idempoten di sisi supplier.
+model Fulfillment {
+  id              String            @id @default(cuid())
+  orderLineId     String
+  orderLine       OrderLine         @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  supplierId      String?
+  supplier        Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplierCode    String            @default("")
+  attemptRef      String            @unique
+  supplierRef     String            @default("")
+  status          FulfillmentStatus @default(QUEUED)
+  attempt         Int               @default(1)
+  errorKind       String            @default("")
+  lastError       String            @default("")
+  serial          String            @default("")
+  requestPayload  Json?
+  responsePayload Json?
+  nextRetryAt     DateTime?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([orderLineId, attempt])
+  @@index([status, nextRetryAt])
+  @@index([supplierRef])
+}
+
+/// Tugas antrean manual untuk produk MANUAL (09 §2.4, PRD PAY-09).
+model ManualTask {
+  id          String           @id @default(cuid())
+  orderLineId String           @unique
+  orderLine   OrderLine        @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  status      ManualTaskStatus @default(WAITING)
+  assigneeId  String?
+  assignee    CmsUser?         @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  slaDueAt    DateTime
+  notes       String           @default("")
+  proofKey    String?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([status, slaDueAt])
+}
+
+/// Riwayat perubahan harga modal supplier saat sinkronisasi (10 §2.4).
+model CostChangeLog {
+  id                     String   @id @default(cuid())
+  skuId                  String
+  sku                    Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  supplierId             String
+  supplier               Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  oldCost                BigInt
+  newCost                BigInt
+  deactivatedByLossGuard Boolean  @default(false)
+  createdAt              DateTime @default(now())
+
+  @@index([skuId, createdAt])
+  @@index([supplierId, createdAt])
+}
+
+/// Alert operasional: saldo supplier rendah/habis, guard rugi, atau fulfillment timeout.
+model AdminAlert {
+  id         String        @id @default(cuid())
+  type       String
+  severity   AlertSeverity @default(WARNING)
+  entity     String
+  entityId   String
+  title      String
+  message    String
+  resolvedAt DateTime?
+  createdAt  DateTime      @default(now())
+
+  @@index([resolvedAt, createdAt])
+  @@index([entity, entityId, type])
+}
+
+// ---------------------------------------------------------------- saldo, poin, tier & reseller (Batch 07)
+
+/// Dompet saldo pengguna (05 §3). Saldo diubah HANYA lewat `postWalletEntry()` dengan row lock.
+model WalletAccount {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   BigInt   @default(0)
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Buku besar saldo append-only: trigger DB menolak UPDATE/DELETE/TRUNCATE.
+model WalletEntry {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         WalletEntryType
+  amount       BigInt
+  balanceAfter BigInt
+  refType      String
+  refId        String
+  note         String          @default("")
+  createdAt    DateTime        @default(now())
+
+  @@unique([userId, refType, refId, type])
+  @@index([userId, createdAt])
+}
+
+/// Tagihan isi saldo via payment gateway (ACC-05).
+model WalletTopup {
+  id         String        @id @default(cuid())
+  invoice    String        @unique
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  methodId   String
+  method     PaymentMethod @relation(fields: [methodId], references: [id])
+  methodCode String
+  gateway    String
+  gatewayRef String?       @unique
+  amount     BigInt
+  fee        BigInt        @default(0)
+  total      BigInt
+  status     PaymentStatus @default(PENDING)
+  qrString   String        @default("")
+  vaNumber   String        @default("")
+  payCode    String        @default("")
+  deeplink   String        @default("")
+  expiresAt  DateTime
+  paidAt     DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+}
+
+/// Permintaan penyesuaian saldo manual: diajukan (OPS/FINANCE/OWNER) → disetujui/ditolak OWNER.
+model WalletAdjustRequest {
+  id            String             @id @default(cuid())
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount        BigInt
+  reason        String
+  status        WalletAdjustStatus @default(PENDING)
+  requestedById String
+  requestedBy   CmsUser            @relation("AdjustRequester", fields: [requestedById], references: [id])
+  reviewedById  String?
+  reviewedBy    CmsUser?           @relation("AdjustReviewer", fields: [reviewedById], references: [id])
+  reviewNote    String             @default("")
+  reviewedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// Buku besar poin append-only: trigger DB menolak UPDATE/DELETE/TRUNCATE.
+/// Kedaluwarsa FIFO berdasarkan batch `EARN.expiresAt`.
+model PointEntry {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      PointEntryType
+  points    Int
+  expiresAt DateTime?
+  refType   String
+  refId     String
+  note      String         @default("")
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, refType, refId, type])
+  @@index([userId, createdAt])
+  @@index([type, expiresAt])
+}
+
+/// Pendaftaran upgrade tier Reseller (PRD §6.7): biaya aktivasi (FEE) atau persetujuan manual (MANUAL).
+model ResellerApplication {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode         String
+  feeAmount    BigInt            @default(0)
+  status       ResellerAppStatus @default(PENDING)
+  note         String            @default("")
+  invoice      String?           @unique
+  gateway      String?
+  gatewayRef   String?           @unique
+  qrString     String            @default("")
+  vaNumber     String            @default("")
+  payCode      String            @default("")
+  deeplink     String            @default("")
+  expiresAt    DateTime?
+  reviewedById String?
+  reviewedBy   CmsUser?          @relation(fields: [reviewedById], references: [id])
+  reviewNote   String            @default("")
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------- promo, flash sale, & konten (Batch 08)
+
+/// Kode promo (02 §7.7, 05 §3): reservasi kuota atomik di `PromoRedemption` saat order dibuat.
+model PromoCode {
+  id                 String            @id @default(cuid())
+  code               String            @unique
+  descriptionId      String            @default("")
+  descriptionEn      String            @default("")
+  type               PromoType
+  /// Untuk FLAT = nominal Rupiah; untuk PERCENT = basis poin (1000 = 10%).
+  value              BigInt
+  /// 0 = tanpa batas maksimum diskon (khusus PERCENT).
+  maxDiscount        BigInt            @default(0)
+  minSubtotal        BigInt            @default(0)
+  /// 0 = kuota global tak terbatas.
+  quotaTotal         Int               @default(0)
+  quotaUsed          Int               @default(0)
+  /// 0 = tanpa batas per akun / nomor WA.
+  quotaPerUser       Int               @default(0)
+  startsAt           DateTime?
+  endsAt             DateTime?
+  /// { categoryIds?: string[], gameIds?: string[], skuIds?: string[], methodCodes?: string[], tiers?: PriceTier[] }
+  scope              Json?
+  newUserOnly        Boolean           @default(false)
+  allowWithFlashSale Boolean           @default(false)
+  isPublic           Boolean           @default(false)
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  redemptions        PromoRedemption[]
+  orders             Order[]
+
+  @@index([active, isPublic, startsAt, endsAt])
+}
+
+/// Reservasi kuota promo per order agar aman dari balapan paralel (02 §7.7).
+model PromoRedemption {
+  id             String                @id @default(cuid())
+  promoId        String
+  promo          PromoCode             @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  orderId        String                @unique
+  order          Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Kunci pengguna: `user:<userId>` atau `wa:<phone>`.
+  userKey        String
+  discountAmount BigInt
+  status         PromoRedemptionStatus @default(RESERVED)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([promoId, userKey, status])
+  @@index([status])
+}
+
+/// Flash sale per SKU dengan harga khusus & kuota atomik (02 HOME-03, §7.7).
+model FlashSale {
+  id         String   @id @default(cuid())
+  title      String   @default("")
+  skuId      String
+  sku        Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  price      BigInt
+  quota      Int
+  sold       Int      @default(0)
+  startsAt   DateTime
+  endsAt     DateTime
+  allowPromo Boolean  @default(false)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  orders     Order[]
+
+  @@index([active, startsAt, endsAt])
+  @@index([skuId, active, startsAt, endsAt])
+}
+
+/// Halaman konten statis CMS (/page/[slug], Tentang, S&K, Privasi).
+model CmsPage {
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  titleId    String
+  titleEn    String        @default("")
+  bodyId     String        @default("")
+  bodyEn     String        @default("")
+  metaDescId String        @default("")
+  metaDescEn String        @default("")
+  status     PublishStatus @default(DRAFT)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+/// Pertanyaan umum (FAQ) untuk halaman /help.
+model Faq {
+  id         String   @id @default(cuid())
+  category   String   @default("general")
+  questionId String
+  questionEn String   @default("")
+  answerId   String   @default("")
+  answerEn   String   @default("")
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// Pengumuman singkat di atas beranda (jadwal opsional).
+model Announcement {
+  id        String    @id @default(cuid())
+  textId    String
+  textEn    String    @default("")
+  href      String    @default("")
+  tone      String    @default("volt")
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// Alias pencarian game (mis. "ml", "mlbb" → Mobile Legends / Arena Legends).
+model SearchAlias {
+  id        String   @id @default(cuid())
+  alias     String   @unique
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([gameId])
+}
+
+// ---------------------------------------------------------------- notifikasi & ulasan (Batch 09)
+
+/// Template notifikasi per event (PRD §6.9) & kanal, bilingual ID/EN, dikelola di CMS.
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  event     String
+  channel   NotificationChannel
+  nameId    String
+  nameEn    String              @default("")
+  subjectId String              @default("")
+  subjectEn String              @default("")
+  bodyId    String
+  bodyEn    String              @default("")
+  active    Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([event, channel])
+  @@index([event])
+}
+
+/// Log pengiriman notifikasi + kotak masuk in-app user (/account).
+model NotificationLog {
+  id        String              @id @default(cuid())
+  event     String
+  channel   NotificationChannel
+  userId    String?
+  user      User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId   String?
+  order     Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  recipient String              @default("")
+  subject   String              @default("")
+  body      String
+  status    NotificationStatus  @default(QUEUED)
+  error     String              @default("")
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([userId, channel, readAt, createdAt])
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Ulasan pembeli per pesanan sukses (REV-01/02): maks 1 ulasan per orderId.
+model Review {
+  id          String    @id @default(cuid())
+  orderId     String    @unique
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gameId      String
+  game        Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorMask  String
+  rating      Int
+  comment     String    @default("")
+  hidden      Boolean   @default(false)
+  reply       String    @default("")
+  repliedById String?
+  repliedBy   CmsUser?  @relation(fields: [repliedById], references: [id], onDelete: SetNull)
+  repliedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([gameId, hidden, createdAt])
+}
+
+// ---------------------------------------------------------------- anti-fraud, blacklist & rekonsiliasi (Batch 10)
+
+/// Daftar hitam nomor WA, email, ID game, atau IP yang ditolak saat checkout (PRD §7.8).
+model BlacklistEntry {
+  id          String        @id @default(cuid())
+  kind        BlacklistKind
+  value       String
+  reason      String        @default("")
+  active      Boolean       @default(true)
+  createdById String?
+  createdBy   CmsUser?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([kind, value])
+  @@index([active, kind])
+}
+
+/// Catatan tinjauan wizard rekonsiliasi harian (10 §4).
+model ReconciliationRun {
+  id                   String   @id @default(cuid())
+  date                 String   @unique
+  gatewayTotalCount    Int      @default(0)
+  orderPaidCount       Int      @default(0)
+  supplierSuccessCount Int      @default(0)
+  matchedCount         Int      @default(0)
+  mismatchCount        Int      @default(0)
+  notes                String   @default("")
+  reviewedById         String?
+  reviewedBy           CmsUser? @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt           DateTime @default(now())
+  createdAt            DateTime @default(now())
 }

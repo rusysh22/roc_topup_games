@@ -8,6 +8,10 @@
  *   dan 2FA TOTP dengan rahasia yang diketahui (lihat `lib/auth/dev-credentials.ts`), supaya
  *   login CMS dev & E2E melewati alur yang sama dengan production.
  */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient, type Prisma } from "../apps/web/src/generated/prisma/client";
@@ -32,6 +36,48 @@ const schema = process.env.DATABASE_SCHEMA;
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: url, max: 1 }, schema ? { schema } : undefined),
 });
+
+/** Salin aset dari `static/img/` ke media storage `apps/web/.data/media` agar URL `/api/media/*` sah. */
+function seedMediaAsset(folder: "games" | "banners", sourceName: string): string | null {
+  const srcPath = path.resolve("static/img", sourceName);
+  if (!existsSync(srcPath)) return null;
+  const bytes = readFileSync(srcPath);
+  const ext =
+    bytes[0] === 0x89 && bytes[1] === 0x50
+      ? "png"
+      : bytes[0] === 0xff && bytes[1] === 0xd8
+        ? "jpg"
+        : String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0) === "RIFF"
+          ? "webp"
+          : null;
+  if (!ext) return null;
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 20);
+  const key = `${folder}/seed${hash}.${ext}`;
+  const mediaRoot = process.env.STORAGE_DIR
+    ? path.resolve(process.env.STORAGE_DIR)
+    : path.resolve("apps/web/.data/media");
+  const dest = path.join(mediaRoot, key);
+  if (!existsSync(dest)) {
+    mkdirSync(path.dirname(dest), { recursive: true });
+    writeFileSync(dest, bytes);
+  }
+  return key;
+}
+
+const GAME_ASSETS: Record<string, string> = {
+  "arena-legends": "arena-legend.jpg",
+  "sky-raiders": "sky-raider.jpeg",
+  "mythic-quest": "mythicquest_art.jpg",
+  "neon-drift": "neon drift-game.jpeg",
+  "pixel-kingdom": "pixel-kingdom.jpg",
+  "star-brawl": "pubg-avatar.jpg",
+  "voucher-game-demo": "roblox-avatar.jpeg",
+  "pulsa-demo": "freefire-avatar.jpg",
+  "dompet-demo": "genshin-avatar.jpg",
+  "live-coins-demo": "mlbb-avatar-2026.jpg",
+};
+
+const BANNER_ASSETS = ["mlbb-event-1.png", "valorant-event.png", "genshin-event.jpg"] as const;
 
 const CMS_USERS = [
   { email: "owner@demo.local", name: "Owner Demo", role: "OWNER" },
@@ -489,6 +535,12 @@ async function main() {
 
   let skuCount = 0;
   for (const [gi, g] of GAMES.entries()) {
+    const assetName = GAME_ASSETS[g.slug];
+    const seededCoverKey = assetName ? seedMediaAsset("games", assetName) : null;
+    const existingGame = await db.game.findUnique({
+      where: { slug: g.slug },
+      select: { coverKey: true },
+    });
     const game = await db.game.upsert({
       where: { slug: g.slug },
       create: {
@@ -501,6 +553,7 @@ async function main() {
         deliveryType: g.delivery ?? "AUTO",
         supportsIdCheck: g.idCheck ?? false,
         region: g.region,
+        coverKey: seededCoverKey,
         initials: initials(g.name[0]),
         status: g.status ?? "ACTIVE",
         sortOrder: gi * 10,
@@ -511,7 +564,7 @@ async function main() {
         termsId: "Data DEMO untuk pengembangan. Bukan produk sungguhan.",
         termsEn: "DEMO data for development. Not a real product.",
       },
-      update: {},
+      update: seededCoverKey && !existingGame?.coverKey ? { coverKey: seededCoverKey } : {},
     });
 
     for (const [ri, grp] of g.groups.entries()) {
@@ -626,9 +679,44 @@ async function main() {
   ];
   if ((await db.banner.count()) === 0) {
     for (const [i, b] of banners.entries()) {
-      await db.banner.create({ data: { ...b, status: "ACTIVE", sortOrder: i * 10 } });
+      const asset = BANNER_ASSETS[i];
+      const imageKey = asset ? seedMediaAsset("banners", asset) : null;
+      await db.banner.create({ data: { ...b, imageKey, status: "ACTIVE", sortOrder: i * 10 } });
+    }
+  } else {
+    const existingBanners = await db.banner.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      take: BANNER_ASSETS.length,
+    });
+    for (const [i, row] of existingBanners.entries()) {
+      if (row.imageKey) continue;
+      const asset = BANNER_ASSETS[i];
+      const imageKey = asset ? seedMediaAsset("banners", asset) : null;
+      if (imageKey) {
+        await db.banner.update({ where: { id: row.id }, data: { imageKey } });
+      }
     }
   }
+
+  await db.paymentMethod.upsert({
+    where: { code: "BALANCE" },
+    create: {
+      code: "BALANCE",
+      group: "BALANCE",
+      gateway: "INTERNAL_WALLET",
+      nameId: "Saldo Rusydani",
+      nameEn: "Rusydani Balance",
+      feeFlat: 0n,
+      feeBp: 0,
+      feePaidBy: "STORE",
+      minAmount: 1n,
+      maxAmount: 0n,
+      expiryMinutes: 60,
+      sortOrder: -10,
+      active: true,
+    },
+    update: {},
+  });
 
   // Metode bayar DEMO (D-023). Biaya diambil literal dari tabel `methods` di design/mockup.html —
   // ilustrasi, BUKAN tarif gateway sungguhan (OI-01). Kedaluwarsa = default 02 PAY-04.
@@ -671,24 +759,517 @@ async function main() {
     });
   }
 
-  // Angka kepercayaan DEMO — production wajib diisi angka nyata lewat CMS (Batch 10) atau dikosongkan.
-  await db.setting.upsert({
-    where: { key: "home.trust" },
+  await db.setting.deleteMany({ where: { key: "home.trust" } }).catch(() => {});
+
+  const batch07Settings: Record<string, Prisma.InputJsonValue> = {
+    "wallet.topupMin": "10000",
+    "wallet.topupMax": "10000000",
+    "wallet.csRefundThreshold": "100000",
+    "wallet.autoRefundFailed": true,
+    "points.earnEnabled": true,
+    "points.redeemMaxBp": 5000,
+    "points.valueIdr": 1,
+    "fraud.newAccountThreshold": "1000000",
+    "home.trustMinTransactions": 5,
+    "points.expireMonths": 12,
+    "reseller.mode": "FEE",
+    "reseller.activationFee": "100000",
+    "content.homeSeo": {
+      id: "Rusydani Diamond adalah platform top up game dan voucher digital otomatis 24 jam dengan pembayaran lengkap mulai dari QRIS, e-wallet, Virtual Account, gerai retail, hingga Saldo Rusydani. Nikmati harga khusus Member dan Reseller, perolehan poin setiap transaksi berhasil, serta garansi pengembalian dana otomatis bila pengiriman supplier gagal.",
+      en: "Rusydani Diamond is an automated 24/7 game top-up and digital voucher store supporting QRIS, e-wallets, Virtual Accounts, retail outlets, and Rusydani Balance. Enjoy automatic Member and Reseller tier pricing, loyalty points on completed orders, and automatic balance refunds on failed deliveries.",
+    },
+    "content.footer": {
+      noteId: "Harga sudah termasuk pajak. Pembayaran diproses oleh mitra resmi.",
+      noteEn: "Prices include tax. Payments processed via official partners.",
+    },
+    "content.contactCs": {
+      whatsapp: "6281234567890",
+      email: "cs@rusydani.local",
+      hoursId: "Setiap hari 08.00–23.00 WIB",
+      hoursEn: "Daily 08:00–23:00 WIB",
+    },
+  };
+  for (const [key, value] of Object.entries(batch07Settings)) {
+    await db.setting.upsert({ where: { key }, create: { key, value }, update: {} });
+  }
+
+  // Batch 08 seed: alias pencarian, halaman statis, FAQ, & promo publik HEMAT10
+  const aliasPairs: [string, string][] = [
+    ["ml", "arena-legends"],
+    ["mlbb", "arena-legends"],
+    ["al", "arena-legends"],
+    ["sr", "sky-raiders"],
+    ["mq", "mythic-quest"],
+    ["nd", "neon-drift"],
+    ["pk", "pixel-kingdom"],
+  ];
+  for (const [alias, slug] of aliasPairs) {
+    const g = await db.game.findUnique({ where: { slug }, select: { id: true } });
+    if (g) {
+      await db.searchAlias.upsert({
+        where: { alias },
+        create: { alias, gameId: g.id },
+        update: { gameId: g.id },
+      });
+    }
+  }
+
+  const staticPages = [
+    {
+      slug: "about",
+      titleId: "Tentang Rusydani Diamond",
+      titleEn: "About Rusydani Diamond",
+      bodyId:
+        "Rusydani Diamond menyediakan layanan top up game, voucher digital, dan pengisian saldo dengan pengiriman otomatis 24 jam.\nKami menjaga transparansi harga, keamanan saldo append-only, serta antrean dukungan pelanggan yang jelas.",
+      bodyEn:
+        "Rusydani Diamond provides instant 24/7 game top-ups, digital vouchers, and wallet balance services.\nWe focus on transparent pricing, append-only balance security, and reliable customer support.",
+      metaDescId: "Informasi profil platform top up Rusydani Diamond.",
+      metaDescEn: "Profile and overview of Rusydani Diamond top-up store.",
+      sortOrder: 10,
+    },
+    {
+      slug: "terms",
+      titleId: "Syarat & Ketentuan",
+      titleEn: "Terms & Conditions",
+      bodyId:
+        "Pembeli wajib memastikan User ID, Zone ID, dan server akun sudah benar sebelum konfirmasi bayar.\nPesanan sukses tidak dapat dipindahkan atau dibatalkan.\nPesanan gagal otomatis dikembalikan ke Saldo Rusydani (untuk pengguna terdaftar) atau melalui refund manual tim Finance.",
+      bodyEn:
+        "Buyers are responsible for verifying their game User ID, Zone ID, and server before confirming payment.\nCompleted orders cannot be reversed or transferred.\nFailed deliveries for registered users are automatically refunded to Rusydani Balance.",
+      metaDescId: "Syarat dan ketentuan layanan Rusydani Diamond.",
+      metaDescEn: "Terms and conditions of Rusydani Diamond.",
+      sortOrder: 20,
+    },
+    {
+      slug: "privacy",
+      titleId: "Kebijakan Privasi",
+      titleEn: "Privacy Policy",
+      bodyId:
+        "Kami hanya mengumpulkan data yang diperlukan untuk memproses top up (ID game, nomor WhatsApp, dan email).\nKata sandi dan token rahasia disimpan terenkripsi dan nomor telepon disamarkan bagi peran yang tidak membutuhkannya.",
+      bodyEn:
+        "We collect only the details needed to deliver your top-ups (game ID, WhatsApp number, and email).\nPasswords and secret tokens are encrypted and phone numbers are masked for non-privileged roles.",
+      metaDescId: "Kebijakan privasi pelanggan Rusydani Diamond.",
+      metaDescEn: "Rusydani Diamond customer privacy policy.",
+      sortOrder: 30,
+    },
+  ];
+  for (const p of staticPages) {
+    await db.cmsPage.upsert({
+      where: { slug: p.slug },
+      create: { ...p, status: "ACTIVE" },
+      update: {},
+    });
+  }
+
+  const faqs = [
+    {
+      category: "order",
+      questionId: "Berapa lama proses top up otomatis?",
+      questionEn: "How fast is automatic top-up delivery?",
+      answerId:
+        "Sebagian besar item otomatis terkirim dalam ±1 menit setelah pembayaran terkonfirmasi.",
+      answerEn:
+        "Most instant items are delivered within roughly 1 minute after payment confirmation.",
+      sortOrder: 10,
+    },
+    {
+      category: "wallet",
+      questionId: "Apa keuntungan bayar memakai Saldo Rusydani?",
+      questionEn: "What are the benefits of paying with Rusydani Balance?",
+      answerId:
+        "Pembayaran memakai Saldo bebas biaya admin dan pesanan gagal otomatis dikembalikan ke saldo.",
+      answerEn:
+        "Paying with balance has zero admin fee and failed orders are refunded automatically.",
+      sortOrder: 20,
+    },
+    {
+      category: "promo",
+      questionId: "Bisakah kode promo digabung dengan poin atau flash sale?",
+      questionEn: "Can promo codes be combined with points or flash sales?",
+      answerId:
+        "Poin bisa digabung dengan promo (maks 50% subtotal bersih). Promo + flash sale bergantung aturan promo.",
+      answerEn:
+        "Points can combine with promos up to 50% of subtotal. Combining promos with flash sales depends on promo rules.",
+      sortOrder: 30,
+    },
+  ];
+  for (const f of faqs) {
+    const exists = await db.faq.findFirst({
+      where: { questionId: f.questionId },
+      select: { id: true },
+    });
+    if (!exists) {
+      await db.faq.create({ data: { ...f, active: true } });
+    }
+  }
+
+  await db.promoCode.upsert({
+    where: { code: "HEMAT10" },
     create: {
-      key: "home.trust",
-      value: {
-        transactions: 12_480,
-        avgDeliverySeconds: 38,
-        ratingX10: 49,
-        reviews: 1_204,
-        paymentMethods: 12,
-      },
+      code: "HEMAT10",
+      descriptionId: "Diskon 10% hingga Rp 5.000 (min. Rp 15.000)",
+      descriptionEn: "10% off up to IDR 5,000 (min. IDR 15,000)",
+      type: "PERCENT",
+      value: 1000n,
+      maxDiscount: 5_000n,
+      minSubtotal: 15_000n,
+      quotaTotal: 0,
+      quotaPerUser: 0,
+      isPublic: true,
+      allowWithFlashSale: false,
+      active: true,
     },
     update: {},
   });
 
+  const NOTIFICATION_TEMPLATES = [
+    {
+      event: "ORDER_CREATED",
+      channel: "WHATSAPP" as const,
+      nameId: "Pesanan dibuat (WhatsApp)",
+      nameEn: "Order created (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Halo {nickname}, pesanan {invoice} ({game} — {item}) total {total} berhasil dibuat. Selesaikan pembayaran di {payUrl}.",
+      bodyEn:
+        "Hi {nickname}, order {invoice} ({game} — {item}) totaling {total} has been created. Complete payment at {payUrl}.",
+    },
+    {
+      event: "ORDER_CREATED",
+      channel: "EMAIL" as const,
+      nameId: "Pesanan dibuat (Email)",
+      nameEn: "Order created (Email)",
+      subjectId: "Pesanan {invoice} menunggu pembayaran — Rusydani Diamond",
+      subjectEn: "Order {invoice} awaiting payment — Rusydani Diamond",
+      bodyId:
+        "Pesanan {invoice} untuk {game} ({item}) senilai {total} sudah dicatat.\nAkun tujuan: {nickname}.\nBuka halaman pembayaran: {payUrl}",
+      bodyEn:
+        "Order {invoice} for {game} ({item}) totaling {total} has been recorded.\nTarget account: {nickname}.\nOpen payment page: {payUrl}",
+    },
+    {
+      event: "PAYMENT_RECEIVED",
+      channel: "WHATSAPP" as const,
+      nameId: "Pembayaran diterima (WhatsApp)",
+      nameEn: "Payment received (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Pembayaran untuk pesanan {invoice} ({game} — {item}) sebesar {total} telah diterima. Pesanan sedang diproses.",
+      bodyEn:
+        "Payment for order {invoice} ({game} — {item}) of {total} has been received. Your order is now processing.",
+    },
+    {
+      event: "PAYMENT_RECEIVED",
+      channel: "EMAIL" as const,
+      nameId: "Pembayaran diterima (Email)",
+      nameEn: "Payment received (Email)",
+      subjectId: "Pembayaran diterima untuk {invoice}",
+      subjectEn: "Payment received for {invoice}",
+      bodyId:
+        "Pembayaran sebesar {total} untuk pesanan {invoice} ({game} — {item}) berhasil dikonfirmasi.\nPantau status pesanan di {payUrl}",
+      bodyEn:
+        "Your payment of {total} for order {invoice} ({game} — {item}) is confirmed.\nTrack order progress at {payUrl}",
+    },
+    {
+      event: "PAYMENT_RECEIVED",
+      channel: "IN_APP" as const,
+      nameId: "Pembayaran diterima (In-App)",
+      nameEn: "Payment received (In-App)",
+      subjectId: "Pembayaran {invoice} diterima",
+      subjectEn: "Payment {invoice} received",
+      bodyId: "Pembayaran {total} untuk {game} ({item}) sudah masuk dan sedang diproses.",
+      bodyEn: "Payment of {total} for {game} ({item}) is confirmed and processing.",
+    },
+    {
+      event: "ORDER_SUCCESS",
+      channel: "WHATSAPP" as const,
+      nameId: "Pesanan sukses (WhatsApp)",
+      nameEn: "Order completed (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Pesanan {invoice} ({game} — {item}) untuk {nickname} telah BERHASIL dikirim. Ref/Serial: {serial}. Detail: {payUrl}",
+      bodyEn:
+        "Order {invoice} ({game} — {item}) for {nickname} is COMPLETED. Ref/Serial: {serial}. Details: {payUrl}",
+    },
+    {
+      event: "ORDER_SUCCESS",
+      channel: "EMAIL" as const,
+      nameId: "Pesanan sukses (Email)",
+      nameEn: "Order completed (Email)",
+      subjectId: "Pesanan {invoice} selesai — {game}",
+      subjectEn: "Order {invoice} completed — {game}",
+      bodyId:
+        "Item {item} ({game}) untuk {nickname} sudah dikirim.\nRef/Serial: {serial}\nTotal dibayar: {total}\nLihat detail pesanan: {payUrl}",
+      bodyEn:
+        "Your item {item} ({game}) for {nickname} has been delivered.\nRef/Serial: {serial}\nTotal paid: {total}\nView order details: {payUrl}",
+    },
+    {
+      event: "ORDER_SUCCESS",
+      channel: "IN_APP" as const,
+      nameId: "Pesanan sukses (In-App)",
+      nameEn: "Order completed (In-App)",
+      subjectId: "Pesanan {invoice} berhasil",
+      subjectEn: "Order {invoice} completed",
+      bodyId: "{game} ({item}) sudah dikirim ke {nickname}. SN: {serial}",
+      bodyEn: "{game} ({item}) has been delivered to {nickname}. SN: {serial}",
+    },
+    {
+      event: "ORDER_FAILED",
+      channel: "WHATSAPP" as const,
+      nameId: "Pesanan gagal / refund (WhatsApp)",
+      nameEn: "Order failed / refunded (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Pesanan {invoice} ({game} — {item}) tidak dapat diproses ({status}). Cek detail pengembalian di {payUrl}.",
+      bodyEn:
+        "Order {invoice} ({game} — {item}) could not be fulfilled ({status}). Check refund details at {payUrl}.",
+    },
+    {
+      event: "ORDER_FAILED",
+      channel: "EMAIL" as const,
+      nameId: "Pesanan gagal / refund (Email)",
+      nameEn: "Order failed / refunded (Email)",
+      subjectId: "Pembaruan pesanan {invoice} ({status})",
+      subjectEn: "Order update for {invoice} ({status})",
+      bodyId:
+        "Pesanan {invoice} ({game} — {item}) berstatus {status}.\nJika dana sudah dipotong, pengembalian diproses sesuai metode bayar.\nDetail: {payUrl}",
+      bodyEn:
+        "Order {invoice} ({game} — {item}) status is {status}.\nIf payment was captured, refund is handled according to your payment method.\nDetails: {payUrl}",
+    },
+    {
+      event: "ORDER_FAILED",
+      channel: "IN_APP" as const,
+      nameId: "Pesanan gagal / refund (In-App)",
+      nameEn: "Order failed / refunded (In-App)",
+      subjectId: "Pesanan {invoice} {status}",
+      subjectEn: "Order {invoice} {status}",
+      bodyId:
+        "Pesanan {game} ({item}) tidak selesai ({status}). Lihat halaman pesanan untuk detail refund.",
+      bodyEn: "Order {game} ({item}) failed ({status}). Open the order page for refund details.",
+    },
+    {
+      event: "MANUAL_UPDATE",
+      channel: "WHATSAPP" as const,
+      nameId: "Pembaruan antrean manual (WhatsApp)",
+      nameEn: "Manual fulfillment update (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Pembaruan pesanan {invoice} ({game} — {item}): status saat ini {status}. Pantau di {payUrl}.",
+      bodyEn:
+        "Update for order {invoice} ({game} — {item}): current status is {status}. Track at {payUrl}.",
+    },
+    {
+      event: "MANUAL_UPDATE",
+      channel: "EMAIL" as const,
+      nameId: "Pembaruan antrean manual (Email)",
+      nameEn: "Manual fulfillment update (Email)",
+      subjectId: "Status pesanan {invoice}: {status}",
+      subjectEn: "Order {invoice} status: {status}",
+      bodyId:
+        "Tim operator memperbarui status pesanan {invoice} ({game} — {item}) menjadi {status}.\nLihat status terbaru di {payUrl}",
+      bodyEn:
+        "Our operations team updated order {invoice} ({game} — {item}) to {status}.\nView live status at {payUrl}",
+    },
+    {
+      event: "MANUAL_UPDATE",
+      channel: "IN_APP" as const,
+      nameId: "Pembaruan antrean manual (In-App)",
+      nameEn: "Manual fulfillment update (In-App)",
+      subjectId: "Pembaruan pesanan {invoice}",
+      subjectEn: "Order {invoice} update",
+      bodyId: "Status pesanan {game} ({item}) diperbarui menjadi {status}.",
+      bodyEn: "Status for {game} ({item}) updated to {status}.",
+    },
+    {
+      event: "PAYMENT_REMINDER",
+      channel: "WHATSAPP" as const,
+      nameId: "Pengingat kedaluwarsa pembayaran (WhatsApp)",
+      nameEn: "Payment expiry reminder (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Pengingat: pembayaran {invoice} ({game} — {item}) sebesar {total} segera kedaluwarsa. Selesaikan di {payUrl}.",
+      bodyEn:
+        "Reminder: payment for {invoice} ({game} — {item}) totaling {total} expires soon. Complete at {payUrl}.",
+    },
+    {
+      event: "WALLET_MOVEMENT",
+      channel: "EMAIL" as const,
+      nameId: "Mutasi saldo akun (Email)",
+      nameEn: "Wallet balance movement (Email)",
+      subjectId: "Mutasi saldo Rusydani Diamond ({status})",
+      subjectEn: "Rusydani Diamond wallet update ({status})",
+      bodyId: "Ada pergerakan saldo ({status}) sebesar {amount}.\nSaldo terbaru: {balance}.",
+      bodyEn: "A wallet movement ({status}) of {amount} was recorded.\nCurrent balance: {balance}.",
+    },
+    {
+      event: "WALLET_MOVEMENT",
+      channel: "IN_APP" as const,
+      nameId: "Mutasi saldo akun (In-App)",
+      nameEn: "Wallet balance movement (In-App)",
+      subjectId: "Mutasi saldo ({status})",
+      subjectEn: "Wallet update ({status})",
+      bodyId: "Pergerakan saldo {amount} ({status}). Saldo saat ini {balance}.",
+      bodyEn: "Wallet movement of {amount} ({status}). Current balance {balance}.",
+    },
+  ];
+
+  for (const tpl of NOTIFICATION_TEMPLATES) {
+    await db.notificationTemplate.upsert({
+      where: { event_channel: { event: tpl.event, channel: tpl.channel } },
+      update: {
+        nameId: tpl.nameId,
+        nameEn: tpl.nameEn,
+        subjectId: tpl.subjectId,
+        subjectEn: tpl.subjectEn,
+        bodyId: tpl.bodyId,
+        bodyEn: tpl.bodyEn,
+      },
+      create: tpl,
+    });
+  }
+
+  // Seed transaksi historis DEMO agar HOME-07, Dashboard CMS 30 hari & Laporan terisi data nyata.
+  const demoGames = await db.game.findMany({
+    where: { slug: { not: "arena-legends" }, status: "ACTIVE" },
+    orderBy: { sortOrder: "asc" },
+    include: {
+      skus: {
+        where: { active: true },
+        orderBy: { sortOrder: "asc" },
+        take: 1,
+        include: {
+          prices: { where: { tier: "PUBLIC" }, take: 1 },
+          suppliers: { where: { active: true }, orderBy: { priority: "asc" }, take: 1 },
+        },
+      },
+    },
+    take: 6,
+  });
+  const demoMethods = await db.paymentMethod.findMany({
+    where: { active: true, code: { in: ["QRIS", "VA_BCA", "GOPAY", "OVO"] } },
+  });
+  const fallbackMethod =
+    demoMethods[0] ?? (await db.paymentMethod.findFirst({ where: { active: true } }));
+
+  const nowMs = Date.now();
+  const demoOffsetsMin = [30, 180, 1440 + 60, 2880, 6 * 1440, 12 * 1440];
+  let seededOrders = 0;
+
+  for (let i = 0; i < demoGames.length; i++) {
+    const g = demoGames[i]!;
+    const sku = g.skus[0];
+    const pm = demoMethods[i % Math.max(1, demoMethods.length)] ?? fallbackMethod;
+    if (!sku || !pm) continue;
+
+    const idemKey = `seed-demo-order-${i + 1}`;
+    const existing = await db.order.findUnique({ where: { idempotencyKey: idemKey } });
+    if (existing) {
+      seededOrders += 1;
+      continue;
+    }
+
+    const price = sku.prices[0]?.price ?? 25_000n;
+    const cost = sku.suppliers[0]?.costPrice ?? (price * 85n) / 100n;
+    const fee = pm.feePaidBy === "BUYER" ? pm.feeFlat : 0n;
+    const total = price + fee;
+    const paidAt = new Date(nowMs - (demoOffsetsMin[i] ?? 120) * 60_000);
+    const completedAt = new Date(paidAt.getTime() + (25 + i * 3) * 1000);
+    const invoice = `INV-DEMO-${String(i + 1).padStart(4, "0")}`;
+
+    const ord = await db.order.create({
+      data: {
+        invoice,
+        status: "SUCCESS",
+        tier: "PUBLIC",
+        phone: `62812000000${10 + i}`,
+        email: `demo-buyer-${i + 1}@rusydani.demo`,
+        locale: "id",
+        subtotal: price,
+        fee,
+        total,
+        idempotencyKey: idemKey,
+        publicTokenHash: `${"a".repeat(62)}${String(i).padStart(2, "0")}`,
+        expiresAt: new Date(paidAt.getTime() + 30 * 60_000),
+        paidAt,
+        completedAt,
+        createdAt: new Date(paidAt.getTime() - 20_000),
+      },
+    });
+    const line = await db.orderLine.create({
+      data: {
+        orderId: ord.id,
+        skuId: sku.id,
+        gameId: g.id,
+        qty: 1,
+        unitPrice: price,
+        costPrice: cost,
+        accountData: { userId: `10000${i + 1}` },
+        nickname: `Player${i + 1}`,
+        skuNameId: sku.nameId,
+        skuNameEn: sku.nameEn,
+        gameNameId: g.nameId,
+        gameNameEn: g.nameEn,
+      },
+    });
+    await db.payment.create({
+      data: {
+        orderId: ord.id,
+        methodId: pm.id,
+        methodCode: pm.code,
+        methodGroup: pm.group,
+        gateway: pm.gateway,
+        gatewayRef: `DEMO-GW-${i + 1}`,
+        amount: total,
+        status: "PAID",
+        expiresAt: ord.expiresAt,
+        paidAt,
+      },
+    });
+    if (sku.deliveryType === "MANUAL") {
+      await db.manualTask.create({
+        data: {
+          orderLineId: line.id,
+          status: "DONE",
+          slaDueAt: new Date(paidAt.getTime() + sku.manualSlaMinutes * 60_000),
+          proofKey: "proofs/demo.png",
+          completedAt,
+        },
+      });
+    } else if (sku.suppliers[0]?.supplierId) {
+      await db.fulfillment.create({
+        data: {
+          orderLineId: line.id,
+          supplierId: sku.suppliers[0].supplierId,
+          attemptRef: `${line.id}-a1`,
+          supplierRef: `DEMO-SP-${i + 1}`,
+          status: "SUCCESS",
+          attempt: 1,
+          serial: `SN-DEMO-${String(i + 1).padStart(4, "0")}`,
+          startedAt: paidAt,
+          finishedAt: completedAt,
+        },
+      });
+    }
+    if (i < 2) {
+      await db.review.create({
+        data: {
+          orderId: ord.id,
+          gameId: g.id,
+          authorMask: i === 0 ? "Ra***a" : "Bu***i",
+          rating: 5,
+          comment: i === 0 ? "Proses kilat, langsung masuk!" : "Harga bersahabat dan otomatis.",
+        },
+      });
+    }
+    seededOrders += 1;
+  }
+
   console.log(
-    `Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner, ${methods.length} metode bayar.`,
+    `Seed DEMO selesai: ${CMS_USERS.length} pengguna CMS, ${GAMES.length} game, ${skuCount} SKU, ${banners.length} banner, ${methods.length} metode bayar, ${NOTIFICATION_TEMPLATES.length} template notifikasi, ${seededOrders} order historis.`,
   );
 }
 

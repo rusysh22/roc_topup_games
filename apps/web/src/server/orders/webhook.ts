@@ -5,8 +5,15 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { db } from "../db";
+import { isNewAccountLargeOrder } from "../fraud/check";
+import { enqueueOrderNotificationTx } from "../notifications/order-events";
 import { getPaymentGateway } from "../payments/registry";
 import type { VerifiedWebhookEvent } from "../payments/types";
+import { releaseOrderPoints } from "../points/ledger";
+import { markPromoUsedTx, releasePromoAndFlashSaleTx } from "../promo/promo";
+import { applyResellerWebhookTx } from "../reseller/service";
+import { getStoreSettings } from "../settings";
+import { applyWalletTopupWebhookTx } from "../wallet/topup";
 
 import { transitionOrder } from "./state-machine";
 
@@ -32,9 +39,17 @@ export async function applyVerifiedPaymentEvent(
   return db.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { gatewayRef: event.gatewayRef },
-      include: { order: { select: { id: true, status: true, total: true } } },
+      include: {
+        order: { select: { id: true, status: true, total: true, userId: true, phone: true } },
+      },
     });
-    if (!payment) return { result: "PAYMENT_NOT_FOUND" };
+    if (!payment) {
+      const topup = await applyWalletTopupWebhookTx(tx, event);
+      if (topup) return topup;
+      const reseller = await applyResellerWebhookTx(tx, event);
+      if (reseller) return reseller;
+      return { result: "PAYMENT_NOT_FOUND" };
+    }
 
     const order = payment.order;
     if (order.status !== "AWAITING_PAYMENT") {
@@ -63,6 +78,53 @@ export async function applyVerifiedPaymentEvent(
         where: { id: payment.id },
         data: { status: "PAID", paidAt: event.paidAt },
       });
+      await markPromoUsedTx(tx, order.id);
+
+      const settings = await getStoreSettings(tx);
+      const holdFraud = await isNewAccountLargeOrder(tx, {
+        orderId: order.id,
+        userId: order.userId,
+        phone: order.phone,
+        total: order.total,
+        threshold: settings.fraudNewAccountThreshold,
+        now: event.paidAt,
+      });
+
+      if (holdFraud) {
+        await transitionOrder(tx, order.id, "PAID", actor, {
+          type: "PAYMENT_RECEIVED",
+          paidAt: event.paidAt,
+          data: {
+            gatewayRef: event.gatewayRef,
+            paidAmount: event.paidAmount.toString(),
+            source,
+          },
+        });
+        await transitionOrder(tx, order.id, "ON_HOLD", "system:fraud-guard", {
+          type: "FRAUD_REVIEW_HOLD",
+          data: {
+            total: order.total.toString(),
+            threshold: settings.fraudNewAccountThreshold.toString(),
+          },
+        });
+        await tx.adminAlert.create({
+          data: {
+            type: "FRAUD_REVIEW",
+            severity: "WARNING",
+            entity: "Order",
+            entityId: order.id,
+            title: `Tahan verifikasi: ${order.id}`,
+            message: `Order besar akun baru (${order.total.toString()}) melebihi ambang.`,
+          },
+        });
+        await enqueueOrderNotificationTx(tx, {
+          orderId: order.id,
+          event: "PAYMENT_RECEIVED",
+          jobKey: `order:${order.id}:paid`,
+        });
+        return { result: "ON_HOLD_FRAUD_REVIEW" };
+      }
+
       await transitionOrder(tx, order.id, "PAID", actor, {
         type: "PAYMENT_RECEIVED",
         paidAt: event.paidAt,
@@ -79,6 +141,11 @@ export async function applyVerifiedPaymentEvent(
           },
         ],
       });
+      await enqueueOrderNotificationTx(tx, {
+        orderId: order.id,
+        event: "PAYMENT_RECEIVED",
+        jobKey: `order:${order.id}:paid`,
+      });
       return { result: "PAID" };
     }
 
@@ -87,6 +154,8 @@ export async function applyVerifiedPaymentEvent(
         where: { id: payment.id },
         data: { status: "EXPIRED" },
       });
+      await releaseOrderPoints(tx, order.id);
+      await releasePromoAndFlashSaleTx(tx, order.id);
       await transitionOrder(tx, order.id, "EXPIRED", actor, {
         type: "ORDER_EXPIRED",
         data: { gatewayRef: event.gatewayRef, source },

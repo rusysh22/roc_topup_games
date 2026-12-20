@@ -25,6 +25,19 @@ export default async function teardown() {
     // Hanya pola `e2e-…@example.test` (domain cadangan RFC 2606) — tidak menyentuh akun lain.
     // Undangan CMS dari tes (`cms-auth.spec.ts`) ikut dihapus; riwayatnya tetap di log audit.
     await client.query(`DELETE FROM "${schema}"."CmsUser" WHERE email LIKE 'e2e-%@example.test'`);
+    await client.query(`DELETE FROM "${schema}"."BlacklistEntry" WHERE reason LIKE 'E2E %'`);
+    await client.query(`DELETE FROM "${schema}"."ReconciliationRun" WHERE notes LIKE 'E2E %'`);
+    // Bersihkan ulasan & log notifikasi milik order uji E2E (`e2e-...@example.test`).
+    await client.query(
+      `DELETE FROM "${schema}"."Review" r USING "${schema}"."Order" o WHERE r."orderId" = o.id AND o.email LIKE 'e2e-%@example.test'`,
+    );
+    await client.query(
+      `DELETE FROM "${schema}"."NotificationLog" n USING "${schema}"."Order" o WHERE n."orderId" = o.id AND o.email LIKE 'e2e-%@example.test'`,
+    );
+    // Anonimkan akun uji yang sudah punya ledger append-only (WalletEntry/PointEntry); sisanya hapus.
+    await client.query(
+      `UPDATE "${schema}"."User" u SET email = 'deleted-' || u.id || '@deleted.invalid', name = 'Deleted Test', phone = '' WHERE email LIKE 'e2e-%@example.test' AND (EXISTS (SELECT 1 FROM "${schema}"."WalletEntry" w WHERE w."userId" = u.id) OR EXISTS (SELECT 1 FROM "${schema}"."PointEntry" p WHERE p."userId" = u.id))`,
+    );
     await client.query(`DELETE FROM "${schema}"."User" WHERE email LIKE 'e2e-%@example.test'`);
   } catch (error) {
     console.warn("[e2e teardown] gagal membersihkan data uji:", error);

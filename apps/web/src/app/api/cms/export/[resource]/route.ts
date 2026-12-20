@@ -7,10 +7,25 @@ import { listCategories } from "@/server/catalog/categories";
 import type { ListResult } from "@/server/catalog/common";
 import { listGames } from "@/server/catalog/games";
 import { listSkus, priceOf, primaryCost } from "@/server/catalog/skus";
+import { listAudit } from "@/server/audit-log";
+import { listBlacklistEntries } from "@/server/cms/blacklist";
+import { listCmsPages, listFaqs } from "@/server/cms/content";
+import { listCmsCustomers } from "@/server/cms/customers";
 import { listCmsOrders } from "@/server/cms/orders";
 import { listCmsPaymentMethods } from "@/server/cms/payment-methods";
+import { listAnnouncements, listFlashSales, listPromoCodes } from "@/server/cms/promos";
+import { runDailyReconciliation } from "@/server/cms/reconciliation";
+import {
+  getManualReport,
+  getMethodReport,
+  getProfitReport,
+  getSalesReport,
+  getSupplierReport,
+} from "@/server/cms/reports";
+import { listCmsSuppliers } from "@/server/cms/suppliers";
 import { currentActor } from "@/server/cms-auth";
 import { ForbiddenError } from "@/server/policy";
+import { listCmsReviews } from "@/server/reviews/service";
 
 /**
  * Ekspor CSV ListPage (09 §2.1) — aman formula, BOM UTF-8, maks 5.000 baris.
@@ -133,18 +148,338 @@ const EXPORTERS: Record<string, Exporter> = {
       r.total,
     ],
   },
+  suppliers: {
+    columns: [
+      "supplier.code",
+      "supplier.name",
+      "supplier.adapter",
+      "supplier.balance",
+      "supplier.lowBalanceThreshold",
+      "supplier.active",
+    ],
+    fetch: (actor, page, filters, q) => listCmsSuppliers(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listCmsSuppliers>>["rows"][number], locale) => [
+      r.code,
+      r.name,
+      r.adapter,
+      r.balance,
+      r.lowBalanceThreshold,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  customers: {
+    columns: [
+      "customer.name",
+      "customer.email",
+      "customer.phone",
+      "customer.tier",
+      "customer.balance",
+      "customer.points",
+      "customer.orders",
+    ],
+    fetch: (actor, page, filters, q) => listCmsCustomers(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listCmsCustomers>>["rows"][number], locale) => [
+      r.name,
+      r.email,
+      r.phone,
+      codeLabel("priceTier", r.tier, locale),
+      r.balance,
+      r.pointBalance,
+      r.orderCount,
+    ],
+  },
+  promos: {
+    columns: [
+      "promoCode.code",
+      "promoCode.type",
+      "promoCode.value",
+      "promoCode.quotaUsed",
+      "promoCode.quotaTotal",
+      "promoCode.active",
+    ],
+    fetch: (actor, page, filters, q) => listPromoCodes(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listPromoCodes>>["rows"][number], locale) => [
+      r.code,
+      codeLabel("promoType", r.type, locale),
+      r.value,
+      r.quotaUsed,
+      r.quotaTotal,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  flashSales: {
+    columns: [
+      "flashSale.title",
+      "flashSale.skuId",
+      "flashSale.price",
+      "flashSale.sold",
+      "flashSale.quota",
+      "flashSale.active",
+    ],
+    fetch: (actor, page, filters, q) => listFlashSales(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listFlashSales>>["rows"][number], locale) => [
+      r.title,
+      r.sku.nameId,
+      r.price,
+      r.sold,
+      r.quota,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  announcements: {
+    columns: ["announcement.text", "announcement.tone", "announcement.active"],
+    fetch: (actor, page, filters, q) => listAnnouncements(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listAnnouncements>>["rows"][number], locale) => [
+      r.textId,
+      r.tone,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  pages: {
+    columns: ["cmsPage.slug", "cmsPage.title", "cmsPage.status"],
+    fetch: (actor, page, filters, q) => listCmsPages(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listCmsPages>>["rows"][number], locale) => [
+      r.slug,
+      r.titleId,
+      codeLabel("publishStatus", r.status, locale),
+    ],
+  },
+  faqs: {
+    columns: ["faq.category", "faq.question", "faq.active"],
+    fetch: (actor, page, filters, q) => listFaqs(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listFaqs>>["rows"][number], locale) => [
+      r.category,
+      r.questionId,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+    ],
+  },
+  reviews: {
+    columns: [
+      "review.orderInvoice",
+      "review.game",
+      "review.authorMask",
+      "review.rating",
+      "review.comment",
+      "review.hidden",
+    ],
+    fetch: (actor, page, filters, q) => listCmsReviews(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listCmsReviews>>["rows"][number], locale) => [
+      r.order.invoice,
+      r.game.nameId,
+      r.authorMask,
+      r.rating,
+      r.comment,
+      codeLabel("reviewHidden", r.hidden ? "yes" : "no", locale),
+    ],
+  },
+  blacklist: {
+    columns: [
+      "blacklist.kind",
+      "blacklist.value",
+      "blacklist.reason",
+      "blacklist.active",
+      "audit.createdAt",
+    ],
+    fetch: (actor, page, filters, q) => listBlacklistEntries(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listBlacklistEntries>>["rows"][number], locale) => [
+      codeLabel("blacklistKind", r.kind, locale),
+      r.value,
+      r.reason,
+      codeLabel("active", r.active ? "yes" : "no", locale),
+      r.createdAt.toISOString(),
+    ],
+  },
+  audit: {
+    columns: [
+      "audit.createdAt",
+      "audit.actorName",
+      "audit.action",
+      "audit.entity",
+      "audit.entityId",
+      "audit.reason",
+    ],
+    fetch: (actor, page, filters, q) => listAudit(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listAudit>>["rows"][number], locale) => [
+      r.createdAt.toISOString(),
+      r.actorName,
+      codeLabel("auditAction", r.action, locale),
+      codeLabel("auditEntity", r.entity, locale),
+      r.entityId,
+      r.reason,
+    ],
+  },
+};
+
+type DirectExporter = (
+  actor: Actor,
+  url: URL,
+  locale: Locale,
+) => Promise<{ headers: string[]; rows: Cell[][] }>;
+
+const DIRECT_EXPORTERS: Record<string, DirectExporter> = {
+  "report-sales": async (actor, url) => {
+    const data = await getSalesReport(actor, {
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+    });
+    return {
+      headers: [
+        "Date",
+        "Orders",
+        "Success",
+        "Subtotal",
+        "PromoDiscount",
+        "PointsDiscount",
+        "Fee",
+        "Revenue",
+      ],
+      rows: data.rows.map((r) => [
+        r.date,
+        r.orderCount,
+        r.successCount,
+        r.subtotal,
+        r.promoDiscount,
+        r.pointsDiscount,
+        r.fee,
+        r.revenue,
+      ]),
+    };
+  },
+  "report-profit": async (actor, url) => {
+    const data = await getProfitReport(actor, {
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+    });
+    return {
+      headers: ["SKUCode", "Game", "SKU", "SoldQty", "Revenue", "Cost", "Profit", "MarginPct"],
+      rows: data.rows.map((r) => [
+        r.skuCode,
+        r.gameName,
+        r.skuName,
+        r.soldQty,
+        r.revenue,
+        r.cost,
+        r.profit,
+        (r.marginBp / 100).toFixed(2),
+      ]),
+    };
+  },
+  "report-methods": async (actor, url, locale) => {
+    const data = await getMethodReport(actor, {
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+    });
+    return {
+      headers: ["MethodCode", "Method", "Group", "TxCount", "PaidCount", "Fee", "PaidAmount"],
+      rows: data.rows.map((r) => [
+        r.methodCode,
+        r.methodName,
+        codeLabel("paymentGroup", r.group, locale),
+        r.txCount,
+        r.paidCount,
+        r.feeAmount,
+        r.paidAmount,
+      ]),
+    };
+  },
+  "report-suppliers": async (actor, url) => {
+    const data = await getSupplierReport(actor, {
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+    });
+    return {
+      headers: ["Code", "Name", "Active", "Balance", "Attempts", "Success", "Failed", "TotalCost"],
+      rows: data.rows.map((r) => [
+        r.code,
+        r.name,
+        r.active,
+        r.balance,
+        r.totalAttempts,
+        r.successCount,
+        r.failedCount,
+        r.totalCost,
+      ]),
+    };
+  },
+  "report-manual": async (actor, url, locale) => {
+    const data = await getManualReport(actor, {
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+    });
+    return {
+      headers: ["Invoice", "Game", "SKU", "Assignee", "Status", "OnTime", "DurationMinutes"],
+      rows: data.rows.map((r) => [
+        r.invoice,
+        r.gameName,
+        r.skuName,
+        r.assignee,
+        codeLabel("manualStatus", r.status, locale),
+        r.onTime,
+        r.durationMin ?? "",
+      ]),
+    };
+  },
+  reconciliation: async (actor, url, locale) => {
+    const data = await runDailyReconciliation(actor, {
+      date: url.searchParams.get("date") ?? undefined,
+    });
+    return {
+      headers: [
+        "Category",
+        "GatewayRef",
+        "GatewayStatus",
+        "GatewayAmount",
+        "Invoice",
+        "OrderStatus",
+        "OrderTotal",
+        "SupplierRef",
+        "SupplierStatus",
+      ],
+      rows: data.rows.map((r) => [
+        codeLabel("reconCategory", r.category, locale),
+        r.gatewayRef,
+        r.gatewayStatus,
+        r.gatewayAmount ?? "",
+        r.invoice,
+        r.orderStatus,
+        r.orderTotal ?? "",
+        r.supplierRef,
+        r.supplierStatus,
+      ]),
+    };
+  },
 };
 
 export async function GET(request: Request, ctx: { params: Promise<{ resource: string }> }) {
   const { resource } = await ctx.params;
   const exporter = EXPORTERS[resource];
-  if (!exporter) return new Response("Not found", { status: 404 });
+  const direct = DIRECT_EXPORTERS[resource];
+  if (!exporter && !direct) return new Response("Not found", { status: 404 });
   const actor = await currentActor();
   if (!actor) return new Response("Unauthorized", { status: 401 });
 
   const url = new URL(request.url);
   const localeParam = url.searchParams.get("locale");
   const locale: Locale = isLocale(localeParam) ? localeParam : "id";
+  const date = new Date().toISOString().slice(0, 10);
+
+  if (direct) {
+    try {
+      const result = await direct(actor, url, locale);
+      const csv = toCsv(result.headers, result.rows);
+      return new Response(csv, {
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": `attachment; filename="${resource}-${date}.csv"`,
+          "cache-control": "no-store",
+        },
+      });
+    } catch (error) {
+      if (error instanceof ForbiddenError) return new Response("Forbidden", { status: 403 });
+      throw error;
+    }
+  }
+
   const filters: Record<string, string> = {};
   for (const [k, v] of url.searchParams) if (k.startsWith("f_")) filters[k.slice(2)] = v;
   const q = url.searchParams.get("q") ?? undefined;
@@ -152,8 +487,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ resource: s
   const rows: Cell[][] = [];
   try {
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const result = await exporter.fetch(actor, page, filters, q);
-      for (const r of result.rows) rows.push(exporter.row(r as never, locale));
+      const result = await exporter!.fetch(actor, page, filters, q);
+      for (const r of result.rows) rows.push(exporter!.row(r as never, locale));
       if (page >= result.pageCount) break;
     }
   } catch (error) {
@@ -162,10 +497,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ resource: s
   }
 
   const csv = toCsv(
-    exporter.columns.map((c) => fieldLabel(c, locale)),
+    exporter!.columns.map((c) => fieldLabel(c, locale)),
     rows,
   );
-  const date = new Date().toISOString().slice(0, 10);
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

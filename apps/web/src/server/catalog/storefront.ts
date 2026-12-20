@@ -4,18 +4,23 @@ import type {
   ArtIndex,
   Banner,
   CategoryTab,
+  FlashItem,
   HotItem,
   Product,
   TrustData,
 } from "@/components/store/types";
 
+import { getStoreContentConfig, listActiveAnnouncements } from "../content/service";
 import { db } from "../db";
+import { listActiveFlashSales } from "../promo/flash-sale";
+import { getStoreSettings } from "../settings";
 import { mediaUrl } from "../storage";
 
 /**
- * Data beranda storefront dari DB (Batch 02). Hanya data publik: game ACTIVE di kategori
+ * Data beranda storefront dari DB. Hanya data publik: game ACTIVE di kategori
  * aktif yang punya minimal satu SKU aktif, banner ACTIVE dalam periode tayang.
- * Flash sale (Batch 08) & "Lanjutkan top up" (Batch 04) belum punya data → tidak dirender.
+ * HOME-07: blok kepercayaan dihitung dari Order SUCCESS, Review non-tersembunyi, dan PaymentMethod aktif;
+ * disembunyikan bila transaksi sukses < ambang (`home.trustMinTransactions`).
  */
 
 /** Pola sampul placeholder stabil per slug (1–6) sampai cover resmi diunggah. */
@@ -27,32 +32,76 @@ export function artFor(slug: string): ArtIndex {
 
 export const TRUST_SETTING = "home.trust";
 
-function readTrust(value: unknown): TrustData | null {
-  if (typeof value !== "object" || value === null) return null;
-  const v = value as Record<string, unknown>;
-  const keys = [
-    "transactions",
-    "avgDeliverySeconds",
-    "ratingX10",
-    "reviews",
-    "paymentMethods",
-  ] as const;
-  if (
-    !keys.every((k) => typeof v[k] === "number" && Number.isInteger(v[k]) && (v[k] as number) >= 0)
-  ) {
-    return null;
+async function computeHomeTrust(minTransactions: number): Promise<TrustData | null> {
+  const [txCount, timingRows, revAgg, pmCount] = await Promise.all([
+    db.order.count({ where: { status: "SUCCESS" } }),
+    db.order.findMany({
+      where: { status: "SUCCESS", paidAt: { not: null }, completedAt: { not: null } },
+      select: { paidAt: true, completedAt: true },
+      orderBy: [{ completedAt: "desc" }],
+      take: 200,
+    }),
+    db.review.aggregate({
+      where: { hidden: false },
+      _count: { _all: true },
+      _avg: { rating: true },
+    }),
+    db.paymentMethod.count({ where: { active: true } }),
+  ]);
+
+  if (txCount < minTransactions) return null;
+
+  let avgDeliverySeconds = 30;
+  if (timingRows.length > 0) {
+    let totalSec = 0;
+    for (const r of timingRows) {
+      const diff = Math.round((r.completedAt!.getTime() - r.paidAt!.getTime()) / 1000);
+      totalSec += Math.max(1, diff);
+    }
+    avgDeliverySeconds = Math.max(1, Math.round(totalSec / timingRows.length));
   }
-  return v as TrustData;
+
+  const reviews = revAgg._count._all;
+  const ratingX10 =
+    reviews > 0 && revAgg._avg.rating !== null ? Math.round(revAgg._avg.rating * 10) : 0;
+
+  return {
+    transactions: txCount,
+    avgDeliverySeconds,
+    ratingX10,
+    reviews,
+    paymentMethods: pmCount,
+  };
 }
 
+export type HomeAnnouncement = {
+  id: string;
+  text: { id: string; en: string };
+  href: string;
+  tone: "volt" | "peach" | "fog";
+};
+
 export async function getHomeData(now = new Date()): Promise<{
+  announcements: HomeAnnouncement[];
   banners: Banner[];
+  flashSales: FlashItem[];
+  flashSaleEndsAt: string | null;
   categories: CategoryTab[];
   products: Product[];
   hot: HotItem[];
   trust: TrustData | null;
+  seoText: { id: string; en: string };
 }> {
-  const [bannerRows, categoryRows, gameRows, hotRows, trustRow] = await Promise.all([
+  const [
+    bannerRows,
+    categoryRows,
+    gameRows,
+    hotRows,
+    flashRows,
+    announcementRows,
+    contentCfg,
+    settings,
+  ] = await Promise.all([
     db.banner.findMany({
       where: {
         status: "ACTIVE",
@@ -83,8 +132,12 @@ export async function getHomeData(now = new Date()): Promise<{
       include: { game: true },
       take: 8,
     }),
-    db.setting.findUnique({ where: { key: TRUST_SETTING } }),
+    listActiveFlashSales(now),
+    listActiveAnnouncements(now),
+    getStoreContentConfig(),
+    getStoreSettings(),
   ]);
+  const trust = await computeHomeTrust(settings.homeTrustMinTransactions);
 
   const products: Product[] = gameRows.map((g) => ({
     slug: g.slug,
@@ -132,5 +185,32 @@ export async function getHomeData(now = new Date()): Promise<{
     });
   }
 
-  return { banners, categories, products, hot, trust: readTrust(trustRow?.value) };
+  const flashSales: FlashItem[] = flashRows.slice(0, 4).map((f) => ({
+    slug: f.gameSlug,
+    game: f.gameName.id,
+    item: f.skuName,
+    price: f.price,
+    compareAt: f.compareAt,
+    stockLeft: f.stockLeft,
+    stockTotal: f.quota,
+  }));
+  const flashSaleEndsAt = flashRows[0]?.endsAt.toISOString() ?? null;
+  const announcements: HomeAnnouncement[] = announcementRows.map((a) => ({
+    id: a.id,
+    text: { id: a.textId, en: a.textEn || a.textId },
+    href: a.href,
+    tone: a.tone === "peach" || a.tone === "fog" ? a.tone : "volt",
+  }));
+
+  return {
+    announcements,
+    banners,
+    flashSales,
+    flashSaleEndsAt,
+    categories,
+    products,
+    hot,
+    trust,
+    seoText: contentCfg.homeSeo,
+  };
 }

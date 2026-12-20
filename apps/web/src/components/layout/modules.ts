@@ -1,11 +1,17 @@
 import {
+  BarChart3,
   CreditCard,
+  FileSpreadsheet,
+  FileText,
   History,
   LayoutGrid,
   Megaphone,
+  MessageSquare,
   Package,
   ReceiptText,
   Settings,
+  Truck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,19 +26,54 @@ import type { Permission } from "@/server/policy";
  * Modul lain (Supplier, Pelanggan, …) didaftarkan saat batch-nya dibangun.
  */
 export type CmsItemId =
+  | "dashboardOverview"
   | "ordersAll"
   | "ordersAction"
+  | "ordersManual"
+  | "customersList"
+  | "walletAdjustments"
+  | "resellerApps"
+  | "customersBlacklist"
   | "paymentMethods"
+  | "paymentReconciliation"
+  | "suppliersList"
+  | "supplierMappings"
   | "games"
   | "categories"
   | "skus"
   | "skuGroups"
   | "accountSchemas"
+  | "aliases"
+  | "promosList"
+  | "flashSales"
   | "banners"
+  | "announcements"
+  | "contentPages"
+  | "contentFaqs"
+  | "contentNotifications"
+  | "contentSettings"
+  | "reviewsList"
+  | "reportsSales"
+  | "reportsProfit"
+  | "reportsMethods"
+  | "reportsSuppliers"
+  | "reportsManual"
   | "cmsUsers"
+  | "storeSettings"
   | "audit";
 
-export type CmsModuleId = "orders" | "payments" | "catalog" | "promotions" | "settings";
+export type CmsModuleId =
+  | "dashboard"
+  | "orders"
+  | "customers"
+  | "payments"
+  | "suppliers"
+  | "catalog"
+  | "promotions"
+  | "content"
+  | "reviews"
+  | "reports"
+  | "settings";
 
 export type CmsItem = { id: CmsItemId; href: string; permission: Permission };
 
@@ -46,6 +87,13 @@ export type CmsModule = {
 
 export const CMS_MODULES: readonly CmsModule[] = [
   {
+    id: "dashboard",
+    icon: BarChart3,
+    accent: "volt",
+    href: "/cms/dashboard",
+    items: [{ id: "dashboardOverview", href: "/cms/dashboard", permission: "dashboard.view" }],
+  },
+  {
     id: "orders",
     icon: ReceiptText,
     accent: "volt",
@@ -53,6 +101,23 @@ export const CMS_MODULES: readonly CmsModule[] = [
     items: [
       { id: "ordersAll", href: "/cms/orders", permission: "orders.view" },
       { id: "ordersAction", href: "/cms/orders/action", permission: "orders.view" },
+      { id: "ordersManual", href: "/cms/orders/manual", permission: "orders.view" },
+    ],
+  },
+  {
+    id: "customers",
+    icon: Users,
+    accent: "volt",
+    href: "/cms/customers",
+    items: [
+      { id: "customersList", href: "/cms/customers", permission: "orders.view" },
+      {
+        id: "walletAdjustments",
+        href: "/cms/customers/adjustments",
+        permission: "wallet.adjust.request",
+      },
+      { id: "resellerApps", href: "/cms/customers/resellers", permission: "catalog.manage" },
+      { id: "customersBlacklist", href: "/cms/customers/blacklist", permission: "fraud.manage" },
     ],
   },
   {
@@ -62,6 +127,25 @@ export const CMS_MODULES: readonly CmsModule[] = [
     href: "/cms/payments/methods",
     items: [
       { id: "paymentMethods", href: "/cms/payments/methods", permission: "suppliers.manage" },
+      {
+        id: "paymentReconciliation",
+        href: "/cms/payments/reconciliation",
+        permission: "reports.view",
+      },
+    ],
+  },
+  {
+    id: "suppliers",
+    icon: Truck,
+    accent: "volt",
+    href: "/cms/suppliers",
+    items: [
+      { id: "suppliersList", href: "/cms/suppliers", permission: "suppliers.manage" },
+      {
+        id: "supplierMappings",
+        href: "/cms/suppliers/mappings",
+        permission: "suppliers.manage",
+      },
     ],
   },
   {
@@ -75,14 +159,56 @@ export const CMS_MODULES: readonly CmsModule[] = [
       { id: "skuGroups", href: "/cms/catalog/sku-groups", permission: "catalog.manage" },
       { id: "categories", href: "/cms/catalog/categories", permission: "catalog.manage" },
       { id: "accountSchemas", href: "/cms/catalog/account-schemas", permission: "catalog.manage" },
+      { id: "aliases", href: "/cms/catalog/aliases", permission: "catalog.manage" },
     ],
   },
   {
     id: "promotions",
     icon: Megaphone,
     accent: "peach",
-    href: "/cms/promotions/banners",
-    items: [{ id: "banners", href: "/cms/promotions/banners", permission: "promos.manage" }],
+    href: "/cms/promotions/promos",
+    items: [
+      { id: "promosList", href: "/cms/promotions/promos", permission: "promos.manage" },
+      { id: "flashSales", href: "/cms/promotions/flash-sales", permission: "promos.manage" },
+      { id: "banners", href: "/cms/promotions/banners", permission: "promos.manage" },
+      { id: "announcements", href: "/cms/promotions/announcements", permission: "promos.manage" },
+    ],
+  },
+  {
+    id: "content",
+    icon: FileText,
+    accent: "bone",
+    href: "/cms/content/pages",
+    items: [
+      { id: "contentPages", href: "/cms/content/pages", permission: "content.manage" },
+      { id: "contentFaqs", href: "/cms/content/faqs", permission: "content.manage" },
+      {
+        id: "contentNotifications",
+        href: "/cms/content/notifications",
+        permission: "content.manage",
+      },
+      { id: "contentSettings", href: "/cms/content/settings", permission: "content.manage" },
+    ],
+  },
+  {
+    id: "reviews",
+    icon: MessageSquare,
+    accent: "bone",
+    href: "/cms/reviews",
+    items: [{ id: "reviewsList", href: "/cms/reviews", permission: "content.manage" }],
+  },
+  {
+    id: "reports",
+    icon: FileSpreadsheet,
+    accent: "volt",
+    href: "/cms/reports",
+    items: [
+      { id: "reportsSales", href: "/cms/reports", permission: "reports.view" },
+      { id: "reportsProfit", href: "/cms/reports/profit", permission: "reports.view" },
+      { id: "reportsMethods", href: "/cms/reports/methods", permission: "reports.view" },
+      { id: "reportsSuppliers", href: "/cms/reports/suppliers", permission: "reports.view" },
+      { id: "reportsManual", href: "/cms/reports/manual", permission: "reports.view" },
+    ],
   },
   {
     id: "settings",
@@ -91,6 +217,7 @@ export const CMS_MODULES: readonly CmsModule[] = [
     href: "/cms/settings/users",
     items: [
       { id: "cmsUsers", href: "/cms/settings/users", permission: "cms.users.manage" },
+      { id: "storeSettings", href: "/cms/settings/store", permission: "cms.users.manage" },
       { id: "audit", href: "/cms/settings/audit", permission: "audit.view" },
     ],
   },

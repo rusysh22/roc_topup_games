@@ -1,9 +1,17 @@
 import "server-only";
 
-import type { OrderStatus, PaymentGroup, PaymentStatus } from "@/generated/prisma/enums";
+import type {
+  DeliveryType,
+  FulfillmentStatus,
+  ManualTaskStatus,
+  OrderStatus,
+  PaymentGroup,
+  PaymentStatus,
+} from "@/generated/prisma/enums";
 import type { L10n } from "@/components/store/types";
 
 import { db } from "../db";
+import { mediaUrl } from "../storage";
 
 import { verifyOrderToken } from "./tokens";
 
@@ -15,16 +23,41 @@ export type PublicOrderView = {
   gameName: L10n;
   skuName: L10n;
   qty: number;
+  deliveryType: DeliveryType;
+  itemSummary: {
+    baseQty: number;
+    bonusQty: number;
+  };
   accountSummary: string;
   nickname: string;
   subtotal: string;
   fee: string;
   promoDiscount: string;
+  pointsUsed: number;
+  pointsDiscount: string;
+  pointsEarned: number;
   total: string;
   expiresAt: string;
   paidAt: string | null;
   completedAt: string | null;
   createdAt: string;
+  serial: string;
+  proofUrl: string | null;
+  fulfillmentStatus: FulfillmentStatus | null;
+  fulfillmentErrorKind: string;
+  manualQueue: {
+    status: ManualTaskStatus;
+    position: number | null;
+    slaDueAt: string;
+    notes: string;
+  } | null;
+  timeline: {
+    id: string;
+    type: string;
+    toStatus: OrderStatus;
+    createdAt: string;
+    note: string;
+  }[];
   payment: {
     methodCode: string;
     methodName: L10n;
@@ -36,6 +69,14 @@ export type PublicOrderView = {
     payCode: string;
     deeplink: string;
     expiresAt: string;
+  } | null;
+  canReview: boolean;
+  review: {
+    id: string;
+    rating: number;
+    comment: string;
+    authorMask: string;
+    createdAt: string;
   } | null;
 };
 
@@ -50,8 +91,15 @@ function formatAccountSummary(accountData: unknown): string {
   return vals.length === 1 ? vals[0]! : `${vals[0]} (${vals.slice(1).join(" / ")})`;
 }
 
+function publicEventNote(data: unknown): string {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) return "";
+  const rec = data as Record<string, unknown>;
+  if (typeof rec.notes === "string" && rec.notes.trim()) return rec.notes.trim();
+  return "";
+}
+
 /**
- * Baca data publik halaman `/order/[invoice]?t=` (02 PAY-01).
+ * Baca data publik halaman `/order/[invoice]?t=` (02 PAY-01, PAY-07–09).
  * Hanya mengembalikan data jika `token` cocok dengan `publicTokenHash` (timing-safe).
  */
 export async function getPublicOrderByInvoiceAndToken(
@@ -64,12 +112,33 @@ export async function getPublicOrderByInvoiceAndToken(
     include: {
       lines: {
         take: 1,
-        include: { game: { select: { slug: true } } },
+        include: {
+          game: { select: { slug: true } },
+          sku: { select: { deliveryType: true, baseQty: true, bonusQty: true } },
+          fulfillments: {
+            orderBy: { attempt: "desc" },
+            take: 1,
+          },
+          manualTask: true,
+        },
       },
       payments: {
         orderBy: { createdAt: "desc" },
         take: 1,
         include: { method: { select: { nameId: true, nameEn: true } } },
+      },
+      events: {
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      },
+      review: {
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          authorMask: true,
+          createdAt: true,
+        },
       },
     },
   });
@@ -78,6 +147,22 @@ export async function getPublicOrderByInvoiceAndToken(
 
   const line = order.lines[0];
   const pay = order.payments[0];
+  const latestFulfillment = line?.fulfillments[0] ?? null;
+  const task = line?.manualTask ?? null;
+
+  let queuePosition: number | null = null;
+  if (task && task.status === "WAITING") {
+    queuePosition = await db.manualTask.count({
+      where: {
+        status: "WAITING",
+        OR: [
+          { slaDueAt: { lt: task.slaDueAt } },
+          { slaDueAt: task.slaDueAt, createdAt: { lte: task.createdAt } },
+        ],
+      },
+    });
+  }
+
   return {
     invoice: order.invoice,
     status: order.status,
@@ -92,16 +177,43 @@ export async function getPublicOrderByInvoiceAndToken(
       en: line?.skuNameEn || line?.skuNameId || "",
     },
     qty: line?.qty ?? 1,
+    deliveryType: line?.sku.deliveryType ?? "AUTO",
+    itemSummary: {
+      baseQty: line?.sku.baseQty ?? 0,
+      bonusQty: line?.sku.bonusQty ?? 0,
+    },
     accountSummary: formatAccountSummary(line?.accountData),
     nickname: line?.nickname ?? "",
     subtotal: order.subtotal.toString(),
     fee: order.fee.toString(),
     promoDiscount: order.promoDiscount.toString(),
+    pointsUsed: order.pointsUsed,
+    pointsDiscount: order.pointsDiscount.toString(),
+    pointsEarned: order.pointsEarned,
     total: order.total.toString(),
     expiresAt: order.expiresAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     completedAt: order.completedAt?.toISOString() ?? null,
     createdAt: order.createdAt.toISOString(),
+    serial: latestFulfillment?.status === "SUCCESS" ? latestFulfillment.serial : "",
+    proofUrl: task?.proofKey ? (mediaUrl(task.proofKey) ?? null) : null,
+    fulfillmentStatus: latestFulfillment?.status ?? null,
+    fulfillmentErrorKind: latestFulfillment?.errorKind ?? "",
+    manualQueue: task
+      ? {
+          status: task.status,
+          position: queuePosition,
+          slaDueAt: task.slaDueAt.toISOString(),
+          notes: task.notes,
+        }
+      : null,
+    timeline: [...order.events].reverse().map((ev) => ({
+      id: ev.id,
+      type: ev.type,
+      toStatus: ev.toStatus,
+      createdAt: ev.createdAt.toISOString(),
+      note: publicEventNote(ev.data),
+    })),
     payment: pay
       ? {
           methodCode: pay.methodCode,
@@ -117,6 +229,16 @@ export async function getPublicOrderByInvoiceAndToken(
           payCode: pay.payCode,
           deeplink: pay.deeplink,
           expiresAt: pay.expiresAt.toISOString(),
+        }
+      : null,
+    canReview: order.status === "SUCCESS" && !order.review,
+    review: order.review
+      ? {
+          id: order.review.id,
+          rating: order.review.rating,
+          comment: order.review.comment,
+          authorMask: order.review.authorMask,
+          createdAt: order.review.createdAt.toISOString(),
         }
       : null,
   };

@@ -38,7 +38,8 @@
 - 2026-12-12: Batch 01A (sisipan, D-022) selesai — pratinjau dashboard akun dengan data DEMO untuk calon klien (dikerjakan paralel dengan Batch 02, digabung setelah Batch 02 ditutup).
 - 2026-12-13: Batch 03 selesai — halaman produk `/topup/[slug]` + checkout UI lengkap (cek ID sandbox, total per metode, konfirmasi). Tombol Bayar jujur membalas 501; belum ada order/pembayaran (Batch 05).
 - 2026-12-16: Batch 04 selesai — Better Auth nyata (toko + CMS), `/account` dari sesi (DEMO dihapus), Pengguna CMS + 2FA wajib, checkout terisi untuk pengguna login.
-- 2026-12-19: Batch 05 selesai — Order engine + payment sandbox (`SANDBOX_FAKE`), `/[locale]/order/[invoice]?t=` (QR/VA/e-wallet/retail, SSE + polling), `@rd/worker` (`pg-boss` `expire-order` + `reconcile-payment`), CMS Pesanan (all/action/detail, tanpa aksi fulfillment) & CRUD Metode pembayaran. Belum ada fulfillment supplier / saldo (Batch 06–07).
+- 2026-12-19: Batch 05 selesai — Order engine + payment sandbox (`SANDBOX_FAKE`), `/[locale]/order/[invoice]?t=` (QR/VA/e-wallet/retail, SSE + polling), `@rd/worker` (`pg-boss` `expire-order` + `reconcile-payment`), CMS Pesanan (all/action/detail, tanpa aksi fulfillment) & CRUD Metode pembayaran.
+- 2026-12-19: Batch 06 selesai — Fulfillment & antrean manual (`SANDBOX_FAKE` 5 skenario, retry backoff `30s/2m/10m`, fallback supplier cadangan, callback webhook, sinkron harga + `LOSS_GUARD`, Kanban `/cms/orders/manual` wajib bukti, aksi Pesanan CMS, CRUD Supplier & Pemetaan SKU, layar P7/P8/PAY-09). Belum ada saldo/poin/auto-refund (Batch 07).
 
 ### Batch selesai
 
@@ -50,14 +51,19 @@
 - **03 Halaman produk & checkout UI** (2026-12-13) — unit 100/100, integrasi 17/17, E2E 147/147 (+1 dilewati by design). Model `PaymentMethod` (D-023). Harga coret & bantuan "?" ditunda (OI-15). Laporan: `progress/batch_reports/03_BATCH_REPORT.md`.
 - **04 Auth & akun pengguna** (2026-12-16) — unit 112/112, integrasi 28/28, E2E 155/155 (+1 dilewati by design). D-024–D-027 (D-019 & D-022 digantikan). Laporan: `progress/batch_reports/04_BATCH_REPORT.md`.
 - **05 Order engine + payment (sandbox)** (2026-12-19) — unit 118/118, integrasi 35/35, E2E 169/169 (+1 dilewati by design), worker `pg-boss` smoke OK. D-028–D-029. Laporan: `progress/batch_reports/05_BATCH_REPORT.md`.
+- **06 Fulfillment & antrean manual (sandbox)** (2026-12-19) — unit 123/123, integrasi 42/42, E2E 183/183 (+1 dilewati by design). D-030. Laporan: `progress/batch_reports/06_BATCH_REPORT.md`.
+- **07 Saldo, poin, tier & reseller** (2026-12-19) — unit 127/127, integrasi 49/49, E2E 191/192 (+1 dilewati by design). D-031–D-032. Laporan: `progress/batch_reports/07_BATCH_REPORT.md`.
+- **08 Promo, flash sale & konten** (2026-12-19) — unit 130/130, integrasi 54/54, E2E 197/198 (+1 dilewati by design). D-033. Laporan: `progress/batch_reports/08_BATCH_REPORT.md`.
+- **09 Notifikasi, lacak & ulasan** (2026-12-20) — unit 135/135, integrasi 57/57, E2E 201/202 (+1 dilewati by design). D-034. Laporan: `progress/batch_reports/09_BATCH_REPORT.md`.
+- **10 Dashboard, laporan, rekonsiliasi** (2026-12-20) — unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe/overflow bersih. D-035. Laporan: `progress/batch_reports/10_BATCH_REPORT.md`.
 
 ### Batch berikutnya
 
-- **Batch 06 — Fulfillment otomatis + worker (sandbox)** (`12_BATCH_PROMPTS.md`). Supplier nyata menunggu OI-02 → adapter `SANDBOX_FAKE`. Konsumsi `OutboxJob` (`fulfill`), CRUD Supplier CMS, dan aksi pengiriman/refund di CMS Pesanan.
+- **Batch 11 — Hardening & launch readiness** (`12_BATCH_PROMPTS.md`). Security headers / CSP, rate limit audit, beban / k6, adapter produksi (OI-01..04, OI-09), runbook deploy.
 
 ### Blocker / menunggu keputusan pemilik
 
-- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–05.
+- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–06.
 - OI-05 aset game: pemilik menaruh artwork judul nyata di `static/img/` (2026-12-12) — jangan dipakai sebelum ada keputusan izin.
 
 ## Catatan kerja (gotcha) — tambahkan saat ditemukan
@@ -101,6 +107,10 @@
 - `2026-12-16` — Vitest kadang gagal "failed to find the runner" / semua file 0 tes saat build atau dev berat berjalan bersamaan → jalankan ulang sendiri sebelum mencari bug.
 - `2026-12-12` — Di container cloud, versi Playwright proyek (1.66) ≠ browser terpasang: jalankan E2E dengan `launchOptions.executablePath: "/opt/pw-browsers/chromium"` lewat config lokal yang tidak di-commit.
 - `2026-12-19` — Order engine (Batch 05): `deriveOrderToken(idempotencyKey)` memakai HMAC deterministik agar request paralel mengembalikan token identik; `SANDBOX_FAKE` & `/simulate-pay` mati total di production; `dev-outbox` E2E (`tests/e2e/helpers/auth.ts`) membaca file JSON langsung sehingga 4 worker paralel kadang menemui file yang belum selesai ditulis (`PW_WORKERS=1` bersih); `PaymentMethod` di CMS membutuhkan mapping `ENTITY_PREFIX` di `record-history.tsx` dan izin `suppliers.manage` di `audit-log.ts`.
+- `2026-12-19` — Saldo & poin (Batch 07): `getStoreSettings(client = db)` wajib menerima `tx` saat dipanggil di dalam `db.$transaction` karena `DATABASE_POOL_MAX=1` PGlite akan deadlock 5 dtk jika query `db` paralel terpisah; teardown E2E (`global-teardown.ts`) menganonimkan akun uji yang memiliki `WalletEntry`/`PointEntry` agar trigger append-only `rd_reject_mutation()` tidak memblokir pembersihan; `<Toast>` memakai `<div>` (bukan `<ol>` > `<li role=status>`) untuk lolos aturan axe `only-listitems`; `seed-dev.ts` menyalin aset `static/img/` ke `.data/media/{games,banners}`.
+- `2026-12-19` — Promo, flash sale & konten (Batch 08): jalankan dev server selalu via `npm run dev -w @rd/web` agar `process.cwd()` = `apps/web` sehingga `.data/{mail,media}` cocok dengan `tests/e2e/helpers/auth.ts`; aksi wizard Flash Sale redirect langsung ke daftar karena tidak ada halaman detail `[id]`; `store.spec.ts` mengharuskan `FlashSale` aktif kosong secara default di `seed-dev.ts`.
+- `2026-12-20` — Notifikasi, lacak & ulasan (Batch 09): palet Tailwind hanya menyediakan `--volt` / `--peach` (tidak ada `amber`, kelas tak dikenal membuat `<Star>` hanya outline tanpa isi); div rating bintang butuh `role="img"` agar `aria-label` lulus axe `aria-prohibited-attr`; Next merender `<div role="alert" id="__next-route-announcer__">` tersembunyi sehingga E2E galat form wajib memakai `form [role='alert']`; `dispatchDueOutboxJobs()` memisahkan antrean fulfillment dan `notify`.
+- `2026-12-20` — Dashboard, laporan, rekonsiliasi (Batch 10): elemen grid berisi tabel (`overflow-x-auto`) atau `<pre overflow-auto>` wajib `min-w-0` dan `tabIndex={0}` agar viewport `390px` tidak overflow dan lolos axe `scrollable-region-focusable`; komponen `ConfirmDialog` harus menyertakan `"blocked"` dalam `hasMessage`; import `"server-only"` bersama file util `check.ts` pada unit test Vitest memakai path relatif (`../../lib/checkout/account`), karena alias `@/` hanya aktif di `vitest.integration.config.ts`.
 
 ## Kebersihan memori (WAJIB)
 

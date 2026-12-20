@@ -14,16 +14,7 @@ import { actorWith } from "@/server/cms-auth";
 
 const BASE = "/cms/settings/audit";
 
-const ENTITY_PATH: Record<string, string> = {
-  Category: "/cms/catalog/categories",
-  Game: "/cms/catalog/games",
-  SkuGroup: "/cms/catalog/sku-groups",
-  Sku: "/cms/catalog/skus",
-  AccountSchema: "/cms/catalog/account-schemas",
-  Banner: "/cms/promotions/banners",
-};
-
-/** Log audit — hanya baca (tabel append-only, 05 §3). Baris membuka record terkait. */
+/** Log audit — hanya baca (tabel append-only, 05 §3). Baris membuka detail snapshot JSON. */
 export default async function AuditPage({
   params,
   searchParams,
@@ -46,14 +37,14 @@ export default async function AuditPage({
       intro={t("cms.intro.audit")}
       basePath={localePath(locale, BASE)}
       params={lp}
+      exportHref={`/api/cms/export/audit?locale=${locale}`}
       result={result}
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.action} ${r.entity} ${r.entityId}`}
-      rowHref={(r) =>
-        localePath(locale, ENTITY_PATH[r.entity] ? `${ENTITY_PATH[r.entity]}/${r.entityId}` : BASE)
-      }
+      rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}
       facets={[
         { key: "entity", field: "audit.entity", options: codeOptions("auditEntity", locale) },
+        { key: "action", field: "audit.action", options: codeOptions("auditAction", locale) },
       ]}
       columns={[
         {
@@ -78,7 +69,11 @@ export default async function AuditPage({
         {
           field: "audit.reason",
           cell: (r) =>
-            r.reason ? <CodeLabel domain="inactiveReason" code={r.reason} locale={locale} /> : "—",
+            r.reason ? (
+              <span className="line-clamp-1 max-w-[240px] text-fog">{r.reason}</span>
+            ) : (
+              "—"
+            ),
         },
       ]}
     />

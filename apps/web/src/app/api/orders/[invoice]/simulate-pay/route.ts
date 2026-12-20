@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { db } from "@/server/db";
 import { verifyOrderToken } from "@/server/orders/tokens";
+import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 
@@ -68,6 +69,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: s
       { status: outcome.code },
       { status: outcome.httpStatus, headers: NO_STORE },
     );
+  }
+
+  // Picu dispatcher outbox 1.2 detik setelah pembayaran agar UI status PAID sempat tampil
+  // sebelum bertransisi otomatis ke PROCESSING / SUCCESS / MANUAL_QUEUE di dev.
+  if (outcome.status === "PAID" && process.env.VITEST !== "true") {
+    setTimeout(() => {
+      void dispatchDueOutboxJobs().catch((err) => {
+        console.error("simulate-pay outbox dispatch error:", err);
+      });
+    }, 1200);
   }
 
   return NextResponse.json(

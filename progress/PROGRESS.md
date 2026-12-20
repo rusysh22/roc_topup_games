@@ -1,6 +1,6 @@
 # Progres Proyek — Rusydani Diamond
 
-Terakhir diperbarui: 2026-12-19
+Terakhir diperbarui: 2026-12-20
 
 Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Selesai` · `🔁 Perlu revisi`
 
@@ -14,17 +14,17 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 03 | Halaman produk & checkout UI | ✅ | 2026-12-13 | [03](batch_reports/03_BATCH_REPORT.md) | Unit 100/100, integrasi 17/17, E2E 147/147; `PaymentMethod` (D-023); Bayar jujur 501 |
 | 04 | Auth & akun pengguna | ✅ | 2026-12-16 | [04](batch_reports/04_BATCH_REPORT.md) | Unit 112/112, integrasi 28/28, E2E 155/155 (+1 dilewati by design); CMS 2FA wajib (D-025) |
 | 05 | Order engine + payment (sandbox) | ✅ | 2026-12-19 | [05](batch_reports/05_BATCH_REPORT.md) | Unit 118/118, integrasi 35/35, E2E 169/169 (+1 dilewati by design); `SANDBOX_FAKE` (adapter nyata menunggu OI-01) |
-| 06 | Fulfillment & antrean manual | ⬜ | | | Adapter nyata menunggu OI-02 |
-| 07 | Saldo, poin, tier, reseller | ⬜ | | | |
-| 08 | Promo, flash sale, konten | ⬜ | | | |
-| 09 | Notifikasi, lacak, ulasan | ⬜ | | | WA menunggu OI-03 |
-| 10 | Dashboard, laporan, rekonsiliasi | ⬜ | | | |
+| 06 | Fulfillment & antrean manual | ✅ | 2026-12-19 | [06](batch_reports/06_BATCH_REPORT.md) | Unit 123/123, integrasi 42/42, E2E 183/183 (+1 dilewati by design); `SANDBOX_FAKE` (adapter nyata menunggu OI-02) |
+| 07 | Saldo, poin, tier, reseller | ✅ | 2026-12-19 | [07](batch_reports/07_BATCH_REPORT.md) | Unit 127/127, integrasi 49/49, E2E 191/192 (+1 skip); aset `static/img` terpasang |
+| 08 | Promo, flash sale, konten | ✅ | 2026-12-19 | [08](batch_reports/08_BATCH_REPORT.md) | Unit 130/130, integrasi 54/54, E2E 197/198 (+1 skip); promo atomik, wizard flash sale, pencarian instan, modul Konten |
+| 09 | Notifikasi, lacak, ulasan | ✅ | 2026-12-20 | [09](batch_reports/09_BATCH_REPORT.md) | Unit 135/135, integrasi 57/57, E2E 201/202 (+1 skip); notifikasi 3 kanal + `/track` + ulasan/rating/schema.org + filter akun; WA tunggu OI-03 |
+| 10 | Dashboard, laporan, rekonsiliasi | ✅ | 2026-12-20 | [10](batch_reports/10_BATCH_REPORT.md) | Unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe; Dashboard 30h, 5 laporan + CSV, wizard rekonsiliasi, audit detail, blacklist/fraud, HOME-07 |
 | 11 | Hardening & launch readiness | ⬜ | | | Menunggu OI legal |
 
 ## Berikutnya
 
-**Batch 06 — Fulfillment & antrean manual (sandbox).** Supplier nyata menunggu OI-02 → dikerjakan dengan adapter `SANDBOX_FAKE` (`OutboxJob` `fulfill`, Kanban antrean manual, CRUD Supplier CMS, aksi pengiriman/refund CMS Pesanan). Dikerjakan sesuai [core_docs/12_BATCH_PROMPTS.md](core_docs/12_BATCH_PROMPTS.md).
+**Batch 11 — Hardening & launch readiness.** Audit keamanan/CSP, rate limit & uji beban, kesiapan deploy produksi, dan penutupan open items di [core_docs/12_BATCH_PROMPTS.md](core_docs/12_BATCH_PROMPTS.md).
 
 ## Open item yang perlu keputusan pemilik
 
-Lihat `core_docs/13_DECISIONS_AND_OPEN_ITEMS.md` — P0: OI-01 (gateway), OI-02 (supplier), OI-04 (badan usaha & PSE). P1: OI-05 (izin aset game — artwork di `static/img/` belum dipakai), OI-14 (PIN transaksi). P1 baru: OI-17 (kredensial Google OAuth + SMTP production). P2: OI-15 (harga coret + bantuan "?"), OI-16 (TOTP tanpa proteksi replay). OI-11 ditutup (D-016).
+Lihat `core_docs/13_DECISIONS_AND_OPEN_ITEMS.md` — P0: OI-01 (gateway), OI-02 (supplier), OI-04 (badan usaha & PSE). P1: OI-05 (kebijakan hak cipta aset game untuk produksi), OI-14 (PIN transaksi). P1: OI-17 (kredensial Google OAuth + SMTP production). P2: OI-15 (harga coret + bantuan "?"), OI-16 (TOTP tanpa proteksi replay). OI-06..08 dapat diatur langsung dari Pengaturan CMS. OI-11 ditutup (D-016).

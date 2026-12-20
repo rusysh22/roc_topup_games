@@ -2,6 +2,51 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-20 — Batch 10 / dashboard, laporan, rekonsiliasi & antifraud
+
+- Migrasi `20261220120000_dashboard_reports_recon_fraud`: enum `BlacklistKind`; model `BlacklistEntry`, `ReconciliationRun`; relasi pada `CmsUser`; seed 6 order historis `SUCCESS` & 2 ulasan nyata + setting `fraud.newAccountThreshold` (`1000000`) & `home.trustMinTransactions` (`5`).
+- Antifraud & Blacklist (`server/fraud/check.ts`, `server/orders/{create,webhook}.ts`, `server/cms/blacklist.ts`, `server/policy.ts`): izin `fraud.manage` untuk `OWNER`/`OPS`, penolakan checkout `403 BLOCKED` untuk `PHONE`/`EMAIL`/`GAME_ID`/`IP`, penahanan otomatis order besar akun baru ke `ON_HOLD` + `AdminAlert` `FRAUD_REVIEW`, tombol CMS **Lepas tahanan**, serta CRUD **Pelanggan › Daftar hitam** + CSV `/api/cms/export/blacklist`.
+- Dashboard CMS (`/cms/dashboard`, `server/cms/dashboard.ts`): 4 kartu KPI harian (% delta vs kemarin), grafik garis SVG ganda 30 hari vs 30 hari sebelumnya, Top 10 **Perlu tindakan**, kartu **Saldo supplier** + threshold bar & alert aktif.
+- Laporan & Rekonsiliasi (`/cms/reports/*`, `/cms/payments/reconciliation`, `server/cms/{reports,reconciliation}.ts`): 5 tab laporan (Penjualan, Laba per SKU, Metode Bayar, Supplier, Antrean Manual & SLA) + ekspor CSV formula-safe (`/api/cms/export/report-*`), serta Wizard Rekonsiliasi 3 langkah membandingkan Gateway ↔ Order ↔ Supplier dengan persetujuan `ReconciliationRun` + audit log.
+- Audit Viewer & HOME-07 (`server/audit-log.ts`, `/cms/settings/audit/[id]`, `server/catalog/storefront.ts`): filter entity/action/tanggal + ekspor CSV, detail JSON `Snapshot sebelum`/`sesudah`, dan kalkulasi real-time blok `Fakta Rusydani Diamond` di beranda (`HOME-07`) dari DB yang sembunyi otomatis bila transaksi sukses di bawah ambang.
+- Tes: unit 138/138 (`batch10.test.ts`), integrasi 61/61 (`dashboard-reports-fraud.test.ts` 4 tes), Playwright Batch 10 4/4 desktop & mobile + axe/overflow (`dashboard-reports-recon-fraud.spec.ts`), screenshot `design/screenshots/10-*.png`.
+
+## 2026-12-20 — Batch 09 / notifikasi, lacak, ulasan
+
+- Migrasi `20261220000000_notifications_track_reviews`: enum `NotificationChannel`, `NotificationStatus`; model `NotificationTemplate`, `NotificationLog`, `Review` (unique `orderId`, `CHECK rating 1..5`); seed 17 template bilingual PRD §6.9.
+- Notifikasi multi-kanal (`server/notifications/{service,templates,whatsapp,order-events}.ts`): event `ORDER_CREATED`, `PAYMENT_RECEIVED`, `ORDER_SUCCESS`, `ORDER_FAILED`, `MANUAL_UPDATE`, `PAYMENT_REMINDER`, `WALLET_MOVEMENT` lewat `OutboxJob` (`dispatchDueOutboxJobs()` memprioritaskan fulfillment sebelum `notify`), cron `payment-reminder` (`*/5 * * * *` di `/api/internal/jobs` & `@rd/worker`), Email (`dev-outbox`/`smtp`), WhatsApp adapter jujur `NOT_CONFIGURED` bila `WA_PROVIDER_URL` belum diset (OI-03), dan inbox in-app + "Tandai semua dibaca" di `/[locale]/account`.
+- Lacak pesanan (`/[locale]/track`, `POST /api/track`): validasi invoice + 4 digit akhir WA, rate limit 10/jam/IP (`429 RATE_LIMITED`), galat seragam `404 NOT_FOUND` tanpa membocorkan eksistensi invoice, tautan dari header desktop & footer.
+- Ulasan & SEO (`server/reviews/service.ts`, `lib/reviews.ts`, `POST /api/orders/[invoice]/review`): ulasan pada order `SUCCESS` (maks 1/order, `comment <= 300`, masker `maskReviewerName()`), badge rating & tab "Ulasan" pada `/[locale]/topup/[slug]`, serta JSON-LD schema.org `Product` + `AggregateRating` saat `count > 0`.
+- Akun & CMS: filter status/game/tanggal di `/[locale]/account/orders`, CMS **Konten › Template notifikasi** (`/cms/content/notifications`) dengan tombol **Uji kirim**, serta CMS **Ulasan** (`/cms/reviews`) untuk sembunyikan/tampilkan & balas ulasan + CSV & audit (`content.manage`).
+- Tes: unit 135/135 (`notifications-reviews.test.ts`), integrasi 57/57 (`notifications-reviews.test.ts`), E2E 201 passed + 1 skipped by design (`notifications-track-reviews.spec.ts` + seluruh suite `PW_WORKERS=1`). Screenshot `design/screenshots/09-*.png`.
+
+## 2026-12-19 — Batch 08 / promo, flash sale, pencarian & konten
+
+- Migrasi `20261219220000_promo_flash_content`: enum `PromoType`, `PromoRedemptionStatus`; model `PromoCode`, `PromoRedemption`, `FlashSale`, `CmsPage`, `Faq`, `Announcement`, `SearchAlias`; kolom `Order.{promoCodeId,flashSaleId,flashSaleReleased}` & constraint `CHECK`.
+- Promo & Flash Sale (`server/promo/{promo,flash-sale}.ts`, `POST /api/promo/check`): validasi aturan PRD §7.7 (`PERCENT`/`FLAT`, `maxDiscount`, `minSubtotal`, `quotaTotal`, `quotaPerUser`, jadwal, cakupan game/kategori/SKU/metode/tier, `newUserOnly`, kombinasi flash sale), lock kuota atomik, serta pelepasan kuota idempoten saat `EXPIRED`/`REFUNDED`.
+- Pencarian & Storefront (`server/catalog/search.ts`, `GET /api/search`): dropdown pencarian instan 200ms + toleransi salah ketik & alias, strip Flash Sale (`H3`/`H4`) & harga coret item, langkah promo live di checkout, `/promo`, `/games`, `/search`, `/help`, `/page/[slug]`, `/about`, `/terms`, `/privacy`, `/faq`, `/contact`.
+- CMS: modul **Promosi** (Kode promo, Wizard Flash sale 3 langkah, Pengumuman, Banner), modul **Konten** (Halaman, FAQ, Teks SEO/footer/CS), dan **Katalog › Alias pencarian** beserta CSV & log audit.
+- Tes: unit 130/130 (`promo-flash.test.ts`), integrasi 54/54 (`promo-flash.test.ts` 5 tes termasuk konkurensi 10 checkout promo / 8 flash sale & RBAC), E2E 197 passed + 1 skipped by design (`PW_WORKERS=1`). Screenshot `design/screenshots/08-*.png`.
+
+## 2026-12-19 — Batch 07 / saldo, poin, tier, reseller & aset static/img
+
+- Migrasi `20261219160000_wallet_points_reseller`: `PaymentGroup.BALANCE`, `WalletAccount`, `WalletEntry`, `WalletTopup`, `WalletAdjustRequest`, `PointEntry`, `ResellerApplication`, `Category.pointRateBp`, `User.pointBalance`, `Order.pointsDiscount`, serta constraint CHECK non-negatif & trigger append-only `rd_reject_mutation()`.
+- Aset `static/img/`: 10 sampul game dan 3 banner disalin ke `.data/media/{games,banners}` lewat `seed-dev.ts`, plus scrim gelap `bg-[var(--overlay)]` pada `HeroBanner`.
+- Dompet, refund & poin (`server/{wallet,points,reseller,settings}/*`): top-up gateway + webhook `TOP-*`, bayar atomik dengan `Saldo Rusydani` (`FOR UPDATE`), auto-refund order `FAILED` akun terdaftar + refund CMS (`csRefundThreshold`), penyesuaian saldo 2 tahap (OPS/FINANCE → OWNER), earn poin `SUCCESS`, redeem maks 50% subtotal, kedaluwarsa poin FIFO (`expire-points` `0 2 * * *`).
+- Tier & Reseller: default pendaftar `MEMBER`, checkout mengambil `tier` aktual dari DB, upgrade mode `FEE` (saldo/gateway) & `MANUAL` (review CMS).
+- Storefront & CMS: `/account/{balance,points,reseller,orders}` live data + CSV, checkout poin + `BALANCE`, `<Toast>` tanpa list-role violation, modul CMS **Pelanggan**, **Penyesuaian saldo**, **Pengajuan reseller**, & **Pengaturan toko**.
+- Tes: unit 127/127, integrasi 49/49 (`wallet-points.test.ts` 7 test termasuk konkurensi double-spend, FIFO, trigger, RBAC), E2E 191 passed + 1 skipped by design (`PW_WORKERS=1`). Screenshot `design/screenshots/07-*.png`.
+
+## 2026-12-19 — Batch 06 / fulfillment & antrean manual (sandbox)
+
+- Migrasi `20261219120000_fulfillment_manual`: enum `FulfillmentStatus`, `ManualTaskStatus`, `AlertSeverity`; `Sku.manualSlaMinutes`; model `Fulfillment`, `ManualTask`, `CostChangeLog`, `AdminAlert`.
+- Adapter `SupplierAdapter` & `SANDBOX_FAKE` (`server/fulfillment/*`): 5 skenario deterministik (`SUCCESS`, `999001` PENDING, `999002` TEMPORARY retry, `999003` INVALID_TARGET, `999004` BALANCE fallback, `999005` FINAL) + verifikasi callback HMAC-SHA256 `x-sandbox-signature`.
+- Mesin fulfillment (`engine.ts`, `sync.ts`): `fulfillOrder()` idempoten (`FOR UPDATE`, panggilan eksternal di luar transaksi DB), retry backoff `30s/2m/10m`, fallback supplier cadangan saat `BALANCE`, `processSupplierCallback()`, `checkFulfillmentById()` (`2/5/15/30m` + alert timeout), `syncAllSupplierPrices()` (`CostChangeLog`, markup ulang, `LOSS_GUARD`, `AdminAlert` saldo rendah).
+- API & Worker: `/api/webhooks/supplier/[sp]`, `/api/orders/[invoice]/simulate-fulfill` (non-prod), delayed dispatch pada `simulate-pay` (1,2 dtk agar UI menampilkan `PAID` terlebih dahulu, D-030), jadwal worker `dispatch-outbox` (`* * * * *`) dan `sync-prices` (`*/30 * * * *`).
+- CMS: Kanban antrean manual (`/cms/orders/manual` dengan indikator SLA `peach` & bukti wajib), aksi `/cms/orders/[id]` (`Proses ulang`, `Ganti supplier`, `Tandai sukses manual` wajib bukti, bulk retry, tab Pengiriman, RBAC CS vs OPS), modul Supplier (`/cms/suppliers`, `/cms/suppliers/mappings`, alert resolusi, CSV, audit).
+- Storefront `/[locale]/order/[invoice]?t=`: P7 (`open-mid`, draw check, count-up, `SuccessBurst` mati di `reducedMotion`, copy serial, bukti manual), P8 (peach cross + `shake-x` + `Hubungi CS`), PAY-09 (posisi antrean `#N`, SLA, linimasa), simulator callback non-prod.
+- Tes: unit 123/123, integrasi 42/42 (`fulfillment.test.ts` 7 test), E2E 183 passed + 1 skipped by design (`fulfillment.spec.ts` 14 kasus desktop & mobile + axe). Screenshot `design/screenshots/06-*.png`.
+
 ## 2026-12-19 — Batch 05 / order engine + payment (sandbox)
 
 - Migrasi `20261218170000_orders_payment`: `Order`, `OrderLine`, `Payment`, `OrderEvent` (trigger append-only `order_event_no_update_delete` & `order_event_no_truncate`), `WebhookEvent`, `OutboxJob`.

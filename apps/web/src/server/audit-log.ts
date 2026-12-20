@@ -13,15 +13,30 @@ export async function listAudit(actor: Actor, query: ListQuery = {}) {
   const { skip, take, page } = paging(query);
   const q = searchTerm(query.q);
   const entity = query.filters?.entity;
+  const action = query.filters?.action;
+  const fromStr = query.filters?.from;
+  const toStr = query.filters?.to;
+
+  const createdAt: { gte?: Date; lte?: Date } = {};
+  if (fromStr && /^\d{4}-\d{2}-\d{2}$/.test(fromStr)) {
+    createdAt.gte = new Date(`${fromStr}T00:00:00+07:00`);
+  }
+  if (toStr && /^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
+    createdAt.lte = new Date(`${toStr}T23:59:59.999+07:00`);
+  }
+
   const where: Prisma.AuditLogWhereInput = {
     ...(q && {
       OR: [
         { actorName: { contains: q, mode: "insensitive" } },
         { entityId: { contains: q } },
         { action: { contains: q, mode: "insensitive" } },
+        { reason: { contains: q, mode: "insensitive" } },
       ],
     }),
     ...(entity && { entity }),
+    ...(action && { action }),
+    ...((createdAt.gte || createdAt.lte) && { createdAt }),
   };
   const [rows, total] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip, take }),
@@ -30,19 +45,40 @@ export async function listAudit(actor: Actor, query: ListQuery = {}) {
   return listResult(rows, total, page);
 }
 
+export async function getAuditEntry(actor: Actor, id: string) {
+  assertCan(actor.role, "audit.view");
+  return db.auditLog.findUnique({ where: { id } });
+}
+
 /**
  * Riwayat satu record untuk chatter FormPage. Pengguna yang boleh mengelola record itu
  * boleh melihat riwayatnya (bukan seluruh log audit).
  */
 export async function recordHistory(actor: Actor, entity: string, entityId: string) {
   const permission =
-    entity === "Banner"
+    entity === "Banner" ||
+    entity === "PromoCode" ||
+    entity === "FlashSale" ||
+    entity === "Announcement"
       ? "promos.manage"
-      : entity === "PaymentMethod"
-        ? "suppliers.manage"
-        : entity === "CmsUser"
-          ? "cms.users.manage"
-          : "catalog.manage";
+      : entity === "CmsPage" ||
+          entity === "Faq" ||
+          entity === "NotificationTemplate" ||
+          entity === "Review"
+        ? "content.manage"
+        : entity === "BlacklistEntry"
+          ? "fraud.manage"
+          : entity === "ReconciliationRun"
+            ? "reports.view"
+            : entity === "PaymentMethod" || entity === "Supplier" || entity === "SkuSupplier"
+              ? "suppliers.manage"
+              : entity === "Order" || entity === "ManualTask" || entity === "User"
+                ? "orders.view"
+                : entity === "WalletAdjustRequest"
+                  ? "wallet.adjust.request"
+                  : entity === "CmsUser" || entity === "Setting"
+                    ? "cms.users.manage"
+                    : "catalog.manage";
   if (!can(actor.role, permission) && !can(actor.role, "audit.view")) return [];
   return db.auditLog.findMany({
     where: { entity, entityId },

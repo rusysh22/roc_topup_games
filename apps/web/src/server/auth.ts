@@ -54,7 +54,7 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       phone: { type: "string", required: false, defaultValue: "", input: false },
-      tier: { type: "string", required: false, defaultValue: "PUBLIC", input: false },
+      tier: { type: "string", required: false, defaultValue: "MEMBER", input: false },
       locale: { type: "string", required: false, defaultValue: DEFAULT_LOCALE, input: true },
     },
   },

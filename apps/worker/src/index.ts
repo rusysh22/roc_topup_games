@@ -10,7 +10,15 @@ import { PgBoss } from "pg-boss";
  */
 
 export type WorkerJobName =
-  "fulfill" | "notify" | "reconcile-payment" | "expire-order" | "release-promo";
+  | "fulfill"
+  | "fulfill-retry"
+  | "check-fulfillment"
+  | "sync-prices"
+  | "expire-points"
+  | "notify"
+  | "reconcile-payment"
+  | "expire-order"
+  | "release-promo";
 
 export type WorkerJob = {
   name: WorkerJobName;
@@ -19,10 +27,18 @@ export type WorkerJob = {
 };
 
 export function describeWorker(): string {
-  return "rd-worker: pg-boss active (expire-order, reconcile-payment)";
+  return "rd-worker: pg-boss active (expire-order, reconcile-payment, dispatch-outbox, sync-prices, expire-points, payment-reminder)";
 }
 
-async function runInternalJob(job: "expire-order" | "reconcile-payment"): Promise<void> {
+async function runInternalJob(
+  job:
+    | "expire-order"
+    | "reconcile-payment"
+    | "dispatch-outbox"
+    | "sync-prices"
+    | "expire-points"
+    | "payment-reminder",
+): Promise<void> {
   const baseUrl = process.env.APP_URL || "http://127.0.0.1:3000";
   const authSecret =
     process.env.BETTER_AUTH_SECRET || "rd-dev-only-better-auth-secret-not-for-production";
@@ -57,15 +73,35 @@ async function main(): Promise<void> {
   await boss.start();
   await boss.createQueue("expire-order");
   await boss.createQueue("reconcile-payment");
+  await boss.createQueue("dispatch-outbox");
+  await boss.createQueue("sync-prices");
+  await boss.createQueue("expire-points");
+  await boss.createQueue("payment-reminder");
 
   await boss.schedule("expire-order", "* * * * *", {}, { tz: "Asia/Jakarta" });
   await boss.schedule("reconcile-payment", "*/5 * * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.schedule("dispatch-outbox", "* * * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.schedule("sync-prices", "*/30 * * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.schedule("expire-points", "0 2 * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.schedule("payment-reminder", "*/5 * * * *", {}, { tz: "Asia/Jakarta" });
 
   await boss.work("expire-order", async () => {
     await runInternalJob("expire-order");
   });
   await boss.work("reconcile-payment", async () => {
     await runInternalJob("reconcile-payment");
+  });
+  await boss.work("dispatch-outbox", async () => {
+    await runInternalJob("dispatch-outbox");
+  });
+  await boss.work("sync-prices", async () => {
+    await runInternalJob("sync-prices");
+  });
+  await boss.work("expire-points", async () => {
+    await runInternalJob("expire-points");
+  });
+  await boss.work("payment-reminder", async () => {
+    await runInternalJob("payment-reminder");
   });
 
   console.log(describeWorker());

@@ -29,7 +29,10 @@ const orderId = {
     },
     FAILED: {
       title: "Pengiriman gagal",
-      message: "Item gagal dikirim ke akun tujuan.",
+      message:
+        "Item gagal dikirim ke akun tujuan. Hubungi CS kami untuk pengecekan dan tindak lanjut pengembalian dana.",
+      invalidTarget:
+        "ID akun atau server tujuan ditolak supplier. Periksa ID akun lalu hubungi CS kami untuk tindak lanjut.",
     },
     REFUNDED: {
       title: "Dana dikembalikan",
@@ -40,9 +43,36 @@ const orderId = {
     title: "Pembayaran diterima",
     message: "Pesanan sudah dibayar dan masuk antrean pengiriman otomatis.",
   },
+  manualQueue: {
+    title: "Sedang diproses tim kami",
+    message:
+      "Pembayaran sudah diterima. Tim kami memproses pengiriman item ini secara manual sesuai antrean.",
+    position: "Antrean #{pos}",
+    slaLabel: "Target selesai (SLA)",
+    timeline: "Perkembangan pesanan",
+  },
+  timeline: {
+    PAID: "Pembayaran diterima",
+    FULFILL_STARTED: "Mengirim ke supplier",
+    FULFILL_RETRY: "Mencoba ulang pengiriman",
+    FULFILL_FAILED: "Pengiriman gagal",
+    FULFILL_SUCCESS: "Item terkirim",
+    MANUAL_QUEUED: "Masuk antrean proses manual",
+    MANUAL_TASK_UPDATED: "Sedang dikerjakan admin",
+    MANUAL_ON_HOLD: "Ditahan sementara untuk pemeriksaan",
+    MANUAL_SUCCESS: "Selesai diproses manual",
+    MANUAL_FAILED: "Proses manual gagal",
+    FULFILL_TIMEOUT_ALERT: "Menunggu konfirmasi supplier lebih lanjut",
+    OTHER: "Pembaruan status",
+  },
   success: {
     title: "Berhasil! Item sudah masuk",
     message: "Item telah dikirim ke akun tujuan.",
+    pointsEarned: "+{points} poin",
+    completedAt: "Selesai pada {time}",
+    serialLabel: "Nomor seri / referensi",
+    proofLabel: "Bukti pengiriman",
+    proofAlt: "Bukti penyelesaian pesanan",
     buyAgain: "Beli lagi",
   },
   qris: {
@@ -81,9 +111,11 @@ const orderId = {
     subtotal: "Subtotal",
     fee: "Biaya",
     discount: "Diskon",
+    pointsDiscount: "Potongan poin",
     total: "Total",
   },
   reorder: "Buat pesanan ulang",
+  contactCs: "Hubungi CS",
   sandbox: {
     badge: "MODE UJI",
     title: "Simulasi gateway sandbox",
@@ -91,8 +123,26 @@ const orderId = {
     payExact: "Simulasikan bayar",
     payMismatch: "Nominal beda (ON_HOLD)",
     expire: "Kedaluwarsakan",
+    fulfillTitle: "Simulasi supplier sandbox",
+    fulfillHint:
+      "Dipakai untuk memicu outbox atau callback supplier bertanda tangan di pengembangan.",
+    dispatchNow: "Jalankan pengiriman sekarang",
+    callbackSuccess: "Callback supplier SUKSES",
+    callbackFail: "Callback supplier GAGAL",
     sending: "Mengirim…",
     error: "Simulasi gagal dijalankan.",
+  },
+  review: {
+    submittedTitle: "Ulasanmu terkirim",
+    title: "Beri ulasan",
+    subtitle: "Bagikan pengalamanmu untuk membantu pembeli lain.",
+    ratingLabel: "Pilih rating bintang",
+    starAria: "{n} bintang",
+    placeholder: "Tulis komentar singkat (maks 300 karakter)…",
+    submit: "Kirim ulasan",
+    submitting: "Mengirim…",
+    alreadyReviewed: "Pesanan ini sudah pernah diulas.",
+    error: "Gagal menyimpan ulasan. Coba lagi.",
   },
 } as const;
 

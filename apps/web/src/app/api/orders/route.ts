@@ -2,12 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { isValidEmail } from "@/lib/checkout/account";
+import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { createOrder } from "@/server/orders/create";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { currentUser } from "@/server/user-session";
 
 /**
- * POST /api/orders — buat order + charge gateway (02 CHK-21, Batch 05).
+ * POST /api/orders — buat order + charge gateway (02 CHK-21, Batch 05/07).
  * Idempotency-Key wajib (16–64 karakter); harga dikunci di server.
  */
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ const bodySchema = z.object({
   email: z.string().trim().max(254).optional(),
   locale: z.enum(["id", "en"]),
   expectedTotal: z.string().regex(/^\d+$/).optional(),
+  pointsUsed: z.number().int().min(0).max(10_000_000).optional(),
+  promoCode: z.string().trim().max(40).optional(),
   turnstileToken: z.string().trim().max(2048).optional(),
 });
 
@@ -61,6 +64,8 @@ export async function POST(req: NextRequest) {
     userId: viewer?.id,
     expectedTotal:
       parsed.data.expectedTotal !== undefined ? BigInt(parsed.data.expectedTotal) : undefined,
+    pointsUsed: parsed.data.pointsUsed,
+    promoCode: parsed.data.promoCode,
     turnstileToken: parsed.data.turnstileToken,
   });
 
@@ -74,6 +79,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (!result.idempotent && process.env.VITEST !== "true") {
+    const delayMs = result.paidImmediately ? 1200 : 300;
+    setTimeout(() => {
+      void dispatchDueOutboxJobs().catch((err) => {
+        console.error("order outbox dispatch error:", err);
+      });
+    }, delayMs);
+  }
+
   return NextResponse.json(
     {
       status: "CREATED",
@@ -81,7 +95,7 @@ export async function POST(req: NextRequest) {
       token: result.token,
       total: result.total,
       expiresAt: result.expiresAt,
-      idempotent: result.idempotent,
+      redirectUrl: `/${parsed.data.locale}/order/${result.invoice}?t=${encodeURIComponent(result.token)}`,
     },
     { status: result.idempotent ? 200 : 201, headers: NO_STORE },
   );

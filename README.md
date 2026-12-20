@@ -2,7 +2,7 @@
 
 Platform top up game & produk digital — storefront dark-mode bilingual (ID/EN) + CMS back office.
 
-**Status:** Batch 00–05 selesai (bootstrap, design system, katalog + CMS, checkout, auth & akun, order engine + payment sandbox). Berikutnya Batch 06 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
+**Status:** Batch 00–10 selesai (bootstrap, design system, katalog + CMS, checkout, auth & akun, order engine + payment sandbox, fulfillment & antrean manual, saldo/poin/tier/reseller, promo/flash sale/pencarian instan/konten, notifikasi/lacak pesanan/ulasan, dashboard 30h/laporan + CSV/rekonsiliasi harian/antifraud & HOME-07 live). Berikutnya Batch 11 — lihat [progress/PROGRESS.md](progress/PROGRESS.md).
 
 - Gambaran & cara kerja vibe coding: [core_docs/00_VIBE_CODING_GUIDE.md](core_docs/00_VIBE_CODING_GUIDE.md)
 - Kebutuhan produk: [core_docs/02_PRD.md](core_docs/02_PRD.md)
@@ -30,7 +30,7 @@ CMS: http://localhost:3000/id/cms → masuk dengan akun CMS yang diundang + 2FA 
 
 | Perintah | Fungsi |
 |---|---|
-| `npm run dev -w @rd/worker` | jalankan worker `pg-boss` (`expire-order` & `reconcile-payment`) |
+| `npm run dev -w @rd/worker` | jalankan worker `pg-boss` (`expire-order`, `reconcile-payment`, `dispatch-outbox`, `sync-prices`, `expire-points`, `payment-reminder`) |
 | `npm run format:check` / `npm run format` | cek / rapikan format |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript web + worker |

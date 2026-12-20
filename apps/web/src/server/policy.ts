@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   "suppliers.manage",
   "promos.manage",
   "content.manage",
+  "fraud.manage",
   "reports.view",
   "cms.users.manage",
   "audit.view",
@@ -39,6 +40,7 @@ const MATRIX: Record<CmsRole, ReadonlySet<Permission>> = {
     "wallet.adjust.request",
     "catalog.manage",
     "promos.manage",
+    "fraud.manage",
   ]),
   CS: new Set<Permission>([
     "dashboard.view",

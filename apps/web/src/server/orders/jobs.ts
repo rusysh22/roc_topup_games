@@ -2,6 +2,8 @@ import "server-only";
 
 import { db } from "../db";
 import { getPaymentGateway } from "../payments/registry";
+import { releaseOrderPoints } from "../points/ledger";
+import { releasePromoAndFlashSaleTx } from "../promo/promo";
 
 import { InvalidTransitionError, transitionOrder } from "./state-machine";
 import { applyVerifiedPaymentEvent } from "./webhook";
@@ -25,6 +27,8 @@ export async function expireDueOrders(now = new Date()): Promise<{ expired: numb
           where: { orderId: row.id, status: "PENDING" },
           data: { status: "EXPIRED" },
         });
+        await releaseOrderPoints(tx, row.id, now);
+        await releasePromoAndFlashSaleTx(tx, row.id);
         await transitionOrder(tx, row.id, "EXPIRED", "job:expire-order", {
           type: "ORDER_EXPIRED",
           data: { expiredAt: now.toISOString() },
