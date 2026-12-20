@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { clientIp, rateLimit } from "@/server/rate-limit";
 import { ReviewError, submitOrderReview } from "@/server/reviews/service";
 import { currentUser } from "@/server/user-session";
 
@@ -18,6 +19,15 @@ const bodySchema = z.object({
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: string }> }) {
+  const ip = clientIp(req.headers);
+  const limit = rateLimit(`review:${ip}`, 20, 3600_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED" },
+      { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.retryAfterSec) } },
+    );
+  }
+
   const { invoice } = await ctx.params;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

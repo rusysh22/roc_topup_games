@@ -12,6 +12,26 @@ import type { NextConfig } from "next";
 const rootEnv = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+const isHttps =
+  (process.env.APP_URL ?? "").startsWith("https://") ||
+  (process.env.BETTER_AUTH_URL ?? "").startsWith("https://");
+
+const turnstileHost = process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
+
+const cspHeader = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""}${turnstileHost}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self'${turnstileHost}`,
+  `frame-src 'self'${turnstileHost}`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -25,6 +45,24 @@ const nextConfig: NextConfig = {
     // Root layout ada di `app/[locale]/`, jadi 404 untuk URL tanpa rute memakai
     // `app/global-not-found.tsx` (docs: file-conventions/not-found).
     globalNotFound: true,
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "Content-Security-Policy", value: cspHeader },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          ...(isHttps
+            ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+            : []),
+        ],
+      },
+    ];
   },
 };
 

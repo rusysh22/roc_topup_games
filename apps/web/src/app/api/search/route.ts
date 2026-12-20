@@ -1,10 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { searchStoreGames } from "@/server/catalog/search";
+import { clientIp, rateLimit } from "@/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const ip = clientIp(req.headers);
+  const limit = rateLimit(`search:${ip}`, 60, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { status: "RATE_LIMITED" },
+      {
+        status: 429,
+        headers: { "cache-control": "no-store", "retry-after": String(limit.retryAfterSec) },
+      },
+    );
+  }
   const q = req.nextUrl.searchParams.get("q") ?? "";
   if (!q.trim()) {
     return NextResponse.json({ items: [] }, { headers: { "cache-control": "no-store" } });

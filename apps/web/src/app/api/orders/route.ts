@@ -4,7 +4,8 @@ import { z } from "zod";
 import { isValidEmail } from "@/lib/checkout/account";
 import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { createOrder } from "@/server/orders/create";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { checkOrderRateLimits } from "@/server/orders/rate-limit";
+import { clientIp } from "@/server/rate-limit";
 import { currentUser } from "@/server/user-session";
 
 /**
@@ -33,11 +34,11 @@ const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest) {
   const ip = clientIp(req.headers);
-  const limit = rateLimit(`orders:${ip}`, 10, 60_000);
-  if (!limit.ok) {
+  const ipLimit = checkOrderRateLimits(ip);
+  if (!ipLimit.ok) {
     return NextResponse.json(
       { status: "RATE_LIMITED" },
-      { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.retryAfterSec) } },
+      { status: 429, headers: { ...NO_STORE, "retry-after": String(ipLimit.retryAfterSec) } },
     );
   }
 
@@ -48,6 +49,14 @@ export async function POST(req: NextRequest) {
   }
   if (parsed.data.email && !isValidEmail(parsed.data.email)) {
     return NextResponse.json({ status: "BAD_REQUEST" }, { status: 400, headers: NO_STORE });
+  }
+
+  const waLimit = checkOrderRateLimits(ip, parsed.data.whatsapp);
+  if (!waLimit.ok) {
+    return NextResponse.json(
+      { status: "RATE_LIMITED" },
+      { status: 429, headers: { ...NO_STORE, "retry-after": String(waLimit.retryAfterSec) } },
+    );
   }
 
   const viewer = await currentUser().catch(() => null);
