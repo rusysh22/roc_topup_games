@@ -37,8 +37,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Lewati aset statis, API, dan berkas Next agar tidak ada redirect tak perlu.
+  // Lewati aset statis, SEO (sitemap/robots), API, dan berkas Next agar tidak ada redirect tak perlu.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$).*)",
   ],
 };

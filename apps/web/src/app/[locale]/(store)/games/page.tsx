@@ -1,13 +1,33 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Container } from "@/components/layout/container";
 import { GamesDirectory } from "@/components/store/games-directory";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { localizedAlternates } from "@/lib/seo";
 import { searchStoreGames, type GameSort } from "@/server/catalog/search";
 import { getHomeData } from "@/server/catalog/storefront";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = createTranslator(locale);
+  const title = `${t("gamesPage.title")} — ${t("brand.first")} ${t("brand.second")}`;
+  const description = t("meta.description");
+  return {
+    title,
+    description,
+    alternates: localizedAlternates(locale, "/games"),
+    openGraph: { title, description, url: `/${locale}/games` },
+  };
+}
 
 export default async function GamesPage({
   params,

@@ -9,6 +9,7 @@ import { ProductHeader } from "@/components/store/checkout/product-header";
 import { RelatedGames } from "@/components/store/checkout/related-games";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { localizedAlternates } from "@/lib/seo";
 import { countSavedIds, listSavedIds, MAX_GAME_IDS } from "@/server/account/game-ids";
 import { getProduct, getRelatedProducts } from "@/server/catalog/product";
 import { listPaymentMethods } from "@/server/checkout/payment-methods";
@@ -37,10 +38,27 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!product) return {};
   const t = createTranslator(locale);
   const game = product.name[locale];
+  const title = t("checkout.metaTitle", { game });
+  const description = t("checkout.metaDescription", { game });
   return {
-    title: t("checkout.metaTitle", { game }),
-    description: t("checkout.metaDescription", { game }),
-    alternates: { languages: { id: `/id/topup/${slug}`, en: `/en/topup/${slug}` } },
+    title,
+    description,
+    alternates: localizedAlternates(locale, `/topup/${slug}`),
+    openGraph: {
+      type: "website",
+      siteName: "Rusydani Diamond",
+      locale: locale === "en" ? "en_US" : "id_ID",
+      title,
+      description,
+      url: `/${locale}/topup/${slug}`,
+      ...(product.coverUrl && { images: [{ url: product.coverUrl, alt: game }] }),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(product.coverUrl && { images: [product.coverUrl] }),
+    },
   };
 }
 

@@ -30,6 +30,7 @@ const id = {
     copied: "Tersalin",
     showMore: "Tampilkan lebih banyak",
     showLess: "Tampilkan lebih sedikit",
+    skipToContent: "Lewati ke konten utama",
   },
   meta: {
     title: "Rusydani Diamond — Top up game cepat & otomatis",

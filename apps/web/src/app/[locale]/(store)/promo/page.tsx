@@ -1,4 +1,5 @@
 import { Tag as TagIcon, Zap } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -11,10 +12,29 @@ import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { discountPercent, formatDateTimeShortWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
+import { localizedAlternates } from "@/lib/seo";
 import { listActiveFlashSales } from "@/server/promo/flash-sale";
 import { listPublicPromos } from "@/server/promo/promo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = createTranslator(locale);
+  const title = `${t("promoPage.title")} — ${t("brand.first")} ${t("brand.second")}`;
+  const description = t("promoPage.subtitle");
+  return {
+    title,
+    description,
+    alternates: localizedAlternates(locale, "/promo"),
+    openGraph: { title, description, url: `/${locale}/promo` },
+  };
+}
 
 export default async function PromoPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

@@ -5,6 +5,7 @@ import { Container } from "@/components/layout/container";
 import { TrackForm } from "@/components/store/track-form";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { localizedAlternates } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,13 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = createTranslator(locale);
+  const title = `${t("trackPage.title")} — ${t("brand.first")} ${t("brand.second")}`;
+  const description = t("trackPage.subtitle");
   return {
-    title: `${t("trackPage.title")} — ${t("brand.first")} ${t("brand.second")}`,
-    description: t("trackPage.subtitle"),
+    title,
+    description,
+    alternates: localizedAlternates(locale, "/track"),
+    openGraph: { title, description, url: `/${locale}/track` },
   };
 }
 

@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 
-/** Kerangka storefront (05 §2 `[locale]/(store)`): header sticky + konten + footer. */
+/** Kerangka storefront (05 §2 `[locale]/(store)`): skip link WCAG, header sticky, konten, footer. */
 export default async function StoreLayout({
   children,
   params,
@@ -15,11 +16,20 @@ export default async function StoreLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const t = createTranslator(locale);
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-volt focus:px-3 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-volt-ink"
+      >
+        {t("common.skipToContent")}
+      </a>
       <SiteHeader locale={locale} />
-      <div className="flex-1">{children}</div>
+      <div id="main-content" className="flex-1">
+        {children}
+      </div>
       <SiteFooter locale={locale} />
     </div>
   );

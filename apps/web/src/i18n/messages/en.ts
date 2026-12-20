@@ -27,6 +27,7 @@ const en = {
     copied: "Copied",
     showMore: "Show more",
     showLess: "Show less",
+    skipToContent: "Skip to main content",
   },
   meta: {
     title: "Rusydani Diamond — Fast, automated game top-ups",

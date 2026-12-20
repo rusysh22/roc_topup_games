@@ -9,6 +9,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { createTranslator } from "@/i18n";
 import { LOCALES, isLocale } from "@/i18n/config";
+import { localizedAlternates, siteBaseUrl } from "@/lib/seo";
 import "@/styles/globals.css";
 
 export function generateStaticParams() {
@@ -28,10 +29,26 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = createTranslator(locale);
+  const title = t("meta.title");
+  const description = t("meta.description");
   return {
-    title: t("meta.title"),
-    description: t("meta.description"),
-    alternates: { languages: { id: "/id", en: "/en" } },
+    metadataBase: new URL(siteBaseUrl()),
+    title,
+    description,
+    alternates: localizedAlternates(locale),
+    openGraph: {
+      type: "website",
+      siteName: "Rusydani Diamond",
+      locale: locale === "en" ? "en_US" : "id_ID",
+      title,
+      description,
+      url: `/${locale}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 
