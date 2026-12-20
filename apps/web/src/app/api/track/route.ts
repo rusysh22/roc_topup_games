@@ -1,0 +1,74 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+
+import { db } from "@/server/db";
+import { deriveOrderToken, verifyOrderToken } from "@/server/orders/tokens";
+import { clientIp, rateLimit } from "@/server/rate-limit";
+
+/**
+ * POST /api/track — lacak pesanan tamu lewat nomor invoice + 4 digit akhir WhatsApp (TRK-01/02).
+ * Batas 10 percobaan/jam/IP; galat seragam 404 NOT_FOUND tanpa membocorkan eksistensi invoice.
+ */
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  invoice: z.string().trim().min(4).max(40),
+  last4: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/),
+  locale: z.enum(["id", "en"]).optional(),
+});
+
+const NO_STORE = { "cache-control": "no-store" };
+
+export async function POST(req: NextRequest) {
+  const ip = clientIp(req.headers);
+  const limit = rateLimit(`track:${ip}`, 10, 3_600_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED" },
+      { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.retryAfterSec) } },
+    );
+  }
+
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, code: "BAD_REQUEST" },
+      { status: 400, headers: NO_STORE },
+    );
+  }
+
+  const invoice = parsed.data.invoice.toUpperCase();
+  const locale = parsed.data.locale ?? "id";
+
+  const order = await db.order.findUnique({
+    where: { invoice },
+    select: {
+      invoice: true,
+      phone: true,
+      idempotencyKey: true,
+      publicTokenHash: true,
+    },
+  });
+
+  const last4Phone = order ? order.phone.replace(/\D/g, "").slice(-4) : "";
+  if (!order || last4Phone !== parsed.data.last4) {
+    return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
+  }
+
+  const token = deriveOrderToken(order.idempotencyKey);
+  if (!verifyOrderToken(token, order.publicTokenHash)) {
+    return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      invoice: order.invoice,
+      redirectUrl: `/${locale}/order/${encodeURIComponent(order.invoice)}?t=${encodeURIComponent(token)}`,
+    },
+    { status: 200, headers: NO_STORE },
+  );
+}

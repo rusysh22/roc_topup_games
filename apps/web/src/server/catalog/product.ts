@@ -3,6 +3,8 @@ import "server-only";
 import type { ArtIndex, L10n, Product } from "@/components/store/types";
 
 import { db } from "../db";
+import { getActiveFlashSalesByGame } from "../promo/flash-sale";
+import { getGameReviewsAndRating } from "../reviews/service";
 import { mediaUrl } from "../storage";
 
 import { readFields } from "./account-schemas";
@@ -36,8 +38,17 @@ export type CheckoutItem = {
   name: L10n;
   baseQty: number;
   bonusQty: number;
-  /** Harga final tier pembeli, bigint Rupiah. */
+  /** Harga final (tier pembeli, atau harga flash sale bila sedang aktif), bigint Rupiah. */
   price: bigint;
+  /** Harga normal sebelum flash sale, bila sedang flash sale. */
+  compareAtPrice?: bigint;
+  flashSale?: {
+    id: string;
+    quota: number;
+    sold: number;
+    endsAt: string;
+    allowPromo: boolean;
+  };
   delivery: DeliveryType;
   bestSeller: boolean;
 };
@@ -45,6 +56,8 @@ export type CheckoutItem = {
 export type CheckoutGroup = { id: string; name: L10n; items: CheckoutItem[] };
 
 export type ProductDetail = {
+  id: string;
+  categoryId: string;
   slug: string;
   name: L10n;
   publisher: string;
@@ -61,6 +74,16 @@ export type ProductDetail = {
   groups: CheckoutGroup[];
   howTo: L10n;
   terms: L10n;
+  rating: { count: number; averageX10: number };
+  reviews: {
+    id: string;
+    authorMask: string;
+    rating: number;
+    comment: string;
+    reply: string;
+    repliedAt: string | null;
+    createdAt: string;
+  }[];
 };
 
 type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
@@ -89,17 +112,32 @@ export async function getProduct(
   });
   if (!game) return null;
 
+  const fsMap = await getActiveFlashSalesByGame(game.id);
+
   let best = 0;
   const toItem = (s: (typeof game.skus)[number]): CheckoutItem => {
     const isBest = s.bestSeller && best < MAX_BEST_SELLER;
     if (isBest) best += 1;
+    const tierPrice = s.prices[0]!.price;
+    const fs = fsMap.get(s.id);
+    const onFlashSale = Boolean(fs && fs.price < tierPrice);
     return {
       id: s.id,
       code: s.code,
       name: l10n(s.nameId, s.nameEn),
       baseQty: s.baseQty,
       bonusQty: s.bonusQty,
-      price: s.prices[0]!.price,
+      price: onFlashSale ? fs!.price : tierPrice,
+      ...(onFlashSale && {
+        compareAtPrice: tierPrice,
+        flashSale: {
+          id: fs!.id,
+          quota: fs!.quota,
+          sold: fs!.sold,
+          endsAt: fs!.endsAt.toISOString(),
+          allowPromo: fs!.allowPromo,
+        },
+      }),
       delivery: s.deliveryType,
       bestSeller: isBest,
     };
@@ -133,7 +171,11 @@ export async function getProduct(
       }))
     : [];
 
+  const reviewData = await getGameReviewsAndRating(game.id);
+
   return {
+    id: game.id,
+    categoryId: game.categoryId,
     slug: game.slug,
     name: l10n(game.nameId, game.nameEn),
     publisher: game.publisher,
@@ -148,6 +190,16 @@ export async function getProduct(
     groups,
     howTo: l10n(game.howToId, game.howToEn),
     terms: l10n(game.termsId, game.termsEn),
+    rating: reviewData.rating,
+    reviews: reviewData.reviews.map((r) => ({
+      id: r.id,
+      authorMask: r.authorMask,
+      rating: r.rating,
+      comment: r.comment,
+      reply: r.reply,
+      repliedAt: r.repliedAt?.toISOString() ?? null,
+      createdAt: r.createdAt.toISOString(),
+    })),
   };
 }
 

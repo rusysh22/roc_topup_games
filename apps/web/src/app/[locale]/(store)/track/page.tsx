@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { Container } from "@/components/layout/container";
+import { TrackForm } from "@/components/store/track-form";
+import { createTranslator } from "@/i18n";
+import { isLocale } from "@/i18n/config";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = createTranslator(locale);
+  return {
+    title: `${t("trackPage.title")} — ${t("brand.first")} ${t("brand.second")}`,
+    description: t("trackPage.subtitle"),
+  };
+}
+
+export default async function TrackPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const t = createTranslator(locale);
+  const sp = await searchParams;
+  const initialInvoice = typeof sp.invoice === "string" ? sp.invoice : "";
+
+  return (
+    <main className="py-12">
+      <Container>
+        <div className="mx-auto max-w-lg">
+          <h1 className="t-h1">{t("trackPage.title")}</h1>
+          <p className="mt-2 text-[14px] text-fog">{t("trackPage.subtitle")}</p>
+          <div className="mt-6">
+            <TrackForm locale={locale} initialInvoice={initialInvoice} />
+          </div>
+          <p className="mt-4 text-[12px] text-fog">{t("trackPage.privacyNote")}</p>
+        </div>
+      </Container>
+    </main>
+  );
+}

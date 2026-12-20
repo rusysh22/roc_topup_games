@@ -1,0 +1,75 @@
+"use client";
+
+import { Send } from "lucide-react";
+import { useActionState } from "react";
+
+import { CodeLabel } from "@/components/cms/code-label";
+import { Button } from "@/components/ui/button";
+import type { NotificationChannel } from "@/generated/prisma/enums";
+import { createTranslator } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+
+import { testNotificationAction, type TestSendState } from "./actions";
+
+export function TestSendBox({
+  templateId,
+  channel,
+  locale,
+}: {
+  templateId: string;
+  channel: NotificationChannel;
+  locale: Locale;
+}) {
+  const t = createTranslator(locale);
+  const [state, formAction, pending] = useActionState<TestSendState, FormData>(
+    testNotificationAction.bind(null, templateId, locale),
+    {},
+  );
+
+  const defaultTarget =
+    channel === "EMAIL" ? "uji@rusydani.demo" : channel === "WHATSAPP" ? "6281234567890" : "";
+
+  return (
+    <div className="mb-8 border border-steel bg-graphite p-5">
+      <h2 className="t-h3">{t("cms.notifications.testTitle")}</h2>
+      <p className="mt-1 text-[13px] text-fog">{t("cms.notifications.testHint")}</p>
+      <form action={formAction} className="mt-4 flex flex-wrap items-end gap-3">
+        {channel !== "IN_APP" ? (
+          <div className="min-w-[240px] flex-1">
+            <label htmlFor="test-target" className="mb-1 block text-[12px] text-fog">
+              {channel === "EMAIL"
+                ? t("cms.notifications.targetEmail")
+                : t("cms.notifications.targetPhone")}
+            </label>
+            <input
+              id="test-target"
+              name="target"
+              type={channel === "EMAIL" ? "email" : "text"}
+              defaultValue={defaultTarget}
+              required
+              className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
+            />
+          </div>
+        ) : (
+          <input type="hidden" name="target" value="self" />
+        )}
+        <Button type="submit" variant="secondary" size="sm" disabled={pending} className="gap-1.5">
+          <Send size={14} aria-hidden="true" />
+          {pending ? t("cms.notifications.sending") : t("cms.notifications.sendBtn")}
+        </Button>
+      </form>
+
+      {state.status ? (
+        <div
+          data-testid="test-send-result"
+          className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"
+        >
+          <CodeLabel domain="notificationStatus" code={state.status} locale={locale} />
+          {state.error ? (
+            <span className="font-mono text-[12px] text-fog">{state.error}</span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

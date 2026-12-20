@@ -3,21 +3,29 @@ import Link from "next/link";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
+import { getStoreContentConfig } from "@/server/content/service";
 
 import { Container } from "./container";
 
 /**
  * Footer storefront — mockup `footer`: garis atas steel, teks fog 13px, tautan dipisah titik.
  * Ruang bawah 96px agar tidak tertutup MobileCheckoutBar (Batch 03).
- * Nama badan usaha, alamat & NPWP ditambahkan setelah OI-04 diputuskan.
  */
-export function SiteFooter({ locale }: { locale: Locale }) {
+export async function SiteFooter({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
+  const content = await getStoreContentConfig().catch(() => null);
+  const note =
+    (locale === "en" ? content?.footer.noteEn || content?.footer.noteId : content?.footer.noteId) ||
+    t("footer.note");
+
   const links = [
-    { href: "about", label: t("footer.about") },
-    { href: "terms", label: t("footer.terms") },
-    { href: "privacy", label: t("footer.privacy") },
-    { href: "faq", label: t("footer.faq") },
+    { href: "games", label: t("footer.games") },
+    { href: "promo", label: t("footer.promo") },
+    { href: "track", label: t("footer.track") },
+    { href: "page/about", label: t("footer.about") },
+    { href: "page/terms", label: t("footer.terms") },
+    { href: "page/privacy", label: t("footer.privacy") },
+    { href: "help", label: t("footer.faq") },
     { href: "contact", label: t("footer.contact") },
   ] as const;
 
@@ -42,7 +50,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             ))}
           </ul>
         </nav>
-        <p className="mt-3">{t("footer.note")}</p>
+        <p className="mt-3">{note}</p>
       </Container>
     </footer>
   );

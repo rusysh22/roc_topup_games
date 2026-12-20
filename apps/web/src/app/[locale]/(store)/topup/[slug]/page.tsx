@@ -9,27 +9,31 @@ import { ProductHeader } from "@/components/store/checkout/product-header";
 import { RelatedGames } from "@/components/store/checkout/related-games";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { getProduct, getRelatedProducts } from "@/server/catalog/product";
 import { countSavedIds, listSavedIds, MAX_GAME_IDS } from "@/server/account/game-ids";
+import { getProduct, getRelatedProducts } from "@/server/catalog/product";
 import { listPaymentMethods } from "@/server/checkout/payment-methods";
+import { db } from "@/server/db";
+import { getAvailablePoints } from "@/server/points/ledger";
+import { listPublicPromos, readPromoScope } from "@/server/promo/promo";
+import { getStoreSettings } from "@/server/settings";
 import { currentUser } from "@/server/user-session";
+import { getWalletBalance } from "@/server/wallet/ledger";
 
 /**
- * Halaman produk & checkout — 02 §6.3, design/mockup.html layar 2. Data dari DB (CMS):
- * perubahan harga/SKU langsung tampil. Belum ada order/pembayaran (Batch 05): tombol Bayar
- * memanggil endpoint yang jujur membalas NOT_IMPLEMENTED.
+ * Halaman produk & checkout — 02 §6.3. Data dari DB (CMS):
+ * harga mengikuti tier pengguna login (`PUBLIC`/`MEMBER`/`RESELLER`), saldo & poin nyata.
  */
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ locale: string; slug: string }>;
+type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
 
-/** Dipakai metadata & halaman dalam satu render → satu query. */
-const loadProduct = cache((slug: string) => getProduct(slug));
+const loadProduct = cache((slug: string, tier: Tier) => getProduct(slug, tier));
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
-  const product = await loadProduct(slug);
+  const product = await loadProduct(slug, "PUBLIC");
   if (!product) return {};
   const t = createTranslator(locale);
   const game = product.name[locale];
@@ -40,17 +44,31 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/**
- * Pembeli yang masuk (CHK-04/16): kontak dari profil + ID tersimpan untuk game ini.
- * Tamu → `null` (checkout tidak berubah).
- */
 async function loadViewer(slug: string, fieldKeys: string[]): Promise<CheckoutViewer | null> {
-  const user = await currentUser();
-  if (!user) return null;
-  const [saved, count] = await Promise.all([listSavedIds(user.id), countSavedIds(user.id)]);
+  const sessionUser = await currentUser();
+  if (!sessionUser) return null;
+
+  const [freshUser, saved, count, balance, availablePoints] = await Promise.all([
+    db.user.findUnique({
+      where: { id: sessionUser.id },
+      select: { phone: true, email: true, emailVerified: true, tier: true },
+    }),
+    listSavedIds(sessionUser.id),
+    countSavedIds(sessionUser.id),
+    getWalletBalance(sessionUser.id),
+    getAvailablePoints(sessionUser.id),
+  ]);
+
+  const phone = freshUser?.phone ?? sessionUser.phone;
+  const email = freshUser?.email ?? sessionUser.email;
+
   return {
-    whatsapp: user.phone ? `+${user.phone}` : "",
-    email: user.email,
+    whatsapp: phone ? `+${phone}` : "",
+    email,
+    emailVerified: freshUser?.emailVerified ?? sessionUser.emailVerified,
+    tier: freshUser?.tier ?? sessionUser.tier,
+    balance: balance.toString(),
+    availablePoints,
     saved: saved
       .filter((s) => s.game.slug === slug)
       .map((s) => {
@@ -76,22 +94,80 @@ export default async function TopupPage({
 }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const product = await loadProduct(slug);
+
+  const sessionUser = await currentUser();
+  const dbTier = sessionUser
+    ? ((
+        await db.user.findUnique({
+          where: { id: sessionUser.id },
+          select: { tier: true },
+        })
+      )?.tier ?? sessionUser.tier)
+    : "PUBLIC";
+
+  const product = await loadProduct(slug, dbTier);
   if (!product) notFound();
 
-  const [methods, related, viewer, sp] = await Promise.all([
+  const [methods, related, viewer, settings, rawPromos, sp] = await Promise.all([
     listPaymentMethods(),
     getRelatedProducts(product.slug, product.category),
     loadViewer(
       product.slug,
       product.fields.map((f) => f.key),
     ),
+    getStoreSettings(),
+    listPublicPromos(),
     searchParams,
   ]);
   const savedId = typeof sp.id === "string" ? sp.id : undefined;
 
+  const publicPromos = rawPromos
+    .filter((p) => {
+      const s = readPromoScope(p.scope);
+      if (s.gameIds?.length && !s.gameIds.includes(product.id)) return false;
+      if (s.categoryIds?.length && !s.categoryIds.includes(product.categoryId)) return false;
+      if (s.tiers?.length && !s.tiers.includes(dbTier)) return false;
+      return true;
+    })
+    .map((p) => ({
+      code: p.code,
+      description: {
+        id: p.descriptionId,
+        en: p.descriptionEn || p.descriptionId,
+      },
+    }));
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name[locale],
+    brand: { "@type": "Brand", name: product.publisher || "Rusydani Diamond" },
+    ...(product.coverUrl && { image: product.coverUrl }),
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "IDR",
+      lowPrice: String(
+        Math.min(...product.groups.flatMap((g) => g.items.map((i) => Number(i.price)))),
+      ),
+      offerCount: product.groups.reduce((acc, g) => acc + g.items.length, 0),
+    },
+    ...(product.rating.count > 0 && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: (product.rating.averageX10 / 10).toFixed(1),
+        reviewCount: product.rating.count,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }),
+  };
+
   return (
     <main className="pb-16 max-[960px]:pb-28">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Container>
         <ProductHeader product={product} locale={locale} />
         <Checkout
@@ -100,8 +176,21 @@ export default async function TopupPage({
           locale={locale}
           viewer={viewer}
           initialSavedId={savedId}
+          publicPromos={publicPromos}
+          pointsConfig={{
+            maxBp: settings.pointsEarnEnabled
+              ? settings.pointsRedeemMaxBp
+              : settings.pointsRedeemMaxBp,
+            valueIdr: settings.pointsValueIdr,
+          }}
         >
-          <InfoTabs howTo={product.howTo[locale]} terms={product.terms[locale]} locale={locale} />
+          <InfoTabs
+            howTo={product.howTo[locale]}
+            terms={product.terms[locale]}
+            reviews={product.reviews}
+            rating={product.rating}
+            locale={locale}
+          />
         </Checkout>
         {related.length > 0 ? <RelatedGames products={related} locale={locale} /> : null}
       </Container>

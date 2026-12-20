@@ -6,6 +6,7 @@ import { validateAccount, type AccountFieldRule } from "@/lib/checkout/account";
 import { readFields } from "../catalog/account-schemas";
 import { artFor } from "../catalog/storefront";
 import { db } from "../db";
+import { mediaUrl } from "../storage";
 
 /**
  * ID game tersimpan (ACC-04, CHK-04). SETIAP query menyertakan `userId` pemilik → pengguna
@@ -23,7 +24,14 @@ export type SavedId = {
   id: string;
   label: string;
   nickname: string;
-  game: { id: string; slug: string; name: L10n; initials: string; art: ArtIndex };
+  game: {
+    id: string;
+    slug: string;
+    name: L10n;
+    initials: string;
+    art: ArtIndex;
+    coverUrl?: string;
+  };
   fields: SavedIdField[];
   /** Nilai mentah per kunci field (untuk prefill checkout). */
   values: Record<string, string>;
@@ -85,6 +93,7 @@ export async function listSavedIds(userId: string, gameId?: string): Promise<Sav
           nameId: true,
           nameEn: true,
           initials: true,
+          coverKey: true,
           accountSchema: { select: { fields: true } },
         },
       },
@@ -103,6 +112,7 @@ export async function listSavedIds(userId: string, gameId?: string): Promise<Sav
         name: l10n(r.game.nameId, r.game.nameEn),
         initials: r.game.initials,
         art: artFor(r.game.slug),
+        coverUrl: mediaUrl(r.game.coverKey),
       },
       fields: rules.map((f) => ({ key: f.key, label: f.label, value: values[f.key] ?? "" })),
       values,
