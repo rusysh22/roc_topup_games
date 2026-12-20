@@ -10,6 +10,8 @@
  */
 
 import type { L10n } from "@/components/store/types";
+import type { Locale } from "@/i18n/config";
+import { formatMoney, formatScaled } from "../format";
 
 export type PaymentGroup = "BALANCE" | "QRIS" | "EWALLET" | "VA" | "RETAIL";
 
@@ -45,6 +47,24 @@ export type MethodQuote = {
 };
 
 const BP = 10_000n;
+
+/** Persen dari basis poin tanpa nol berlebih: 70 → "0,7%", 100 → "1%". */
+function percentText(bp: number, locale: Locale): string {
+  const raw = formatScaled(bp, 2, locale);
+  return `${raw.replace(/[,.]?0+$/, "")}%`;
+}
+
+/**
+ * Aturan biaya metode sebelum nominal dipilih (feedback klien: "QRIS 0,7%", "VA Rp 4.000").
+ * `null` = tanpa biaya bagi pembeli.
+ */
+export function feeRuleText(method: PayMethod, locale: Locale): string | null {
+  if (method.feePaidBy === "STORE" || (method.feeBp <= 0 && method.feeFlat <= 0n)) return null;
+  const parts: string[] = [];
+  if (method.feeBp > 0) parts.push(percentText(method.feeBp, locale));
+  if (method.feeFlat > 0n) parts.push(formatMoney(method.feeFlat, locale));
+  return parts.join(" + ");
+}
 
 /** Hitung maks poin yang bisa ditukar (PRD §7.6: maks 50% subtotal atau maxBp). */
 export function maxRedeemablePoints(

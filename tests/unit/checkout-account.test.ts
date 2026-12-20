@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countryCodeOf,
   isValidEmail,
+  normalizePhoneIntl,
   normalizeWhatsApp,
   validateAccount,
   validateField,
   type AccountFieldRule,
 } from "../../apps/web/src/lib/checkout/account";
 import { contentLines } from "../../apps/web/src/lib/checkout/content";
+import { feeRuleText } from "../../apps/web/src/lib/checkout/totals";
 
 const userId: AccountFieldRule = {
   key: "userId",
@@ -122,5 +125,45 @@ describe("contentLines (cara top up / S&K dari CMS)", () => {
   });
   it("angka di tengah kalimat tidak dibuang", () => {
     expect(contentLines("Item masuk dalam 1 menit.")).toEqual(["Item masuk dalam 1 menit."]);
+  });
+});
+
+describe("normalizePhoneIntl — WhatsApp opsional + kode negara (feedback klien)", () => {
+  it("+62 memakai aturan Indonesia", () => {
+    expect(normalizePhoneIntl("62", "0812-3456-7890")).toBe("6281234567890");
+    expect(normalizePhoneIntl("62", "12345")).toBeNull();
+  });
+  it("negara lain: 0 depan dibuang, kode negara tidak digandakan", () => {
+    expect(normalizePhoneIntl("60", "012-345 6789")).toBe("60123456789");
+    expect(normalizePhoneIntl("60", "+60123456789")).toBe("60123456789");
+    expect(normalizePhoneIntl("65", "91234567")).toBe("6591234567");
+    expect(normalizePhoneIntl("65", "+60123456789")).toBeNull();
+    expect(normalizePhoneIntl("65", "12a45")).toBeNull();
+  });
+  it("kode negara dari nomor tersimpan", () => {
+    expect(countryCodeOf("6281234567890")).toBe("62");
+    expect(countryCodeOf("6591234567")).toBe("65");
+    expect(countryCodeOf("")).toBe("62");
+  });
+});
+
+describe("feeRuleText — biaya metode sebelum nominal dipilih", () => {
+  const base = {
+    code: "X",
+    group: "QRIS" as const,
+    name: { id: "X", en: "X" },
+    feeFlat: 0n,
+    feeBp: 0,
+    feePaidBy: "BUYER" as const,
+    minAmount: 0n,
+    maxAmount: 0n,
+  };
+  it("persen, flat, gabungan, dan tanpa biaya", () => {
+    expect(feeRuleText({ ...base, feeBp: 70 }, "id")).toBe("0,7%");
+    expect(feeRuleText({ ...base, feeFlat: 4000n }, "id")).toBe("Rp 4.000");
+    expect(feeRuleText({ ...base, feeBp: 150, feeFlat: 1000n }, "en")).toBe("1.5% + IDR 1,000");
+    expect(feeRuleText({ ...base, feeBp: 100 }, "id")).toBe("1%");
+    expect(feeRuleText({ ...base, feeBp: 70, feePaidBy: "STORE" }, "id")).toBeNull();
+    expect(feeRuleText(base, "id")).toBeNull();
   });
 });

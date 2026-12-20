@@ -31,6 +31,9 @@ const cmsId = {
     settings: { label: "Pengaturan", hint: "Pengguna CMS, toko & log audit" },
   },
   items: {
+    articles: "Artikel & event",
+    pointsList: "Poin pengguna",
+    promoRedemptions: "Redeem promo",
     dashboardOverview: "Ringkasan operasional",
     ordersAll: "Semua pesanan",
     ordersAction: "Perlu tindakan",
@@ -68,6 +71,12 @@ const cmsId = {
     audit: "Log audit",
   },
   intro: {
+    articles:
+      "Berita, event, dan promo game. Empat artikel terbaru tampil di beranda setelah daftar game; semuanya di halaman Berita & event.",
+    pointsList:
+      "Poin per pelanggan: didapat, dipakai (sudah dikurangi pengembalian order batal), kedaluwarsa, dan sisa saat ini.",
+    promoRedemptions:
+      "Setiap pemakaian kode promo per pesanan. Saring per kode untuk melihat siapa yang memakai dan berapa diskonnya.",
     dashboardOverview:
       "KPI omzet dan laba hari ini dibanding kemarin, tren 30 hari, antrean perhatian, dan saldo supplier.",
     ordersAll: "Semua pesanan pelanggan beserta rincian item dan pembayaran.",
@@ -142,6 +151,8 @@ const cmsId = {
     selectRow: "Pilih baris {name}",
     groupBy: "Kelompokkan",
     groupNone: "Tanpa grup",
+    removeFilter: "Hapus filter {name}",
+    bulkLabel: "Untuk baris terpilih",
     open: "Buka {name}",
     yes: "Ya",
     no: "Tidak",
@@ -233,11 +244,37 @@ const cmsId = {
     selfActive: "Kamu tidak bisa menonaktifkan dirimu sendiri.",
     lastOwner: "Harus ada minimal satu Owner aktif.",
   },
+  setup2fa: {
+    title: "Aktifkan verifikasi 2 langkah",
+    intro:
+      "Akses CMS untuk {email} wajib memakai 2FA. Cukup sekali: pasang aplikasi, tambahkan akun, lalu masukkan kodenya.",
+    step1: "Pasang aplikasi autentikator",
+    step1Info:
+      "Google Authenticator, Microsoft Authenticator, Authy, atau 1Password — gratis di Play Store / App Store.",
+    step2: "Tambahkan akun ke aplikasi",
+    tabQr: "Pindai kode QR",
+    tabKey: "Masukkan kunci",
+    qrInfo: "Buka aplikasi, pilih tambah akun (+), lalu pindai kode QR ini.",
+    key: "Kunci rahasia",
+    account: "Akun",
+    type: "Jenis",
+    typeValue: "Berbasis waktu (TOTP), 6 digit",
+    openApp: "Buka langsung di aplikasi autentikator",
+    openAppInfo: "Untuk membuka halaman ini dari HP yang sama dengan aplikasinya.",
+    step3: "Masukkan kode dari aplikasi",
+    passwordIntro: "Konfirmasi password sekali untuk membuat kode QR 2FA.",
+    showQr: "Tampilkan kode QR",
+    done: "Verifikasi 2 langkah aktif. Simpan kode cadangan di bawah sebelum lanjut.",
+    copyAll: "Salin semua kode",
+    copied: "Kode cadangan disalin",
+    download: "Unduh .txt",
+    openCms: "Masuk ke CMS",
+  },
   login: {
     title: "Masuk CMS",
     intro: "Masuk dengan email dan password akun yang diundang ke CMS.",
     twoFaNote:
-      "Verifikasi 2 langkah wajib untuk CMS. Setelah password, masukkan kode dari aplikasi autentikator.",
+      "Verifikasi 2 langkah wajib untuk CMS. Login pertama langsung menampilkan kode QR untuk aplikasi autentikator; berikutnya cukup masukkan 6 digit kodenya.",
     expired: "Sesi CMS berakhir setelah {hours} jam. Masuk lagi untuk melanjutkan.",
     denied:
       "Akun {email} tidak terdaftar sebagai pengguna CMS aktif. Minta Owner mengundang email ini.",
@@ -408,6 +445,22 @@ const cmsId = {
     newCost: "Modal baru",
   },
   customer: {
+    memberSince: "Member sejak {date}",
+    edit: "Edit profil",
+    editTitle: "Edit profil pelanggan",
+    editNote:
+      "Mengubah email mengeluarkan pelanggan dari semua perangkat dan meminta verifikasi email ulang.",
+    fieldName: "Nama",
+    fieldEmail: "Email",
+    fieldPhone: "WhatsApp",
+    fieldTier: "Level harga",
+    countryCode: "Kode negara",
+    editSave: "Simpan profil",
+    editSaved: "Profil pelanggan disimpan.",
+    editErrors: {
+      taken: "Sudah dipakai akun lain.",
+      invalid: "Isian tidak valid.",
+    },
     profile: "Profil akun",
     balance: "Saldo dompet",
     points: "Poin aktif",
@@ -429,6 +482,20 @@ const cmsId = {
     fee: "Biaya",
     note: "Catatan",
   },
+  article: {
+    tabs: { main: "Kartu & tayang", body: "Isi artikel" },
+    sections: {
+      card: "Kartu artikel",
+      cardIntro: "Judul, label kecil di atas gambar, game tujuan tombol top up, dan jadwal terbit.",
+      body: "Isi",
+      bodyIntro: "Ringkasan tampil di bawah judul. Pisahkan paragraf dengan baris kosong.",
+    },
+  },
+  category: {
+    noticeSection: "Pop up info",
+    noticeIntro:
+      "Ditampilkan sekali per sesi saat pembeli membuka halaman top up game di kategori ini, mis. jam gangguan atau syarat region. Mengubah teks membuatnya tampil lagi.",
+  },
   storeSettings: {
     resellerMode: "Mode pengajuan Reseller",
     resellerFee: "Biaya aktivasi Reseller (IDR)",
@@ -440,6 +507,14 @@ const cmsId = {
     homeTrustMin: "Minimal transaksi sukses untuk tampilkan blok Fakta di beranda",
   },
   dashboard: {
+    monthTitle: "Bulan ini · {month}",
+    monthOrders: "Pesanan sukses",
+    monthRevenue: "Omzet",
+    monthCost: "Modal",
+    monthGross: "Laba kotor {amount}",
+    totalUsers: "Total pengguna",
+    newUsers: "+{count} pengguna baru bulan ini",
+    vsLastMonth: "vs periode sama bulan lalu",
     kpiRevenue: "Omzet hari ini",
     kpiProfit: "Laba kotor hari ini",
     kpiOrders: "Sukses / gagal hari ini",

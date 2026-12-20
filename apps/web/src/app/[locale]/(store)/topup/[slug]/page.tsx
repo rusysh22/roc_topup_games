@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { Container } from "@/components/layout/container";
+import { CategoryNotice } from "@/components/store/checkout/category-notice";
 import { Checkout, type CheckoutViewer } from "@/components/store/checkout/checkout";
 import { InfoTabs } from "@/components/store/checkout/info-tabs";
 import { ProductHeader } from "@/components/store/checkout/product-header";
@@ -69,7 +70,7 @@ async function loadViewer(slug: string, fieldKeys: string[]): Promise<CheckoutVi
   const [freshUser, saved, count, balance, availablePoints] = await Promise.all([
     db.user.findUnique({
       where: { id: sessionUser.id },
-      select: { phone: true, email: true, emailVerified: true, tier: true },
+      select: { phone: true, email: true, emailVerified: true, tier: true, pinHash: true },
     }),
     listSavedIds(sessionUser.id),
     countSavedIds(sessionUser.id),
@@ -87,6 +88,7 @@ async function loadViewer(slug: string, fieldKeys: string[]): Promise<CheckoutVi
     tier: freshUser?.tier ?? sessionUser.tier,
     balance: balance.toString(),
     availablePoints,
+    hasPin: Boolean(freshUser?.pinHash),
     saved: saved
       .filter((s) => s.game.slug === slug)
       .map((s) => {
@@ -188,6 +190,9 @@ export default async function TopupPage({
       />
       <Container>
         <ProductHeader product={product} locale={locale} />
+        {product.categoryNotice ? (
+          <CategoryNotice notice={product.categoryNotice} locale={locale} />
+        ) : null}
         <Checkout
           product={product}
           methods={methods}

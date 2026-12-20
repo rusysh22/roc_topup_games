@@ -9,6 +9,7 @@ import {
   disableTwoFactorAction,
   revokeOtherSessionsAction,
   revokeSessionAction,
+  setPinAction,
   startTwoFactorAction,
   type AccountActionResult,
   type TwoFactorSetup,
@@ -27,7 +28,7 @@ import { describeUserAgent } from "@/lib/user-agent";
 
 /**
  * Keamanan akun — ACC-07 dengan Better Auth: ganti password (perangkat lain keluar), 2FA TOTP
- * (QR asli + kode cadangan), sesi aktif + cabut. PIN transaksi menunggu OI-14 (teks jujur).
+ * (QR asli + kode cadangan), sesi aktif + cabut. PIN transaksi (D-039) wajib saat bayar saldo.
  */
 
 export type SessionRow = {
@@ -93,12 +94,14 @@ export function SecurityPanel({
   locale,
   twoFactorEnabled,
   hasPassword,
+  hasPin = false,
   isCms,
   sessions,
 }: {
   locale: Locale;
   twoFactorEnabled: boolean;
   hasPassword: boolean;
+  hasPin?: boolean;
   isCms: boolean;
   sessions: SessionRow[];
 }) {
@@ -110,6 +113,10 @@ export function SecurityPanel({
   // ----- ganti password
   const [pwOpen, setPwOpen] = useState(false);
   const [pwError, setPwError] = useState<{ field?: string; text: string } | null>(null);
+
+  // ----- PIN transaksi (D-039)
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinError, setPinError] = useState<{ field?: string; text: string } | null>(null);
 
   // ----- 2FA: "password" → "setup" (QR + kode) → "backup" (tampilkan kode cadangan)
   const [tfStep, setTfStep] = useState<"closed" | "password" | "setup" | "backup" | "disable">(
@@ -167,8 +174,19 @@ export function SecurityPanel({
         <SecurityRow
           icon={<KeyRound size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.pin")}
-          info={t("accountLive.pinSoon")}
-          status={<span className="text-[13px] leading-5 text-fog">{t("accountLive.soon")}</span>}
+          info={hasPassword ? t("accountLive.pin.info") : t("accountLive.pin.noPassword")}
+          status={<StatusText on={hasPin} locale={locale} />}
+          action={
+            hasPassword ? (
+              <Button
+                variant={hasPin ? "secondary" : "primary"}
+                size="sm"
+                onClick={() => setPinOpen(true)}
+              >
+                {hasPin ? t("accountLive.pin.change") : t("accountLive.pin.create")}
+              </Button>
+            ) : null
+          }
         />
       </ul>
 
@@ -301,6 +319,72 @@ export function SecurityPanel({
           <div className="flex justify-end">
             <Button type="submit" loading={pending} loadingLabel={t("common.processing")}>
               {t("accountLive.password.save")}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* ----- PIN transaksi */}
+      <Dialog
+        open={pinOpen}
+        onClose={() => {
+          setPinOpen(false);
+          setPinError(null);
+        }}
+        title={hasPin ? t("accountLive.pin.changeTitle") : t("accountLive.pin.createTitle")}
+        description={t("accountLive.pin.note")}
+        closeLabel={t("common.close")}
+      >
+        <form
+          className="mt-4 flex flex-col gap-4"
+          noValidate
+          action={(form) =>
+            startTransition(async () => {
+              const res = await setPinAction(locale, form);
+              if (!res.ok) {
+                setPinError({ field: res.field, text: tr(res) });
+                return;
+              }
+              setPinOpen(false);
+              setPinError(null);
+              toast({ tone: "success", title: t("accountLive.pin.saved") });
+            })
+          }
+        >
+          {pinError && !pinError.field ? <Alert>{pinError.text}</Alert> : null}
+          <PasswordField
+            locale={locale}
+            label={t("accountLive.pin.password")}
+            name="password"
+            autoComplete="current-password"
+            required
+            error={pinError?.field === "password" ? pinError.text : undefined}
+          />
+          <TextField
+            label={t("checkout.pin.new")}
+            name="pin"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={6}
+            required
+            className="t-mono tracking-[0.3em]"
+            error={pinError?.field === "pin" ? pinError.text : undefined}
+          />
+          <TextField
+            label={t("checkout.pin.confirm")}
+            name="confirm"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={6}
+            required
+            className="t-mono tracking-[0.3em]"
+            error={pinError?.field === "confirm" ? pinError.text : undefined}
+          />
+          <div className="flex justify-end">
+            <Button type="submit" loading={pending} loadingLabel={t("common.processing")}>
+              {t("accountLive.pin.save")}
             </Button>
           </div>
         </form>

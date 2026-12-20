@@ -1,11 +1,4 @@
-import type {
-  Banner,
-  ContinueItem,
-  FlashItem,
-  HotItem,
-  Product,
-  TrustData,
-} from "@/components/store/types";
+import type { Banner, FlashItem, HotItem, Product, TrustData } from "@/components/store/types";
 
 /**
  * Data STATIS beranda — Batch 01. Sejak Batch 02 hanya dipakai `/dev/ui` (showcase) (12_BATCH_PROMPTS §BATCH 01).
@@ -52,27 +45,6 @@ export const banners: readonly Banner[] = [
     big: "2×",
   },
 ] as const;
-
-export const continueItems: readonly ContinueItem[] = [
-  {
-    slug: "mobile-legends",
-    name: "Mobile Legends",
-    initials: "ML",
-    account: { id: "ID 1234•••• (7890)", en: "ID 1234•••• (7890)" },
-  },
-  {
-    slug: "free-fire",
-    name: "Free Fire",
-    initials: "FF",
-    account: { id: "ID 5566••••", en: "ID 5566••••" },
-  },
-  {
-    slug: "genshin-impact",
-    name: "Genshin Impact",
-    initials: "GI",
-    account: { id: "UID 8001•••• · Asia", en: "UID 8001•••• · Asia" },
-  },
-];
 
 export const flashSale: readonly FlashItem[] = [
   {

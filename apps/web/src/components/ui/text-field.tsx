@@ -18,6 +18,8 @@ type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
   checking?: boolean;
   /** Elemen di kanan dalam field, mis. tombol bantuan (?) atau satuan. */
   suffix?: ReactNode;
+  /** Elemen di kiri dalam field, mis. pemilih kode negara. */
+  leading?: ReactNode;
   containerClassName?: string;
 };
 
@@ -28,6 +30,7 @@ export function TextField({
   invalid: invalidProp = false,
   checking = false,
   suffix,
+  leading,
   required,
   disabled,
   id,
@@ -61,6 +64,9 @@ export function TextField({
           disabled && "opacity-60",
         )}
       >
+        {leading ? (
+          <div className="flex h-full items-center border-r border-steel">{leading}</div>
+        ) : null}
         <input
           id={inputId}
           required={required}

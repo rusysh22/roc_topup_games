@@ -4,8 +4,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { TextField } from "@/components/ui/text-field";
+import { Turnstile } from "@/components/ui/turnstile";
 import { createTranslator, type Locale } from "@/i18n";
-import { isValidEmail, normalizeWhatsApp, validateAccount } from "@/lib/checkout/account";
+import {
+  COUNTRY_CODES,
+  countryCodeOf,
+  isValidEmail,
+  normalizePhoneIntl,
+  validateAccount,
+} from "@/lib/checkout/account";
 import {
   maxRedeemablePoints,
   PAYMENT_GROUPS,
@@ -42,6 +49,8 @@ export type CheckoutViewer = {
   tier?: "PUBLIC" | "MEMBER" | "RESELLER";
   balance?: string;
   availablePoints?: number;
+  /** Sudah punya PIN transaksi (bayar saldo wajib PIN, D-039). */
+  hasPin?: boolean;
   /** ID tersimpan untuk game ini; `values` hanya berisi kunci field produk. */
   saved: SavedOption[];
   canSaveMore: boolean;
@@ -318,13 +327,22 @@ export function Checkout({
   const paymentDone = methodObj !== null && !quote?.blocked && !balanceBlocked;
 
   // ---------------------------------------------------------------- langkah 5: kontak
-  const [wa, setWa] = useState(viewer?.whatsapp ?? "");
+  // Feedback klien: email WAJIB (notifikasi pesanan lewat email), WhatsApp opsional dengan
+  // pilihan kode negara (+62 default). Pengguna login: keduanya terisi dari akun.
+  const [waCc, setWaCc] = useState(() => countryCodeOf(viewer?.whatsapp ?? ""));
+  const [wa, setWa] = useState(() => {
+    const saved = (viewer?.whatsapp ?? "").replace(/\D/g, "");
+    const cc = countryCodeOf(saved);
+    return saved.startsWith(cc) && cc !== "62" ? saved.slice(cc.length) : saved;
+  });
   const [waTouched, setWaTouched] = useState(false);
   const [email, setEmail] = useState(viewer?.email ?? "");
   const [emailTouched, setEmailTouched] = useState(false);
-  const waNorm = normalizeWhatsApp(wa);
-  const emailOk = isValidEmail(email);
-  const contactDone = waNorm !== null && emailOk;
+  const waEmpty = wa.trim() === "";
+  const waNorm = waEmpty ? null : normalizePhoneIntl(waCc, wa);
+  const waOk = waEmpty || waNorm !== null;
+  const emailOk = email.trim() !== "" && isValidEmail(email);
+  const contactDone = waOk && emailOk;
 
   async function applyPromoCode(rawCode: string) {
     const clean = rawCode.trim().toUpperCase();
@@ -459,7 +477,14 @@ export function Checkout({
   const [submit, setSubmit] = useState<SubmitState>("idle");
   const [updatedTotal, setUpdatedTotal] = useState<bigint | null>(null);
   const [orderPromoError, setOrderPromoError] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
+  const [pinErrorText, setPinErrorText] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const idemKey = useRef("");
+  const needsPin = methodObj?.group === "BALANCE";
+  const creatingPin = needsPin && !viewer?.hasPin;
 
   function onBuy() {
     if (!ready) {
@@ -467,6 +492,7 @@ export function Checkout({
       setBlink((b) => b + 1);
       setTouched(Object.fromEntries(product.fields.map((f) => [f.key, true])));
       setWaTouched(true);
+      setEmailTouched(true);
       if (missing[0]) goToStep(missing[0].id);
       return;
     }
@@ -474,13 +500,25 @@ export function Checkout({
     setAgreed(false);
     setUpdatedTotal(null);
     setOrderPromoError(null);
+    setPin("");
+    setPinConfirm("");
+    setPinErrorText(null);
     setSubmit("idle");
     setConfirmOpen(true);
   }
 
   async function pay() {
-    if (!item || !methodObj || !waNorm) return;
+    if (!item || !methodObj) return;
+    if (needsPin) {
+      const pinFmt = /^\d{6}$/.test(pin);
+      if (!pinFmt || (creatingPin && pin !== pinConfirm)) {
+        setPinErrorText(!pinFmt ? t("checkout.pin.errors.format") : t("checkout.pin.errors.match"));
+        setSubmit("pin");
+        return;
+      }
+    }
     setSubmit("sending");
+    setAttempt((a) => a + 1);
     if (willSaveId) {
       // Simpan ID saat konfirmasi (CHK-16). Gagal simpan tidak menghalangi pembayaran.
       try {
@@ -506,12 +544,14 @@ export function Checkout({
           sku: item.code,
           method: methodObj.code,
           account: validation.values,
-          whatsapp: waNorm,
-          email: email.trim() || undefined,
+          whatsapp: waNorm ?? undefined,
+          email: email.trim(),
           locale,
           pointsUsed: pointsUsed > 0 ? pointsUsed : undefined,
           promoCode: appliedPromo ? appliedPromo.code : undefined,
           expectedTotal: total.toString(),
+          ...(needsPin && { pin, ...(creatingPin && { pinConfirm }) }),
+          ...(captcha && { turnstileToken: captcha }),
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -519,6 +559,9 @@ export function Checkout({
         invoice?: string;
         token?: string;
         currentTotal?: string;
+        attemptsLeft?: number;
+        lockedUntil?: string;
+        pinError?: string;
       } | null;
 
       if ((res.status === 201 || res.status === 200) && data?.invoice && data?.token) {
@@ -540,6 +583,28 @@ export function Checkout({
         setUpdatedTotal(data.currentTotal ? BigInt(data.currentTotal) : null);
         setSubmit("priceChanged");
         router.refresh();
+        return;
+      }
+      if (data?.status === "CAPTCHA_REQUIRED" || data?.status === "CAPTCHA_FAILED") {
+        setPinErrorText(t("checkout.confirm.captcha"));
+        setSubmit("pin");
+        return;
+      }
+      if (data?.status?.startsWith("PIN_")) {
+        setPinErrorText(
+          data.status === "PIN_WRONG"
+            ? t("checkout.pin.errors.wrong", { left: data.attemptsLeft ?? 0 })
+            : data.status === "PIN_LOCKED"
+              ? t("checkout.pin.errors.locked")
+              : data.status === "PIN_INVALID" && data.pinError === "weak"
+                ? t("checkout.pin.errors.weak")
+                : data.status === "PIN_INVALID" && data.pinError === "match"
+                  ? t("checkout.pin.errors.match")
+                  : t("checkout.pin.errors.format"),
+        );
+        setPin("");
+        setSubmit("pin");
+        if (data.status === "PIN_INVALID" || data.status === "PIN_REQUIRED") router.refresh();
         return;
       }
       if (res.status === 409 && data?.status === "INSUFFICIENT_BALANCE") {
@@ -821,8 +886,10 @@ export function Checkout({
           >
             <ContactFields
               wa={wa}
+              waCc={waCc}
+              onWaCc={setWaCc}
               email={email}
-              waError={waTouched && waNorm === null}
+              waError={waTouched && !waOk}
               emailError={emailTouched && !emailOk}
               locale={locale}
               onWa={setWa}
@@ -885,6 +952,7 @@ export function Checkout({
                 },
               ]
             : []),
+          { label: t("checkout.confirm.rows.email"), value: email.trim() },
           { label: t("checkout.confirm.rows.whatsapp"), value: waNorm ? `+${waNorm}` : "–" },
         ]}
         total={total}
@@ -894,6 +962,26 @@ export function Checkout({
         submit={submit}
         updatedTotal={updatedTotal}
         promoErrorText={orderPromoError}
+        pinErrorText={pinErrorText}
+        pinSection={
+          <>
+            {needsPin ? (
+              <PinFields
+                creating={creatingPin}
+                pin={pin}
+                pinConfirm={pinConfirm}
+                onPin={setPin}
+                onPinConfirm={setPinConfirm}
+                locale={locale}
+              />
+            ) : null}
+            {confirmOpen ? (
+              <div className="mt-4">
+                <Turnstile locale={locale} resetKey={attempt} onToken={setCaptcha} />
+              </div>
+            ) : null}
+          </>
+        }
         locale={locale}
         onAgree={setAgreed}
         onClose={() => setConfirmOpen(false)}
@@ -908,23 +996,83 @@ export function Checkout({
   );
 }
 
+/** PIN transaksi 6 digit di dialog konfirmasi (D-039). Belum punya PIN → buat sekaligus. */
+function PinFields({
+  creating,
+  pin,
+  pinConfirm,
+  onPin,
+  onPinConfirm,
+  locale,
+}: {
+  creating: boolean;
+  pin: string;
+  pinConfirm: string;
+  onPin: (v: string) => void;
+  onPinConfirm: (v: string) => void;
+  locale: Locale;
+}) {
+  const t = createTranslator(locale);
+  const digits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
+  return (
+    <div className="mt-4 border border-steel bg-graphite p-3.5">
+      <p className="text-[14px] font-medium">
+        {creating ? t("checkout.pin.createTitle") : t("checkout.pin.title")}
+      </p>
+      <p className="mt-0.5 text-[13px] leading-5 text-fog">
+        {creating ? t("checkout.pin.createInfo") : t("checkout.pin.info")}
+      </p>
+      <div className="mt-3 grid gap-3 min-[601px]:grid-cols-2">
+        <TextField
+          id="pin"
+          label={creating ? t("checkout.pin.new") : t("checkout.pin.label")}
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={6}
+          value={pin}
+          onChange={(e) => onPin(digits(e.target.value))}
+          className="t-mono tracking-[0.3em]"
+        />
+        {creating ? (
+          <TextField
+            id="pin-confirm"
+            label={t("checkout.pin.confirm")}
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={6}
+            value={pinConfirm}
+            onChange={(e) => onPinConfirm(digits(e.target.value))}
+            className="t-mono tracking-[0.3em]"
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function ContactFields({
   wa,
+  waCc,
   email,
   waError,
   emailError,
   locale,
   onWa,
+  onWaCc,
   onEmail,
   onWaBlur,
   onEmailBlur,
 }: {
   wa: string;
+  waCc: string;
   email: string;
   waError: boolean;
   emailError: boolean;
   locale: Locale;
   onWa: (v: string) => void;
+  onWaCc: (v: string) => void;
   onEmail: (v: string) => void;
   onWaBlur: () => void;
   onEmailBlur: () => void;
@@ -933,30 +1081,49 @@ function ContactFields({
   return (
     <div className="grid grid-cols-2 gap-3 max-[600px]:grid-cols-1">
       <TextField
-        id="wa"
-        label={t("checkout.contact.whatsapp")}
-        required
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        value={wa}
-        placeholder={t("checkout.contact.whatsappPlaceholder")}
-        hint={t("checkout.contact.whatsappHint")}
-        error={waError ? t("checkout.contact.whatsappError") : undefined}
-        onChange={(e) => onWa(e.target.value)}
-        onBlur={onWaBlur}
-      />
-      <TextField
         id="email"
         label={t("checkout.contact.email")}
+        required
         type="email"
         inputMode="email"
         autoComplete="email"
         value={email}
         placeholder={t("checkout.contact.emailPlaceholder")}
+        hint={t("checkout.contact.emailHint")}
         error={emailError ? t("checkout.contact.emailError") : undefined}
         onChange={(e) => onEmail(e.target.value)}
         onBlur={onEmailBlur}
+      />
+      <TextField
+        id="wa"
+        label={t("checkout.contact.whatsapp")}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        value={wa}
+        placeholder={
+          waCc === "62"
+            ? t("checkout.contact.whatsappPlaceholder")
+            : t("checkout.contact.whatsappPlaceholderIntl")
+        }
+        hint={t("checkout.contact.whatsappHint")}
+        error={waError ? t("checkout.contact.whatsappError") : undefined}
+        onChange={(e) => onWa(e.target.value)}
+        onBlur={onWaBlur}
+        leading={
+          <select
+            aria-label={t("checkout.contact.countryCode")}
+            value={waCc}
+            onChange={(e) => onWaCc(e.target.value)}
+            className="num h-full cursor-pointer bg-transparent pr-1 pl-3 text-[14px] font-medium outline-none"
+          >
+            {COUNTRY_CODES.map((c) => (
+              <option key={c.code} value={c.code} className="bg-graphite">
+                {c.iso} +{c.code}
+              </option>
+            ))}
+          </select>
+        }
       />
     </div>
   );

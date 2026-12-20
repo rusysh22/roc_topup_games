@@ -164,6 +164,7 @@ test.describe("Batch 10 — Dashboard, Laporan, Rekonsiliasi, Audit & HOME-07", 
           method: "QRIS",
           account: { userId: "12345678", zoneId: "2345" },
           whatsapp: normWa,
+          email: "e2e-buyer@example.test",
           locale: "id",
         },
       });

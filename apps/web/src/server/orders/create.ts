@@ -15,6 +15,7 @@ import {
 import { readFields } from "../catalog/account-schemas";
 import { db } from "../db";
 import { findBlacklistHit, isNewAccountLargeOrder } from "../fraud/check";
+import { checkTransactionPin } from "../account/pin";
 import { verifyTurnstile } from "../fraud/turnstile";
 import { checkAccount } from "../fulfillment/account-check";
 import {
@@ -64,6 +65,13 @@ export type CreateOrderInput = {
   promoCode?: string;
   expectedTotal?: bigint;
   turnstileToken?: string;
+  /** PIN transaksi — wajib bila membayar dengan saldo (D-039). */
+  pin?: string;
+  /** Diisi bila pengguna belum punya PIN: PIN baru disimpan sebelum membayar. */
+  pinConfirm?: string;
+  /** "API" untuk order API reseller (kunci API menggantikan captcha & PIN). */
+  channel?: "WEB" | "API";
+  externalRef?: string;
 };
 
 export type CreateOrderResult =
@@ -88,6 +96,10 @@ export type CreateOrderResult =
         | "BLOCKED"
         | "METHOD_NOT_FOUND"
         | "BALANCE_REQUIRES_VERIFIED"
+        | "PIN_REQUIRED"
+        | "PIN_WRONG"
+        | "PIN_LOCKED"
+        | "PIN_INVALID"
         | "INSUFFICIENT_BALANCE"
         | "INSUFFICIENT_POINTS"
         | "POINTS_EXCEEDS_LIMIT"
@@ -97,6 +109,9 @@ export type CreateOrderResult =
         | "GATEWAY_UNAVAILABLE"
         | "GATEWAY_ERROR";
       currentTotal?: string;
+      attemptsLeft?: number;
+      lockedUntil?: string;
+      pinError?: string;
     };
 
 function generateInvoice(now = new Date()): string {
@@ -141,9 +156,12 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   }
 
   // 2. Turnstile (aktif hanya bila TURNSTILE_SECRET diisi).
-  const captcha = await verifyTurnstile(input.turnstileToken, input.ip);
-  if (!captcha.ok) {
-    return { ok: false, httpStatus: 400, code: captcha.code };
+  const isApi = input.channel === "API";
+  if (!isApi) {
+    const captcha = await verifyTurnstile(input.turnstileToken, input.ip);
+    if (!captcha.ok) {
+      return { ok: false, httpStatus: 400, code: captcha.code };
+    }
   }
 
   // 2b. Cek daftar hitam (PRD §7.8: nomor WA, email, IP, atau ID game).
@@ -224,6 +242,19 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   const isWalletMethod = methodRow.group === "BALANCE";
   if (isWalletMethod && (!input.userId || !userVerified)) {
     return { ok: false, httpStatus: 403, code: "BALANCE_REQUIRES_VERIFIED" };
+  }
+  if (isWalletMethod && !isApi && input.userId) {
+    const pinRes = await checkTransactionPin(input.userId, input.pin, input.pinConfirm);
+    if (!pinRes.ok) {
+      return {
+        ok: false,
+        httpStatus: pinRes.code === "PIN_INVALID" || pinRes.code === "PIN_REQUIRED" ? 400 : 403,
+        code: pinRes.code,
+        attemptsLeft: pinRes.attemptsLeft,
+        lockedUntil: pinRes.lockedUntil,
+        pinError: pinRes.pinError,
+      };
+    }
   }
 
   const gateway = isWalletMethod ? null : getPaymentGateway(methodRow.gateway);
@@ -347,6 +378,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           pointsDiscount,
           total: quote.total,
           idempotencyKey: input.idempotencyKey,
+          channel: isApi ? "API" : "WEB",
+          externalRef: input.externalRef ?? null,
           ip: input.ip,
           expiresAt,
           ...(isWalletMethod && { paidAt: now }),
@@ -365,6 +398,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           tier,
           userId: input.userId,
           phone: input.whatsapp,
+          email: input.email,
           hasFlashSale,
           now,
         });

@@ -18,3 +18,7 @@ export function validatePin(pin: string, confirm: string): PinError | null {
   if (pin !== confirm) return "match";
   return null;
 }
+
+/** Salah PIN berturut-turut sebelum dikunci, dan lama kunci (D-039). */
+export const PIN_MAX_ATTEMPTS = 5;
+export const PIN_LOCK_MINUTES = 15;

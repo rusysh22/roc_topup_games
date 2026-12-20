@@ -11,6 +11,7 @@ import { enqueueOrderNotificationTx } from "../notifications/order-events";
 import { dispatchNotificationPayload } from "../notifications/service";
 import { transitionOrder } from "../orders/state-machine";
 import { earnPointsForOrder } from "../points/ledger";
+import { CALLBACK_MAX_ATTEMPTS, deliverResellerCallback } from "../reseller/api";
 import { maybeAutoRefundFailedOrder } from "../wallet/refund";
 
 import { getSupplierAdapter } from "./registry";
@@ -882,6 +883,37 @@ export async function dispatchDueOutboxJobs(
         data: {
           status: "FAILED",
           lastError: err instanceof Error ? err.message.slice(0, 200) : "dispatch error",
+        },
+      });
+    }
+  }
+
+  // Callback API reseller (D-042): gagal → coba lagi dengan backoff 1, 4, 9, 16 menit.
+  const pendingCallbacks = await db.outboxJob.findMany({
+    where: { status: "PENDING", runAt: { lte: now }, jobName: "reseller-callback" },
+    orderBy: { runAt: "asc" },
+    take: 25,
+  });
+  for (const job of pendingCallbacks) {
+    const claimed = await db.outboxJob.updateMany({
+      where: { id: job.id, status: "PENDING" },
+      data: { status: "DISPATCHED", dispatchedAt: now, attempts: { increment: 1 } },
+    });
+    if (claimed.count !== 1) continue;
+    const payload = (job.payload ?? {}) as Record<string, unknown>;
+    try {
+      if (typeof payload.orderId === "string") await deliverResellerCallback(payload.orderId);
+      dispatched += 1;
+    } catch (err) {
+      errors += 1;
+      const attempts = job.attempts + 1;
+      const retry = attempts < CALLBACK_MAX_ATTEMPTS;
+      await db.outboxJob.update({
+        where: { id: job.id },
+        data: {
+          status: retry ? "PENDING" : "FAILED",
+          runAt: retry ? new Date(now.getTime() + attempts * attempts * 60_000) : job.runAt,
+          lastError: err instanceof Error ? err.message.slice(0, 200) : "callback error",
         },
       });
     }

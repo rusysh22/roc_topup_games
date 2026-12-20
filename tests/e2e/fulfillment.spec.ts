@@ -45,6 +45,7 @@ async function createOrderApi(
       method: opts.method ?? "QRIS",
       account: opts.account,
       whatsapp: "6281234567890",
+      email: "e2e-buyer@example.test",
       locale: "id",
     },
   });

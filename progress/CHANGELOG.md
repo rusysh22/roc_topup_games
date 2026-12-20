@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-20 — Batch 12A / feedback klien tahap 1
+
+- Checkout: biaya metode tampil sebelum nominal dipilih (`feeRuleText`: "Biaya 0,7%", "Biaya Rp 4.000"); Kontak = **Email wajib** + **WhatsApp opsional** dengan pemilih kode negara (+62 default), terisi otomatis untuk pengguna login; pop up konfirmasi menampilkan Email.
+- Server: `POST /api/orders` mewajibkan email, `whatsapp` opsional (E.164); rate limit/promo per email bila nomor kosong; cek fraud tidak mencocokkan nomor kosong. `/api/track` menerima 4 digit akhir WA **atau** email pesanan.
+- Menu profil ringkas (Akun saya · Pesanan saya · Isi saldo · Pengaturan · Keluar).
+- CMS: login pertama tanpa 2FA → `/cms/setup-2fa` langsung menampilkan QR, kunci manual (+ Salin), tautan `otpauth://`, verifikasi kode, kode cadangan (Salin/Unduh). Toolbar ListPage baru: chip filter aktif di kotak cari, menu Filter & Kelompokkan, pager di atas, aksi massal hanya bila ada baris.
+- Tes: unit 144/144, integrasi 59/61 (2 kegagalan lama di `dashboard-reports-fraud`), E2E terdampak diperbarui (email di payload/form, alur 2FA, menu ringkas).
+
 ## 2026-12-20 — Batch 11 / hardening & launch readiness
 
 - Keamanan (`next.config.ts`, `server/orders/rate-limit.ts`, `api/{orders,search,orders/[invoice]/review}/route.ts`): header keamanan (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS kondisional HTTPS), rate limit order IP + WA PRD §7.8 (`10/10 mnt`), rate limit `/api/search` (`60/mnt`) & `/review` (`20/jam`), serta verifikasi IDOR/webhook.

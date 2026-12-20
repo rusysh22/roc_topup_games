@@ -31,6 +31,9 @@ export type CmsItemId =
   | "ordersAction"
   | "ordersManual"
   | "customersList"
+  | "pointsList"
+  | "promoRedemptions"
+  | "articles"
   | "walletAdjustments"
   | "resellerApps"
   | "customersBlacklist"
@@ -116,6 +119,7 @@ export const CMS_MODULES: readonly CmsModule[] = [
         href: "/cms/customers/adjustments",
         permission: "wallet.adjust.request",
       },
+      { id: "pointsList", href: "/cms/customers/points", permission: "orders.view" },
       { id: "resellerApps", href: "/cms/customers/resellers", permission: "catalog.manage" },
       { id: "customersBlacklist", href: "/cms/customers/blacklist", permission: "fraud.manage" },
     ],
@@ -169,9 +173,15 @@ export const CMS_MODULES: readonly CmsModule[] = [
     href: "/cms/promotions/promos",
     items: [
       { id: "promosList", href: "/cms/promotions/promos", permission: "promos.manage" },
+      {
+        id: "promoRedemptions",
+        href: "/cms/promotions/redemptions",
+        permission: "promos.manage",
+      },
       { id: "flashSales", href: "/cms/promotions/flash-sales", permission: "promos.manage" },
       { id: "banners", href: "/cms/promotions/banners", permission: "promos.manage" },
       { id: "announcements", href: "/cms/promotions/announcements", permission: "promos.manage" },
+      { id: "articles", href: "/cms/promotions/articles", permission: "promos.manage" },
     ],
   },
   {

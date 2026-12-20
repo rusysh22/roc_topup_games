@@ -35,6 +35,8 @@ import {
 } from "@/server/wallet/refund";
 import { createWalletTopup } from "@/server/wallet/topup";
 
+const TEST_PIN = "482915";
+
 let seq = 0;
 const uid = () => `b7${Date.now().toString(36)}${(seq++).toString(36)}`;
 const tag = uid();
@@ -361,6 +363,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     const results = await Promise.all(
       Array.from({ length: 10 }, (_, idx) =>
         createOrder({
+          // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+          pin: TEST_PIN,
+          pinConfirm: TEST_PIN,
           gameSlug,
           skuCode: sku30kCode,
           methodCode: balanceCode,
@@ -443,6 +448,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
   it("auto-refund FAILED ke saldo untuk user login, tidak untuk tamu, dan refund manual unik per order", async () => {
     const user = await makeUser({ tier: "MEMBER", balance: 40_000n });
     const ordRes = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku30kCode,
       methodCode: balanceCode,
@@ -473,6 +481,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
 
     // Order tamu gagal tidak pernah auto-refund ke saldo
     const guestOrd = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku30kCode,
       methodCode: qrisCode,
@@ -525,6 +536,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     // Buat order FAILED Rp 150.000 (melebihi batas CS 100.000) dengan autoRefund dimatikan sementara
     await updateBatch07Settings(owner, { autoRefundFailed: false });
     const bigOrd = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku150kCode,
       methodCode: qrisCode,
@@ -603,6 +617,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
 
     // Tukar melebihi 50% subtotal (28.000 * 50% = 14.000) -> ditolak POINTS_EXCEED_LIMIT
     const overRes = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku30kCode,
       methodCode: balanceCode,
@@ -619,6 +636,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
 
     // Buat order QRIS dengan 10.000 poin lalu kedaluwarsakan -> poin harus kembali
     const expOrd = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku30kCode,
       methodCode: qrisCode,
@@ -645,6 +665,9 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
 
     // Order BALANCE sukses + dapat poin (2% dari total: (28.000 - 10.000) * 200 / 10.000 = 360 poin)
     const okOrd = await createOrder({
+      // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
+      pin: TEST_PIN,
+      pinConfirm: TEST_PIN,
       gameSlug,
       skuCode: sku30kCode,
       methodCode: balanceCode,

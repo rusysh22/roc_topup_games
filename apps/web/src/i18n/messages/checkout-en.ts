@@ -109,13 +109,16 @@ const checkoutEn = {
     },
   },
   contact: {
-    whatsapp: "WhatsApp number",
+    whatsapp: "WhatsApp number (optional)",
     whatsappPlaceholder: "08xxxxxxxxxx",
-    whatsappHint: "Your receipt and order status are sent to this number.",
-    whatsappError: "Enter a valid Indonesian WhatsApp number",
-    email: "Email (optional)",
+    whatsappPlaceholderIntl: "Number without country code",
+    whatsappHint: "Optional — for order status updates and so support can reach you.",
+    whatsappError: "WhatsApp number is not valid for this country code",
+    countryCode: "Country code",
+    email: "Email",
     emailPlaceholder: "name@example.com",
-    emailError: "Email format is not valid",
+    emailHint: "Your receipt and order updates are sent to this email.",
+    emailError: "Enter a valid email",
   },
   summary: {
     title: "Order summary",
@@ -133,12 +136,14 @@ const checkoutEn = {
     sheetLabel: "Order summary",
   },
   confirm: {
+    captcha: "Robot check failed. Complete the check above the pay button and try again.",
     title: "Confirm your order",
     rows: {
       game: "Game",
       item: "Item",
       account: "Account",
       method: "Payment",
+      email: "Email",
       whatsapp: "WhatsApp",
     },
     checkId:
@@ -156,6 +161,24 @@ const checkoutEn = {
     blocked: "Your order could not be processed because the details are blocked.",
     gatewayDown: "This payment method is currently unavailable. Choose another method.",
     failed: "Could not reach the server. Please try again.",
+  },
+  pin: {
+    title: "Enter your transaction PIN",
+    info: "Paying with balance always asks for your 6-digit PIN.",
+    createTitle: "Create a transaction PIN",
+    createInfo:
+      "Paying with balance requires a PIN. Create a 6-digit PIN now; it is used for future balance payments.",
+    label: "PIN",
+    new: "New PIN",
+    confirm: "Repeat PIN",
+    errors: {
+      format: "The PIN must be 6 digits.",
+      match: "The PINs do not match.",
+      weak: "This PIN is too easy to guess. Avoid repeated or sequential digits.",
+      wrong: "Wrong PIN. {left} attempts left before it is locked.",
+      locked:
+        "PIN locked for 15 minutes after 5 wrong attempts. Try later or reset your PIN in Settings.",
+    },
   },
   info: {
     label: "Product information",

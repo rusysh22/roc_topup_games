@@ -99,6 +99,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await page.locator("[data-sku]").first().click();
     await page.locator('[data-method="BALANCE"]').click();
     await page.fill("#wa", "081234567890");
+    await page.fill("#email", "e2e-buyer@example.test");
     await buy(page).click();
     await page.getByRole("dialog", { name: "Konfirmasi pesanan" }).getByTestId("pay").click();
 
@@ -147,6 +148,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await page.locator("[data-sku]").first().click();
     await page.locator('[data-method="BALANCE"]').click();
     await page.fill("#wa", "081234567890");
+    await page.fill("#email", "e2e-buyer@example.test");
     await buy(page).click();
     await page.getByRole("dialog", { name: "Konfirmasi pesanan" }).getByTestId("pay").click();
     await expect(page).toHaveURL(/\/id\/order\/INV-/, { timeout: 15_000 });

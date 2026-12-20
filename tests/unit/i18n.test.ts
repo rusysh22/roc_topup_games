@@ -61,6 +61,15 @@ describe("kamus id & en", () => {
     // Beberapa kunci memang sama di dua bahasa: nama merek, nama bahasa tujuan,
     // dan kata yang tidak diterjemahkan ("ok").
     const sharedByDesign = new Set([
+      // Batch 12B: istilah sama di kedua bahasa (Top up, Reseller, Email, WhatsApp, PIN, Member).
+      "header.navTopup",
+      "header.navReseller",
+      "cms.customer.fieldEmail",
+      "cms.customer.fieldPhone",
+      "checkout.pin.label",
+      "auth.fields.phonePlaceholder",
+      "priceList.tiers.MEMBER",
+      "priceList.tiers.RESELLER",
       "brand.first",
       "brand.second",
       "home.title",
@@ -113,6 +122,8 @@ describe("kamus id & en", () => {
       "checkout.summary.total",
       "checkout.confirm.rows.game",
       "checkout.confirm.rows.whatsapp",
+      "checkout.contact.email",
+      "checkout.confirm.rows.email",
       // Order: istilah yang sama di kedua bahasa (Invoice, ATM, Game, Subtotal, Total).
       "order.invoice",
       "order.va.atm",

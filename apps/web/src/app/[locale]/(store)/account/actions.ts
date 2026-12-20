@@ -17,6 +17,8 @@ import {
   renameSavedId,
   type GameIdError,
 } from "@/server/account/game-ids";
+import { validatePin } from "@/lib/pin";
+import { setTransactionPin, verifyAccountPassword } from "@/server/account/pin";
 import { auth } from "@/server/auth";
 import { apiErrorCode, authHeaders, limitAuth } from "@/server/auth-actions";
 import { db } from "@/server/db";
@@ -119,10 +121,37 @@ export async function updateProfileAction(
     if (!normalized)
       return { ok: false, error: "accountLive.profile.phoneInvalid", field: "phone" };
     phone = normalized;
+    const taken = await db.user.findFirst({
+      where: { phone, id: { not: s.user.id } },
+      select: { id: true },
+    });
+    if (taken) return { ok: false, error: "auth.errors.phoneTaken", field: "phone" };
   }
   await db.user.update({ where: { id: s.user.id }, data: { name: parsed.data.name, phone } });
   refreshAccount(locale);
   return { ok: true, message: "accountLive.profile.saved" };
+}
+
+// ------------------------------------------------------------ PIN transaksi (D-039)
+
+/** Buat / ganti / atur ulang PIN: selalu konfirmasi password akun (menangani PIN lupa). */
+export async function setPinAction(locale: Locale, form: FormData): Promise<AccountActionResult> {
+  const s = await currentSession();
+  if (!s) return NOT_SIGNED_IN;
+  const pin = str(form, "pin").trim();
+  const confirm = str(form, "confirm").trim();
+  const err = validatePin(pin, confirm);
+  if (err === "format") return { ok: false, error: "checkout.pin.errors.format", field: "pin" };
+  if (err === "weak") return { ok: false, error: "checkout.pin.errors.weak", field: "pin" };
+  if (err === "match") return { ok: false, error: "checkout.pin.errors.match", field: "confirm" };
+  const limited = await limitAuth("set-pin", s.user.id, 5);
+  if (limited) return { ok: false, error: limited.error!, vars: limited.errorVars };
+  if (!(await verifyAccountPassword(s.user.id, str(form, "password")))) {
+    return { ok: false, error: "accountLive.password.wrongCurrent", field: "password" };
+  }
+  await setTransactionPin(s.user.id, pin);
+  refreshAccount(locale);
+  return { ok: true, message: "accountLive.pin.saved" };
 }
 
 // ------------------------------------------------------------ Password & sesi (ACC-07)

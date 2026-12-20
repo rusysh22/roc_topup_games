@@ -1,19 +1,35 @@
 "use client";
 
-import { ChevronDown, LogOut, User } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  ReceiptText,
+  Settings,
+  User,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-import { ACCOUNT_LINKS } from "@/components/account/account-nav";
 import { buttonClasses } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { createTranslator } from "@/i18n";
+import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
 
 import { signOutAction } from "@/app/[locale]/(store)/auth/actions";
+
+/** Menu ringkas (feedback klien): hanya tautan yang sering dipakai; sisanya di halaman Akun. */
+const MENU_LINKS: ReadonlyArray<{ path: string; label: MessageKey; icon: LucideIcon }> = [
+  { path: "/account", label: "auth.menu.account", icon: LayoutDashboard },
+  { path: "/account/orders", label: "auth.menu.orders", icon: ReceiptText },
+  { path: "/account/balance", label: "auth.menu.topUp", icon: Wallet },
+  { path: "/account/settings", label: "auth.menu.settings", icon: Settings },
+];
 
 type MenuUser = { name: string; email: string; emailVerified: boolean; tier: string };
 
@@ -153,32 +169,39 @@ export function UserMenu({ locale }: { locale: Locale }) {
           id={menuId}
           role="menu"
           aria-label={t("account.nav")}
-          className="absolute top-[calc(100%+8px)] right-0 z-[60] w-[288px] max-w-[calc(100vw-24px)] animate-[rise_160ms_var(--ease-out)] border border-steel bg-carbon"
+          className="absolute top-[calc(100%+8px)] right-0 z-[60] w-[260px] max-w-[calc(100vw-24px)] animate-[rise_160ms_var(--ease-out)] border border-steel bg-carbon"
         >
-          <div className="border-b border-steel px-4 py-3.5">
-            <p className="flex items-center gap-2">
-              <b className="truncate font-semibold">{user.name}</b>
-              <span className="border border-volt px-1.5 text-[10px] font-semibold tracking-[0.08em] text-volt uppercase">
-                {t(`account.tier.${tierKey}`)}
-              </span>
-            </p>
-            <p className="mt-1 truncate text-[13px] text-fog">{user.email}</p>
-            {!user.emailVerified ? (
-              <p className="mt-1 text-[13px] text-peach">{t("auth.menu.unverified")}</p>
-            ) : null}
-          </div>
-          {ACCOUNT_LINKS.map(({ path, label, icon: Icon }) => (
-            <Link
-              key={path}
-              role="menuitem"
-              href={localePath(locale, path)}
-              onClick={() => setOpen(false)}
-              className="flex min-h-11 items-center gap-3 px-4 text-[14px] font-medium text-fog hover:bg-graphite hover:text-bone focus-visible:bg-graphite focus-visible:text-bone focus-visible:-outline-offset-2"
+          <div className="flex items-center gap-3 border-b border-steel px-4 py-3">
+            <i
+              aria-hidden="true"
+              className="avatar grid size-9 shrink-0 place-items-center rounded-full border border-steel bg-graphite text-[14px] font-semibold text-volt not-italic"
             >
-              <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-              {t(label)}
-            </Link>
-          ))}
+              {initial}
+            </i>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{user.name}</p>
+              <p className="text-[12px] text-fog">
+                {t(`account.tier.${tierKey}`)}
+                {!user.emailVerified ? (
+                  <span className="text-peach"> · {t("auth.menu.unverified")}</span>
+                ) : null}
+              </p>
+            </div>
+          </div>
+          <div className="py-1">
+            {MENU_LINKS.map(({ path, label, icon: Icon }) => (
+              <Link
+                key={path}
+                role="menuitem"
+                href={localePath(locale, path)}
+                onClick={() => setOpen(false)}
+                className="flex min-h-11 items-center gap-3 px-4 text-[14px] font-medium text-fog hover:bg-graphite hover:text-bone focus-visible:bg-graphite focus-visible:text-bone focus-visible:-outline-offset-2"
+              >
+                <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+                {t(label)}
+              </Link>
+            ))}
+          </div>
           <form action={signOutAction.bind(null, locale)} className="border-t border-steel">
             <button
               type="submit"

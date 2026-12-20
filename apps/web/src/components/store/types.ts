@@ -39,8 +39,6 @@ export type Product = {
 
 export type CategoryTab = { key: string; label: L10n };
 
-export type ContinueItem = { slug: string; name: string; initials: string; account: L10n };
-
 export type FlashItem = {
   slug: string;
   game: string;

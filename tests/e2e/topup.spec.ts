@@ -93,6 +93,8 @@ test.describe("alur checkout", () => {
     await qris.click();
 
     await page.fill("#wa", "0812-3456-7890");
+
+    await page.fill("#email", "e2e-buyer@example.test");
     await page.locator("#wa").blur();
 
     if (!isMobile()) {
@@ -138,7 +140,8 @@ test.describe("alur checkout", () => {
     // aria-disabled: tetap bisa diklik pengguna; Playwright butuh force.
     await page.getByTestId("buy").click({ force: true });
     await expect(page.getByText("User ID wajib diisi")).toBeVisible();
-    await expect(page.getByText("Masukkan nomor WhatsApp Indonesia yang valid")).toBeVisible();
+    // Email wajib; WhatsApp opsional (feedback klien).
+    await expect(page.getByText("Masukkan email yang valid")).toBeVisible();
     const aside = page.getByRole("complementary");
     await expect(aside.getByRole("button", { name: "Data akun" })).toBeVisible();
     await expect(aside.getByRole("button", { name: "Kontak" })).toBeVisible();
@@ -192,6 +195,7 @@ test.describe("tanpa cek ID & batas metode", () => {
     await page.locator("#step-item [data-sku]").first().click();
     await page.locator('[data-method="QRIS"]').click();
     await page.fill("#wa", "081234567890");
+    await page.fill("#email", "e2e-buyer@example.test");
     await (await buyButton(page)).click();
     const pay = page.getByRole("dialog").getByTestId("pay");
     await expect(pay).toBeDisabled();
@@ -211,6 +215,7 @@ test.describe("API checkout", () => {
       method: "QRIS",
       account: { userId: "12345678", zoneId: "2345" },
       whatsapp: "6281234567890",
+      email: "e2e-buyer@example.test",
       locale: "id",
     };
     const ok = await request.post("/api/orders", {

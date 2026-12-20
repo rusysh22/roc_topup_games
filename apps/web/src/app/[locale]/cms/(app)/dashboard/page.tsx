@@ -10,7 +10,7 @@ import { cx } from "@/lib/cx";
 import { formatDateTimeWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { actorWith } from "@/server/cms-auth";
-import { getCmsDashboardData } from "@/server/cms/dashboard";
+import { getCmsDashboardData, getCmsMonthlySummary } from "@/server/cms/dashboard";
 
 import { RevenueLineChart } from "./revenue-chart";
 
@@ -47,7 +47,15 @@ export default async function CmsDashboardPage({
   if (!actor) return <Forbidden locale={locale} />;
 
   const t = createTranslator(locale);
-  const data = await getCmsDashboardData(actor);
+  const [data, month] = await Promise.all([
+    getCmsDashboardData(actor),
+    getCmsMonthlySummary(actor),
+  ]);
+  const monthName = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(month.monthStart);
 
   return (
     <div className="min-w-0 space-y-6 px-6 py-5 max-[600px]:px-3">
@@ -64,7 +72,40 @@ export default async function CmsDashboardPage({
         </Link>
       </div>
 
-      {/* 4 KPI Tile (09 §7) */}
+      {/* Ringkasan bulan berjalan (feedback klien) */}
+      <section aria-labelledby="month-title">
+        <h2 id="month-title" className="t-micro mb-2 text-fog">
+          {t("cms.dashboard.monthTitle", { month: monthName })}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="border border-steel bg-carbon p-4">
+            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthOrders")}</h3>
+            <p className="t-num-xl num mt-1">{formatInteger(month.orders, locale)}</p>
+            <DeltaBadge pct={month.ordersDeltaPct} label={t("cms.dashboard.vsLastMonth")} />
+          </div>
+          <div className="border border-steel bg-carbon p-4">
+            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthRevenue")}</h3>
+            <p className="t-num-xl num mt-1">{formatMoney(month.revenue, locale)}</p>
+            <DeltaBadge pct={month.revenueDeltaPct} label={t("cms.dashboard.vsLastMonth")} />
+          </div>
+          <div className="border border-steel bg-carbon p-4">
+            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthCost")}</h3>
+            <p className="t-num-xl num mt-1">{formatMoney(month.cost, locale)}</p>
+            <p className="mt-1.5 text-[12px] text-fog">
+              {t("cms.dashboard.monthGross", { amount: formatMoney(month.grossProfit, locale) })}
+            </p>
+          </div>
+          <div className="border border-steel bg-carbon p-4">
+            <h3 className="text-[12px] text-fog">{t("cms.dashboard.totalUsers")}</h3>
+            <p className="t-num-xl num mt-1">{formatInteger(month.users, locale)}</p>
+            <p className="mt-1.5 text-[12px] text-fog">
+              {t("cms.dashboard.newUsers", { count: formatInteger(month.newUsers, locale) })}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 4 KPI Tile hari ini (09 §7) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <section className="border border-steel bg-carbon p-4">
           <h2 className="text-[12px] text-fog">{t("cms.dashboard.kpiRevenue")}</h2>

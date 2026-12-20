@@ -992,6 +992,115 @@ export const FIELDS = {
     "Status",
     "Only active entries reject checkout.",
   ),
+
+  // Kategori — pop up info (Batch 12B)
+  "category.noticeActive": f(
+    "Tampilkan pop up",
+    "Aktifkan agar pop up muncul di halaman top up game kategori ini.",
+    "Show pop up",
+    "Turn on to show the pop up on top up pages of games in this category.",
+  ),
+  "category.noticeTitle": f(
+    "Judul pop up",
+    "Judul singkat, mis. Info penting.",
+    "Pop up title",
+    "Short title, e.g. Important info.",
+  ),
+  "category.notice": f(
+    "Isi pop up",
+    "Teks info. Pisahkan paragraf dengan baris baru.",
+    "Pop up text",
+    "Info text. Separate paragraphs with new lines.",
+  ),
+
+  // Artikel (Batch 12B)
+  "article.title": f(
+    "Judul",
+    "Judul artikel di kartu dan halaman.",
+    "Title",
+    "Article title on the card and page.",
+  ),
+  "article.slug": f(
+    "Slug",
+    "Alamat artikel: /articles/slug. Huruf kecil dan tanda hubung.",
+    "Slug",
+    "Article address: /articles/slug. Lowercase and hyphens.",
+  ),
+  "article.tag": f(
+    "Label",
+    "Label kecil di atas gambar, mis. MLBB atau EVENT.",
+    "Label",
+    "Small label above the image, e.g. MLBB or EVENT.",
+  ),
+  "article.gameId": f(
+    "Game terkait",
+    "Tombol top up di artikel mengarah ke game ini. Kosongkan untuk artikel umum.",
+    "Related game",
+    "The article's top up button opens this game. Leave empty for general articles.",
+  ),
+  "article.status": f(
+    "Status",
+    "Hanya artikel Aktif yang tampil di toko.",
+    "Status",
+    "Only Active articles appear in the store.",
+  ),
+  "article.publishedAt": f(
+    "Terbit",
+    "Waktu tayang (WIB). Kosongkan untuk terbit sekarang; waktu mendatang = dijadwalkan.",
+    "Published",
+    "Publish time (WIB). Leave empty to publish now; a future time schedules it.",
+  ),
+  "article.image": f(
+    "Gambar",
+    "Rasio 16:9, PNG/JPG/WebP. Tanpa gambar, kartu memakai bidang polos.",
+    "Image",
+    "16:9 ratio, PNG/JPG/WebP. Without an image the card uses a plain panel.",
+  ),
+  "article.excerpt": f(
+    "Ringkasan",
+    "Satu-dua kalimat di bawah judul.",
+    "Excerpt",
+    "One or two sentences below the title.",
+  ),
+  "article.body": f("Isi", "Isi lengkap artikel.", "Body", "Full article text."),
+
+  // Poin pengguna (Batch 12B)
+  "points.earned": f(
+    "Didapat",
+    "Total poin dari pesanan sukses.",
+    "Earned",
+    "Total points from successful orders.",
+  ),
+  "points.used": f(
+    "Dipakai",
+    "Poin yang ditukar, dikurangi pengembalian dari order batal.",
+    "Used",
+    "Points redeemed, net of returns from cancelled orders.",
+  ),
+  "points.expired": f("Kedaluwarsa", "Poin yang hangus.", "Expired", "Points that expired."),
+  "points.remaining": f("Sisa", "Saldo poin saat ini.", "Remaining", "Current points balance."),
+
+  // Redeem promo (Batch 12B)
+  "redemption.promo": f("Kode promo", "Kode yang dipakai.", "Promo code", "Code used."),
+  "redemption.buyer": f(
+    "Pembeli",
+    "Nama akun dan email pesanan.",
+    "Buyer",
+    "Account name and order email.",
+  ),
+  "redemption.discount": f(
+    "Diskon",
+    "Potongan dari kode ini.",
+    "Discount",
+    "Discount from this code.",
+  ),
+  "redemption.status": f(
+    "Status redeem",
+    "Dipesan saat order dibuat, Terpakai saat dibayar, Dilepas bila batal.",
+    "Redemption status",
+    "Reserved when the order is created, Used when paid, Released if cancelled.",
+  ),
+  "redemption.createdAt": f("Waktu", "Waktu kode dipakai.", "Time", "When the code was used."),
 } as const satisfies Record<string, Entry>;
 
 export type FieldKey = keyof typeof FIELDS;

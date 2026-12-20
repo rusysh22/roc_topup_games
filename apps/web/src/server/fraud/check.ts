@@ -80,9 +80,14 @@ export async function isNewAccountLargeOrder(
     where: {
       id: { not: input.orderId },
       status: "SUCCESS",
+      // Nomor kosong (WhatsApp opsional) tidak boleh mencocokkan semua pesanan tamu lain.
       ...(input.userId
-        ? { OR: [{ userId: input.userId }, { phone: input.phone }] }
-        : { phone: input.phone }),
+        ? input.phone
+          ? { OR: [{ userId: input.userId }, { phone: input.phone }] }
+          : { userId: input.userId }
+        : input.phone
+          ? { phone: input.phone }
+          : { id: "__none__" }),
     },
   });
   return priorSuccess === 0;

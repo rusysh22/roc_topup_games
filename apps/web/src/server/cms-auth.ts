@@ -21,7 +21,7 @@ export const currentActor = cache(async (): Promise<Actor | null> => {
 /**
  * Halaman CMS: tiap status tanpa akses diarahkan ke tempat yang bisa menyelesaikannya —
  * belum masuk / sesi > 12 jam / bukan pengguna CMS → halaman login CMS (dengan alasan);
- * 2FA belum aktif → pengaturan akun untuk mendaftarkan 2FA.
+ * 2FA belum aktif → `/cms/setup-2fa` (QR + kunci langsung tampil).
  */
 export async function requireActor(locale: Locale): Promise<Actor> {
   const access = await currentCmsAccess();
@@ -29,7 +29,7 @@ export async function requireActor(locale: Locale): Promise<Actor> {
     case "ok":
       return access.actor;
     case "needs2fa":
-      redirect(`${localePath(locale, "/account/settings")}?cms2fa=1`);
+      redirect(localePath(locale, "/cms/setup-2fa"));
     case "expired":
       redirect(`${localePath(locale, "/cms/login")}?expired=1`);
     case "noAccess":

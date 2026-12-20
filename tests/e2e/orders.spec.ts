@@ -35,6 +35,7 @@ async function createOrderViaApi(
       method,
       account: { userId: "12345678", zoneId: "2345" },
       whatsapp: "6281234567890",
+      email: "e2e-buyer@example.test",
       locale: "id",
     },
   });

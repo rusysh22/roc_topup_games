@@ -10,16 +10,15 @@ import { localePath } from "@/lib/routes";
 import { currentCmsAccess } from "@/server/cms-auth";
 import { CMS_SESSION_MAX_HOURS } from "@/lib/auth/cms-session";
 
-import { signInPasswordAction } from "../../(store)/auth/actions";
-import { signOutAction } from "../actions";
+import { cmsSignInAction, signOutAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
- * Login CMS (Batch 04, 09 §5): email + password → kode 2FA → CMS. Akun tanpa 2FA diarahkan
- * mendaftarkan 2FA dulu; sesi CMS berakhir setelah 12 jam. Tidak ada pintu belakang dev.
+ * Login CMS (Batch 04, 09 §5): email + password → kode 2FA → CMS. Akun tanpa 2FA langsung
+ * dibawa ke `/cms/setup-2fa` (QR + kunci tampil); sesi CMS berakhir setelah 12 jam. Tidak ada pintu belakang dev.
  */
 export default async function CmsLoginPage({
   params,
@@ -35,7 +34,7 @@ export default async function CmsLoginPage({
   const access = await currentCmsAccess();
   if (access.status === "ok") redirect(localePath(locale, "/cms"));
   if (access.status === "needs2fa") {
-    redirect(`${localePath(locale, "/account/settings")}?cms2fa=1`);
+    redirect(localePath(locale, "/cms/setup-2fa"));
   }
   const expired = access.status === "expired" || sp.expired === "1";
 
@@ -70,10 +69,7 @@ export default async function CmsLoginPage({
                 {t("cms.login.expired", { hours: CMS_SESSION_MAX_HOURS })}
               </p>
             ) : null}
-            <CmsSignInForm
-              locale={locale}
-              action={signInPasswordAction.bind(null, locale, localePath(locale, "/cms"))}
-            />
+            <CmsSignInForm locale={locale} action={cmsSignInAction.bind(null, locale)} />
             <p className="text-[13px] leading-5 text-fog">{t("cms.login.twoFaNote")}</p>
           </div>
         )}

@@ -35,7 +35,7 @@ export function safeLocale(value: string): Locale {
 export async function uploadImage(
   fd: FormData,
   field: string,
-  folder: "games" | "banners" | "skus" | "proofs",
+  folder: "games" | "banners" | "skus" | "proofs" | "articles",
 ): Promise<{ key?: string; error?: string }> {
   const file = fd.get(field);
   if (!(file instanceof File) || file.size === 0) return {};

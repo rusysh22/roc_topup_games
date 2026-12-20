@@ -170,16 +170,22 @@ enum BlacklistKind {
 // ---------------------------------------------------------------- katalog
 
 model Category {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  nameId      String
-  nameEn      String   @default("")
-  pointRateBp Int      @default(100)
-  sortOrder   Int      @default(0)
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  games       Game[]
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  nameId        String
+  nameEn        String   @default("")
+  pointRateBp   Int      @default(100)
+  sortOrder     Int      @default(0)
+  active        Boolean  @default(true)
+  /// Pop up info saat membuka halaman top up game di kategori ini (feedback klien, Batch 12B).
+  noticeActive  Boolean  @default(false)
+  noticeTitleId String   @default("")
+  noticeTitleEn String   @default("")
+  noticeId      String   @default("")
+  noticeEn      String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  games         Game[]
 }
 
 /// Skema field data akun yang diminta di checkout (User ID, Zone ID, server, …).
@@ -225,6 +231,7 @@ model Game {
   orderLines      OrderLine[]
   searchAliases   SearchAlias[]
   reviews         Review[]
+  articles        Article[]
 
   @@index([categoryId, status, sortOrder])
 }
@@ -245,35 +252,35 @@ model SkuGroup {
 }
 
 model Sku {
-  id             String        @id @default(cuid())
-  code           String        @unique
-  gameId         String
-  game           Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  groupId        String?
-  group          SkuGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  nameId         String
-  nameEn         String        @default("")
-  iconKey        String?
-  baseQty        Int           @default(0)
-  bonusQty       Int           @default(0)
-  deliveryType   DeliveryType  @default(AUTO)
-  bestSeller     Boolean       @default(false)
-  active         Boolean       @default(true)
-  pricingMode    PricingMode   @default(MANUAL)
+  id               String          @id @default(cuid())
+  code             String          @unique
+  gameId           String
+  game             Game            @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  groupId          String?
+  group            SkuGroup?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  nameId           String
+  nameEn           String          @default("")
+  iconKey          String?
+  baseQty          Int             @default(0)
+  bonusQty         Int             @default(0)
+  deliveryType     DeliveryType    @default(AUTO)
+  bestSeller       Boolean         @default(false)
+  active           Boolean         @default(true)
+  pricingMode      PricingMode     @default(MANUAL)
   /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.
-  roundTo        Int           @default(100)
+  roundTo          Int             @default(100)
   /// SLA antrean manual (menit), dipakai saat `deliveryType = MANUAL`.
-  manualSlaMinutes Int         @default(120)
+  manualSlaMinutes Int             @default(120)
   /// Alasan nonaktif otomatis (mis. guard rugi), kosong bila nonaktif manual.
-  inactiveReason String        @default("")
-  sortOrder      Int           @default(0)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  prices         SkuPrice[]
-  suppliers      SkuSupplier[]
-  orderLines     OrderLine[]
-  costLogs       CostChangeLog[]
-  flashSales     FlashSale[]
+  inactiveReason   String          @default("")
+  sortOrder        Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  prices           SkuPrice[]
+  suppliers        SkuSupplier[]
+  orderLines       OrderLine[]
+  costLogs         CostChangeLog[]
+  flashSales       FlashSale[]
 
   @@index([gameId, active, sortOrder])
 }
@@ -293,18 +300,18 @@ model SkuPrice {
 }
 
 model Supplier {
-  id                  String        @id @default(cuid())
-  code                String        @unique
+  id                  String          @id @default(cuid())
+  code                String          @unique
   name                String
   /// Nama adapter di server/fulfillment (mis. "SANDBOX_FAKE").
   adapter             String
   /// NAMA variabel env yang menyimpan kredensial — bukan nilainya (05 §5).
-  secretRef           String        @default("")
-  balance             BigInt        @default(0)
-  lowBalanceThreshold BigInt        @default(0)
-  active              Boolean       @default(true)
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  secretRef           String          @default("")
+  balance             BigInt          @default(0)
+  lowBalanceThreshold BigInt          @default(0)
+  active              Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
   skus                SkuSupplier[]
   fulfillments        Fulfillment[]
   costLogs            CostChangeLog[]
@@ -331,26 +338,26 @@ model SkuSupplier {
 /// Metode bayar (05 data model, D-023). Biaya = feeFlat + ceil(subtotal × feeBp / 10000);
 /// bila feePaidBy = STORE, pembeli tidak menanggung biaya. CRUD CMS menyusul di Batch 05.
 model PaymentMethod {
-  id            String       @id @default(cuid())
-  code          String       @unique
+  id            String        @id @default(cuid())
+  code          String        @unique
   group         PaymentGroup
   /// Nama adapter gateway di server (mis. "SANDBOX_FAKE").
   gateway       String
   nameId        String
-  nameEn        String       @default("")
+  nameEn        String        @default("")
   /// Kunci objek di storage (bukan URL penuh), seperti Game.coverKey.
   logoKey       String?
-  feeFlat       BigInt       @default(0)
-  feeBp         Int          @default(0)
-  feePaidBy     FeePaidBy    @default(BUYER)
-  minAmount     BigInt       @default(0)
+  feeFlat       BigInt        @default(0)
+  feeBp         Int           @default(0)
+  feePaidBy     FeePaidBy     @default(BUYER)
+  minAmount     BigInt        @default(0)
   /// 0 = tanpa batas atas.
-  maxAmount     BigInt       @default(0)
-  expiryMinutes Int          @default(60)
-  active        Boolean      @default(true)
-  sortOrder     Int          @default(0)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  maxAmount     BigInt        @default(0)
+  expiryMinutes Int           @default(60)
+  active        Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
   payments      Payment[]
   walletTopups  WalletTopup[]
 
@@ -395,11 +402,11 @@ model Setting {
 /// Pengguna back office. Masuk lewat akun Better Auth (`User`) dengan email yang sama;
 /// `userId` ditautkan saat masuk CMS pertama kali (email harus terverifikasi). 2FA wajib (09 §5).
 model CmsUser {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String
-  role      CmsRole
-  active    Boolean  @default(true)
+  id                   String                @id @default(cuid())
+  email                String                @unique
+  name                 String
+  role                 CmsRole
+  active               Boolean               @default(true)
   userId               String?               @unique
   user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt            DateTime              @default(now())
@@ -419,16 +426,20 @@ model CmsUser {
 
 /// Akun pengguna toko (05 §3 User). Tier harga dipakai Batch 07.
 model User {
-  id               String        @id
-  name             String
-  email            String        @unique
-  emailVerified    Boolean       @default(false)
-  image            String?
-  phone            String        @default("")
+  id                   String                @id
+  name                 String
+  email                String                @unique
+  emailVerified        Boolean               @default(false)
+  image                String?
+  phone                String                @default("")
   tier                 PriceTier             @default(PUBLIC)
   pointBalance         Int                   @default(0)
   locale               String                @default("id")
   twoFactorEnabled     Boolean               @default(false)
+  /// PIN transaksi (D-039): hash scrypt, tidak pernah disimpan polos. Wajib saat bayar pakai saldo.
+  pinHash              String?
+  pinFailedCount       Int                   @default(0)
+  pinLockedUntil       DateTime?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   sessions             Session[]
@@ -445,6 +456,7 @@ model User {
   resellerApplications ResellerApplication[]
   notifications        NotificationLog[]
   reviews              Review[]
+  resellerApiKey       ResellerApiKey?
 }
 
 model Session {
@@ -547,61 +559,66 @@ model AuditLog {
 /// Pesanan pelanggan (05 §3, 02 §6.4). Semua harga dikunci saat dibuat; status hanya diubah
 /// lewat `transitionOrder()`. `publicTokenHash` = SHA-256 hex token halaman status.
 model Order {
-  id              String      @id @default(cuid())
-  invoice         String      @unique
-  publicTokenHash String
-  userId          String?
-  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  phone           String
-  email           String      @default("")
-  locale          String      @default("id")
-  status          OrderStatus @default(AWAITING_PAYMENT)
-  tier            PriceTier   @default(PUBLIC)
-  subtotal        BigInt
-  fee             BigInt
-  promoDiscount   BigInt      @default(0)
-  pointsUsed      Int         @default(0)
-  pointsDiscount  BigInt      @default(0)
-  promoCodeId     String?
-  promoCode       PromoCode?  @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
-  flashSaleId     String?
-  flashSale       FlashSale?  @relation(fields: [flashSaleId], references: [id], onDelete: SetNull)
-  flashSaleReleased Boolean   @default(false)
-  total           BigInt
-  pointsEarned    Int         @default(0)
-  idempotencyKey  String      @unique
-  ip              String      @default("")
-  expiresAt       DateTime
-  paidAt          DateTime?
-  completedAt     DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  lines           OrderLine[]
-  payments        Payment[]
-  events          OrderEvent[]
-  promoRedemption PromoRedemption?
-  review          Review?
-  notifications   NotificationLog[]
+  id                String            @id @default(cuid())
+  invoice           String            @unique
+  publicTokenHash   String
+  userId            String?
+  user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  phone             String
+  email             String            @default("")
+  locale            String            @default("id")
+  status            OrderStatus       @default(AWAITING_PAYMENT)
+  tier              PriceTier         @default(PUBLIC)
+  subtotal          BigInt
+  fee               BigInt
+  promoDiscount     BigInt            @default(0)
+  pointsUsed        Int               @default(0)
+  pointsDiscount    BigInt            @default(0)
+  promoCodeId       String?
+  promoCode         PromoCode?        @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  flashSaleId       String?
+  flashSale         FlashSale?        @relation(fields: [flashSaleId], references: [id], onDelete: SetNull)
+  flashSaleReleased Boolean           @default(false)
+  total             BigInt
+  pointsEarned      Int               @default(0)
+  idempotencyKey    String            @unique
+  /// "WEB" (toko) atau "API" (API reseller, Batch 12B).
+  channel           String            @default("WEB")
+  /// Referensi order dari sistem reseller (unik per pengguna).
+  externalRef       String?
+  ip                String            @default("")
+  expiresAt         DateTime
+  paidAt            DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  lines             OrderLine[]
+  payments          Payment[]
+  events            OrderEvent[]
+  promoRedemption   PromoRedemption?
+  review            Review?
+  notifications     NotificationLog[]
 
+  @@unique([userId, externalRef])
   @@index([status, expiresAt])
   @@index([userId, createdAt])
   @@index([createdAt])
 }
 
 model OrderLine {
-  id          String   @id @default(cuid())
-  orderId     String
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  skuId       String
-  sku         Sku      @relation(fields: [skuId], references: [id])
-  gameId      String
-  game        Game     @relation(fields: [gameId], references: [id])
-  qty         Int      @default(1)
-  unitPrice   BigInt
-  costPrice   BigInt   @default(0)
-  accountData Json
-  nickname    String   @default("")
-  skuNameId   String
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  skuId        String
+  sku          Sku           @relation(fields: [skuId], references: [id])
+  gameId       String
+  game         Game          @relation(fields: [gameId], references: [id])
+  qty          Int           @default(1)
+  unitPrice    BigInt
+  costPrice    BigInt        @default(0)
+  accountData  Json
+  nickname     String        @default("")
+  skuNameId    String
   skuNameEn    String        @default("")
   gameNameId   String
   gameNameEn   String        @default("")
@@ -856,6 +873,24 @@ model PointEntry {
   @@index([type, expiresAt])
 }
 
+/// Kunci API reseller (OI-21, Batch 12B). Satu kunci aktif per pengguna tier RESELLER.
+/// `keyHash` = SHA-256 kunci penuh; kunci polos hanya ditampilkan sekali saat dibuat.
+model ResellerApiKey {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyPrefix      String
+  keyHash        String    @unique
+  /// Daftar IP yang diizinkan (kosong = semua IP).
+  ipWhitelist    String[]  @default([])
+  callbackUrl    String    @default("")
+  /// Rahasia HMAC-SHA256 untuk tanda tangan callback (`X-RD-Signature`).
+  callbackSecret String
+  lastUsedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
 /// Pendaftaran upgrade tier Reseller (PRD §6.7): biaya aktivasi (FEE) atau persetujuan manual (MANUAL).
 model ResellerApplication {
   id           String            @id @default(cuid())
@@ -959,6 +994,30 @@ model FlashSale {
 }
 
 /// Halaman konten statis CMS (/page/[slug], Tentang, S&K, Privasi).
+/// Artikel / berita & event game (feedback beranda klien, Batch 12B). Beranda menampilkan 4 terbaru.
+model Article {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  /// Label kecil di atas gambar, mis. "MLBB".
+  tag         String        @default("")
+  titleId     String
+  titleEn     String        @default("")
+  excerptId   String        @default("")
+  excerptEn   String        @default("")
+  bodyId      String        @default("")
+  bodyEn      String        @default("")
+  imageKey    String?
+  /// Game terkait: tombol "Top up sekarang" mengarah ke halaman top up-nya.
+  gameId      String?
+  game        Game?         @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  status      PublishStatus @default(DRAFT)
+  publishedAt DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+}
+
 model CmsPage {
   id         String        @id @default(cuid())
   slug       String        @unique

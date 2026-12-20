@@ -37,7 +37,7 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
   await setPhone(page, "081234567890");
 
   await page.goto("/id/topup/arena-legends");
-  await expect(page.locator("#wa")).toHaveValue("+6281234567890");
+  await expect(page.locator("#wa")).toHaveValue("6281234567890");
   await expect(page.locator("#email")).toHaveValue(email);
   await expect(page.locator("#saved-id")).toHaveCount(0);
 

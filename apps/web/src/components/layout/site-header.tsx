@@ -1,9 +1,20 @@
 "use client";
 
-import { ChevronRight, Search, X } from "lucide-react";
+import {
+  ChevronRight,
+  Gamepad2,
+  ListChecks,
+  Newspaper,
+  ReceiptText,
+  Search,
+  Store,
+  TicketPercent,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -43,6 +54,61 @@ export function Logo({ locale }: { locale: Locale }) {
   );
 }
 
+/** Navbar kedua (feedback beranda klien, Batch 12B): pintasan halaman utama toko. */
+const NAV: readonly { href: string; key: string; icon: LucideIcon }[] = [
+  { href: "/games", key: "header.navTopup", icon: Gamepad2 },
+  { href: "/price-list", key: "header.navPriceList", icon: ListChecks },
+  { href: "/track", key: "header.navTrack", icon: ReceiptText },
+  { href: "/promo", key: "header.navPromo", icon: TicketPercent },
+  { href: "/articles", key: "header.navArticles", icon: Newspaper },
+  { href: "/account/reseller", key: "header.navReseller", icon: Store },
+];
+
+/**
+ * Placeholder pencarian yang "mengetik" contoh kata kunci bergantian. Diam (teks biasa) bila
+ * pengguna memilih reduced motion, sedang fokus, atau sudah mengetik.
+ */
+function useTypedHint(hints: readonly string[], base: string, paused: boolean): string {
+  const [text, setText] = useState(base);
+  useEffect(() => {
+    if (paused || hints.length === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let hint = 0;
+    let len = 0;
+    let deleting = false;
+    let timer: number;
+    const tick = () => {
+      const word = hints[hint % hints.length] ?? "";
+      if (!deleting) {
+        len += 1;
+        setText(`${word.slice(0, len)}`);
+        if (len >= word.length) {
+          deleting = true;
+          timer = window.setTimeout(tick, 1600);
+          return;
+        }
+        timer = window.setTimeout(tick, 70);
+      } else {
+        len -= 1;
+        setText(word.slice(0, Math.max(0, len)));
+        if (len <= 0) {
+          deleting = false;
+          hint += 1;
+          timer = window.setTimeout(tick, 350);
+          return;
+        }
+        timer = window.setTimeout(tick, 35);
+      }
+    };
+    timer = window.setTimeout(tick, 900);
+    return () => {
+      window.clearTimeout(timer);
+      setText(base);
+    };
+  }, [hints, base, paused]);
+  return paused ? base : text;
+}
+
 /**
  * Header storefront — 07 §7, G1 & H10: tinggi 64, sticky; latar void → graphite + border bawah
  * saat scroll > 8px; pencarian instan (debounce 200ms, maks 8 hasil + navigasi panah/Enter)
@@ -58,6 +124,14 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
+  const [focused, setFocused] = useState(false);
+  const pathname = usePathname();
+  const hints = useMemo(() => t("header.searchHints").split("|"), [t]);
+  const typed = useTypedHint(hints, t("header.searchPlaceholder"), focused || query !== "");
+  const placeholder =
+    typed && typed !== t("header.searchPlaceholder")
+      ? t("header.searchTry", { q: typed })
+      : t("header.searchPlaceholder");
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -208,7 +282,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
       <Container className="flex h-16 items-center gap-2 min-[601px]:gap-6">
         <Logo locale={locale} />
 
-        <div className="relative hidden max-w-[460px] flex-1 min-[601px]:block">
+        <div className="relative mx-auto hidden max-w-[640px] flex-1 min-[601px]:block">
           <form
             role="search"
             action={`/${locale}/search`}
@@ -222,8 +296,12 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               value={query}
               autoComplete="off"
               aria-label={t("header.search")}
-              placeholder={t("header.searchPlaceholder")}
-              onFocus={() => query.trim() && setOpen(true)}
+              placeholder={placeholder}
+              onFocus={() => {
+                setFocused(true);
+                if (query.trim()) setOpen(true);
+              }}
+              onBlur={() => setFocused(false)}
               onChange={(e) => {
                 const v = e.target.value;
                 setQuery(v);
@@ -241,7 +319,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           {!mobileSearch ? renderDropdown() : null}
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5 min-[601px]:gap-4">
+        <div className="ml-auto flex items-center gap-1.5 min-[601px]:ml-0 min-[601px]:gap-4">
           <button
             type="button"
             aria-label={t("header.searchToggle")}
@@ -255,16 +333,34 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               <Search size={16} aria-hidden="true" />
             )}
           </button>
-          <Link
-            href={localePath(locale, "track")}
-            className="hidden h-9 items-center border border-steel bg-graphite px-3 text-[13px] font-medium whitespace-nowrap text-fog transition-colors hover:border-bone hover:text-bone min-[768px]:inline-flex"
-          >
-            {t("header.track")}
-          </Link>
           <LanguageSwitcher locale={locale} />
           <UserMenu locale={locale} />
         </div>
       </Container>
+
+      <nav aria-label={t("header.nav")} className="border-t border-steel">
+        <Container className="flex h-10 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+          {NAV.map((item) => {
+            const href = localePath(locale, item.href);
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cx(
+                  "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-[140ms]",
+                  active ? "border-volt text-bone" : "border-transparent text-fog hover:text-bone",
+                )}
+              >
+                <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
+                {t(item.key as Parameters<typeof t>[0])}
+              </Link>
+            );
+          })}
+        </Container>
+      </nav>
 
       {mobileSearch ? (
         <div className="border-t border-steel bg-void py-2.5 min-[601px]:hidden">

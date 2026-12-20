@@ -20,10 +20,11 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 09 | Notifikasi, lacak, ulasan | ✅ | 2026-12-20 | [09](batch_reports/09_BATCH_REPORT.md) | Unit 135/135, integrasi 57/57, E2E 201/202 (+1 skip); notifikasi 3 kanal + `/track` + ulasan/rating/schema.org + filter akun; WA tunggu OI-03 |
 | 10 | Dashboard, laporan, rekonsiliasi | ✅ | 2026-12-20 | [10](batch_reports/10_BATCH_REPORT.md) | Unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe; Dashboard 30h, 5 laporan + CSV, wizard rekonsiliasi, audit detail, blacklist/fraud, HOME-07 |
 | 11 | Hardening & launch readiness | ✅ | 2026-12-20 | [11](batch_reports/11_BATCH_REPORT.md) | Unit 140/140, integrasi 61/61, E2E hardening 8/8; CSP/header, rate limit §7.8, sitemap/robots/OG/hreflang, skip link WCAG, `db:verify-backup`, load test 524/mnt, runbook (`15_LAUNCH_AND_RUNBOOK.md`) |
+| 12A | Feedback klien tahap 1 | ✅ | 2026-12-20 | [12A](batch_reports/12A_BATCH_REPORT.md) | Unit 144/144, integrasi 59/61 (2 gagal sudah ada sebelumnya); biaya metode, Email wajib + WA opsional berkode negara, menu profil ringkas, setup 2FA CMS (QR/kunci langsung), toolbar daftar CMS |
 
 ## Berikutnya
 
-**Kesiapan rilis produksi.** Seluruh batch implementasi (Batch 00–11) selesai; tersisa pemenuhan open items legal & integrasi vendor produksi di [core_docs/13_DECISIONS_AND_OPEN_ITEMS.md](core_docs/13_DECISIONS_AND_OPEN_ITEMS.md) dan [core_docs/15_LAUNCH_AND_RUNBOOK.md](core_docs/15_LAUNCH_AND_RUNBOOK.md).
+**Feedback klien tahap 2** (OI-18..OI-21: daftar harga, dashboard bulanan, CMS poin/redeem promo/edit pengguna, pop up kategori, captcha auth, API reseller) — lalu **kesiapan rilis produksi**. Seluruh batch implementasi (Batch 00–11) selesai; tersisa pemenuhan open items legal & integrasi vendor produksi di [core_docs/13_DECISIONS_AND_OPEN_ITEMS.md](core_docs/13_DECISIONS_AND_OPEN_ITEMS.md) dan [core_docs/15_LAUNCH_AND_RUNBOOK.md](core_docs/15_LAUNCH_AND_RUNBOOK.md).
 
 ## Open item yang perlu keputusan pemilik
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Info } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,6 +26,7 @@ export type SubmitState =
   | "rateLimited"
   | "blocked"
   | "gatewayDown"
+  | "pin"
   | "failed";
 
 export function ConfirmDialog({
@@ -42,6 +44,8 @@ export function ConfirmDialog({
   onClose,
   onPay,
   onShowTerms,
+  pinSection,
+  pinErrorText,
 }: {
   open: boolean;
   rows: { label: string; value: string }[];
@@ -58,6 +62,9 @@ export function ConfirmDialog({
   onClose: () => void;
   onPay: () => void;
   onShowTerms: () => void;
+  /** Isian PIN transaksi (bayar pakai saldo, D-039). */
+  pinSection?: ReactNode;
+  pinErrorText?: string | null;
 }) {
   const t = createTranslator(locale);
   const points = contentLines(terms);
@@ -71,6 +78,7 @@ export function ConfirmDialog({
     submit === "rateLimited" ||
     submit === "blocked" ||
     submit === "gatewayDown" ||
+    submit === "pin" ||
     submit === "failed";
   const messageText =
     submit === "priceChanged"
@@ -85,11 +93,13 @@ export function ConfirmDialog({
             ? t("checkout.confirm.rateLimited")
             : submit === "blocked"
               ? t("checkout.confirm.blocked")
-              : submit === "gatewayDown"
-                ? t("checkout.confirm.gatewayDown")
-                : submit === "failed"
-                  ? t("checkout.confirm.failed")
-                  : t("checkout.confirm.notReady");
+              : submit === "pin"
+                ? (pinErrorText ?? t("checkout.confirm.failed"))
+                : submit === "gatewayDown"
+                  ? t("checkout.confirm.gatewayDown")
+                  : submit === "failed"
+                    ? t("checkout.confirm.failed")
+                    : t("checkout.confirm.notReady");
 
   return (
     <Dialog
@@ -148,6 +158,8 @@ export function ConfirmDialog({
           </button>
         </div>
       ) : null}
+
+      {pinSection}
 
       {needsAgreement ? (
         <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[14px] leading-5">

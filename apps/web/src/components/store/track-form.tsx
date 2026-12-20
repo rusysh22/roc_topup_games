@@ -27,8 +27,11 @@ export function TrackForm({
     e.preventDefault();
     setErrorMsg("");
     const inv = invoice.trim().toUpperCase();
-    const digits = last4.replace(/\D/g, "");
-    if (!inv || digits.length !== 4) {
+    // Verifikasi: 4 digit akhir WhatsApp ATAU email pesanan (WhatsApp kini opsional).
+    const raw = last4.trim();
+    const isEmail = raw.includes("@");
+    const value = isEmail ? raw : raw.replace(/\D/g, "");
+    if (!inv || (isEmail ? value.length < 5 : value.length !== 4)) {
       setErrorMsg(t("trackPage.errors.invalidInput"));
       return;
     }
@@ -38,7 +41,7 @@ export function TrackForm({
       const res = await fetch("/api/track", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ invoice: inv, last4: digits, locale }),
+        body: JSON.stringify({ invoice: inv, last4: value, locale }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -92,14 +95,13 @@ export function TrackForm({
             id="track-last4"
             name="last4"
             type="text"
-            inputMode="numeric"
-            maxLength={4}
             value={last4}
-            onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            maxLength={254}
+            onChange={(e) => setLast4(e.target.value)}
             placeholder={t("trackPage.last4Placeholder")}
             autoComplete="off"
             required
-            className="h-11 w-full border border-steel bg-void px-3.5 font-mono text-[14px] tracking-[0.2em] text-bone outline-none focus:border-volt placeholder:font-sans placeholder:tracking-normal placeholder:text-ash"
+            className="h-11 w-full border border-steel bg-void px-3.5 font-mono text-[14px] text-bone outline-none focus:border-volt placeholder:font-sans placeholder:tracking-normal placeholder:text-ash"
           />
           <p className="mt-1.5 text-[12px] text-fog">{t("trackPage.last4Hint")}</p>
         </div>

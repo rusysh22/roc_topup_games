@@ -9,8 +9,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteBaseUrl();
   const now = new Date();
 
-  const staticPaths = ["", "/games", "/promo", "/help", "/track", "/contact"];
-  const [games, pages] = await Promise.all([
+  const staticPaths = [
+    "",
+    "/games",
+    "/price-list",
+    "/promo",
+    "/articles",
+    "/help",
+    "/track",
+    "/contact",
+  ];
+  const [games, pages, articles] = await Promise.all([
     db.game
       .findMany({
         where: { status: "ACTIVE", category: { active: true } },
@@ -22,6 +31,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .findMany({
         where: { status: "ACTIVE" },
         select: { slug: true, updatedAt: true },
+      })
+      .catch(() => []),
+    db.article
+      .findMany({
+        where: { status: "ACTIVE", publishedAt: { lte: now } },
+        select: { slug: true, updatedAt: true },
+        orderBy: { publishedAt: "desc" },
+        take: 500,
       })
       .catch(() => []),
   ]);
@@ -68,6 +85,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         languages: {
           id: `${base}/id/page/${pg.slug}`,
           en: `${base}/en/page/${pg.slug}`,
+        },
+      },
+    });
+  }
+
+  for (const a of articles) {
+    entries.push({
+      url: `${base}/id/articles/${a.slug}`,
+      lastModified: a.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.6,
+      alternates: {
+        languages: {
+          id: `${base}/id/articles/${a.slug}`,
+          en: `${base}/en/articles/${a.slug}`,
         },
       },
     });

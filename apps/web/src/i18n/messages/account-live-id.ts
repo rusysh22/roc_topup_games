@@ -85,7 +85,19 @@ const accountLiveId = {
     requiredCms: "Wajib untuk akun tim CMS.",
     needPassword: "Buat password dulu untuk mengaktifkan 2FA.",
   },
-  pinSoon: "PIN transaksi menyusul bersama fitur bayar pakai saldo.",
+  pin: {
+    info: "PIN 6 digit wajib setiap kali membayar pakai saldo. Lupa PIN? Atur ulang dengan password akun.",
+    noPassword:
+      "Buat password akun dulu (masuk dengan kode email lalu atur password) untuk membuat PIN.",
+    create: "Buat PIN",
+    change: "Ganti PIN",
+    createTitle: "Buat PIN transaksi",
+    changeTitle: "Ganti atau atur ulang PIN",
+    note: "Konfirmasi dengan password akun. Hindari angka sama atau berurutan seperti 111111 dan 123456.",
+    password: "Password akun",
+    save: "Simpan PIN",
+    saved: "PIN transaksi disimpan",
+  },
   deleteSoon: "Untuk sementara, hapus akun lewat CS.",
   balance: {
     topupTitle: "Isi saldo dompet",

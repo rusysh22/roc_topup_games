@@ -51,7 +51,9 @@ test("daftar: validasi, OTP salah ditolak, OTP benar → masuk + menu profil →
   const menu = page.getByRole("button", { name: "Menu akun Raka" });
   await expect(menu).toBeVisible();
   await menu.click();
-  await expect(page.getByRole("menu")).toContainText(email);
+  // Menu ringkas (feedback klien): nama + level, 4 tautan inti, Keluar.
+  await expect(page.getByRole("menu")).toContainText("Raka");
+  await expect(page.getByRole("menuitem")).toHaveCount(5);
   await page.getByRole("menuitem", { name: "Keluar" }).click();
   await expect(page.getByText("Kamu sudah keluar.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Masuk" })).toBeVisible();

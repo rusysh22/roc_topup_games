@@ -58,9 +58,11 @@
 - **10 Dashboard, laporan, rekonsiliasi** (2026-12-20) — unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe/overflow bersih. D-035. Laporan: `progress/batch_reports/10_BATCH_REPORT.md`.
 - **11 Hardening & launch readiness** (2026-12-20) — CSP/header, rate limit publik PRD §7.8, `/sitemap.xml` + `/robots.txt` + hreflang/OG, skip link WCAG, `db:verify-backup`, load test 524 order/mnt, runbook insiden (`15_LAUNCH_AND_RUNBOOK.md`). Unit 140/140, integrasi 61/61, E2E hardening 8/8. D-036. Laporan: `progress/batch_reports/11_BATCH_REPORT.md`.
 
+- **12A Feedback klien tahap 1** (2026-12-20) — biaya metode, Email wajib + WA opsional berkode negara, menu profil ringkas, `/cms/setup-2fa` (QR/kunci langsung), toolbar ListPage. Unit 144/144, integrasi 59/61 (2 gagal lama). D-037–D-038. Laporan: `progress/batch_reports/12A_BATCH_REPORT.md`.
+
 ### Batch berikutnya
 
-- **Rilis produksi** — seluruh batch engineering MVP (00–11) selesai; menunggu keputusan/kredensial open items P0/P1 pemilik (`OI-01..05`, `OI-09`, `OI-12`, `OI-17`).
+- **12B Feedback klien tahap 2** — OI-18..OI-22 (daftar harga, dashboard bulanan, CMS poin/redeem/edit pengguna, pop up kategori, captcha auth, opsi login, PIN). Lalu **rilis produksi** — seluruh batch engineering MVP (00–11) selesai; menunggu keputusan/kredensial open items P0/P1 pemilik (`OI-01..05`, `OI-09`, `OI-12`, `OI-17`).
 
 ### Blocker / menunggu keputusan pemilik
 

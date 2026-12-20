@@ -2,6 +2,7 @@ import { Gamepad2 } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { Container } from "@/components/layout/container";
+import { ArticlesSection } from "@/components/store/article-card";
 import { CategoryCatalog } from "@/components/store/category-catalog";
 import { HeroBanner } from "@/components/store/hero-banner";
 import {
@@ -15,14 +16,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { getHomeData } from "@/server/catalog/storefront";
+import { latestArticles } from "@/server/content/articles";
 
 /**
  * Beranda — 07 §8 & design/mockup.html layar 1. Sejak Batch 02 membaca katalog & banner
  * dari DB (dikelola lewat CMS). Render dinamis: perubahan CMS langsung tampil, dan build
  * tidak butuh koneksi DB. Cache + revalidasi saat simpan CMS dievaluasi di Batch 11.
  *
- * Flash sale (Batch 08) & "Lanjutkan top up" (Batch 04) belum punya data nyata → tidak
- * dirender (tidak ada angka palsu). Angka kepercayaan hanya tampil bila diisi di Setting.
+ * Panel "Lanjutkan top up" dihapus atas feedback klien (Batch 12B); artikel/event game tampil
+ * 4 terbaru setelah daftar game. Angka kepercayaan hanya tampil bila diisi di Setting.
  */
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const data = await getHomeData();
+  const [data, articles] = await Promise.all([getHomeData(), latestArticles(4)]);
   const seoBody = data.seoText[locale] || data.seoText.id;
 
   return (
@@ -64,6 +66,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             className="mt-10"
           />
         )}
+
+        {articles.length > 0 ? <ArticlesSection items={articles} locale={locale} /> : null}
 
         {data.trust ? <TrustBar data={data.trust} locale={locale} /> : null}
         {seoBody ? <SeoText text={seoBody} locale={locale} /> : null}

@@ -83,7 +83,19 @@ const accountLiveEn: AccountLiveMessages = {
     requiredCms: "Required for CMS team accounts.",
     needPassword: "Set a password first to turn on 2FA.",
   },
-  pinSoon: "Transaction PIN arrives together with paying by balance.",
+  pin: {
+    info: "A 6-digit PIN is required every time you pay with balance. Forgot it? Reset it with your account password.",
+    noPassword:
+      "Set an account password first (sign in with an email code, then set a password) to create a PIN.",
+    create: "Create PIN",
+    change: "Change PIN",
+    createTitle: "Create a transaction PIN",
+    changeTitle: "Change or reset your PIN",
+    note: "Confirm with your account password. Avoid repeated or sequential digits such as 111111 and 123456.",
+    password: "Account password",
+    save: "Save PIN",
+    saved: "Transaction PIN saved",
+  },
   deleteSoon: "For now, delete your account through support.",
   balance: {
     topupTitle: "Top up wallet balance",

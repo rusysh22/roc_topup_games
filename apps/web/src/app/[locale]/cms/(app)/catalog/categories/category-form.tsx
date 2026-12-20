@@ -17,6 +17,11 @@ export type CategoryValues = {
   pointRateBp: number;
   sortOrder: number;
   active: boolean;
+  noticeActive: boolean;
+  noticeTitleId: string;
+  noticeTitleEn: string;
+  noticeId: string;
+  noticeEn: string;
 };
 
 export function CategoryForm({
@@ -42,6 +47,11 @@ export function CategoryForm({
     pointRateBp: 100,
     sortOrder: 0,
     active: true,
+    noticeActive: false,
+    noticeTitleId: "",
+    noticeTitleEn: "",
+    noticeId: "",
+    noticeEn: "",
   };
   return (
     <FormPage
@@ -89,6 +99,22 @@ export function CategoryForm({
           defaultValue={v.sortOrder}
         />
         <Toggle field="category.active" name="active" defaultChecked={v.active} />
+      </FormSection>
+      <FormSection title={t("cms.category.noticeSection")} intro={t("cms.category.noticeIntro")}>
+        <Toggle field="category.noticeActive" name="noticeActive" defaultChecked={v.noticeActive} />
+        <BilingualInput
+          field="category.noticeTitle"
+          names={["noticeTitleId", "noticeTitleEn"]}
+          values={[v.noticeTitleId, v.noticeTitleEn]}
+          maxLength={80}
+        />
+        <BilingualInput
+          field="category.notice"
+          names={["noticeId", "noticeEn"]}
+          values={[v.noticeId, v.noticeEn]}
+          multiline
+          maxLength={1200}
+        />
       </FormSection>
     </FormPage>
   );

@@ -65,8 +65,9 @@ export async function transitionOrder(
     throw new InvalidTransitionError(from, to);
   }
 
-  await tx.order.update({
+  const updated = await tx.order.update({
     where: { id: orderId },
+    select: { channel: true },
     data: {
       status: to,
       ...(opts.paidAt && { paidAt: opts.paidAt }),
@@ -100,5 +101,20 @@ export async function transitionOrder(
     }
   }
 
+  // API reseller: callback status final ke sistem reseller (D-042), dikirim setelah commit.
+  if (updated?.channel === "API" && RESELLER_CALLBACK_STATUSES.includes(to)) {
+    await tx.outboxJob.upsert({
+      where: { idempotencyKey: `reseller-callback:${orderId}:${to}` },
+      update: {},
+      create: {
+        jobName: "reseller-callback",
+        idempotencyKey: `reseller-callback:${orderId}:${to}`,
+        payload: { orderId, status: to },
+      },
+    });
+  }
+
   return { from, to };
 }
+
+const RESELLER_CALLBACK_STATUSES: readonly OrderStatus[] = ["SUCCESS", "FAILED", "REFUNDED"];

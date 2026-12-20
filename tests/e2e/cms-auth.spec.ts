@@ -59,25 +59,35 @@ test("undangan Owner → daftar → wajib 2FA → CMS sesuai peran", async ({ br
   await expect(owner.getByText("Menunggu").first()).toBeVisible();
   await owner.context().close();
 
-  // 2) Orang itu daftar dengan email undangan → CMS mengarahkan ke pendaftaran 2FA.
+  // 2) Orang itu daftar dengan email undangan. Sesi dari toko → setup 2FA meminta password sekali.
   const page = await (await browser.newContext()).newPage();
   await signUpVerified(page, { email, name: "Uji Tim CS" });
   await page.goto("/id/cms");
-  await expect(page).toHaveURL(/\/id\/account\/settings\?cms2fa=1$/);
-  await expect(page.getByRole("alert").filter({ hasText: "Akses CMS mewajibkan" })).toBeVisible();
+  await expect(page).toHaveURL(/\/id\/cms\/setup-2fa$/);
+  await expect(page.getByRole("button", { name: "Tampilkan kode QR" })).toBeVisible();
 
-  // 3) Aktifkan 2FA → CMS terbuka, menu sesuai peran CS (tanpa Katalog & Pengaturan).
-  await page.getByRole("button", { name: "Aktifkan" }).click();
-  await page.getByRole("dialog").locator("input[name=password]").fill(PASSWORD);
-  await page.getByRole("dialog").getByRole("button", { name: "Lanjut" }).click();
-  const setup = page.getByRole("dialog");
-  const secret = (await setup.locator(".t-mono").first().innerText()).trim();
-  await setup.locator("input[name=code]").fill(totp(secret));
-  await setup.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
+  // 3) Login lewat CMS → QR & kunci langsung tampil (tanpa klik "Aktifkan", tanpa password lagi).
+  await page.getByRole("button", { name: "Keluar & ganti akun" }).click();
+  await expect(page).toHaveURL(/\/id\/cms\/login$/);
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill(PASSWORD);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/\/id\/cms\/setup-2fa$/, { timeout: 20_000 });
+  await expect(
+    page.getByRole("img", { name: "Kode QR untuk aplikasi autentikator" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Buka langsung di aplikasi autentikator" }),
+  ).toHaveAttribute("href", /^otpauth:\/\/totp\//);
+  await page.getByRole("tab", { name: "Masukkan kunci" }).click();
+  const secret = (await page.locator(".t-mono").first().innerText()).replace(/\s/g, "");
+  await page.locator("input[name=code]").fill(totp(secret));
+  await page.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
   await expect(page.getByRole("heading", { name: "Simpan kode cadangan" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("link", { name: "Buka CMS" })).toBeVisible();
-  await page.getByRole("link", { name: "Buka CMS" }).click();
+  await expect(page.locator("ul.font-mono li")).toHaveCount(10);
+
+  // 4) CMS terbuka, menu sesuai peran CS (tanpa Katalog & Pengaturan).
+  await page.getByRole("link", { name: "Masuk ke CMS" }).click();
   await expect(page).toHaveURL(/\/id\/cms$/);
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: /Katalog/ })).toHaveCount(0);
