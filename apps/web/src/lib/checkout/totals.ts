@@ -11,10 +11,16 @@
 
 import type { L10n } from "@/components/store/types";
 
-export type PaymentGroup = "QRIS" | "EWALLET" | "VA" | "RETAIL";
+export type PaymentGroup = "BALANCE" | "QRIS" | "EWALLET" | "VA" | "RETAIL";
 
-/** Urutan grup di checkout (CHK-11). "Saldo Rusydani" menyusul di Batch 07. */
-export const PAYMENT_GROUPS: readonly PaymentGroup[] = ["QRIS", "EWALLET", "VA", "RETAIL"];
+/** Urutan grup di checkout (CHK-11). */
+export const PAYMENT_GROUPS: readonly PaymentGroup[] = [
+  "BALANCE",
+  "QRIS",
+  "EWALLET",
+  "VA",
+  "RETAIL",
+];
 
 export type PayMethod = {
   code: string;
@@ -39,6 +45,37 @@ export type MethodQuote = {
 };
 
 const BP = 10_000n;
+
+/** Hitung maks poin yang bisa ditukar (PRD §7.6: maks 50% subtotal atau maxBp). */
+export function maxRedeemablePoints(
+  subtotal: bigint,
+  availablePoints: number,
+  maxBp = 5000,
+  valueIdr = 1,
+): number {
+  if (subtotal <= 0n || availablePoints <= 0 || maxBp <= 0 || valueIdr <= 0) return 0;
+  const maxDiscount = (subtotal * BigInt(maxBp)) / BP;
+  const maxBySub = Number(maxDiscount / BigInt(valueIdr));
+  return Math.max(0, Math.min(availablePoints, maxBySub));
+}
+
+export function pointDiscountAmount(pointsUsed: number, valueIdr = 1): bigint {
+  if (pointsUsed <= 0 || valueIdr <= 0) return 0n;
+  return BigInt(Math.trunc(pointsUsed)) * BigInt(valueIdr);
+}
+
+/** Hitung diskon promo bigint tanpa float (PERCENT memakai basis poin, 1000 = 10%). */
+export function computePromoDiscount(
+  promo: { type: "PERCENT" | "FLAT"; value: bigint; maxDiscount: bigint },
+  subtotal: bigint,
+): bigint {
+  if (subtotal <= 0n || promo.value <= 0n) return 0n;
+  let disc = promo.type === "FLAT" ? promo.value : (subtotal * promo.value) / BP;
+  if (promo.type === "PERCENT" && promo.maxDiscount > 0n && disc > promo.maxDiscount) {
+    disc = promo.maxDiscount;
+  }
+  return disc > subtotal ? subtotal : disc;
+}
 
 /** ceil(a / b) untuk a ≥ 0, b > 0 — tanpa float. */
 export function ceilDiv(a: bigint, b: bigint): bigint {

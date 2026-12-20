@@ -1,0 +1,61 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import type { FormState } from "@/components/cms/form-state";
+import { fail, safeLocale } from "@/server/cms-actions";
+import { actionActor } from "@/server/cms-auth";
+import { ForbiddenError } from "@/server/policy";
+import { updateBatch07Settings } from "@/server/settings";
+
+export async function saveStoreSettingsAction(
+  locale: string,
+  _state: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const actor = await actionActor();
+  if (!actor) return fail({ _form: "forbidden" });
+
+  const resellerMode = fd.get("resellerMode") === "MANUAL" ? "MANUAL" : "FEE";
+  const rawFee = String(fd.get("resellerActivationFee") ?? "100000").replace(/[.,\s]/g, "");
+  const rawThreshold = String(fd.get("csRefundThreshold") ?? "100000").replace(/[.,\s]/g, "");
+  const rawMaxBp = Number(fd.get("pointsRedeemMaxBp") ?? "5000");
+  const rawFraudThresh = String(fd.get("fraudNewAccountThreshold") ?? "1000000").replace(
+    /[.,\s]/g,
+    "",
+  );
+  const rawTrustMin = Number(fd.get("homeTrustMinTransactions") ?? "5");
+  const autoRefundFailed = fd.get("autoRefundFailed") === "on";
+  const pointsEarnEnabled = fd.get("pointsEarnEnabled") === "on";
+
+  if (!/^\d{1,12}$/.test(rawFee)) return fail({ resellerActivationFee: "money" });
+  if (!/^\d{1,12}$/.test(rawThreshold)) return fail({ csRefundThreshold: "money" });
+  if (!Number.isInteger(rawMaxBp) || rawMaxBp < 0 || rawMaxBp > 10_000) {
+    return fail({ pointsRedeemMaxBp: "range" });
+  }
+  if (!/^\d{1,12}$/.test(rawFraudThresh)) return fail({ fraudNewAccountThreshold: "money" });
+  if (!Number.isInteger(rawTrustMin) || rawTrustMin < 1 || rawTrustMin > 100_000) {
+    return fail({ homeTrustMinTransactions: "range" });
+  }
+
+  try {
+    await updateBatch07Settings(actor, {
+      resellerMode,
+      resellerActivationFee: BigInt(rawFee),
+      csRefundThreshold: BigInt(rawThreshold),
+      autoRefundFailed,
+      pointsEarnEnabled,
+      pointsRedeemMaxBp: rawMaxBp,
+      fraudNewAccountThreshold: BigInt(rawFraudThresh),
+      homeTrustMinTransactions: rawTrustMin,
+    });
+    const loc = safeLocale(locale);
+    revalidatePath(`/${loc}/cms/settings/store`, "page");
+    revalidatePath(`/${loc}/account/reseller`, "page");
+    revalidatePath(`/${loc}`, "page");
+    return { status: "saved", errors: {}, at: Date.now() };
+  } catch (err) {
+    if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
+    return fail({ _form: "failed" });
+  }
+}

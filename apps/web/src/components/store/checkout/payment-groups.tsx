@@ -32,6 +32,7 @@ export function PaymentGroups({
   selected,
   openGroups,
   hasItem,
+  walletInfo,
   locale,
   onToggleGroup,
   onSelect,
@@ -42,6 +43,7 @@ export function PaymentGroups({
   selected: string | null;
   openGroups: ReadonlySet<PaymentGroup>;
   hasItem: boolean;
+  walletInfo?: { balance: bigint; verified: boolean } | null;
   locale: Locale;
   onToggleGroup: (group: PaymentGroup) => void;
   onSelect: (code: string) => void;
@@ -56,6 +58,7 @@ export function PaymentGroups({
         <p className="mb-3 text-[13px] leading-5 text-fog">{t("checkout.payment.pickItemFirst")}</p>
       ) : null}
       {PAYMENT_GROUPS.map((group) => {
+        if (group === "BALANCE" && !walletInfo) return null;
         const list = methods.filter((m) => m.group === group);
         if (list.length === 0) return null;
         const open = openGroups.has(group);
@@ -74,7 +77,9 @@ export function PaymentGroups({
                 aria-hidden="true"
                 className="ml-auto truncate text-[11px] font-semibold text-fog max-[600px]:hidden"
               >
-                {list.map((m) => logoText(m.name[locale])).join(" · ")}
+                {group === "BALANCE" && walletInfo
+                  ? formatMoney(walletInfo.balance, locale)
+                  : list.map((m) => logoText(m.name[locale])).join(" · ")}
               </span>
               <ChevronDown
                 size={18}
@@ -101,6 +106,7 @@ export function PaymentGroups({
                     quote={quotes[m.code]}
                     cheapest={cheapest === m.code}
                     selected={selected === m.code}
+                    walletInfo={group === "BALANCE" ? walletInfo : undefined}
                     locale={locale}
                     onSelect={() => onSelect(m.code)}
                   />
@@ -119,6 +125,7 @@ function PayOption({
   quote,
   cheapest,
   selected,
+  walletInfo,
   locale,
   onSelect,
 }: {
@@ -126,16 +133,22 @@ function PayOption({
   quote: MethodQuote | undefined;
   cheapest: boolean;
   selected: boolean;
+  walletInfo?: { balance: bigint; verified: boolean } | null;
   locale: Locale;
   onSelect: () => void;
 }) {
   const t = createTranslator(locale);
   const blocked = quote?.blocked ?? null;
+  const walletShort =
+    method.group === "BALANCE" &&
+    walletInfo &&
+    (!walletInfo.verified || (quote && walletInfo.balance < quote.total));
+  const disabled = Boolean(blocked || walletShort);
   return (
     <button
       type="button"
       aria-pressed={selected}
-      disabled={Boolean(blocked)}
+      disabled={disabled}
       data-method={method.code}
       onClick={onSelect}
       className={cx(
@@ -178,6 +191,12 @@ function PayOption({
             {t(blocked.kind === "min" ? "checkout.payment.min" : "checkout.payment.max", {
               amount: formatMoney(blocked.amount, locale),
             })}
+          </span>
+        ) : walletShort && walletInfo ? (
+          <span className="text-[13px] leading-5 font-normal text-peach">
+            {!walletInfo.verified
+              ? t("checkout.payment.verifyFirst")
+              : t("checkout.payment.insufficientBalance")}
           </span>
         ) : quote ? (
           <>

@@ -7,12 +7,15 @@ import { TextField } from "@/components/ui/text-field";
 import { createTranslator, type Locale } from "@/i18n";
 import { isValidEmail, normalizeWhatsApp, validateAccount } from "@/lib/checkout/account";
 import {
+  maxRedeemablePoints,
   PAYMENT_GROUPS,
+  pointDiscountAmount,
   quoteMethods,
   type PaymentGroup,
   type PayMethod,
 } from "@/lib/checkout/totals";
 import { cx } from "@/lib/cx";
+import { formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutItem, ProductDetail } from "@/server/catalog/product";
 
 import { AccountStep, needsManualConfirm, type IdCheck } from "./account-step";
@@ -25,11 +28,20 @@ import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { Step } from "./step";
 
+export type PublicPromoChip = {
+  code: string;
+  description: { id: string; en: string };
+};
+
 /** Pembeli yang masuk (CHK-04/16). `null` = tamu: checkout tidak berubah. */
 export type CheckoutViewer = {
   /** WhatsApp dari profil, format tampil (+62…), atau "" bila belum diisi. */
   whatsapp: string;
   email: string;
+  emailVerified?: boolean;
+  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
+  balance?: string;
+  availablePoints?: number;
   /** ID tersimpan untuk game ini; `values` hanya berisi kunci field produk. */
   saved: SavedOption[];
   canSaveMore: boolean;
@@ -72,6 +84,8 @@ export function Checkout({
   locale,
   viewer = null,
   initialSavedId,
+  publicPromos = [],
+  pointsConfig = { maxBp: 5000, valueIdr: 1 },
   children,
 }: {
   product: ProductDetail;
@@ -80,6 +94,8 @@ export function Checkout({
   viewer?: CheckoutViewer | null;
   /** `?id=` dari Akun › ID game → field akun langsung terisi ID itu. */
   initialSavedId?: string;
+  publicPromos?: PublicPromoChip[];
+  pointsConfig?: { maxBp: number; valueIdr: number };
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
 }) {
@@ -184,20 +200,124 @@ export function Checkout({
   }, [product.groups, itemId]);
   const subtotal = item ? item.price : null;
 
-  // ---------------------------------------------------------------- langkah 3: pembayaran
+  // ---------------------------------------------------------------- langkah 4: promo
+  const [promo, setPromo] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    discount: bigint;
+    description: { id: string; en: string };
+  } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoChecking, setPromoChecking] = useState(false);
+
+  function mapPromoError(code?: string, minSubtotal?: string): string {
+    const clean = (code ?? "").replace(/^PROMO_/, "");
+    switch (clean) {
+      case "NOT_FOUND":
+        return t("checkout.promo.errors.NOT_FOUND");
+      case "INACTIVE":
+        return t("checkout.promo.errors.INACTIVE");
+      case "NOT_STARTED":
+        return t("checkout.promo.errors.NOT_STARTED");
+      case "EXPIRED":
+        return t("checkout.promo.errors.EXPIRED");
+      case "QUOTA_EXHAUSTED":
+        return t("checkout.promo.errors.QUOTA_EXHAUSTED");
+      case "USER_QUOTA_EXHAUSTED":
+        return t("checkout.promo.errors.USER_QUOTA_EXHAUSTED");
+      case "MIN_SUBTOTAL":
+        return t("checkout.promo.errors.MIN_SUBTOTAL", {
+          min: minSubtotal ? formatMoney(BigInt(minSubtotal), locale) : "–",
+        });
+      case "INVALID_SCOPE":
+        return t("checkout.promo.errors.INVALID_SCOPE");
+      case "NEW_USER_ONLY":
+        return t("checkout.promo.errors.NEW_USER_ONLY");
+      case "NOT_COMBINABLE_WITH_FLASH_SALE":
+        return t("checkout.promo.errors.NOT_COMBINABLE_WITH_FLASH_SALE");
+      default:
+        return t("checkout.promo.errors.GENERIC");
+    }
+  }
+
+  // ---------------------------------------------------------------- langkah 3: pembayaran & poin
+  const promoDiscount =
+    appliedPromo && subtotal !== null
+      ? appliedPromo.discount > subtotal
+        ? subtotal
+        : appliedPromo.discount
+      : 0n;
+  const subtotalAfterPromo =
+    subtotal !== null ? (subtotal > promoDiscount ? subtotal - promoDiscount : 0n) : null;
+
+  const [usePoints, setUsePoints] = useState(false);
+  const availPoints = viewer?.availablePoints ?? 0;
+  const maxPts = useMemo(() => {
+    if (subtotalAfterPromo === null || availPoints <= 0) return 0;
+    return maxRedeemablePoints(
+      subtotalAfterPromo,
+      availPoints,
+      pointsConfig.maxBp,
+      pointsConfig.valueIdr,
+    );
+  }, [subtotalAfterPromo, availPoints, pointsConfig.maxBp, pointsConfig.valueIdr]);
+  const pointsUsed = usePoints ? maxPts : 0;
+  const pointsDiscount = pointDiscountAmount(pointsUsed, pointsConfig.valueIdr);
+  const netSubtotal =
+    subtotalAfterPromo !== null
+      ? subtotalAfterPromo > pointsDiscount
+        ? subtotalAfterPromo - pointsDiscount
+        : 0n
+      : null;
+
+  const walletInfo = useMemo(
+    () =>
+      viewer
+        ? {
+            balance: BigInt(viewer.balance ?? "0"),
+            verified: Boolean(viewer.emailVerified),
+          }
+        : null,
+    [viewer],
+  );
+
   const [method, setMethod] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<PaymentGroup>>(() => {
-    const first = PAYMENT_GROUPS.find((g) => methods.some((m) => m.group === g));
-    return new Set(first ? [first] : []);
+    const initial: PaymentGroup[] = [];
+    if (viewer && methods.some((m) => m.group === "BALANCE")) initial.push("BALANCE");
+    const firstGateway = PAYMENT_GROUPS.find(
+      (g) => g !== "BALANCE" && methods.some((m) => m.group === g),
+    );
+    if (firstGateway) initial.push(firstGateway);
+    return new Set(initial);
   });
-  const { quotes, cheapest } = useMemo(() => quoteMethods(methods, subtotal), [methods, subtotal]);
+  const { quotes, cheapest } = useMemo(() => {
+    const usable = walletInfo ? methods : methods.filter((m) => m.group !== "BALANCE");
+    const base = quoteMethods(usable, netSubtotal);
+    const balMethod = usable.find((m) => m.group === "BALANCE");
+    const balQuote = balMethod ? base.quotes[balMethod.code] : undefined;
+    const balDisabled =
+      balMethod &&
+      (!walletInfo ||
+        !walletInfo.verified ||
+        (balQuote ? walletInfo.balance < balQuote.total : false));
+    if (balDisabled && base.cheapest === balMethod?.code) {
+      const alt = quoteMethods(
+        usable.filter((m) => m.group !== "BALANCE"),
+        netSubtotal,
+      );
+      return { quotes: base.quotes, cheapest: alt.cheapest };
+    }
+    return base;
+  }, [methods, netSubtotal, walletInfo]);
   const methodObj = methods.find((m) => m.code === method) ?? null;
   const quote = method ? quotes[method] : undefined;
-  const paymentDone = methodObj !== null && !quote?.blocked;
+  const balanceBlocked =
+    methodObj?.group === "BALANCE" &&
+    (!walletInfo || !walletInfo.verified || (quote ? walletInfo.balance < quote.total : false));
+  const paymentDone = methodObj !== null && !quote?.blocked && !balanceBlocked;
 
-  // ---------------------------------------------------------------- langkah 4–5
-  const [promo, setPromo] = useState("");
-  const [promoTried, setPromoTried] = useState(false);
+  // ---------------------------------------------------------------- langkah 5: kontak
   const [wa, setWa] = useState(viewer?.whatsapp ?? "");
   const [waTouched, setWaTouched] = useState(false);
   const [email, setEmail] = useState(viewer?.email ?? "");
@@ -206,9 +326,105 @@ export function Checkout({
   const emailOk = isValidEmail(email);
   const contactDone = waNorm !== null && emailOk;
 
+  async function applyPromoCode(rawCode: string) {
+    const clean = rawCode.trim().toUpperCase();
+    if (!clean) return;
+    if (!item) {
+      setPromoError(t("checkout.promo.selectItemFirst"));
+      return;
+    }
+    setPromoChecking(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/promo/check", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          code: clean,
+          game: product.slug,
+          sku: item.code,
+          method: methodObj?.code,
+          whatsapp: waNorm ?? undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        code?: string;
+        discount?: string;
+        minSubtotal?: string;
+        description?: { id: string; en: string };
+      } | null;
+      if (!res.ok || !data?.ok || !data.discount) {
+        setAppliedPromo(null);
+        setPromoError(mapPromoError(data?.code, data?.minSubtotal));
+        return;
+      }
+      setAppliedPromo({
+        code: data.code ?? clean,
+        discount: BigInt(data.discount),
+        description: data.description ?? { id: "", en: "" },
+      });
+      setPromo(data.code ?? clean);
+      setPromoError(null);
+    } catch {
+      setPromoError(t("checkout.promo.errors.GENERIC"));
+    } finally {
+      setPromoChecking(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!appliedPromo || !item) return;
+    const ctrl = new AbortController();
+    const code = appliedPromo.code;
+    fetch("/api/promo/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        code,
+        game: product.slug,
+        sku: item.code,
+        method: methodObj?.code,
+        whatsapp: waNorm ?? undefined,
+      }),
+      signal: ctrl.signal,
+    })
+      .then((r) => r.json())
+      .then(
+        (data: {
+          ok?: boolean;
+          code?: string;
+          discount?: string;
+          minSubtotal?: string;
+          description?: { id: string; en: string };
+        }) => {
+          if (ctrl.signal.aborted) return;
+          if (!data?.ok || !data.discount) {
+            setAppliedPromo(null);
+            setPromoError(mapPromoError(data?.code, data?.minSubtotal));
+            return;
+          }
+          setAppliedPromo((prev) =>
+            prev && prev.code === code
+              ? {
+                  code,
+                  discount: BigInt(data.discount!),
+                  description: data.description ?? prev.description,
+                }
+              : prev,
+          );
+        },
+      )
+      .catch(() => {
+        // Abaikan jika dibatalkan saat pindah halaman.
+      });
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.code, methodObj?.code, waNorm]);
+
   // ---------------------------------------------------------------- ringkasan
-  const fee = quote && subtotal !== null ? quote.fee : null;
-  const total = quote && subtotal !== null ? quote.total : (subtotal ?? 0n);
+  const fee = quote && netSubtotal !== null ? quote.fee : null;
+  const total = quote && netSubtotal !== null ? quote.total : (netSubtotal ?? 0n);
   const missing: MissingStep[] = [];
   if (!accountDone) missing.push({ id: STEP.account, label: t("checkout.steps.account") });
   if (!item) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
@@ -242,6 +458,7 @@ export function Checkout({
   const [agreed, setAgreed] = useState(false);
   const [submit, setSubmit] = useState<SubmitState>("idle");
   const [updatedTotal, setUpdatedTotal] = useState<bigint | null>(null);
+  const [orderPromoError, setOrderPromoError] = useState<string | null>(null);
   const idemKey = useRef("");
 
   function onBuy() {
@@ -256,6 +473,7 @@ export function Checkout({
     idemKey.current = newKey();
     setAgreed(false);
     setUpdatedTotal(null);
+    setOrderPromoError(null);
     setSubmit("idle");
     setConfirmOpen(true);
   }
@@ -291,6 +509,8 @@ export function Checkout({
           whatsapp: waNorm,
           email: email.trim() || undefined,
           locale,
+          pointsUsed: pointsUsed > 0 ? pointsUsed : undefined,
+          promoCode: appliedPromo ? appliedPromo.code : undefined,
           expectedTotal: total.toString(),
         }),
       });
@@ -308,10 +528,27 @@ export function Checkout({
         );
         return;
       }
+      if (res.status === 400 && data?.status?.startsWith("PROMO_")) {
+        const msg = mapPromoError(data.status);
+        setAppliedPromo(null);
+        setPromoError(msg);
+        setOrderPromoError(msg);
+        setSubmit("promoInvalid");
+        return;
+      }
       if (res.status === 409 && data?.status === "PRICE_CHANGED") {
         setUpdatedTotal(data.currentTotal ? BigInt(data.currentTotal) : null);
         setSubmit("priceChanged");
         router.refresh();
+        return;
+      }
+      if (res.status === 409 && data?.status === "INSUFFICIENT_BALANCE") {
+        setSubmit("insufficientBalance");
+        router.refresh();
+        return;
+      }
+      if (res.status === 403 && data?.status === "BLOCKED") {
+        setSubmit("blocked");
         return;
       }
       if (res.status === 429) {
@@ -334,6 +571,8 @@ export function Checkout({
     accountLabel,
     methodName,
     subtotal,
+    promoDiscount,
+    pointsDiscount,
     fee,
     total,
     missing,
@@ -420,6 +659,7 @@ export function Checkout({
               selected={method}
               openGroups={openGroups}
               hasItem={item !== null}
+              walletInfo={walletInfo}
               locale={locale}
               onToggleGroup={(g) =>
                 setOpenGroups((prev) => {
@@ -431,52 +671,143 @@ export function Checkout({
               }
               onSelect={setMethod}
             />
+            {viewer && (viewer.availablePoints ?? 0) > 0 ? (
+              <div className="mt-3 border border-steel bg-carbon px-4 py-3">
+                <label className="flex cursor-pointer items-center gap-3 text-[14px]">
+                  <input
+                    type="checkbox"
+                    data-testid="checkout-use-points"
+                    checked={usePoints}
+                    disabled={maxPts <= 0}
+                    onChange={(e) => setUsePoints(e.target.checked)}
+                    className="size-4 accent-volt"
+                  />
+                  <span className="font-medium">{t("checkout.points.use")}</span>
+                  <span className="num ml-auto text-[13px] text-fog">
+                    {t("checkout.points.available", {
+                      points: formatInteger(viewer.availablePoints ?? 0, locale),
+                    })}
+                    {maxPts > 0
+                      ? ` · -${formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}`
+                      : ""}
+                  </span>
+                </label>
+              </div>
+            ) : null}
           </Step>
 
           <Step
             id={STEP.promo}
             n={4}
             title={t("checkout.steps.promo")}
-            done
+            done={appliedPromo !== null}
             doneLabel={t("checkout.stepDone")}
             aside={t("checkout.optional")}
           >
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (promo.trim()) setPromoTried(true);
-              }}
-            >
-              <label htmlFor="promo" className="sr-only">
-                {t("checkout.promo.label")}
-              </label>
-              <div className="flex h-12 flex-1 items-center border border-steel bg-graphite transition-colors duration-[140ms] focus-within:border-bone">
-                <input
-                  id="promo"
-                  value={promo}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={t("checkout.promo.placeholder")}
-                  onChange={(e) => {
-                    setPromo(e.target.value.toUpperCase());
-                    setPromoTried(false);
+            {appliedPromo ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-volt bg-carbon px-4 py-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="font-mono text-[14px] font-bold text-volt"
+                      data-testid="promo-applied-code"
+                    >
+                      {appliedPromo.code}
+                    </span>
+                    <span className="num text-[13px] font-semibold text-peach">
+                      −{formatMoney(promoDiscount, locale)}
+                    </span>
+                  </div>
+                  {appliedPromo.description[locale] ? (
+                    <p className="mt-0.5 text-[12px] text-fog">
+                      {appliedPromo.description[locale]}
+                    </p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  data-testid="promo-remove"
+                  onClick={() => {
+                    setAppliedPromo(null);
+                    setPromoError(null);
                   }}
-                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 uppercase outline-none placeholder:text-ash placeholder:normal-case"
-                />
+                  className="h-9 border border-steel px-3 text-[13px] font-semibold text-fog transition-colors duration-[140ms] hover:border-bone hover:text-bone"
+                >
+                  {t("checkout.promo.remove")}
+                </button>
               </div>
-              <button
-                type="submit"
-                className="h-12 border border-steel px-5 font-semibold transition-colors duration-[140ms] hover:border-bone"
-              >
-                {t("checkout.promo.apply")}
-              </button>
-            </form>
+            ) : (
+              <>
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void applyPromoCode(promo);
+                  }}
+                >
+                  <label htmlFor="promo" className="sr-only">
+                    {t("checkout.promo.label")}
+                  </label>
+                  <div className="flex h-12 flex-1 items-center border border-steel bg-graphite transition-colors duration-[140ms] focus-within:border-bone">
+                    <input
+                      id="promo"
+                      value={promo}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder={t("checkout.promo.placeholder")}
+                      onChange={(e) => {
+                        setPromo(e.target.value.toUpperCase());
+                        setPromoError(null);
+                      }}
+                      className="h-full min-w-0 flex-1 bg-transparent px-3.5 uppercase outline-none placeholder:text-ash placeholder:normal-case"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={promoChecking}
+                    className="h-12 border border-steel px-5 font-semibold transition-colors duration-[140ms] hover:border-bone disabled:opacity-50"
+                  >
+                    {promoChecking ? t("checkout.promo.checking") : t("checkout.promo.apply")}
+                  </button>
+                </form>
+                {publicPromos.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] text-fog">{t("checkout.promo.publicTitle")}</span>
+                    {publicPromos.map((p) => (
+                      <button
+                        key={p.code}
+                        type="button"
+                        data-testid={`promo-chip-${p.code}`}
+                        onClick={() => {
+                          setPromo(p.code);
+                          void applyPromoCode(p.code);
+                        }}
+                        className="border border-steel bg-carbon px-2.5 py-1 font-mono text-[12px] font-semibold text-bone transition-colors duration-[140ms] hover:border-volt hover:text-volt"
+                        title={p.description[locale]}
+                      >
+                        {p.code}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            )}
             <p
               role="status"
-              className={cx("mt-1.5 text-[13px] leading-5 text-fog", !promoTried && "sr-only")}
+              data-testid="promo-status"
+              className={cx(
+                "mt-1.5 text-[13px] leading-5",
+                promoError ? "text-peach" : appliedPromo ? "text-volt" : "sr-only",
+              )}
             >
-              {promoTried ? t("checkout.promo.unavailable") : ""}
+              {promoError
+                ? promoError
+                : appliedPromo
+                  ? t("checkout.promo.applied", {
+                      code: appliedPromo.code,
+                      amount: formatMoney(promoDiscount, locale),
+                    })
+                  : ""}
             </p>
           </Step>
 
@@ -538,6 +869,22 @@ export function Checkout({
             ? [{ label: t("checkout.confirm.rows.account"), value: accountLabel }]
             : []),
           { label: t("checkout.confirm.rows.method"), value: methodName ?? "–" },
+          ...(promoDiscount > 0n
+            ? [
+                {
+                  label: t("checkout.summary.promoDiscount"),
+                  value: `-${formatMoney(promoDiscount, locale)}`,
+                },
+              ]
+            : []),
+          ...(pointsDiscount > 0n
+            ? [
+                {
+                  label: t("checkout.summary.pointsDiscount"),
+                  value: `-${formatMoney(pointsDiscount, locale)}`,
+                },
+              ]
+            : []),
           { label: t("checkout.confirm.rows.whatsapp"), value: waNorm ? `+${waNorm}` : "–" },
         ]}
         total={total}
@@ -546,6 +893,7 @@ export function Checkout({
         agreed={agreed}
         submit={submit}
         updatedTotal={updatedTotal}
+        promoErrorText={orderPromoError}
         locale={locale}
         onAgree={setAgreed}
         onClose={() => setConfirmOpen(false)}

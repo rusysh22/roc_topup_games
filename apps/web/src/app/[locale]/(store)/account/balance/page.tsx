@@ -1,17 +1,13 @@
-import { Wallet } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { Panel, SectionHeader } from "@/components/account/parts";
-import { EmptyState } from "@/components/ui/empty-state";
-import { createTranslator } from "@/i18n";
+import { BalancePanel, type SerializedPayMethod } from "@/components/account/balance-panel";
 import { isLocale } from "@/i18n/config";
-import { formatMoney } from "@/lib/format";
+import { db } from "@/server/db";
+import { getStoreSettings } from "@/server/settings";
 import { requireUser } from "@/server/user-session";
+import { getWalletBalance, listWalletEntries } from "@/server/wallet/ledger";
+import { listUserTopups } from "@/server/wallet/topup";
 
-/**
- * Saldo — ACC-05. Ledger saldo & isi saldo via gateway = Batch 07 → saldo 0 + "segera hadir".
- * Tidak ada tombol isi saldo palsu.
- */
 export default async function AccountBalancePage({
   params,
 }: {
@@ -19,27 +15,62 @@ export default async function AccountBalancePage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = createTranslator(locale);
-  await requireUser(locale, `/${locale}/account/balance`);
+  const { user } = await requireUser(locale, `/${locale}/account/balance`);
+
+  const [balance, entries, pendingTopups, settings, methodRows] = await Promise.all([
+    getWalletBalance(user.id),
+    listWalletEntries(user.id, { take: 50 }),
+    listUserTopups(user.id, 5),
+    getStoreSettings(),
+    db.paymentMethod.findMany({
+      where: { active: true, group: { not: "BALANCE" } },
+      orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+    }),
+  ]);
+
+  const methods: SerializedPayMethod[] = methodRows.map((m) => ({
+    code: m.code,
+    group: m.group,
+    name: { id: m.nameId, en: m.nameEn || m.nameId },
+    feeFlat: m.feeFlat.toString(),
+    feeBp: m.feeBp,
+    feePaidBy: m.feePaidBy,
+    minAmount: m.minAmount.toString(),
+    maxAmount: m.maxAmount.toString(),
+  }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <SectionHeader as="h1" title={t("account.balance.title")} />
-      <Panel labelledBy="bal-current">
-        <h2 id="bal-current" className="text-[13px] leading-5 text-fog">
-          {t("account.balance.current")}
-        </h2>
-        <p className="t-display mt-1">{formatMoney(0n, locale)}</p>
-        <p className="mt-1 text-[13px] leading-5 text-fog">{t("account.balance.note")}</p>
-      </Panel>
-      <Panel labelledBy="bal-history">
-        <SectionHeader id="bal-history" title={t("account.balance.historyTitle")} />
-        <EmptyState
-          icon={Wallet}
-          title={t("accountLive.soon")}
-          description={t("accountLive.balanceSoon")}
-        />
-      </Panel>
-    </div>
+    <BalancePanel
+      locale={locale}
+      balance={balance.toString()}
+      emailVerified={user.emailVerified}
+      topupMin={settings.walletTopupMin.toString()}
+      topupMax={settings.walletTopupMax.toString()}
+      sandboxAllowed={process.env.NODE_ENV !== "production"}
+      methods={methods}
+      entries={entries.map((e) => ({
+        id: e.id,
+        type: e.type,
+        amount: e.amount.toString(),
+        balanceAfter: e.balanceAfter.toString(),
+        refType: e.refType,
+        refId: e.refId,
+        note: e.note,
+        createdAt: e.createdAt.toISOString(),
+      }))}
+      pendingTopups={pendingTopups
+        .filter((p) => p.status === "PENDING")
+        .map((p) => ({
+          id: p.id,
+          invoice: p.invoice,
+          total: p.total.toString(),
+          methodCode: p.methodCode,
+          gateway: p.gateway,
+          qrString: p.qrString,
+          vaNumber: p.vaNumber,
+          payCode: p.payCode,
+          expiresAt: p.expiresAt.toISOString(),
+        }))}
+    />
   );
 }

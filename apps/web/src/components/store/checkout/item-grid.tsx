@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { formatInteger, formatMoney } from "@/lib/format";
+import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
 
 import { SubTabs } from "./sub-tabs";
@@ -64,6 +64,7 @@ export function ItemGrid({
               locale={locale}
               onSelect={() => onSelect(item)}
               bestLabel={t("checkout.item.bestSeller")}
+              flashLabel={t("checkout.item.flash")}
               deliveryLabel={t(`checkout.item.delivery.${item.delivery}`)}
               bonusLabel={
                 item.bonusQty > 0
@@ -87,6 +88,7 @@ function ItemCard({
   locale,
   onSelect,
   bestLabel,
+  flashLabel,
   deliveryLabel,
   bonusLabel,
 }: {
@@ -95,10 +97,13 @@ function ItemCard({
   locale: Locale;
   onSelect: () => void;
   bestLabel: string;
+  flashLabel: string;
   deliveryLabel: string;
   bonusLabel: string | null;
 }) {
   const qty = item.baseQty + item.bonusQty;
+  const hasDiscount = Boolean(item.compareAtPrice && item.compareAtPrice > item.price);
+  const pct = hasDiscount ? discountPercent(item.price, item.compareAtPrice!) : 0;
   return (
     <button
       type="button"
@@ -130,10 +135,10 @@ function ItemCard({
         <span
           className={cx(
             "t-micro absolute top-3 right-4 max-[600px]:static max-[600px]:mb-1 max-[600px]:self-end",
-            item.bestSeller ? "text-volt" : "text-fog",
+            item.flashSale ? "text-peach" : item.bestSeller ? "text-volt" : "text-fog",
           )}
         >
-          {item.bestSeller ? bestLabel : deliveryLabel}
+          {item.flashSale ? flashLabel : item.bestSeller ? bestLabel : deliveryLabel}
         </span>
         <span className="flex items-center gap-2.5 pr-14 max-[600px]:pr-0">
           <span aria-hidden="true" className={cx("gem", qty > 300 && "many")} />
@@ -144,7 +149,23 @@ function ItemCard({
         <span className="text-[12px] leading-4 text-fog">
           {qty > 1 ? (bonusLabel ?? item.name[locale]) : " "}
         </span>
-        <span className="num mt-auto pt-2.5 font-semibold">{formatMoney(item.price, locale)}</span>
+        <span className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2.5">
+          <span className={cx("num font-semibold", hasDiscount && "text-peach")}>
+            {formatMoney(item.price, locale)}
+          </span>
+          {hasDiscount && item.compareAtPrice ? (
+            <>
+              <span className="num text-[12px] text-fog line-through">
+                {formatMoney(item.compareAtPrice, locale)}
+              </span>
+              {pct > 0 ? (
+                <span className="num border border-steel px-1 text-[11px] font-semibold text-peach">
+                  −{pct}%
+                </span>
+              ) : null}
+            </>
+          ) : null}
+        </span>
         <span
           aria-hidden="true"
           className={cx(

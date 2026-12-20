@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { DemoOrder, OrderStatus } from "@/fixtures/account";
@@ -5,13 +6,35 @@ import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatDateTimeShortWib, formatMoney } from "@/lib/format";
+import { localePath } from "@/lib/routes";
 
 /**
  * Bagian kecil halaman akun (02 §6.6, 07 §7). Tanpa hook → dipakai server & client component.
  */
 
-/** Kotak inisial 40×40 (mockup `.thumb`) — ikon game sampai aset resmi tersedia (OI-05). */
-export function Thumb({ initials, className }: { initials: string; className?: string }) {
+export type AccountOrderStatus = OrderStatus | "refunded";
+
+/** Kotak sampul 40×40 (mockup `.thumb`): menampilkan gambar game atau inisial fallback. */
+export function Thumb({
+  initials,
+  coverUrl,
+  className,
+}: {
+  initials: string;
+  coverUrl?: string;
+  className?: string;
+}) {
+  if (coverUrl) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("relative size-10 shrink-0 overflow-hidden bg-graphite", className)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={coverUrl} alt="" className="size-full object-cover" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -48,14 +71,15 @@ export function Panel({
  * Status pesanan — 07 §3.2: sukses volt, diproses/menunggu bone + titik berdenyut (P2/P6),
  * gagal peach. Tidak ada warna ketiga; teks dari kamus, bukan nama enum (04 DON'T #10).
  */
-const STATUS_TONE: Record<OrderStatus, string> = {
+const STATUS_TONE: Record<AccountOrderStatus, string> = {
   success: "text-volt",
   processing: "text-bone",
   pending: "text-bone",
   failed: "text-peach",
+  refunded: "text-fog",
 };
 
-export function StatusLabel({ status, locale }: { status: OrderStatus; locale: Locale }) {
+export function StatusLabel({ status, locale }: { status: AccountOrderStatus; locale: Locale }) {
   const t = createTranslator(locale);
   const waiting = status === "processing" || status === "pending";
   return (
@@ -77,12 +101,18 @@ export function StatusLabel({ status, locale }: { status: OrderStatus; locale: L
   );
 }
 
+export type AccountOrderItem = Omit<DemoOrder, "status"> & {
+  status: AccountOrderStatus;
+  coverUrl?: string;
+  href?: string;
+};
+
 /** Baris pesanan: game + item + akun, invoice mono, total & status di kanan. */
-export function OrderRow({ order, locale }: { order: DemoOrder; locale: Locale }) {
+export function OrderRow({ order, locale }: { order: AccountOrderItem; locale: Locale }) {
   const t = createTranslator(locale);
-  return (
-    <li className="flex gap-3 border-t border-steel py-3.5 first:border-t-0 max-[600px]:flex-wrap">
-      <Thumb initials={order.initials} />
+  const inner = (
+    <>
+      <Thumb initials={order.initials} coverUrl={order.coverUrl} />
       <div className="min-w-0 flex-1">
         <p className="font-medium">
           {order.game} <span className="text-fog">·</span> {order.item}
@@ -104,6 +134,24 @@ export function OrderRow({ order, locale }: { order: DemoOrder; locale: Locale }
           </p>
         </div>
       </div>
+    </>
+  );
+
+  if (order.href) {
+    return (
+      <li className="border-t border-steel first:border-t-0">
+        <Link
+          href={localePath(locale, order.href)}
+          className="flex gap-3 py-3.5 transition-colors duration-[140ms] hover:bg-graphite/50 max-[600px]:flex-wrap"
+        >
+          {inner}
+        </Link>
+      </li>
+    );
+  }
+  return (
+    <li className="flex gap-3 border-t border-steel py-3.5 first:border-t-0 max-[600px]:flex-wrap">
+      {inner}
     </li>
   );
 }

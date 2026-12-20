@@ -70,6 +70,9 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
                     banner.imageUrl ? { backgroundImage: `url(${banner.imageUrl})` } : undefined
                   }
                 />
+                {banner.imageUrl ? (
+                  <div aria-hidden="true" className="absolute inset-0 bg-[var(--overlay)]" />
+                ) : null}
                 <div aria-hidden="true" className="grid-texture absolute inset-0" />
                 <div
                   aria-hidden="true"

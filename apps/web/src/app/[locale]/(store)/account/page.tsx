@@ -1,22 +1,24 @@
-import { ChevronRight, ReceiptText } from "lucide-react";
+import { Bell, ChevronRight, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Panel, SectionHeader, Thumb } from "@/components/account/parts";
-import { ButtonLink } from "@/components/ui/button";
+import { OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { formatInteger, formatMoney } from "@/lib/format";
+import { formatDateTimeShortWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { listSavedIds } from "@/server/account/game-ids";
+import { listUserOrders } from "@/server/account/orders";
+import { db } from "@/server/db";
+import { listUserNotifications } from "@/server/notifications/service";
+import { getAvailablePoints } from "@/server/points/ledger";
 import { requireUser } from "@/server/user-session";
+import { getWalletBalance } from "@/server/wallet/ledger";
 
-/**
- * Ringkasan akun — ACC-02 dari data asli. Saldo & poin belum punya ledger (Batch 07) →
- * tampil 0 dengan keterangan "segera hadir", bukan angka contoh. Pesanan: kosong sampai
- * order engine (Batch 05). ID tersimpan: nyata (ACC-04).
- */
+import { markNotificationsReadAction } from "./actions";
+
 export default async function AccountOverviewPage({
   params,
 }: {
@@ -26,7 +28,18 @@ export default async function AccountOverviewPage({
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
   const { user } = await requireUser(locale, `/${locale}/account`);
-  const ids = (await listSavedIds(user.id)).slice(0, 3);
+
+  const [dbUser, ids, balance, points, recentOrders, notifications] = await Promise.all([
+    db.user.findUnique({ where: { id: user.id }, select: { tier: true } }),
+    listSavedIds(user.id).then((list) => list.slice(0, 3)),
+    getWalletBalance(user.id),
+    getAvailablePoints(user.id),
+    listUserOrders(user.id, locale, 5),
+    listUserNotifications(user.id, 10),
+  ]);
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+  const tier = dbUser?.tier ?? user.tier;
+
   const firstName = user.name.split(" ")[0] || user.name;
   const seeAll = (path: string, label: string) => (
     <Link
@@ -47,32 +60,82 @@ export default async function AccountOverviewPage({
           <h2 id="ov-balance" className="text-[13px] leading-5 text-fog">
             {t("account.overview.balance")}
           </h2>
-          <p className="t-num-xl mt-1">{formatMoney(0n, locale)}</p>
-          <p className="mt-auto pt-4 text-[13px] leading-5 text-fog">
-            {t("accountLive.balanceSoon")}
-          </p>
+          <p className="t-num-xl mt-1">{formatMoney(balance, locale)}</p>
+          <div className="mt-auto pt-4">
+            {seeAll("/account/balance", t("accountLive.balance.topupCta"))}
+          </div>
         </Panel>
 
         <Panel labelledBy="ov-points" innerClassName="flex h-full flex-col">
           <h2 id="ov-points" className="text-[13px] leading-5 text-fog">
             {t("account.overview.points")}
           </h2>
-          <p className="t-num-xl mt-1">{formatInteger(0, locale)}</p>
-          <p className="mt-auto pt-4 text-[13px] leading-5 text-fog">
-            {t("accountLive.pointsSoon")}
-          </p>
+          <p className="t-num-xl mt-1">{formatInteger(points, locale)}</p>
+          <div className="mt-auto pt-4">
+            {seeAll("/account/points", t("account.points.historyTitle"))}
+          </div>
         </Panel>
 
         <Panel labelledBy="ov-tier" innerClassName="flex h-full flex-col">
           <h2 id="ov-tier" className="text-[13px] leading-5 text-fog">
             {t("account.tier.label")}
           </h2>
-          <p className="t-num-xl mt-1 text-volt">{t(`account.tier.${user.tier}`)}</p>
-          <p className="mt-auto pt-4 text-[13px] leading-5 text-fog">
-            {t("accountLive.resellerSoon")}
-          </p>
+          <p className="t-num-xl mt-1 text-volt">{t(`account.tier.${tier}`)}</p>
+          <div className="mt-auto pt-4">
+            {seeAll(
+              "/account/reseller",
+              tier === "RESELLER"
+                ? t("accountLive.reseller.activeTitle")
+                : t("accountLive.reseller.upgradeTitle"),
+            )}
+          </div>
         </Panel>
       </div>
+
+      <Panel labelledBy="ov-notifications">
+        <SectionHeader
+          id="ov-notifications"
+          title={
+            unreadCount > 0
+              ? `${t("accountLive.notifications.title")} (${unreadCount})`
+              : t("accountLive.notifications.title")
+          }
+          action={
+            unreadCount > 0 ? (
+              <form action={markNotificationsReadAction.bind(null, locale)}>
+                <Button type="submit" variant="secondary" size="sm">
+                  {t("accountLive.notifications.markAllRead")}
+                </Button>
+              </form>
+            ) : undefined
+          }
+        />
+        {notifications.length === 0 ? (
+          <div className="flex items-center gap-3 text-[14px] text-fog">
+            <Bell size={18} strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("accountLive.notifications.empty")}</span>
+          </div>
+        ) : (
+          <ul className="divide-y divide-steel">
+            {notifications.map((n) => (
+              <li
+                key={n.id}
+                className={n.readAt ? "py-3" : "border-l-2 border-volt bg-void/40 py-3 pl-3"}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-bone">
+                    {n.subject || n.event}
+                  </span>
+                  <time className="text-[12px] text-fog">
+                    {formatDateTimeShortWib(n.createdAt, locale)}
+                  </time>
+                </div>
+                <p className="mt-1 text-[13px] leading-5 text-fog">{n.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <Panel labelledBy="ov-orders">
         <SectionHeader
@@ -80,16 +143,24 @@ export default async function AccountOverviewPage({
           title={t("account.overview.recentOrders")}
           action={seeAll("/account/orders", t("account.overview.seeAll"))}
         />
-        <EmptyState
-          icon={ReceiptText}
-          title={t("accountLive.ordersEmptyTitle")}
-          description={t("accountLive.ordersEmptyMessage")}
-          action={
-            <ButtonLink href={localePath(locale)} variant="secondary" size="sm">
-              {t("accountLive.browseGames")}
-            </ButtonLink>
-          }
-        />
+        {recentOrders.length === 0 ? (
+          <EmptyState
+            icon={ReceiptText}
+            title={t("accountLive.ordersEmptyTitle")}
+            description={t("accountLive.ordersEmptyMessage")}
+            action={
+              <ButtonLink href={localePath(locale)} variant="secondary" size="sm">
+                {t("accountLive.browseGames")}
+              </ButtonLink>
+            }
+          />
+        ) : (
+          <ul>
+            {recentOrders.map((order) => (
+              <OrderRow key={order.invoice} order={order} locale={locale} />
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel labelledBy="ov-ids">
@@ -113,20 +184,13 @@ export default async function AccountOverviewPage({
                   href={localePath(locale, `/topup/${entry.game.slug}`)}
                   className="flex items-center gap-3 border border-steel p-3 transition-colors duration-[140ms] hover:border-bone"
                 >
-                  <Thumb initials={entry.game.initials} />
+                  <Thumb initials={entry.game.initials} coverUrl={entry.game.coverUrl} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{entry.label}</span>
                     <span className="block truncate text-[13px] leading-5 text-fog">
                       {entry.game.name[locale]}
-                      {entry.nickname ? ` · ${entry.nickname}` : ""}
                     </span>
                   </span>
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                    className="text-fog"
-                  />
                 </Link>
               </li>
             ))}

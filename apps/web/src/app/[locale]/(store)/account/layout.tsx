@@ -10,6 +10,7 @@ import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { formatDateWib } from "@/lib/format";
 import { PATH_HEADER, requestedPathWithin } from "@/lib/auth/safe-next";
+import { db } from "@/server/db";
 import { requireUser } from "@/server/user-session";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -32,6 +33,8 @@ export default async function AccountLayout({
   const scope = `/${locale}/account`;
   const here = requestedPathWithin((await headers()).get(PATH_HEADER), scope, scope);
   const { user } = await requireUser(locale, here);
+  const dbUser = await db.user.findUnique({ where: { id: user.id }, select: { tier: true } });
+  const tier = dbUser?.tier ?? user.tier;
 
   return (
     <main>
@@ -47,7 +50,7 @@ export default async function AccountLayout({
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
               <p className="flex flex-wrap items-center gap-2 text-[13px] leading-5 text-fog">
-                <Tag tone="volt">{t(`account.tier.${user.tier}`)}</Tag>
+                <Tag tone="volt">{t(`account.tier.${tier}`)}</Tag>
                 <span className="min-[961px]:hidden">
                   {t("account.memberSince", { date: formatDateWib(user.createdAt, locale) })}
                 </span>

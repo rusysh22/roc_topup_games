@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 
 import type { Locale } from "@/i18n/config";
+import { isLocale } from "@/i18n/config";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/auth/schemas";
 import { normalizeWhatsApp } from "@/lib/checkout/account";
 import { localePath } from "@/lib/routes";
@@ -19,7 +20,8 @@ import {
 import { auth } from "@/server/auth";
 import { apiErrorCode, authHeaders, limitAuth } from "@/server/auth-actions";
 import { db } from "@/server/db";
-import { currentSession } from "@/server/user-session";
+import { markAllUserNotificationsRead } from "@/server/notifications/service";
+import { currentSession, requireUser } from "@/server/user-session";
 
 /**
  * Server action halaman akun. Setiap aksi membaca sesi SENDIRI (bukan dari argumen klien)
@@ -274,4 +276,11 @@ export async function disableTwoFactorAction(
   }
   refreshAccount(locale);
   return { ok: true, message: "account.twoFa.disabled" };
+}
+
+export async function markNotificationsReadAction(locale: string): Promise<void> {
+  if (!isLocale(locale)) return;
+  const { user } = await requireUser(locale, `/${locale}/account`);
+  await markAllUserNotificationsRead(user.id);
+  revalidatePath(`/${locale}/account`);
 }

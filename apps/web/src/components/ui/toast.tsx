@@ -77,7 +77,7 @@ function ToastCard({
   }, [paused, onDismiss, toast.id]);
 
   return (
-    <li
+    <div
       role={toast.tone === "error" ? "alert" : "status"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -120,7 +120,7 @@ function ToastCard({
       >
         <X size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
-    </li>
+    </div>
   );
 }
 
@@ -147,7 +147,7 @@ export function ToastProvider({ locale, children }: { locale: Locale; children: 
         aria-label={t("toast.region")}
         className="pointer-events-none fixed inset-x-4 top-4 z-[60] min-[601px]:inset-x-auto min-[601px]:top-auto min-[601px]:bottom-6 min-[601px]:left-6 min-[601px]:w-[380px]"
       >
-        <ol className="pointer-events-auto flex flex-col gap-2">
+        <div className="pointer-events-auto flex flex-col gap-2">
           {toasts.map((toast) => (
             <ToastCard
               key={toast.id}
@@ -156,7 +156,7 @@ export function ToastProvider({ locale, children }: { locale: Locale; children: 
               onDismiss={dismiss}
             />
           ))}
-        </ol>
+        </div>
       </section>
     </ToastContext.Provider>
   );

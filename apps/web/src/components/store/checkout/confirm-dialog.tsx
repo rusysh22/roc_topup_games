@@ -16,7 +16,16 @@ import { formatMoney } from "@/lib/format";
  */
 
 export type SubmitState =
-  "idle" | "sending" | "notReady" | "priceChanged" | "rateLimited" | "gatewayDown" | "failed";
+  | "idle"
+  | "sending"
+  | "notReady"
+  | "priceChanged"
+  | "insufficientBalance"
+  | "promoInvalid"
+  | "rateLimited"
+  | "blocked"
+  | "gatewayDown"
+  | "failed";
 
 export function ConfirmDialog({
   open,
@@ -27,6 +36,7 @@ export function ConfirmDialog({
   agreed,
   submit,
   updatedTotal,
+  promoErrorText,
   locale,
   onAgree,
   onClose,
@@ -42,6 +52,7 @@ export function ConfirmDialog({
   agreed: boolean;
   submit: SubmitState;
   updatedTotal?: bigint | null;
+  promoErrorText?: string | null;
   locale: Locale;
   onAgree: (value: boolean) => void;
   onClose: () => void;
@@ -55,7 +66,10 @@ export function ConfirmDialog({
   const hasMessage =
     submit === "notReady" ||
     submit === "priceChanged" ||
+    submit === "insufficientBalance" ||
+    submit === "promoInvalid" ||
     submit === "rateLimited" ||
+    submit === "blocked" ||
     submit === "gatewayDown" ||
     submit === "failed";
   const messageText =
@@ -63,13 +77,19 @@ export function ConfirmDialog({
       ? t("checkout.confirm.priceChanged", {
           amount: formatMoney(updatedTotal ?? total, locale),
         })
-      : submit === "rateLimited"
-        ? t("checkout.confirm.rateLimited")
-        : submit === "gatewayDown"
-          ? t("checkout.confirm.gatewayDown")
-          : submit === "failed"
-            ? t("checkout.confirm.failed")
-            : t("checkout.confirm.notReady");
+      : submit === "insufficientBalance"
+        ? t("checkout.confirm.insufficientBalance")
+        : submit === "promoInvalid"
+          ? (promoErrorText ?? t("checkout.promo.errors.GENERIC"))
+          : submit === "rateLimited"
+            ? t("checkout.confirm.rateLimited")
+            : submit === "blocked"
+              ? t("checkout.confirm.blocked")
+              : submit === "gatewayDown"
+                ? t("checkout.confirm.gatewayDown")
+                : submit === "failed"
+                  ? t("checkout.confirm.failed")
+                  : t("checkout.confirm.notReady");
 
   return (
     <Dialog

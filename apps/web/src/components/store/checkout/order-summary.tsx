@@ -25,6 +25,8 @@ export function OrderSummary({
   accountLabel,
   methodName,
   subtotal,
+  promoDiscount = 0n,
+  pointsDiscount = 0n,
   fee,
   total,
   missing,
@@ -40,6 +42,8 @@ export function OrderSummary({
   accountLabel: string | null;
   methodName: string | null;
   subtotal: bigint | null;
+  promoDiscount?: bigint;
+  pointsDiscount?: bigint;
   fee: bigint | null;
   total: bigint;
   missing: MissingStep[];
@@ -87,6 +91,23 @@ export function OrderSummary({
             {subtotal !== null ? formatMoney(subtotal, locale) : "–"}
           </b>
         </div>
+        {promoDiscount > 0n ? (
+          <div
+            key={`pr${promoDiscount}`}
+            className="flex animate-[row-flash_800ms_var(--ease-out)] justify-between gap-3 py-[5px] text-[14px]"
+          >
+            <span className="text-fog">{t("checkout.summary.promoDiscount")}</span>
+            <b className="num font-medium text-peach" data-testid="sum-promo-discount">
+              −{formatMoney(promoDiscount, locale)}
+            </b>
+          </div>
+        ) : null}
+        {pointsDiscount > 0n ? (
+          <div className="flex justify-between gap-3 py-[5px] text-[14px]">
+            <span className="text-fog">{t("checkout.summary.pointsDiscount")}</span>
+            <b className="num font-medium text-peach">−{formatMoney(pointsDiscount, locale)}</b>
+          </div>
+        ) : null}
         <div
           key={`f${fee ?? ""}${methodName ?? ""}`}
           className={cx(

@@ -1,7 +1,8 @@
-import { Clock, RotateCcw, ShieldCheck, Zap } from "lucide-react";
+import { Clock, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
+import { formatInteger, formatScaled } from "@/lib/format";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
@@ -38,6 +39,15 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
             )}
             {t(`checkout.delivery.${product.delivery}`)}
           </span>
+          {product.rating.count > 0 ? (
+            <span className="flex items-center gap-1 text-bone" data-testid="product-rating">
+              <Star size={14} className="fill-volt text-volt" aria-hidden="true" />
+              <span className="font-semibold">
+                {formatScaled(product.rating.averageX10, 1, locale)}
+              </span>
+              <span className="text-fog">({formatInteger(product.rating.count, locale)})</span>
+            </span>
+          ) : null}
         </div>
       </div>
       <ul

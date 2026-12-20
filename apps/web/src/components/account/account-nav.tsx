@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BadgeCheck,
   Coins,
   Gamepad2,
   LayoutDashboard,
@@ -23,6 +24,7 @@ export const ACCOUNT_LINKS: ReadonlyArray<{ path: string; label: MessageKey; ico
   { path: "/account/orders", label: "account.menu.orders", icon: ReceiptText },
   { path: "/account/balance", label: "account.menu.balance", icon: Wallet },
   { path: "/account/points", label: "account.menu.points", icon: Coins },
+  { path: "/account/reseller", label: "account.menu.reseller", icon: BadgeCheck },
   { path: "/account/game-ids", label: "account.menu.gameIds", icon: Gamepad2 },
   { path: "/account/settings", label: "account.menu.settings", icon: Settings },
 ];

@@ -145,11 +145,21 @@ test.describe("alur checkout", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("promo: pesan jujur belum tersedia", async ({ page }) => {
+  test("promo: kode tidak dikenal ditolak jujur, kode publik HEMAT10 bisa dipakai", async ({
+    page,
+  }) => {
     await page.goto("/id/topup/arena-legends");
+    await page.locator("[data-sku='AL-DM-86']").click();
     await page.fill("#promo", "hemat2k");
     await page.getByRole("button", { name: "Pakai" }).click();
-    await expect(page.getByText("Kode promo belum bisa dipakai")).toBeVisible();
+    await expect(page.getByText("Kode promo tidak ditemukan.")).toBeVisible();
+
+    await page.getByTestId("promo-chip-HEMAT10").click();
+    await expect(page.getByTestId("promo-applied-code")).toHaveText("HEMAT10");
+    await expect(page.getByTestId("promo-status")).toContainText("HEMAT10");
+    if (!isMobile()) {
+      await expect(page.getByTestId("sum-promo-discount")).toBeVisible();
+    }
   });
 });
 

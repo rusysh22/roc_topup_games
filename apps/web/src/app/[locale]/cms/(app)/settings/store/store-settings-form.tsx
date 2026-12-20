@@ -1,0 +1,160 @@
+"use client";
+
+import { useActionState } from "react";
+
+import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
+import { Button } from "@/components/ui/button";
+import { createTranslator, type Locale } from "@/i18n";
+
+export function StoreSettingsForm({
+  locale,
+  values,
+  action,
+}: {
+  locale: Locale;
+  values: {
+    resellerMode: "FEE" | "MANUAL";
+    resellerActivationFee: string;
+    csRefundThreshold: string;
+    autoRefundFailed: boolean;
+    pointsEarnEnabled: boolean;
+    pointsRedeemMaxBp: number;
+    fraudNewAccountThreshold: string;
+    homeTrustMinTransactions: number;
+  };
+  action: (state: FormState, fd: FormData) => Promise<FormState>;
+}) {
+  const t = createTranslator(locale);
+  const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
+
+  return (
+    <div className="px-6 py-5 max-[600px]:px-3">
+      <div className="mb-5">
+        <h1 className="t-h2">{t("cms.items.storeSettings")}</h1>
+        <p className="mt-1 text-[13.5px] text-fog">{t("cms.intro.storeSettings")}</p>
+      </div>
+
+      <form action={formAction} className="max-w-2xl space-y-5 border border-steel bg-carbon p-5">
+        <div>
+          <label htmlFor="st-rsl-mode" className="mb-1.5 block text-[13px] font-medium text-fog">
+            {t("cms.storeSettings.resellerMode")}
+          </label>
+          <select
+            id="st-rsl-mode"
+            name="resellerMode"
+            defaultValue={values.resellerMode}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          >
+            <option value="FEE">FEE</option>
+            <option value="MANUAL">MANUAL</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="st-rsl-fee" className="mb-1.5 block text-[13px] font-medium text-fog">
+            {t("cms.storeSettings.resellerFee")}
+          </label>
+          <input
+            id="st-rsl-fee"
+            name="resellerActivationFee"
+            type="text"
+            inputMode="numeric"
+            defaultValue={values.resellerActivationFee}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="st-cs-thresh" className="mb-1.5 block text-[13px] font-medium text-fog">
+            {t("cms.storeSettings.csRefundThreshold")}
+          </label>
+          <input
+            id="st-cs-thresh"
+            name="csRefundThreshold"
+            type="text"
+            inputMode="numeric"
+            defaultValue={values.csRefundThreshold}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="st-pts-bp" className="mb-1.5 block text-[13px] font-medium text-fog">
+            {t("cms.storeSettings.pointsMaxBp")}
+          </label>
+          <input
+            id="st-pts-bp"
+            name="pointsRedeemMaxBp"
+            type="number"
+            min={0}
+            max={10000}
+            defaultValue={values.pointsRedeemMaxBp}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          />
+        </div>
+
+        <label className="flex items-center gap-3 text-[14px]">
+          <input
+            type="checkbox"
+            name="autoRefundFailed"
+            defaultChecked={values.autoRefundFailed}
+            className="size-4 accent-volt"
+          />
+          <span>{t("cms.storeSettings.autoRefundFailed")}</span>
+        </label>
+
+        <label className="flex items-center gap-3 text-[14px]">
+          <input
+            type="checkbox"
+            name="pointsEarnEnabled"
+            defaultChecked={values.pointsEarnEnabled}
+            className="size-4 accent-volt"
+          />
+          <span>{t("cms.storeSettings.pointsEarnEnabled")}</span>
+        </label>
+
+        <div>
+          <label
+            htmlFor="st-fraud-thresh"
+            className="mb-1.5 block text-[13px] font-medium text-fog"
+          >
+            {t("cms.storeSettings.fraudThreshold")}
+          </label>
+          <input
+            id="st-fraud-thresh"
+            name="fraudNewAccountThreshold"
+            type="text"
+            inputMode="numeric"
+            defaultValue={values.fraudNewAccountThreshold}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="st-trust-min" className="mb-1.5 block text-[13px] font-medium text-fog">
+            {t("cms.storeSettings.homeTrustMin")}
+          </label>
+          <input
+            id="st-trust-min"
+            name="homeTrustMinTransactions"
+            type="number"
+            min={1}
+            max={100000}
+            defaultValue={values.homeTrustMinTransactions}
+            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+          />
+        </div>
+
+        {state.status === "saved" ? (
+          <p className="text-[13px] text-volt">{t("cms.form.saved")}</p>
+        ) : state.status === "error" ? (
+          <p className="text-[13px] text-peach">{t("cms.order.actions.actionFailed")}</p>
+        ) : null}
+
+        <Button type="submit" size="sm" loading={pending} loadingLabel={t("cms.form.saving")}>
+          {t("cms.form.save")}
+        </Button>
+      </form>
+    </div>
+  );
+}

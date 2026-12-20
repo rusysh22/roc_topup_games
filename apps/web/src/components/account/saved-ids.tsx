@@ -135,7 +135,7 @@ export function SavedIds({
             >
               <div className="overflow-hidden">
                 <div className="flex items-center gap-3 border-b border-steel py-3 max-[600px]:flex-wrap">
-                  <Thumb initials={entry.game.initials} />
+                  <Thumb initials={entry.game.initials} coverUrl={entry.game.coverUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">
                       {entry.label} <span className="text-fog">·</span> {entry.game.name[locale]}
