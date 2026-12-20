@@ -1,0 +1,48 @@
+import { notFound } from "next/navigation";
+
+import { Container } from "@/components/layout/container";
+import { GamesDirectory } from "@/components/store/games-directory";
+import { createTranslator } from "@/i18n";
+import { isLocale } from "@/i18n/config";
+import { searchStoreGames, type GameSort } from "@/server/catalog/search";
+import { getHomeData } from "@/server/catalog/storefront";
+
+export const dynamic = "force-dynamic";
+
+export default async function GamesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const t = createTranslator(locale);
+  const sp = await searchParams;
+  const activeCategory = typeof sp.category === "string" ? sp.category : "";
+  const rawSort = typeof sp.sort === "string" ? sp.sort : "popular";
+  const activeSort: GameSort = rawSort === "az" || rawSort === "newest" ? rawSort : "popular";
+
+  const [home, found] = await Promise.all([
+    getHomeData(),
+    searchStoreGames({ category: activeCategory || undefined, sort: activeSort, limit: 1000 }),
+  ]);
+
+  return (
+    <main className="py-10">
+      <Container>
+        <h1 className="t-h1">{t("gamesPage.title")}</h1>
+        <p className="mt-2 text-[14px] text-fog">{t("gamesPage.subtitle")}</p>
+
+        <GamesDirectory
+          items={found.items}
+          categories={home.categories}
+          activeCategory={activeCategory}
+          activeSort={activeSort}
+          locale={locale}
+        />
+      </Container>
+    </main>
+  );
+}

@@ -4,7 +4,13 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { CategoryCatalog } from "@/components/store/category-catalog";
 import { HeroBanner } from "@/components/store/hero-banner";
-import { HotProducts, TrustBar } from "@/components/store/home-sections";
+import {
+  AnnouncementBar,
+  FlashSale,
+  HotProducts,
+  TrustBar,
+} from "@/components/store/home-sections";
+import { SeoText } from "@/components/store/seo-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
@@ -25,16 +31,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
   const data = await getHomeData();
+  const seoBody = data.seoText[locale] || data.seoText.id;
 
   return (
     <main>
       <Container>
         <h1 className="sr-only">{t("meta.title")}</h1>
 
+        {data.announcements.length > 0 ? (
+          <AnnouncementBar items={data.announcements} locale={locale} />
+        ) : null}
+
         {data.banners.length > 0 ? (
           <div className="mt-6">
             <HeroBanner banners={data.banners} locale={locale} />
           </div>
+        ) : null}
+
+        {data.flashSales.length > 0 ? (
+          <FlashSale items={data.flashSales} endsAt={data.flashSaleEndsAt} locale={locale} />
         ) : null}
 
         {data.hot.length > 0 ? <HotProducts items={data.hot} locale={locale} /> : null}
@@ -51,6 +66,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         )}
 
         {data.trust ? <TrustBar data={data.trust} locale={locale} /> : null}
+        {seoBody ? <SeoText text={seoBody} locale={locale} /> : null}
       </Container>
     </main>
   );

@@ -1,4 +1,4 @@
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight, Megaphone, Star } from "lucide-react";
 import Link from "next/link";
 
 import { CountUp } from "@/components/ui/count-up";
@@ -6,8 +6,10 @@ import { Countdown } from "@/components/ui/countdown";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney, formatScaled } from "@/lib/format";
 import { localePath } from "@/lib/routes";
+import type { HomeAnnouncement } from "@/server/catalog/storefront";
 
 import type { ContinueItem, FlashItem, HotItem, TrustData } from "./types";
 
@@ -61,8 +63,61 @@ export function ContinuePanel({
   );
 }
 
-/** Flash sale (mockup `.flash`, H3/H4): countdown hingga tengah malam WIB + kartu kuota. */
-export function FlashSale({ items, locale }: { items: readonly FlashItem[]; locale: Locale }) {
+/** Strip pengumuman aktif dari CMS (HOME-01/konten). */
+export function AnnouncementBar({
+  items,
+  locale,
+}: {
+  items: readonly HomeAnnouncement[];
+  locale: Locale;
+}) {
+  const t = createTranslator(locale);
+  const first = items[0];
+  if (!first) return null;
+  const text = first.text[locale] || first.text.id;
+  const toneBorder =
+    first.tone === "peach"
+      ? "border-l-peach"
+      : first.tone === "fog"
+        ? "border-l-fog"
+        : "border-l-volt";
+  const toneIcon =
+    first.tone === "peach" ? "text-peach" : first.tone === "fog" ? "text-fog" : "text-volt";
+
+  return (
+    <section aria-label={t("home.announcementLabel")} className="mt-4">
+      <div
+        className={cx(
+          "flex items-center gap-2.5 border border-steel border-l-2 bg-graphite px-3.5 py-2 text-[13px]",
+          toneBorder,
+        )}
+      >
+        <Megaphone size={15} className={cx("shrink-0", toneIcon)} aria-hidden="true" />
+        {first.href ? (
+          <Link
+            href={localePath(locale, first.href.replace(/^\//, ""))}
+            className="min-w-0 flex-1 truncate transition-colors hover:text-volt"
+          >
+            {text}
+          </Link>
+        ) : (
+          <span className="min-w-0 flex-1 truncate">{text}</span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Flash sale (mockup `.flash`, H3/H4): countdown hingga akhir periode / tengah malam WIB + kartu kuota. */
+export function FlashSale({
+  items,
+  endsAt,
+  locale,
+}: {
+  items: readonly FlashItem[];
+  endsAt?: string | null;
+  locale: Locale;
+}) {
   const t = createTranslator(locale);
   return (
     <section
@@ -70,23 +125,32 @@ export function FlashSale({ items, locale }: { items: readonly FlashItem[]; loca
       className="mt-10 border border-steel bg-carbon p-5 max-[600px]:p-4"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2 id="flash-title" className="t-h2 flex items-center gap-3">
-          <Tag tone="peach">{t("home.flashSale")}</Tag>
-          {t("home.endsIn")}
-        </h2>
-        <Countdown
-          deadline={{ endOfDay: "Asia/Jakarta" }}
-          locale={locale}
-          label={`${t("home.flashSale")} ${t("home.endsIn").toLowerCase()}`}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="flash-title" className="t-h2 flex items-center gap-3">
+            <Tag tone="peach">{t("home.flashSale")}</Tag>
+            {t("home.endsIn")}
+          </h2>
+          <Countdown
+            deadline={endsAt ? { at: endsAt } : { endOfDay: "Asia/Jakarta" }}
+            locale={locale}
+            label={`${t("home.flashSale")} ${t("home.endsIn").toLowerCase()}`}
+          />
+        </div>
+        <Link
+          href={localePath(locale, "promo")}
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-fog transition-colors hover:text-volt"
+        >
+          <span>{t("home.seeAll")}</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </Link>
       </div>
       <ul className="grid grid-cols-4 gap-3 max-[960px]:grid-cols-2">
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const sold = item.stockTotal - item.stockLeft;
           const soldPct = Math.round((sold / item.stockTotal) * 100);
           const off = discountPercent(item.price, item.compareAt);
           return (
-            <li key={item.slug} className="cf">
+            <li key={`${item.slug}-${idx}`} className="cf">
               <Link
                 href={localePath(locale, `/topup/${item.slug}`)}
                 className="in group block p-3.5"

@@ -46,6 +46,7 @@ export const categoryInput = z.object({
   slug,
   nameId: requiredText(60),
   nameEn: text(60),
+  pointRateBp: int(0, 1000).default(100),
   sortOrder: int(0, 9999).default(0),
   active: bool,
 });

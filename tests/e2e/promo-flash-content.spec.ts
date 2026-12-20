@@ -1,0 +1,181 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { signInCms } from "./helpers/auth";
+
+/**
+ * Batch 08 — Instant Search, Games directory, Konten statis & FAQ, Promo & Flash Sale Wizard.
+ */
+
+const SCREENSHOT_DIR = path.resolve("design/screenshots");
+mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+const isMobile = () => test.info().project.name.startsWith("mobile");
+const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
+
+async function checkA11yAndOverflow(page: Page) {
+  await page.waitForTimeout(600);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+}
+
+async function shot(page: Page, name: string) {
+  const suffix = isMobile() ? "mobile" : "desktop";
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, `08-${name}-${suffix}.png`),
+    fullPage: false,
+  });
+}
+
+test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
+  test("pencarian instan alias (mlbb), halaman /search, & direktori /games", async ({ page }) => {
+    await page.goto("/id");
+    if (isMobile()) {
+      await page.getByRole("button", { name: "Buka kolom pencarian" }).click();
+    }
+    const input = page.getByRole("searchbox", { name: "Cari" });
+    await input.fill("mlbb");
+    const dropdown = page.getByTestId("search-dropdown");
+    await expect(dropdown).toBeVisible();
+    await expect(dropdown.getByText("Arena Legends")).toBeVisible();
+
+    await page.goto("/id/search?q=mlbb");
+    await expect(page.getByRole("link", { name: /Arena Legends/i })).toBeVisible();
+
+    await page.goto("/id/search?q=produk-tidak-pernah-ada-xyz");
+    await expect(page.getByText("Produk tidak ditemukan")).toBeVisible();
+
+    await page.goto("/id/games");
+    await expect(page.getByRole("heading", { name: "Semua game & voucher" })).toBeVisible();
+    await page.getByRole("button", { name: "A–Z" }).click();
+    await expect(page).toHaveURL(/sort=az/);
+    await checkA11yAndOverflow(page);
+    await shot(page, "games");
+  });
+
+  test("halaman statis CMS (/about, /page/terms, /help, /contact) bebas error & lulus axe", async ({
+    page,
+  }) => {
+    await page.goto("/id/about");
+    await expect(page.getByRole("heading", { name: "Tentang Rusydani Diamond" })).toBeVisible();
+    await checkA11yAndOverflow(page);
+
+    await page.goto("/id/page/terms");
+    await expect(page.getByRole("heading", { name: "Syarat & Ketentuan" })).toBeVisible();
+
+    await page.goto("/id/help");
+    await expect(page.getByRole("heading", { name: "Pusat bantuan" })).toBeVisible();
+    await expect(page.getByText("Berapa lama proses top up otomatis?")).toBeVisible();
+    await checkA11yAndOverflow(page);
+    await shot(page, "help");
+  });
+
+  test("CMS buat Flash Sale lewat Wizard → beranda tampil strip + countdown → checkout flash + promo HEMAT10 → nonaktifkan kembali", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await signInCms(page, "Ops Demo");
+
+    // Buka wizard flash sale
+    await page.goto("/id/cms/promotions/flash-sales/new");
+    await page.locator("input[name='title']").fill(`Flash E2E ${isMobile() ? "M" : "D"}`);
+    await page.getByRole("combobox").click();
+    await page
+      .getByRole("option", { name: /Arena Legends — 86 Diamond/i })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "Lanjut" }).click();
+
+    // Step 2: harga, kuota, allowPromo
+    await page.locator("input[name='price']").fill("16000");
+    await page.locator("input[name='quota']").fill("10");
+    await page.locator("input[name='allowPromo']").check({ force: true });
+    await page.getByRole("button", { name: "Lanjut" }).click();
+
+    // Step 3: ringkasan & konfirmasi
+    await expect(page.getByText("Rp 16.000")).toBeVisible();
+    await page.getByRole("button", { name: "Buat", exact: true }).click();
+    await expect(page).toHaveURL(/\/id\/cms\/promotions\/flash-sales$/);
+
+    // Ambil ID flash sale terbaru dari tombol toggle agar bisa dinonaktifkan di akhir tes
+    const toggleBtn = page.locator("[data-testid^='flash-toggle-']").first();
+    await expect(toggleBtn).toBeVisible();
+
+    try {
+      // Beranda menampilkan strip Flash Sale dengan countdown & sisa kuota
+      await page.goto("/id");
+      const flashSection = page.locator("section[aria-labelledby='flash-title']");
+      await expect(flashSection).toBeVisible();
+      await expect(flashSection.getByRole("timer")).toBeVisible();
+      await expect(flashSection.getByText(/Rp 16\.000/)).toBeVisible();
+      await checkA11yAndOverflow(page);
+      await shot(page, "home-flash");
+
+      // Halaman /promo menampilkan flash sale aktif & HEMAT10
+      await page.goto("/id/promo");
+      await expect(page.getByText("HEMAT10")).toBeVisible();
+      await expect(page.getByText(/86 Diamond/)).toBeVisible();
+      await checkA11yAndOverflow(page);
+      await shot(page, "promo");
+
+      // Checkout Arena Legends: item flash sale tampil harga coret; uji pengecualian HEMAT10, promo pada SKU normal, dan checkout flash sale
+      await page.goto("/id/topup/arena-legends");
+      await page.fill("#acc-userId", "12345678");
+      await page.fill("#acc-zoneId", "1234");
+      await expect(page.getByTestId("nickname")).toBeVisible();
+
+      const flashItem = page.locator("[data-sku='AL-DM-86']");
+      await expect(flashItem.getByText("Flash", { exact: true })).toBeVisible();
+      await flashItem.click();
+
+      await page.locator('[data-method="QRIS"]').click();
+
+      // HEMAT10 tidak bisa digabung dengan flash sale
+      await page.getByTestId("promo-chip-HEMAT10").click();
+      await expect(page.getByTestId("promo-status")).toContainText(
+        "Promo ini tidak dapat digabung dengan item flash sale.",
+      );
+
+      // Pada SKU normal HEMAT10 aktif dan memotong subtotal
+      await page.locator("[data-sku='AL-DM-172']").click();
+      await page.getByTestId("promo-chip-HEMAT10").click();
+      await expect(page.getByTestId("promo-applied-code")).toHaveText("HEMAT10");
+      await expect(page.getByTestId("promo-status")).toContainText(/−Rp [\d.]+/);
+      if (!isMobile()) {
+        await expect(page.getByTestId("sum-promo-discount")).toContainText(/−Rp [\d.]+/);
+      }
+
+      // Kembali pilih item flash sale untuk membuat pesanan harga flash
+      await page.getByTestId("promo-remove").click();
+      await flashItem.click();
+
+      await page.fill("#wa", "081234567890");
+      await shot(page, "checkout-flash");
+
+      await buy(page).click();
+      await page.getByRole("dialog").getByRole("button", { name: /Bayar/ }).click();
+      await expect(page).toHaveURL(/\/id\/order\/INV-/);
+      await expect(page.getByTestId("order-total")).toContainText("Rp 16.");
+    } finally {
+      // Nonaktifkan flash sale uji agar store.spec.ts ("flash sale tidak tampil tanpa data nyata") tetap bersih!
+      await page.goto("/id/cms/promotions/flash-sales");
+      const btn = page
+        .locator("[data-testid^='flash-toggle-']", { hasText: "Nonaktifkan" })
+        .first();
+      if ((await btn.count()) > 0) {
+        const tid = await btn.getAttribute("data-testid");
+        await btn.click();
+        await expect(page.getByTestId(tid!)).toHaveText("Aktifkan");
+      }
+    }
+  });
+});

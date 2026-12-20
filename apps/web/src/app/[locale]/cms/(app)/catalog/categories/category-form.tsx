@@ -14,6 +14,7 @@ export type CategoryValues = {
   slug: string;
   nameId: string;
   nameEn: string;
+  pointRateBp: number;
   sortOrder: number;
   active: boolean;
 };
@@ -34,7 +35,14 @@ export function CategoryForm({
   history?: ReactNode;
 }) {
   const t = createTranslator(locale);
-  const v = values ?? { slug: "", nameId: "", nameEn: "", sortOrder: 0, active: true };
+  const v = values ?? {
+    slug: "",
+    nameId: "",
+    nameEn: "",
+    pointRateBp: 100,
+    sortOrder: 0,
+    active: true,
+  };
   return (
     <FormPage
       locale={locale}
@@ -65,6 +73,13 @@ export function CategoryForm({
           required
           mono
           maxLength={60}
+        />
+        <TextInput
+          field="category.pointRateBp"
+          name="pointRateBp"
+          type="number"
+          inputMode="numeric"
+          defaultValue={v.pointRateBp}
         />
         <TextInput
           field="category.sortOrder"
