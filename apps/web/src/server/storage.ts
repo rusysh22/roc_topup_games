@@ -65,7 +65,10 @@ function resolveKey(key: string): string {
 }
 
 /** Validasi + simpan gambar. Mengembalikan kunci objek. */
-export async function putImage(folder: "games" | "banners" | "skus", file: File): Promise<string> {
+export async function putImage(
+  folder: "games" | "banners" | "skus" | "proofs",
+  file: File,
+): Promise<string> {
   if (file.size === 0) throw new UploadError("EMPTY");
   if (file.size > MAX_IMAGE_BYTES) throw new UploadError("TOO_LARGE");
   const bytes = new Uint8Array(await file.arrayBuffer());

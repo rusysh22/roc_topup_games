@@ -100,7 +100,29 @@ export async function getCmsOrder(actor: Actor, id: string) {
   const row = await db.order.findUnique({
     where: { id },
     include: {
-      lines: { include: { game: { select: { slug: true } }, sku: { select: { code: true } } } },
+      lines: {
+        include: {
+          game: { select: { slug: true } },
+          sku: {
+            select: {
+              code: true,
+              deliveryType: true,
+              suppliers: {
+                where: { active: true, supplier: { active: true } },
+                orderBy: { priority: "asc" },
+                include: { supplier: { select: { id: true, code: true, name: true } } },
+              },
+            },
+          },
+          fulfillments: {
+            orderBy: { attempt: "desc" },
+            include: { supplier: { select: { id: true, code: true, name: true } } },
+          },
+          manualTask: {
+            include: { assignee: { select: { id: true, name: true } } },
+          },
+        },
+      },
       payments: {
         orderBy: { createdAt: "desc" },
         include: { method: { select: { nameId: true, nameEn: true } } },

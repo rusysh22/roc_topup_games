@@ -4,10 +4,13 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  Clock,
   Copy,
   Download,
   ExternalLink,
   FlaskConical,
+  MessageSquare,
+  Star,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,9 +19,11 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { formatMoney } from "@/lib/format";
+import { formatDateTimeWib, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import type { PublicOrderView } from "@/server/orders/queries";
+
+import { CountUpInt, SuccessBurst } from "./success-burst";
 
 export type QrMatrix = { size: number; data: number[] };
 
@@ -169,6 +174,33 @@ export function OrderView({
     }
   }
 
+  async function simulateFulfill(
+    action: "CALLBACK_SUCCESS" | "CALLBACK_FAILED" | "DISPATCH_OUTBOX",
+  ) {
+    setSimState("sending");
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.invoice)}/simulate-fulfill`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, action }),
+      });
+      if (!res.ok) {
+        setSimState("error");
+        return;
+      }
+      const fresh = await fetch(
+        `/api/orders/${encodeURIComponent(order.invoice)}?t=${encodeURIComponent(token)}`,
+        { cache: "no-store" },
+      );
+      if (fresh.ok) setOrder((await fresh.json()) as PublicOrderView);
+      setSimState("idle");
+    } catch {
+      setSimState("error");
+    }
+  }
+
+  const totalDelivered = (order.itemSummary.baseQty + order.itemSummary.bonusQty) * order.qty;
+
   const qrRects = useMemo(() => {
     if (!qrMatrix) return [];
     const out: { x: number; y: number }[] = [];
@@ -192,6 +224,7 @@ export function OrderView({
   const subBig = BigInt(order.subtotal);
   const feeBig = BigInt(order.fee);
   const discBig = BigInt(order.promoDiscount);
+  const pointsDiscBig = BigInt(order.pointsDiscount);
 
   return (
     <div className="py-7">
@@ -401,11 +434,91 @@ export function OrderView({
                 )}
               </div>
             </section>
-          ) : order.status === "PAID" ||
-            order.status === "PROCESSING" ||
-            order.status === "MANUAL_QUEUE" ? (
+          ) : order.status === "MANUAL_QUEUE" ? (
             <section className="cf">
-              <div className="in p-7">
+              <div className="in p-7 max-[600px]:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 animate-[pulse_1.2s_ease-in-out_infinite] bg-volt"
+                    />
+                    <h1 data-testid="order-status-title" className="t-h2">
+                      {t("order.manualQueue.title")}
+                    </h1>
+                  </div>
+                  {order.manualQueue?.position ? (
+                    <span
+                      data-testid="manual-queue-position"
+                      className="num border border-volt bg-void px-2.5 py-1 text-[13px] font-semibold text-volt"
+                    >
+                      {t("order.manualQueue.position", { pos: order.manualQueue.position })}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-2 text-[14px] text-fog">{t("order.manualQueue.message")}</p>
+                {order.manualQueue ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-steel pt-3.5 text-[13px]">
+                    <div className="flex items-center gap-2 text-bone">
+                      <Clock size={15} className="text-volt" aria-hidden="true" />
+                      <span>{t("order.manualQueue.slaLabel")}</span>
+                    </div>
+                    <span data-testid="manual-queue-sla" className="num text-fog">
+                      {formatDateTimeWib(new Date(order.manualQueue.slaDueAt))}
+                    </span>
+                  </div>
+                ) : null}
+                {order.manualQueue?.notes ? (
+                  <p className="mt-3 border border-steel bg-graphite px-3 py-2 text-[13px] text-bone">
+                    {order.manualQueue.notes}
+                  </p>
+                ) : null}
+                {order.timeline.length > 0 ? (
+                  <div className="mt-4 border-t border-steel pt-3.5">
+                    <div className="t-micro mb-2 text-fog">{t("order.manualQueue.timeline")}</div>
+                    <ol className="space-y-1.5 text-[13px]">
+                      {order.timeline.slice(-5).map((ev) => (
+                        <li
+                          key={ev.id}
+                          className="flex animate-[float-up_220ms_var(--ease-out)_both] items-start justify-between gap-3 text-fog"
+                        >
+                          <span className="text-bone">
+                            {t(
+                              `order.timeline.${
+                                (
+                                  [
+                                    "PAID",
+                                    "FULFILL_STARTED",
+                                    "FULFILL_RETRY",
+                                    "FULFILL_FAILED",
+                                    "FULFILL_SUCCESS",
+                                    "MANUAL_QUEUED",
+                                    "MANUAL_TASK_UPDATED",
+                                    "MANUAL_ON_HOLD",
+                                    "MANUAL_SUCCESS",
+                                    "MANUAL_FAILED",
+                                    "FULFILL_TIMEOUT_ALERT",
+                                  ] as const
+                                ).includes(ev.type as "PAID")
+                                  ? (ev.type as "PAID")
+                                  : "OTHER"
+                              }`,
+                            )}
+                            {ev.note ? ` · ${ev.note}` : ""}
+                          </span>
+                          <span className="num shrink-0 text-[12px]">
+                            {formatDateTimeWib(new Date(ev.createdAt))}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          ) : order.status === "PAID" || order.status === "PROCESSING" ? (
+            <section className="cf">
+              <div className="in p-7 max-[600px]:p-5">
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden="true"
@@ -420,17 +533,87 @@ export function OrderView({
               </div>
             </section>
           ) : order.status === "SUCCESS" ? (
-            <section className="cf">
-              <div className="in p-7 text-center">
-                <div className="mx-auto mb-4 grid size-14 place-items-center border-2 border-volt text-volt">
-                  <Check size={28} strokeWidth={2.5} aria-hidden="true" />
+            <section className="cf animate-[open-mid_320ms_var(--ease-out)_both]">
+              <div className="in relative overflow-hidden p-7 text-center max-[600px]:p-5">
+                <SuccessBurst />
+                <div className="relative mx-auto mb-4 grid size-14 place-items-center border-2 border-volt text-volt">
+                  <svg viewBox="0 0 28 28" className="size-7" fill="none" aria-hidden="true">
+                    <path
+                      d="M6 14.5L11.5 20L22 8.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="square"
+                      strokeLinejoin="miter"
+                      strokeDasharray="36"
+                      strokeDashoffset="36"
+                      className="animate-[draw_320ms_var(--ease-out)_120ms_both]"
+                    />
+                  </svg>
                 </div>
-                <h1 data-testid="order-status-title" className="t-h2">
+                <h1 data-testid="order-status-title" className="t-h2 relative">
                   {t("order.success.title")}
                 </h1>
-                <p className="mt-2 text-[14px] text-fog">{t("order.success.message")}</p>
+                {totalDelivered > 0 ? (
+                  <div className="num relative mt-2 text-[22px] font-bold text-volt">
+                    +<CountUpInt value={totalDelivered} />
+                  </div>
+                ) : null}
+                {order.pointsEarned > 0 ? (
+                  <div
+                    data-testid="order-points-earned"
+                    className="num relative mt-2 inline-block border border-volt/40 bg-volt-tint px-3 py-1 text-[13px] font-semibold text-volt animate-[float-up_600ms_var(--ease-out)_both]"
+                  >
+                    {t("order.success.pointsEarned", { points: order.pointsEarned })}
+                  </div>
+                ) : null}
+                <p className="relative mt-2 text-[14px] text-fog">{t("order.success.message")}</p>
+                {order.completedAt ? (
+                  <p className="num relative mt-1.5 text-[12px] text-fog">
+                    {t("order.success.completedAt", {
+                      time: formatDateTimeWib(new Date(order.completedAt)),
+                    })}
+                  </p>
+                ) : null}
+                {order.serial ? (
+                  <div className="relative mx-auto mt-4 max-w-md border border-steel bg-graphite px-3.5 py-2.5 text-left">
+                    <div className="t-micro text-fog">{t("order.success.serialLabel")}</div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code
+                        data-testid="order-serial"
+                        className="font-mono text-[14px] break-all text-bone"
+                      >
+                        {order.serial}
+                      </code>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="ml-auto shrink-0"
+                        onClick={() => copyCode(order.serial)}
+                      >
+                        {copied ? (
+                          <Check size={14} className="text-volt" aria-hidden="true" />
+                        ) : (
+                          <Copy size={14} aria-hidden="true" />
+                        )}
+                        <span>{copied ? t("common.copied") : t("common.copy")}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                {order.proofUrl ? (
+                  <div className="relative mx-auto mt-4 max-w-sm border border-steel bg-graphite p-3 text-left">
+                    <div className="t-micro mb-2 text-fog">{t("order.success.proofLabel")}</div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      data-testid="order-proof"
+                      src={order.proofUrl}
+                      alt={t("order.success.proofAlt")}
+                      className="max-h-56 w-full border border-steel object-contain"
+                    />
+                  </div>
+                ) : null}
                 {order.gameSlug ? (
-                  <div className="mt-5">
+                  <div className="relative mt-5 flex flex-wrap justify-center gap-2">
                     <Link
                       href={localePath(locale, `/topup/${order.gameSlug}`)}
                       className={buttonClasses({ variant: "primary" })}
@@ -440,29 +623,104 @@ export function OrderView({
                   </div>
                 ) : null}
               </div>
+              {order.review ? (
+                <div className="mt-4 border border-steel bg-graphite p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="t-micro text-volt">{t("order.review.submittedTitle")}</span>
+                    <span className="text-[12px] text-fog">{order.review.authorMask}</span>
+                  </div>
+                  <div
+                    role="img"
+                    className="mt-2 flex items-center gap-1"
+                    aria-label={`${order.review.rating}/5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        size={16}
+                        className={
+                          star <= order.review!.rating ? "fill-volt text-volt" : "text-steel"
+                        }
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
+                  {order.review.comment ? (
+                    <p className="mt-2 text-[14px] text-bone">{order.review.comment}</p>
+                  ) : null}
+                </div>
+              ) : order.canReview ? (
+                <OrderReviewBox
+                  invoice={order.invoice}
+                  token={token}
+                  locale={locale}
+                  onSubmitted={(review) =>
+                    setOrder((prev) => ({
+                      ...prev,
+                      canReview: false,
+                      review,
+                    }))
+                  }
+                />
+              ) : null}
             </section>
           ) : (
-            <section className="cf">
-              <div className="in p-7">
+            <section
+              className={cx(
+                "cf",
+                order.status === "FAILED" && "animate-[shake-x_300ms_ease-in-out_1]",
+              )}
+            >
+              <div className="in p-7 max-[600px]:p-5">
                 <div className="flex items-center gap-3 text-peach">
-                  <AlertTriangle size={20} aria-hidden="true" />
+                  {order.status === "FAILED" ? (
+                    <span className="grid size-9 shrink-0 place-items-center border-2 border-peach">
+                      <svg viewBox="0 0 20 20" className="size-4" fill="none" aria-hidden="true">
+                        <path
+                          d="M5 5L15 15M15 5L5 15"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeDasharray="30"
+                          strokeDashoffset="30"
+                          className="animate-[draw_260ms_var(--ease-out)_both]"
+                        />
+                      </svg>
+                    </span>
+                  ) : (
+                    <AlertTriangle size={20} aria-hidden="true" />
+                  )}
                   <h1 data-testid="order-status-title" className="t-h2">
                     {t(`order.branch.${order.status as "ON_HOLD"}.title`)}
                   </h1>
                 </div>
-                <p className="mt-2 text-[14px] text-fog">
-                  {t(`order.branch.${order.status as "ON_HOLD"}.message`)}
+                <p className="mt-2.5 text-[14px] text-fog">
+                  {order.status === "FAILED" && order.fulfillmentErrorKind === "INVALID_TARGET"
+                    ? t("order.branch.FAILED.invalidTarget")
+                    : t(`order.branch.${order.status as "ON_HOLD"}.message`)}
                 </p>
-                {order.gameSlug ? (
-                  <div className="mt-5">
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {order.gameSlug ? (
                     <Link
                       href={localePath(locale, `/topup/${order.gameSlug}`)}
                       className={buttonClasses({ variant: "secondary" })}
                     >
                       {t("order.reorder")}
                     </Link>
-                  </div>
-                ) : null}
+                  ) : null}
+                  {order.status === "FAILED" || order.status === "ON_HOLD" ? (
+                    <Link
+                      data-testid="contact-cs"
+                      href={localePath(
+                        locale,
+                        `/contact?invoice=${encodeURIComponent(order.invoice)}`,
+                      )}
+                      className={buttonClasses({ variant: "primary" })}
+                    >
+                      <MessageSquare size={15} aria-hidden="true" />
+                      {t("order.contactCs")}
+                    </Link>
+                  ) : null}
+                </div>
               </div>
             </section>
           )}
@@ -517,6 +775,63 @@ export function OrderView({
               ) : null}
             </section>
           ) : null}
+
+          {sandboxSimAllowed &&
+          (order.status === "PAID" ||
+            (order.status === "PROCESSING" && order.fulfillmentStatus === "SENT")) ? (
+            <section
+              data-testid="sandbox-fulfill-panel"
+              className="border border-dashed border-steel bg-graphite p-5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <FlaskConical size={16} className="text-volt" aria-hidden="true" />
+                <span className="t-micro border border-volt px-1.5 py-0.5 text-volt">
+                  {t("order.sandbox.badge")}
+                </span>
+                <strong className="text-[14px] font-semibold">
+                  {t("order.sandbox.fulfillTitle")}
+                </strong>
+              </div>
+              <p className="mt-2 text-[13px] text-fog">{t("order.sandbox.fulfillHint")}</p>
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                {order.status === "PAID" ? (
+                  <Button
+                    size="sm"
+                    data-testid="sandbox-dispatch"
+                    loading={simState === "sending"}
+                    loadingLabel={t("order.sandbox.sending")}
+                    onClick={() => simulateFulfill("DISPATCH_OUTBOX")}
+                  >
+                    {t("order.sandbox.dispatchNow")}
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      data-testid="sandbox-fulfill-success"
+                      loading={simState === "sending"}
+                      loadingLabel={t("order.sandbox.sending")}
+                      onClick={() => simulateFulfill("CALLBACK_SUCCESS")}
+                    >
+                      {t("order.sandbox.callbackSuccess")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      data-testid="sandbox-fulfill-fail"
+                      disabled={simState === "sending"}
+                      onClick={() => simulateFulfill("CALLBACK_FAILED")}
+                    >
+                      {t("order.sandbox.callbackFail")}
+                    </Button>
+                  </>
+                )}
+              </div>
+              {simState === "error" ? (
+                <p className="mt-2 text-[13px] text-peach">{t("order.sandbox.error")}</p>
+              ) : null}
+            </section>
+          ) : null}
         </div>
 
         {/* Panel kanan: detail pesanan */}
@@ -562,6 +877,14 @@ export function OrderView({
                   <dd className="num font-medium text-peach">-{formatMoney(discBig, locale)}</dd>
                 </div>
               ) : null}
+              {pointsDiscBig > 0n ? (
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-fog">{t("order.details.pointsDiscount")}</dt>
+                  <dd className="num font-medium text-volt">
+                    -{formatMoney(pointsDiscBig, locale)}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex items-end justify-between gap-4 py-2.5">
                 <dt className="text-fog">{t("order.details.total")}</dt>
                 <dd data-testid="order-total" className="num text-[22px] leading-7 font-bold">
@@ -572,6 +895,102 @@ export function OrderView({
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function OrderReviewBox({
+  invoice,
+  token,
+  locale,
+  onSubmitted,
+}: {
+  invoice: string;
+  token: string;
+  locale: Locale;
+  onSubmitted: (review: NonNullable<PublicOrderView["review"]>) => void;
+}) {
+  const t = createTranslator(locale);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit() {
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(invoice)}/review`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ rating, comment, token }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        code?: string;
+        review?: NonNullable<PublicOrderView["review"]>;
+      };
+      if (!res.ok || !data.ok || !data.review) {
+        setError(
+          data.code === "ALREADY_REVIEWED"
+            ? t("order.review.alreadyReviewed")
+            : t("order.review.error"),
+        );
+        return;
+      }
+      onSubmitted(data.review);
+    } catch {
+      setError(t("order.review.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 border border-steel bg-graphite p-5 text-left">
+      <h2 className="t-micro text-bone">{t("order.review.title")}</h2>
+      <p className="mt-1 text-[13px] text-fog">{t("order.review.subtitle")}</p>
+      <div
+        className="mt-3 flex items-center gap-1.5"
+        role="group"
+        aria-label={t("order.review.ratingLabel")}
+      >
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            onClick={() => setRating(star)}
+            aria-label={t("order.review.starAria", { n: star })}
+            aria-pressed={rating >= star}
+            className="grid size-8 place-items-center border border-steel bg-void transition-colors hover:border-volt"
+          >
+            <Star
+              size={16}
+              className={star <= rating ? "fill-volt text-volt" : "text-fog"}
+              aria-hidden="true"
+            />
+          </button>
+        ))}
+      </div>
+      <textarea
+        rows={3}
+        maxLength={300}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={t("order.review.placeholder")}
+        className="mt-3 w-full border border-steel bg-void p-3 text-[13px] text-bone outline-none focus:border-volt placeholder:text-ash"
+      />
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="text-[11px] text-fog">{comment.length}/300</span>
+        <Button type="button" size="sm" disabled={busy} onClick={submit}>
+          {busy ? t("order.review.submitting") : t("order.review.submit")}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="mt-2 text-[12px] text-crimson">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

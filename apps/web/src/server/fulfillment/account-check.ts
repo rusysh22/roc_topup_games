@@ -5,7 +5,7 @@ import { validateAccount, type AccountFieldRule } from "@/lib/checkout/account";
 import { readFields } from "../catalog/account-schemas";
 import { db } from "../db";
 
-import { sandboxFake } from "./sandbox-fake";
+import { getSupplierAdapter } from "./registry";
 import type { AccountChecker } from "./types";
 
 /**
@@ -23,13 +23,8 @@ export type AccountCheckResult =
   | { status: "UNSUPPORTED" }
   | { status: "UNAVAILABLE" };
 
-const ADAPTERS: Record<string, AccountChecker> = { SANDBOX_FAKE: sandboxFake };
-
 function adapterFor(code: string): AccountChecker | null {
-  const a = ADAPTERS[code];
-  if (!a) return null;
-  if (a.sandbox && process.env.NODE_ENV === "production") return null;
-  return a;
+  return getSupplierAdapter(code);
 }
 
 const CACHE_MS = 10 * 60_000;

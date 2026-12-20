@@ -9,6 +9,9 @@ import { localePath } from "@/lib/routes";
 import type { Actor } from "@/server/audit";
 import { listCmsOrders } from "@/server/cms/orders";
 import { db } from "@/server/db";
+import { can } from "@/server/policy";
+
+import { bulkRetryOrdersAction } from "./actions";
 
 const BASE = "/cms/orders";
 
@@ -45,6 +48,17 @@ export async function OrdersListView({
       params={lp}
       result={result}
       exportHref={exportHref}
+      bulkActions={
+        can(actor.role, "orders.retry")
+          ? [
+              {
+                id: "retry",
+                label: t("cms.order.actions.bulkRetry"),
+                action: bulkRetryOrdersAction,
+              },
+            ]
+          : undefined
+      }
       rowKey={(r) => r.id}
       rowLabel={(r) => r.invoice}
       rowHref={(r) => localePath(locale, `${BASE}/${r.id}`)}

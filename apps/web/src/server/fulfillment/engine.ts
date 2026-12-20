@@ -1,0 +1,891 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+
+import { Prisma } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/generated/prisma/enums";
+import { CHECK_STATUS_DELAYS_MS, RETRY_DELAYS_MS } from "@/lib/orders/rules";
+
+import { db, type Tx } from "../db";
+import { enqueueOrderNotificationTx } from "../notifications/order-events";
+import { dispatchNotificationPayload } from "../notifications/service";
+import { transitionOrder } from "../orders/state-machine";
+import { earnPointsForOrder } from "../points/ledger";
+import { maybeAutoRefundFailedOrder } from "../wallet/refund";
+
+import { getSupplierAdapter } from "./registry";
+import type { PurchaseErrorKind, PurchaseResult } from "./types";
+
+/**
+ * Mesin pengiriman (fulfillment) — 10 §2.3, 02 §7.4, Batch 06.
+ * - `fulfillOrder()` idempoten: aman dipanggil berulang oleh outbox / retry / admin CMS.
+ * - Panggilan ke supplier (`adapter.purchase`) selalu DI LUAR transaksi DB.
+ * - Mendukung antrean manual (`ManualTask`), retry backoff (30s / 2m / 10m),
+ *   supplier cadangan saat saldo habis, callback bertanda tangan, dan checkStatus (2/5/15/30m).
+ */
+
+export { CHECK_STATUS_DELAYS_MS, RETRY_DELAYS_MS };
+
+export type FulfillOutcome = {
+  ok: boolean;
+  status:
+    | "SKIPPED"
+    | "MANUAL_QUEUE"
+    | "ALREADY_SUCCESS"
+    | "ALREADY_PENDING"
+    | "SUCCESS"
+    | "PENDING"
+    | "RETRYING"
+    | "FAILED";
+  orderStatus?: OrderStatus;
+  fulfillmentId?: string;
+  attemptRef?: string;
+  errorKind?: string;
+};
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002"
+  );
+}
+
+function accountRecord(json: unknown): Record<string, string> {
+  if (typeof json !== "object" || json === null || Array.isArray(json)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(json)) {
+    if (typeof v === "string") out[k] = v;
+  }
+  return out;
+}
+
+function redactedAccount(account: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(account)) {
+    out[k] = v.length <= 4 ? v : `${v.slice(0, 3)}•••${v.slice(-2)}`;
+  }
+  return out;
+}
+
+export async function ensureAdminAlert(
+  tx: Tx,
+  input: {
+    type: string;
+    severity: "INFO" | "WARNING" | "CRITICAL";
+    entity: string;
+    entityId: string;
+    title: string;
+    message: string;
+  },
+) {
+  const existing = await tx.adminAlert.findFirst({
+    where: {
+      type: input.type,
+      entity: input.entity,
+      entityId: input.entityId,
+      resolvedAt: null,
+    },
+    select: { id: true },
+  });
+  if (existing) {
+    await tx.adminAlert.update({
+      where: { id: existing.id },
+      data: { severity: input.severity, title: input.title, message: input.message },
+    });
+    return;
+  }
+  await tx.adminAlert.create({ data: input });
+}
+
+async function lockOrder(
+  tx: Tx,
+  orderId: string,
+): Promise<{ id: string; status: OrderStatus } | null> {
+  const schema = process.env.DATABASE_SCHEMA || "public";
+  if (!/^[a-zA-Z0-9_]+$/.test(schema)) throw new Error("DATABASE_SCHEMA tidak valid");
+  const tableRef = Prisma.raw(`"${schema}"."Order"`);
+  const rows = await tx.$queryRaw<{ id: string; status: OrderStatus }[]>(
+    Prisma.sql`SELECT id, status FROM ${tableRef} WHERE id = ${orderId} FOR UPDATE`,
+  );
+  return rows[0] ?? null;
+}
+
+/**
+ * Jalankan pengiriman untuk seluruh line dalam satu order.
+ */
+export async function fulfillOrder(
+  orderId: string,
+  opts: {
+    preferredSupplierId?: string;
+    excludeSupplierIds?: string[];
+    forceRetry?: boolean;
+    actor?: string;
+    now?: Date;
+  } = {},
+): Promise<FulfillOutcome> {
+  const now = opts.now ?? new Date();
+  const actor = opts.actor ?? "job:fulfill";
+  const excluded = new Set(opts.excludeSupplierIds ?? []);
+
+  type PreparedCall = {
+    fulfillmentId: string;
+    attemptRef: string;
+    attempt: number;
+    supplierId: string;
+    supplierCode: string;
+    supplierName: string;
+    adapterCode: string;
+    skuCode: string;
+    costPrice: bigint;
+    account: Record<string, string>;
+    orderLineId: string;
+  };
+
+  type PrepResult =
+    { kind: "done"; outcome: FulfillOutcome } | { kind: "call"; call: PreparedCall };
+
+  const prep = await db.$transaction(async (tx): Promise<PrepResult> => {
+    const locked = await lockOrder(tx, orderId);
+    if (!locked) {
+      return { kind: "done", outcome: { ok: false, status: "SKIPPED" } };
+    }
+
+    const allowedStart =
+      locked.status === "PAID" ||
+      locked.status === "PROCESSING" ||
+      locked.status === "MANUAL_QUEUE" ||
+      (opts.forceRetry === true && (locked.status === "FAILED" || locked.status === "ON_HOLD"));
+
+    if (!allowedStart) {
+      return {
+        kind: "done",
+        outcome: { ok: true, status: "SKIPPED", orderStatus: locked.status },
+      };
+    }
+
+    const lines = await tx.orderLine.findMany({
+      where: { orderId },
+      orderBy: { createdAt: "asc" },
+      include: {
+        sku: {
+          include: {
+            suppliers: {
+              where: { active: true, supplier: { active: true } },
+              orderBy: { priority: "asc" },
+              include: { supplier: true },
+            },
+          },
+        },
+        manualTask: true,
+        fulfillments: { orderBy: { attempt: "desc" } },
+      },
+    });
+
+    const line = lines[0];
+    if (!line) {
+      return {
+        kind: "done",
+        outcome: { ok: false, status: "SKIPPED", orderStatus: locked.status },
+      };
+    }
+
+    // Tandai outbox awal selesai bila masih PENDING.
+    await tx.outboxJob.updateMany({
+      where: { idempotencyKey: `fulfill:${orderId}`, status: "PENDING" },
+      data: { status: "DISPATCHED", dispatchedAt: now },
+    });
+
+    // Jalur MANUAL: buat ManualTask + pindahkan ke MANUAL_QUEUE.
+    if (line.sku.deliveryType === "MANUAL") {
+      const slaDueAt = new Date(now.getTime() + Math.max(15, line.sku.manualSlaMinutes) * 60_000);
+      if (!line.manualTask) {
+        await tx.manualTask.create({
+          data: {
+            orderLineId: line.id,
+            status: "WAITING",
+            slaDueAt,
+          },
+        });
+      }
+      if (locked.status !== "MANUAL_QUEUE") {
+        await transitionOrder(tx, orderId, "MANUAL_QUEUE", actor, {
+          type: "MANUAL_QUEUED",
+          data: { lineId: line.id, slaDueAt: slaDueAt.toISOString() },
+        });
+      }
+      return {
+        kind: "done",
+        outcome: { ok: true, status: "MANUAL_QUEUE", orderStatus: "MANUAL_QUEUE" },
+      };
+    }
+
+    // Jalur AUTO: cek idempotensi terlebih dahulu.
+    if (line.fulfillments.some((f) => f.status === "SUCCESS")) {
+      if (locked.status !== "SUCCESS") {
+        await transitionOrder(tx, orderId, "SUCCESS", actor, {
+          type: "FULFILL_SUCCESS",
+          completedAt: now,
+        });
+      }
+      return {
+        kind: "done",
+        outcome: { ok: true, status: "ALREADY_SUCCESS", orderStatus: "SUCCESS" },
+      };
+    }
+
+    const inFlight = line.fulfillments.find((f) => f.status === "SENT");
+    if (inFlight && !opts.forceRetry) {
+      return {
+        kind: "done",
+        outcome: {
+          ok: true,
+          status: "ALREADY_PENDING",
+          orderStatus: locked.status,
+          fulfillmentId: inFlight.id,
+          attemptRef: inFlight.attemptRef,
+        },
+      };
+    }
+
+    // Pilih supplier: preferredSupplierId dulu, kalau tidak ada pilih prioritas terendah.
+    const candidates = line.sku.suppliers;
+    const chosen = opts.preferredSupplierId
+      ? candidates.find((s) => s.supplierId === opts.preferredSupplierId)
+      : candidates.find((s) => !excluded.has(s.supplierId));
+
+    const adapter = chosen ? getSupplierAdapter(chosen.supplier.adapter) : null;
+    const nextAttempt = (line.fulfillments[0]?.attempt ?? 0) + 1;
+    const attemptRef = `${line.id}-a${nextAttempt}`;
+    const acc = accountRecord(line.accountData);
+
+    if (!chosen || !adapter) {
+      if (locked.status !== "PROCESSING" && locked.status !== "FAILED") {
+        await transitionOrder(tx, orderId, "PROCESSING", actor, { type: "FULFILL_STARTED" });
+      }
+      const failedRow = await tx.fulfillment.create({
+        data: {
+          orderLineId: line.id,
+          supplierId: chosen?.supplierId ?? null,
+          supplierCode: chosen?.supplierCode ?? "",
+          attemptRef,
+          status: "FAILED",
+          attempt: nextAttempt,
+          errorKind: "FINAL",
+          lastError: chosen ? "ADAPTER_UNAVAILABLE" : "NO_ACTIVE_SUPPLIER",
+          startedAt: now,
+          finishedAt: now,
+        },
+      });
+      await ensureAdminAlert(tx, {
+        type: "FULFILL_FAILED",
+        severity: "CRITICAL",
+        entity: "Order",
+        entityId: orderId,
+        title: "Supplier tidak tersedia untuk pesanan",
+        message: chosen
+          ? `Adapter ${chosen.supplier.adapter} tidak aktif.`
+          : `Tidak ada supplier aktif untuk SKU ${line.sku.code}.`,
+      });
+      if (locked.status !== "FAILED") {
+        await transitionOrder(tx, orderId, "FAILED", actor, {
+          type: "FULFILL_FAILED",
+          data: { errorKind: "FINAL", reason: failedRow.lastError },
+        });
+        await maybeAutoRefundFailedOrder(tx, orderId, "system:auto-refund", now);
+      }
+      return {
+        kind: "done",
+        outcome: {
+          ok: false,
+          status: "FAILED",
+          orderStatus: "FAILED",
+          fulfillmentId: failedRow.id,
+          errorKind: "FINAL",
+        },
+      };
+    }
+
+    if (locked.status !== "PROCESSING") {
+      await transitionOrder(tx, orderId, "PROCESSING", actor, {
+        type: "FULFILL_STARTED",
+        data: {
+          attempt: nextAttempt,
+          supplier: chosen.supplier.code,
+          supplierCode: chosen.supplierCode,
+        },
+      });
+    }
+
+    const fulfillment = await tx.fulfillment.create({
+      data: {
+        orderLineId: line.id,
+        supplierId: chosen.supplierId,
+        supplierCode: chosen.supplierCode,
+        attemptRef,
+        status: "SENT",
+        attempt: nextAttempt,
+        startedAt: now,
+        requestPayload: {
+          supplier: chosen.supplier.code,
+          supplierCode: chosen.supplierCode,
+          account: redactedAccount(acc),
+        },
+      },
+    });
+
+    return {
+      kind: "call",
+      call: {
+        fulfillmentId: fulfillment.id,
+        attemptRef,
+        attempt: nextAttempt,
+        supplierId: chosen.supplierId,
+        supplierCode: chosen.supplier.code,
+        supplierName: chosen.supplier.name,
+        adapterCode: chosen.supplier.adapter,
+        skuCode: chosen.supplierCode,
+        costPrice: chosen.costPrice,
+        account: acc,
+        orderLineId: line.id,
+      },
+    };
+  });
+
+  if (prep.kind === "done") return prep.outcome;
+
+  const { call } = prep;
+  const adapter = getSupplierAdapter(call.adapterCode);
+  let res: PurchaseResult;
+  try {
+    if (!adapter) throw new Error("ADAPTER_UNAVAILABLE");
+    res = await adapter.purchase({
+      ref: call.attemptRef,
+      supplierCode: call.skuCode,
+      account: call.account,
+      costPrice: call.costPrice,
+    });
+  } catch (err) {
+    res = {
+      status: "FAILED",
+      errorKind: "TEMPORARY",
+      message: err instanceof Error ? err.message : "Supplier request failed",
+    };
+  }
+
+  return applyPurchaseOutcome({
+    fulfillmentId: call.fulfillmentId,
+    orderId,
+    result: res,
+    actor: `supplier:${call.supplierCode}`,
+    excludedSupplierIds: [...excluded, call.supplierId],
+    now,
+  });
+}
+
+/**
+ * Terapkan hasil dari `purchase()`, callback webhook supplier, atau `getStatus()`.
+ */
+export async function applyPurchaseOutcome(input: {
+  fulfillmentId: string;
+  orderId: string;
+  result: PurchaseResult;
+  actor: string;
+  excludedSupplierIds?: string[];
+  now?: Date;
+}): Promise<FulfillOutcome> {
+  const now = input.now ?? new Date();
+  const excluded = input.excludedSupplierIds ?? [];
+  let shouldFallbackSupplier = false;
+
+  const outcome = await db.$transaction(async (tx): Promise<FulfillOutcome> => {
+    const locked = await lockOrder(tx, input.orderId);
+    if (!locked) return { ok: false, status: "SKIPPED" };
+
+    const f = await tx.fulfillment.findUnique({
+      where: { id: input.fulfillmentId },
+      include: { supplier: true },
+    });
+    if (!f) return { ok: false, status: "SKIPPED" };
+
+    // Idempotensi: abaikan jika percobaan ini sudah berakhir SUCCESS/FAILED.
+    if (f.status === "SUCCESS" || f.status === "FAILED") {
+      return {
+        ok: true,
+        status: "SKIPPED",
+        orderStatus: locked.status,
+        fulfillmentId: f.id,
+        attemptRef: f.attemptRef,
+      };
+    }
+
+    const r = input.result;
+    const rawSummary = (r.rawSummary ?? { status: r.status }) as Prisma.InputJsonValue;
+
+    if (r.status === "SUCCESS") {
+      await tx.fulfillment.update({
+        where: { id: f.id },
+        data: {
+          status: "SUCCESS",
+          supplierRef: r.supplierRef ?? f.supplierRef,
+          serial: r.serial ?? "",
+          responsePayload: rawSummary,
+          finishedAt: now,
+          errorKind: "",
+          lastError: "",
+          nextRetryAt: null,
+        },
+      });
+
+      if (f.supplier) {
+        const line = await tx.orderLine.findUnique({
+          where: { id: f.orderLineId },
+          select: { costPrice: true },
+        });
+        const cost = line?.costPrice ?? 0n;
+        const nextBalance = f.supplier.balance > cost ? f.supplier.balance - cost : 0n;
+        await tx.supplier.update({
+          where: { id: f.supplier.id },
+          data: { balance: nextBalance },
+        });
+        if (f.supplier.lowBalanceThreshold > 0n && nextBalance <= f.supplier.lowBalanceThreshold) {
+          await ensureAdminAlert(tx, {
+            type: "LOW_BALANCE",
+            severity: nextBalance === 0n ? "CRITICAL" : "WARNING",
+            entity: "Supplier",
+            entityId: f.supplier.id,
+            title: `Saldo supplier ${f.supplier.name} rendah`,
+            message: `Sisa saldo Rp ${nextBalance.toString()} di bawah ambang Rp ${f.supplier.lowBalanceThreshold.toString()}.`,
+          });
+        }
+      }
+
+      if (locked.status !== "SUCCESS") {
+        await transitionOrder(tx, input.orderId, "SUCCESS", input.actor, {
+          type: "FULFILL_SUCCESS",
+          completedAt: now,
+          data: {
+            fulfillmentId: f.id,
+            attemptRef: f.attemptRef,
+            serial: r.serial ?? "",
+          },
+        });
+        await earnPointsForOrder(tx, input.orderId, now);
+        await enqueueOrderNotificationTx(tx, {
+          orderId: input.orderId,
+          event: "ORDER_SUCCESS",
+          jobKey: `order:${input.orderId}:success`,
+          extraVars: { serial: r.serial || "-", status: "SUCCESS" },
+        });
+      }
+
+      return {
+        ok: true,
+        status: "SUCCESS",
+        orderStatus: "SUCCESS",
+        fulfillmentId: f.id,
+        attemptRef: f.attemptRef,
+      };
+    }
+
+    if (r.status === "PENDING") {
+      await tx.fulfillment.update({
+        where: { id: f.id },
+        data: {
+          status: "SENT",
+          supplierRef: r.supplierRef ?? f.supplierRef,
+          responsePayload: rawSummary,
+        },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId: input.orderId,
+          type: "FULFILL_PENDING",
+          fromStatus: locked.status,
+          toStatus: locked.status,
+          actor: input.actor,
+          data: { attemptRef: f.attemptRef, supplierRef: r.supplierRef ?? "" },
+        },
+      });
+      const firstDelay = CHECK_STATUS_DELAYS_MS[0];
+      await tx.outboxJob.upsert({
+        where: { idempotencyKey: `chk:${f.id}:0` },
+        update: {},
+        create: {
+          jobName: "check-fulfillment",
+          idempotencyKey: `chk:${f.id}:0`,
+          payload: { fulfillmentId: f.id, step: 0 },
+          runAt: new Date(now.getTime() + firstDelay),
+        },
+      });
+      return {
+        ok: true,
+        status: "PENDING",
+        orderStatus: locked.status,
+        fulfillmentId: f.id,
+        attemptRef: f.attemptRef,
+      };
+    }
+
+    // FAILED dari supplier
+    const kind: PurchaseErrorKind = r.errorKind ?? "FINAL";
+    const msg = r.message ?? kind;
+
+    if (kind === "TEMPORARY" && f.attempt <= RETRY_DELAYS_MS.length) {
+      const delayMs = RETRY_DELAYS_MS[f.attempt - 1] ?? 600_000;
+      const retryAt = new Date(now.getTime() + delayMs);
+      await tx.fulfillment.update({
+        where: { id: f.id },
+        data: {
+          status: "RETRYING",
+          errorKind: kind,
+          lastError: msg,
+          responsePayload: rawSummary,
+          nextRetryAt: retryAt,
+          finishedAt: now,
+        },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId: input.orderId,
+          type: "FULFILL_RETRY",
+          fromStatus: locked.status,
+          toStatus: locked.status,
+          actor: input.actor,
+          data: { attempt: f.attempt, retryAt: retryAt.toISOString(), reason: msg },
+        },
+      });
+      await tx.outboxJob.upsert({
+        where: { idempotencyKey: `retry:${f.id}` },
+        update: {},
+        create: {
+          jobName: "fulfill-retry",
+          idempotencyKey: `retry:${f.id}`,
+          payload: { orderId: input.orderId, excludeSupplierIds: excluded },
+          runAt: retryAt,
+        },
+      });
+      return {
+        ok: true,
+        status: "RETRYING",
+        orderStatus: locked.status,
+        fulfillmentId: f.id,
+        attemptRef: f.attemptRef,
+        errorKind: kind,
+      };
+    }
+
+    // Final failure atau BALANCE atau retry habis
+    await tx.fulfillment.update({
+      where: { id: f.id },
+      data: {
+        status: "FAILED",
+        errorKind: kind,
+        lastError: msg,
+        responsePayload: rawSummary,
+        finishedAt: now,
+      },
+    });
+
+    if (kind === "BALANCE" && f.supplier) {
+      await ensureAdminAlert(tx, {
+        type: "OUT_OF_BALANCE",
+        severity: "CRITICAL",
+        entity: "Supplier",
+        entityId: f.supplier.id,
+        title: `Saldo supplier ${f.supplier.name} habis`,
+        message: msg,
+      });
+      // Cek supplier cadangan aktif yang belum dicoba.
+      const backup = await tx.skuSupplier.findFirst({
+        where: {
+          sku: { orderLines: { some: { id: f.orderLineId } } },
+          active: true,
+          supplier: { active: true },
+          supplierId: { notIn: excluded },
+        },
+        orderBy: { priority: "asc" },
+        select: { supplierId: true },
+      });
+      if (backup) {
+        shouldFallbackSupplier = true;
+        return {
+          ok: true,
+          status: "RETRYING",
+          orderStatus: locked.status,
+          fulfillmentId: f.id,
+          attemptRef: f.attemptRef,
+          errorKind: kind,
+        };
+      }
+    }
+
+    if (locked.status !== "FAILED") {
+      await ensureAdminAlert(tx, {
+        type: "FULFILL_FAILED",
+        severity: kind === "BALANCE" ? "CRITICAL" : "WARNING",
+        entity: "Order",
+        entityId: input.orderId,
+        title: "Pengiriman pesanan gagal",
+        message: `${kind}: ${msg}`,
+      });
+      await transitionOrder(tx, input.orderId, "FAILED", input.actor, {
+        type: "FULFILL_FAILED",
+        data: { attemptRef: f.attemptRef, errorKind: kind, message: msg },
+      });
+      await maybeAutoRefundFailedOrder(tx, input.orderId, "system:auto-refund", now);
+      await enqueueOrderNotificationTx(tx, {
+        orderId: input.orderId,
+        event: "ORDER_FAILED",
+        jobKey: `order:${input.orderId}:failed:${f.id}`,
+      });
+    }
+
+    return {
+      ok: false,
+      status: "FAILED",
+      orderStatus: "FAILED",
+      fulfillmentId: f.id,
+      attemptRef: f.attemptRef,
+      errorKind: kind,
+    };
+  });
+
+  if (shouldFallbackSupplier) {
+    return fulfillOrder(input.orderId, {
+      excludeSupplierIds: excluded,
+      actor: `${input.actor}:fallback`,
+      now,
+    });
+  }
+
+  return outcome;
+}
+
+export type SupplierCallbackResult =
+  | { ok: true; duplicate: boolean; status?: string }
+  | { ok: false; httpStatus: 401 | 404; code: "UNKNOWN_SUPPLIER" | "INVALID_SIGNATURE" };
+
+/**
+ * Verifikasi callback supplier dari raw body + idempoten via `WebhookEvent`.
+ */
+export async function processSupplierCallback(
+  supplierAdapterCode: string,
+  rawBody: Buffer,
+  headers: Headers,
+): Promise<SupplierCallbackResult> {
+  const adapter = getSupplierAdapter(supplierAdapterCode);
+  if (!adapter) return { ok: false, httpStatus: 404, code: "UNKNOWN_SUPPLIER" };
+
+  const verified = await adapter.verifyCallback(rawBody, headers);
+  if (!verified) return { ok: false, httpStatus: 401, code: "INVALID_SIGNATURE" };
+
+  const source = `supplier:${adapter.code}`;
+  const payloadHash = createHash("sha256").update(rawBody).digest("hex");
+  let webhookId: string;
+  try {
+    const created = await db.webhookEvent.create({
+      data: { source, eventId: verified.eventId, payloadHash },
+      select: { id: true },
+    });
+    webhookId = created.id;
+  } catch (err) {
+    if (isUniqueViolation(err)) return { ok: true, duplicate: true };
+    throw err;
+  }
+
+  const f = await db.fulfillment.findFirst({
+    where: {
+      OR: [
+        { attemptRef: verified.ref },
+        ...(verified.supplierRef ? [{ supplierRef: verified.supplierRef }] : []),
+      ],
+    },
+    include: { orderLine: { select: { orderId: true } } },
+  });
+
+  let resultLabel = "FULFILLMENT_NOT_FOUND";
+  if (f) {
+    const out = await applyPurchaseOutcome({
+      fulfillmentId: f.id,
+      orderId: f.orderLine.orderId,
+      result: {
+        status: verified.status,
+        supplierRef: verified.supplierRef,
+        serial: verified.serial,
+        errorKind: verified.errorKind,
+        message: verified.message,
+        rawSummary: verified.rawSummary,
+      },
+      actor: `callback:${adapter.code}`,
+    });
+    resultLabel = out.status;
+  }
+
+  await db.webhookEvent.update({
+    where: { id: webhookId },
+    data: { processedAt: new Date(), result: resultLabel },
+  });
+
+  return { ok: true, duplicate: false, status: resultLabel };
+}
+
+/**
+ * Cek status transaksi supplier `PENDING` lewat `adapter.getStatus(attemptRef)`.
+ * Dipanggil bertahap 2, 5, 15, 30 menit sesuai 10 §2.3.
+ */
+export async function checkFulfillmentById(
+  fulfillmentId: string,
+  step = 0,
+  now = new Date(),
+): Promise<{ status: string }> {
+  const f = await db.fulfillment.findUnique({
+    where: { id: fulfillmentId },
+    include: {
+      supplier: true,
+      orderLine: { select: { orderId: true } },
+    },
+  });
+  if (!f || f.status !== "SENT" || !f.supplier) return { status: "SKIPPED" };
+  const adapter = getSupplierAdapter(f.supplier.adapter);
+  if (!adapter) return { status: "ADAPTER_UNAVAILABLE" };
+
+  const statusRes = await adapter.getStatus(f.attemptRef);
+  if (statusRes.status !== "PENDING") {
+    const out = await applyPurchaseOutcome({
+      fulfillmentId: f.id,
+      orderId: f.orderLine.orderId,
+      result: statusRes,
+      actor: `job:check-fulfillment`,
+      now,
+    });
+    return { status: out.status };
+  }
+
+  const nextStep = step + 1;
+  if (nextStep < CHECK_STATUS_DELAYS_MS.length) {
+    const delayMs = CHECK_STATUS_DELAYS_MS[nextStep]!;
+    await db.outboxJob.upsert({
+      where: { idempotencyKey: `chk:${f.id}:${nextStep}` },
+      update: {},
+      create: {
+        jobName: "check-fulfillment",
+        idempotencyKey: `chk:${f.id}:${nextStep}`,
+        payload: { fulfillmentId: f.id, step: nextStep },
+        runAt: new Date(now.getTime() + delayMs),
+      },
+    });
+    return { status: `RECHECK_STEP_${nextStep}` };
+  }
+
+  await db.$transaction(async (tx) => {
+    await ensureAdminAlert(tx, {
+      type: "FULFILL_TIMEOUT",
+      severity: "WARNING",
+      entity: "Order",
+      entityId: f.orderLine.orderId,
+      title: "Pengiriman melebihi batas cek 30 menit",
+      message: `Ref ${f.attemptRef} masih PENDING di supplier setelah 30 menit.`,
+    });
+    await tx.orderEvent.create({
+      data: {
+        orderId: f.orderLine.orderId,
+        type: "FULFILL_TIMEOUT_ALERT",
+        fromStatus: "PROCESSING",
+        toStatus: "PROCESSING",
+        actor: "job:check-fulfillment",
+        data: { attemptRef: f.attemptRef },
+      },
+    });
+  });
+
+  return { status: "TIMEOUT_ALERTED" };
+}
+
+/**
+ * Dispatcher outbox untuk job fulfillment (`fulfill`, `fulfill-retry`, `check-fulfillment`)
+ * lalu notifikasi (`notify`), agar antrean notifikasi tidak pernah menunda pengiriman item.
+ */
+export async function dispatchDueOutboxJobs(
+  now = new Date(),
+): Promise<{ dispatched: number; errors: number }> {
+  const due = await db.outboxJob.findMany({
+    where: {
+      status: "PENDING",
+      runAt: { lte: now },
+      jobName: { in: ["fulfill", "fulfill-retry", "check-fulfillment"] },
+    },
+    orderBy: { runAt: "asc" },
+    take: 25,
+  });
+
+  let dispatched = 0;
+  let errors = 0;
+
+  for (const job of due) {
+    const claimed = await db.outboxJob.updateMany({
+      where: { id: job.id, status: "PENDING" },
+      data: { status: "DISPATCHED", dispatchedAt: now, attempts: { increment: 1 } },
+    });
+    if (claimed.count === 0) continue;
+
+    try {
+      const payload = (job.payload ?? {}) as Record<string, unknown>;
+      if (job.jobName === "fulfill" && typeof payload.orderId === "string") {
+        await fulfillOrder(payload.orderId, { actor: "job:fulfill", now });
+        dispatched += 1;
+      } else if (job.jobName === "fulfill-retry" && typeof payload.orderId === "string") {
+        const excluded = Array.isArray(payload.excludeSupplierIds)
+          ? payload.excludeSupplierIds.filter((v): v is string => typeof v === "string")
+          : [];
+        await fulfillOrder(payload.orderId, {
+          excludeSupplierIds: excluded,
+          actor: "job:fulfill-retry",
+          now,
+        });
+        dispatched += 1;
+      } else if (job.jobName === "check-fulfillment" && typeof payload.fulfillmentId === "string") {
+        const step = typeof payload.step === "number" ? payload.step : 0;
+        await checkFulfillmentById(payload.fulfillmentId, step, now);
+        dispatched += 1;
+      }
+    } catch (err) {
+      errors += 1;
+      await db.outboxJob.update({
+        where: { id: job.id },
+        data: {
+          status: "FAILED",
+          lastError: err instanceof Error ? err.message.slice(0, 200) : "dispatch error",
+        },
+      });
+    }
+  }
+
+  // Proses job notifikasi yang jatuh tempo (termasuk yang baru diantrekan oleh fulfillment di atas).
+  const pendingNotify = await db.outboxJob.findMany({
+    where: { status: "PENDING", runAt: { lte: now }, jobName: "notify" },
+    orderBy: { runAt: "asc" },
+    take: 50,
+  });
+  for (const job of pendingNotify) {
+    const claimed = await db.outboxJob.updateMany({
+      where: { id: job.id, status: "PENDING" },
+      data: { status: "DISPATCHED", dispatchedAt: now, attempts: { increment: 1 } },
+    });
+    if (claimed.count !== 1) continue;
+    try {
+      const payload = (job.payload ?? {}) as Record<string, unknown>;
+      await dispatchNotificationPayload(payload, now);
+      dispatched += 1;
+    } catch (err) {
+      errors += 1;
+      await db.outboxJob.update({
+        where: { id: job.id },
+        data: {
+          status: "FAILED",
+          lastError: err instanceof Error ? err.message.slice(0, 200) : "dispatch error",
+        },
+      });
+    }
+  }
+
+  return { dispatched, errors };
+}
