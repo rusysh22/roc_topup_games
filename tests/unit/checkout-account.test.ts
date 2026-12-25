@@ -161,7 +161,7 @@ describe("feeRuleText — biaya metode sebelum nominal dipilih", () => {
   it("persen, flat, gabungan, dan tanpa biaya", () => {
     expect(feeRuleText({ ...base, feeBp: 70 }, "id")).toBe("0,7%");
     expect(feeRuleText({ ...base, feeFlat: 4000n }, "id")).toBe("Rp 4.000");
-    expect(feeRuleText({ ...base, feeBp: 150, feeFlat: 1000n }, "en")).toBe("1.5% + IDR 1,000");
+    expect(feeRuleText({ ...base, feeBp: 150, feeFlat: 1000n }, "en")).toBe("1.5% + Rp 1,000");
     expect(feeRuleText({ ...base, feeBp: 100 }, "id")).toBe("1%");
     expect(feeRuleText({ ...base, feeBp: 70, feePaidBy: "STORE" }, "id")).toBeNull();
     expect(feeRuleText(base, "id")).toBeNull();

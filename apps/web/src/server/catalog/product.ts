@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 import type { ArtIndex, L10n, Product } from "@/components/store/types";
 
 import { db } from "../db";
@@ -51,7 +52,14 @@ export type CheckoutItem = {
   };
   delivery: DeliveryType;
   bestSeller: boolean;
+  /** Tag kustom dari CMS (D-046), mis. "Hemat". */
+  tag?: L10n;
+  /** Ikon nominal: preset kategori atau PNG unggahan (D-046). */
+  icon: ItemIconSpec;
 };
+
+/** Varian region dari game yang sama (D-047), termasuk game ini sendiri. */
+export type RegionVariant = { slug: string; region: string; name: L10n; current: boolean };
 
 /** Pop up info (CMS). `key` berubah saat isi diubah → tampil lagi untuk pembeli yang sudah menutupnya. */
 export type Notice = { key: string; title: L10n; body: L10n; imageUrl?: string };
@@ -74,6 +82,8 @@ export type ProductDetail = {
   art: ArtIndex;
   coverUrl?: string;
   region: string;
+  /** Pemilih region (≥2 varian aktif dengan `regionGroup` sama), kosong bila tidak ada. */
+  regions: RegionVariant[];
   /** Slug kategori (untuk game terkait). */
   category: string;
   /** Pop up info kategori (CMS › Kategori). `key` berubah saat isi diubah → tampil lagi. */
@@ -137,7 +147,20 @@ export async function getProduct(
   const fsMap = await getActiveFlashSalesByGame(game.id);
 
   let best = 0;
+  const groupIcon = new Map<string, ItemIconSpec>(
+    game.groups.map((g) => [
+      g.id,
+      {
+        preset: isIconPreset(g.iconPreset) ? g.iconPreset : "diamond",
+        imageUrl: mediaUrl(g.iconKey) ?? null,
+      },
+    ]),
+  );
   const toItem = (s: (typeof game.skus)[number]): CheckoutItem => {
+    const baseIcon = (s.groupId && groupIcon.get(s.groupId)) || { preset: "diamond" as const };
+    const icon: ItemIconSpec = s.iconKey
+      ? { ...baseIcon, imageUrl: mediaUrl(s.iconKey) ?? null }
+      : baseIcon;
     const isBest = s.bestSeller && best < MAX_BEST_SELLER;
     if (isBest) best += 1;
     const tierPrice = s.prices[0]!.price;
@@ -162,6 +185,8 @@ export async function getProduct(
       }),
       delivery: s.deliveryType,
       bestSeller: isBest,
+      ...(s.tagId.trim() && { tag: l10n(s.tagId.trim(), s.tagEn.trim()) }),
+      icon,
     };
   };
 
@@ -204,6 +229,28 @@ export async function getProduct(
 
   const reviewData = await getGameReviewsAndRating(game.id);
 
+  const siblings = game.regionGroup.trim()
+    ? await db.game.findMany({
+        where: {
+          regionGroup: game.regionGroup.trim(),
+          status: "ACTIVE",
+          category: { active: true },
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: { slug: true, region: true, nameId: true, nameEn: true },
+        take: 12,
+      })
+    : [];
+  const regions: RegionVariant[] =
+    siblings.length > 1
+      ? siblings.map((g) => ({
+          slug: g.slug,
+          region: g.region,
+          name: l10n(g.nameId, g.nameEn),
+          current: g.slug === game.slug,
+        }))
+      : [];
+
   return {
     id: game.id,
     categoryId: game.categoryId,
@@ -214,6 +261,7 @@ export async function getProduct(
     art: artFor(game.slug),
     coverUrl: mediaUrl(game.coverKey),
     region: game.region,
+    regions,
     category: game.category.slug,
     ...(game.category.noticeActive &&
       (game.category.noticeId.trim() || game.category.noticeImageKey) && {

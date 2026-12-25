@@ -6,6 +6,9 @@ const checkoutKo = {
     AUTO: "자동 · 약 1분",
     MANUAL: "수동 · 담당 팀이 처리",
   },
+  region: {
+    label: "지역 선택",
+  },
   guarantee: {
     label: "보장",
     secure: "안전한 결제",
@@ -58,7 +61,7 @@ const checkoutKo = {
     groups: "상품 그룹",
     bonus: "{base} + 보너스 {bonus}",
     bestSeller: "베스트셀러",
-    flash: "플래시 세일",
+    flash: "프로모션",
     delivery: {
       AUTO: "자동",
       MANUAL: "수동",
@@ -109,7 +112,7 @@ const checkoutKo = {
       MIN_SUBTOTAL: "이 프로모션은 최소 {min} 이상 구매 시 사용할 수 있습니다.",
       INVALID_SCOPE: "이 게임, 상품, 결제 수단 또는 등급에는 적용되지 않는 프로모션입니다.",
       NEW_USER_ONLY: "첫 구매 고객 전용 프로모션입니다.",
-      NOT_COMBINABLE_WITH_FLASH_SALE: "이 프로모션은 플래시 세일 상품과 함께 사용할 수 없습니다.",
+      NOT_COMBINABLE_WITH_FLASH_SALE: "이 코드는 프로모션 가격 상품과 함께 사용할 수 없습니다.",
       GENERIC: "프로모션 코드를 적용할 수 없습니다.",
     },
   },

@@ -70,7 +70,8 @@ describe("kamus id & en", () => {
       "header.navTopup",
       "header.navReseller",
       "header.menuTitle",
-    "auth.fields.username",
+      "auth.fields.username",
+      "checkout.item.flash",
       "cms.customer.fieldEmail",
       "cms.customer.fieldPhone",
       "checkout.pin.label",
@@ -255,7 +256,7 @@ describe("locale ko", () => {
   });
 
   it("format uang IDR dan tanggal Korea", () => {
-    expect(formatMoney(12500n, "ko")).toBe("IDR 12,500");
+    expect(formatMoney(12500n, "ko")).toBe("Rp 12,500");
     expect(formatDateWib(new Date("2026-12-11T03:00:00Z"), "ko")).toBe("2026년 12월 11일");
   });
 

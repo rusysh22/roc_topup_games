@@ -8,6 +8,7 @@ import { HeroBanner } from "@/components/store/hero-banner";
 import { AnnouncementBar, HotProducts, TrustBar } from "@/components/store/home-sections";
 import { PromoCodes } from "@/components/store/promo-codes";
 import { SeoText } from "@/components/store/seo-text";
+import { Reveal } from "@/components/ui/reveal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
@@ -54,12 +55,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {/* Feedback klien Maple (D-043): beranda menampilkan KODE PROMO, bukan flash sale.
             Harga flash sale tetap berlaku di halaman top up. */}
-        {promos.length > 0 ? <PromoCodes promos={promos} locale={locale} /> : null}
+        {promos.length > 0 ? (
+          <Reveal>
+            <PromoCodes promos={promos} locale={locale} />
+          </Reveal>
+        ) : null}
 
-        {data.hot.length > 0 ? <HotProducts items={data.hot} locale={locale} /> : null}
+        {data.hot.length > 0 ? (
+          <Reveal>
+            <HotProducts items={data.hot} locale={locale} />
+          </Reveal>
+        ) : null}
 
         {data.products.length > 0 ? (
-          <CategoryCatalog products={data.products} categories={data.categories} locale={locale} />
+          <Reveal>
+            <CategoryCatalog
+              products={data.products}
+              categories={data.categories}
+              locale={locale}
+            />
+          </Reveal>
         ) : (
           <EmptyState
             icon={Gamepad2}
@@ -69,9 +84,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           />
         )}
 
-        {articles.length > 0 ? <ArticlesSection items={articles} locale={locale} /> : null}
+        {articles.length > 0 ? (
+          <Reveal>
+            <ArticlesSection items={articles} locale={locale} />
+          </Reveal>
+        ) : null}
 
-        <TrustBar data={data.trust} locale={locale} />
+        <Reveal>
+          <TrustBar data={data.trust} locale={locale} />
+        </Reveal>
         {seoBody ? <SeoText text={seoBody} locale={locale} /> : null}
       </Container>
     </main>

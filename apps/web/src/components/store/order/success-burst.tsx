@@ -5,22 +5,22 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 // 16 partikel persegi (08_ANIMATION_SPEC P7: <=24 partikel, 700ms sekali, sudut tajam).
 const PARTICLES = [
-  { x: "-58px", y: "-46px", delay: "0ms", color: "bg-volt" },
-  { x: "56px", y: "-48px", delay: "30ms", color: "bg-bone" },
-  { x: "-72px", y: "10px", delay: "20ms", color: "bg-bone" },
-  { x: "70px", y: "12px", delay: "40ms", color: "bg-volt" },
-  { x: "-42px", y: "48px", delay: "50ms", color: "bg-volt" },
-  { x: "44px", y: "50px", delay: "20ms", color: "bg-bone" },
-  { x: "-18px", y: "-62px", delay: "40ms", color: "bg-bone" },
-  { x: "18px", y: "-60px", delay: "10ms", color: "bg-volt" },
-  { x: "-64px", y: "-22px", delay: "60ms", color: "bg-volt" },
-  { x: "66px", y: "-18px", delay: "55ms", color: "bg-bone" },
-  { x: "-26px", y: "56px", delay: "35ms", color: "bg-bone" },
-  { x: "28px", y: "58px", delay: "65ms", color: "bg-volt" },
-  { x: "0px", y: "-70px", delay: "25ms", color: "bg-volt" },
-  { x: "0px", y: "66px", delay: "45ms", color: "bg-bone" },
-  { x: "-48px", y: "28px", delay: "15ms", color: "bg-volt" },
-  { x: "50px", y: "30px", delay: "50ms", color: "bg-bone" },
+  { x: "-58px", y: "-46px", delay: "0ms", color: "bg-success" },
+  { x: "56px", y: "-48px", delay: "30ms", color: "bg-gold" },
+  { x: "-72px", y: "10px", delay: "20ms", color: "bg-gold" },
+  { x: "70px", y: "12px", delay: "40ms", color: "bg-success" },
+  { x: "-42px", y: "48px", delay: "50ms", color: "bg-success" },
+  { x: "44px", y: "50px", delay: "20ms", color: "bg-gold" },
+  { x: "-18px", y: "-62px", delay: "40ms", color: "bg-gold" },
+  { x: "18px", y: "-60px", delay: "10ms", color: "bg-success" },
+  { x: "-64px", y: "-22px", delay: "60ms", color: "bg-success" },
+  { x: "66px", y: "-18px", delay: "55ms", color: "bg-gold" },
+  { x: "-26px", y: "56px", delay: "35ms", color: "bg-gold" },
+  { x: "28px", y: "58px", delay: "65ms", color: "bg-success" },
+  { x: "0px", y: "-70px", delay: "25ms", color: "bg-success" },
+  { x: "0px", y: "66px", delay: "45ms", color: "bg-gold" },
+  { x: "-48px", y: "28px", delay: "15ms", color: "bg-success" },
+  { x: "50px", y: "30px", delay: "50ms", color: "bg-gold" },
 ] as const;
 
 function subscribeReducedMotion(cb: () => void) {

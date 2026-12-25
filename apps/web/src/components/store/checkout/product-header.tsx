@@ -1,8 +1,11 @@
-import { Clock, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
+import { Clock, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
+import Link from "next/link";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatInteger, formatScaled } from "@/lib/format";
+import { localePath } from "@/lib/routes";
+import { Flag, regionName } from "@/components/ui/flag";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
@@ -50,6 +53,30 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
             </span>
           ) : null}
         </div>
+        {product.regions.length > 1 ? (
+          <nav aria-label={t("checkout.region.label")} className="mt-3" data-testid="region-switch">
+            <span className="mb-1.5 block text-[12px] text-fog">{t("checkout.region.label")}</span>
+            <ul className="flex flex-wrap gap-1.5">
+              {product.regions.map((r) => (
+                <li key={r.slug}>
+                  <Link
+                    href={localePath(locale, `/topup/${r.slug}`)}
+                    aria-current={r.current ? "page" : undefined}
+                    className={cx(
+                      "flex h-9 items-center gap-2 border px-3 text-[13px] font-medium transition-colors duration-[140ms]",
+                      r.current
+                        ? "border-volt bg-volt text-volt-ink"
+                        : "border-steel bg-carbon text-bone hover:border-fog",
+                    )}
+                  >
+                    <RegionMark region={r.region} />
+                    {regionLabel(r.region, locale) || r.name[contentLocale(locale)]}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
       </div>
       <ul
         aria-label={t("checkout.guarantee.label")}
@@ -65,5 +92,20 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
         </li>
       </ul>
     </section>
+  );
+}
+
+const isCountry = (region: string) => /^[a-z]{2}$/i.test(region.trim());
+
+/** Label region: kode negara → nama negara terlokalisasi; selain itu teks apa adanya. */
+function regionLabel(region: string, locale: Locale): string {
+  return isCountry(region) ? regionName(region, locale) : region.trim();
+}
+
+function RegionMark({ region }: { region: string }) {
+  return isCountry(region) ? (
+    <Flag iso={region} className="text-[14px]" />
+  ) : (
+    <Globe size={14} strokeWidth={1.5} aria-hidden="true" />
   );
 }

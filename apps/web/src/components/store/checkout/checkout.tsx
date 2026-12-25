@@ -1,13 +1,14 @@
 "use client";
 
+import { Coins } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { CountryCodePicker } from "@/components/ui/country-code-picker";
 import { TextField } from "@/components/ui/text-field";
 import { Turnstile } from "@/components/ui/turnstile";
 import { createTranslator, type Locale } from "@/i18n";
 import {
-  COUNTRY_CODES,
   countryCodeOf,
   isValidEmail,
   normalizePhoneIntl,
@@ -504,8 +505,10 @@ export function Checkout({
       (!prev.item && progress.item) ||
       (!prev.payment && progress.payment) ||
       (!prev.account && progress.account);
-    if (!advanced || !nextStep) return;
-    const timer = window.setTimeout(() => scrollToStep(nextStep), 180);
+    if (!advanced) return;
+    // Semua wajib lengkap → bawa ke langkah 5 (promo & kontak terlihat); tombol beli disorot.
+    const target = nextStep ?? STEP.contact;
+    const timer = window.setTimeout(() => scrollToStep(target), 180);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress.account, progress.item, progress.payment, nextStep]);
@@ -535,7 +538,7 @@ export function Checkout({
       return;
     }
     idemKey.current = newKey();
-    setAgreed(false);
+    setAgreed(true);
     setUpdatedTotal(null);
     setOrderPromoError(null);
     setPin("");
@@ -789,7 +792,7 @@ export function Checkout({
               onSelect={setMethod}
             />
             {viewer && (viewer.availablePoints ?? 0) > 0 ? (
-              <div className="mt-3 border border-steel bg-carbon px-4 py-3">
+              <div className="mt-3 border border-gold/40 bg-gold-tint px-4 py-3">
                 <label className="flex cursor-pointer items-center gap-3 text-[14px]">
                   <input
                     type="checkbox"
@@ -797,10 +800,11 @@ export function Checkout({
                     checked={usePoints}
                     disabled={maxPts <= 0}
                     onChange={(e) => setUsePoints(e.target.checked)}
-                    className="size-4 accent-volt"
+                    className="size-4 accent-gold"
                   />
+                  <Coins size={16} className="text-gold" aria-hidden="true" />
                   <span className="font-medium">{t("checkout.points.use")}</span>
-                  <span className="num ml-auto text-[13px] text-fog">
+                  <span className="num ml-auto text-[13px] text-gold">
                     {t("checkout.points.available", {
                       points: formatInteger(viewer.availablePoints ?? 0, locale),
                     })}
@@ -1017,7 +1021,7 @@ export function Checkout({
         ]}
         total={total}
         terms={product.terms[contentLocale(locale)]}
-        needsAgreement={product.delivery === "MANUAL" || check.status !== "FOUND"}
+        needsAgreement
         agreed={agreed}
         submit={submit}
         updatedTotal={updatedTotal}
@@ -1171,18 +1175,12 @@ function ContactFields({
         onChange={(e) => onWa(e.target.value)}
         onBlur={onWaBlur}
         leading={
-          <select
-            aria-label={t("checkout.contact.countryCode")}
+          <CountryCodePicker
+            label={t("checkout.contact.countryCode")}
             value={waCc}
-            onChange={(e) => onWaCc(e.target.value)}
-            className="num h-full cursor-pointer bg-transparent pr-1 pl-3 text-[14px] font-medium outline-none"
-          >
-            {COUNTRY_CODES.map((c) => (
-              <option key={c.code} value={c.code} className="bg-graphite">
-                {c.iso} +{c.code}
-              </option>
-            ))}
-          </select>
+            onChange={onWaCc}
+            locale={locale}
+          />
         }
       />
     </div>

@@ -35,6 +35,13 @@
   --warning-tint: color-mix(in srgb, #fbbf24 12%, #131119);
   --info: #60a5fa;
   --info-tint: color-mix(in srgb, #60a5fa 12%, #131119);
+  /* Efek musiman (D-048): salju & kelopak. */
+  --fx-snow: rgba(243, 241, 248, 0.85);
+  --fx-petal: #ff9fb8;
+  /* Koin/poin = emas (feedback klien Maple): pembeda dari aksen ungu. */
+  --gold: #f5c542;
+  --gold-ink: #2a1d00;
+  --gold-tint: color-mix(in srgb, #f5c542 12%, #131119);
 
   /* Tipografi */
   --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
@@ -79,6 +86,11 @@
   --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
   --info: #1d4ed8;
   --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+  --gold: #8a5a00;
+  --gold-ink: #ffffff;
+  --fx-snow: rgba(120, 150, 200, 0.55);
+  --fx-petal: #e0708f;
+  --gold-tint: color-mix(in srgb, #d99a06 14%, #ffffff);
   --overlay: rgba(18, 15, 26, 0.5);
   color-scheme: light;
 }
@@ -105,6 +117,11 @@
     --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
     --info: #1d4ed8;
     --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+    --gold: #8a5a00;
+    --gold-ink: #ffffff;
+    --fx-snow: rgba(120, 150, 200, 0.55);
+    --fx-petal: #e0708f;
+    --gold-tint: color-mix(in srgb, #d99a06 14%, #ffffff);
     --overlay: rgba(18, 15, 26, 0.5);
     color-scheme: light;
   }
@@ -141,6 +158,9 @@
   --color-warning-tint: var(--warning-tint);
   --color-info: var(--info);
   --color-info-tint: var(--info-tint);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-tint: var(--gold-tint);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -288,7 +308,7 @@ body {
   background: var(--fog);
   transform: rotate(45deg);
 }
-.is-pickable:hover .gem {
+.is-pickable:hover .item-icon {
   transform: translateY(-2px);
 }
 
@@ -450,6 +470,9 @@ body {
   width: max-content;
   animation: marquee var(--marquee-duration, 40s) linear infinite;
 }
+.marquee-reverse .marquee-track {
+  animation-direction: reverse;
+}
 .marquee:hover .marquee-track,
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
@@ -463,8 +486,217 @@ body {
     flex-wrap: wrap;
     animation: none;
   }
-  .marquee-dup {
+  .marquee-dup,
+  .marquee-rep {
     display: none;
+  }
+}
+
+/* ---------- Isyarat "Beli sekarang" (feedback klien): semua langkah lengkap ---------- */
+.buy-cue {
+  outline: 2px solid var(--volt);
+  outline-offset: 3px;
+  animation: buy-cue 1.4s var(--ease-out) infinite;
+}
+@keyframes buy-cue {
+  0%,
+  100% {
+    outline-offset: 3px;
+    outline-color: var(--volt);
+  }
+  50% {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-cue {
+    animation: none;
+  }
+}
+
+/* ---------- Gerak toko (feedback klien Maple): muncul saat digulir, kartu bergantian ---------- */
+.reveal:not(.reveal-stagger)[data-reveal="wait"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.reveal:not(.reveal-stagger)[data-reveal="in"] {
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+.reveal-stagger[data-reveal="wait"] > * {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.reveal-stagger[data-reveal="in"] > * {
+  animation: rise 520ms var(--ease-out) both;
+}
+.reveal-stagger[data-reveal="in"] > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.reveal-stagger[data-reveal="in"] > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.reveal-stagger[data-reveal="in"] > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.reveal-stagger[data-reveal="in"] > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+
+/* Kartu nominal masuk bergantian saat kategori dipilih (`--i` = urutan). */
+.card-in {
+  animation: rise 420ms var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+}
+
+/* Kilau berkala pada tag kartu (Promo / Terlaris / tag kustom). */
+.tag-shine {
+  position: relative;
+  overflow: hidden;
+}
+.tag-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: tag-shine 3.6s ease-in-out infinite;
+}
+@keyframes tag-shine {
+  0%,
+  65% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* ---------- Efek musiman (D-048) — lapisan dekoratif, tidak menangkap klik ---------- */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fx-p {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  opacity: 0.85;
+  animation: fx-fall var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+@keyframes fx-fall {
+  to {
+    transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin));
+  }
+}
+.fx-christmas {
+  border-radius: 50%;
+  background: var(--fx-snow);
+}
+.fx-newyear {
+  height: calc(var(--size) * 0.45);
+}
+.fx-newyear.fx-v0 {
+  background: var(--volt);
+}
+.fx-newyear.fx-v1 {
+  background: var(--gold);
+}
+.fx-newyear.fx-v2 {
+  background: var(--peach);
+}
+.fx-sakura {
+  border-radius: 70% 0;
+  background: var(--fx-petal);
+  opacity: 0.7;
+}
+.fx-ramadan {
+  top: var(--y);
+  background: var(--gold);
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  animation: fx-twinkle var(--dur) ease-in-out var(--delay) infinite;
+}
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+}
+.fx-orb {
+  position: absolute;
+  width: 46vw;
+  height: 46vw;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--volt) 16%, transparent),
+    transparent 68%
+  );
+  animation: fx-orb 18s ease-in-out infinite alternate;
+}
+.fx-orb-a {
+  top: -14vw;
+  left: -12vw;
+}
+.fx-orb-b {
+  right: -14vw;
+  bottom: -18vw;
+  animation-delay: -9s;
+}
+@keyframes fx-orb {
+  to {
+    transform: translate3d(8vw, 6vw, 0) scale(1.12);
+  }
+}
+/* Neon: aksen ungu berpendar, kartu terpilih/hover bercahaya. */
+[data-fx="neon"] .text-volt {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--volt) 55%, transparent);
+  animation: neon-flicker 5s steps(1) infinite;
+}
+[data-fx="neon"] .is-pickable:hover rect,
+[data-fx="neon"] .is-selected rect {
+  filter: drop-shadow(0 0 5px var(--volt));
+}
+[data-fx="neon"] .bg-volt {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--volt) 45%, transparent);
+}
+@keyframes neon-flicker {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-layer {
+    display: none;
+  }
+  .reveal[data-reveal="wait"],
+  .reveal-stagger[data-reveal="wait"] > * {
+    opacity: 1;
+    transform: none;
   }
 }
 

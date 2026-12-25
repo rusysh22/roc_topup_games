@@ -26,7 +26,8 @@ export function formatInteger(value: bigint | number, locale: Locale): string {
 
 /** Nominal Rupiah. Negatif ditulis dengan tanda minus tipografis (−Rp 2.000). */
 export function formatMoney(amount: bigint, locale: Locale): string {
-  const prefix = locale === "id" ? "Rp " : "IDR ";
+  // Feedback klien Maple: "Rp" di semua bahasa (pembeli mengenal simbol Rupiah).
+  const prefix = "Rp ";
   const negative = amount < 0n;
   const body = formatInteger(negative ? -amount : amount, locale);
   return `${negative ? "−" : ""}${prefix}${body}`;

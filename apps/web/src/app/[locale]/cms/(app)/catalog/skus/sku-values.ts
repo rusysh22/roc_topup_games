@@ -14,6 +14,8 @@ export type SkuValues = {
   bonusQty: number;
   deliveryType: "AUTO" | "MANUAL";
   bestSeller: boolean;
+  tagId: string;
+  tagEn: string;
   active: boolean;
   pricingMode: "MANUAL" | "MARKUP";
   roundTo: number;
@@ -41,6 +43,8 @@ export function emptySku(gameId = ""): SkuValues {
     bonusQty: 0,
     deliveryType: "AUTO",
     bestSeller: false,
+    tagId: "",
+    tagEn: "",
     active: true,
     pricingMode: "MARKUP",
     roundTo: 100,

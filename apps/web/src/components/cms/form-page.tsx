@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
+import type { CodeTone } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 
@@ -48,7 +49,18 @@ export function errorText(locale: Locale, code: string | undefined): string | un
   return t(`cms.errors.${code}` as MessageKey);
 }
 
-export type FormStep = { code: string; label: string };
+export type FormStep = { code: string; label: string; tone?: CodeTone };
+
+/** Isi solid untuk langkah aktif di status bar — warna mengikuti nada kode (D-044). */
+const STEP_FILL: Record<CodeTone, string> = {
+  volt: "border-volt bg-volt text-volt-ink",
+  peach: "border-peach bg-peach text-void",
+  bone: "border-bone bg-bone text-void",
+  fog: "border-fog bg-fog text-void",
+  success: "border-success bg-success text-void",
+  warning: "border-warning bg-warning text-void",
+  info: "border-info bg-info text-void",
+};
 
 /**
  * FormPage — 09 §2.2. Header (judul, status, aksi, pager ‹ n/N ›), status bar gaya Odoo,
@@ -165,8 +177,9 @@ export function FormPage({
         onChange={() => setDirty(true)}
         className="mt-3"
       >
-        {/* Header */}
-        <div className="flex flex-wrap items-start gap-4 border-b border-steel pb-4">
+        {/* Header — menempel di bawah bar atas CMS (56px) saat di-scroll agar judul, status,
+            Edit/Simpan, & navigasi rekaman selalu terjangkau (feedback klien Maple). */}
+        <div className="sticky top-14 z-20 -mx-6 flex flex-wrap items-start gap-4 border-b border-steel bg-void px-6 pt-3 pb-4 max-[600px]:-mx-3 max-[600px]:px-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="t-h1 break-words">{title}</h1>
@@ -239,8 +252,10 @@ export function FormPage({
                 key={s.code}
                 aria-current={s.code === currentStep ? "step" : undefined}
                 className={cx(
-                  "border border-steel px-3 py-1.5 text-[13px] font-medium -ml-px first:ml-0",
-                  s.code === currentStep ? "border-volt text-volt" : "text-fog",
+                  "relative border border-steel px-3 py-1.5 text-[13px] font-medium -ml-px first:ml-0",
+                  s.code === currentStep
+                    ? cx("z-10 font-semibold", STEP_FILL[s.tone ?? "volt"])
+                    : "bg-carbon text-fog",
                 )}
               >
                 {s.label}

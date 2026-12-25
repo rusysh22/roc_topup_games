@@ -17,6 +17,7 @@ import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
+import { RESELLER_ENABLED } from "@/lib/features";
 
 /** Rute akun (02 §5). Urutan = urutan menu. */
 export const ACCOUNT_LINKS: ReadonlyArray<{ path: string; label: MessageKey; icon: LucideIcon }> = [
@@ -24,7 +25,9 @@ export const ACCOUNT_LINKS: ReadonlyArray<{ path: string; label: MessageKey; ico
   { path: "/account/orders", label: "account.menu.orders", icon: ReceiptText },
   { path: "/account/balance", label: "account.menu.balance", icon: Wallet },
   { path: "/account/points", label: "account.menu.points", icon: Coins },
-  { path: "/account/reseller", label: "account.menu.reseller", icon: BadgeCheck },
+  ...(RESELLER_ENABLED
+    ? [{ path: "/account/reseller", label: "account.menu.reseller" as const, icon: BadgeCheck }]
+    : []),
   { path: "/account/game-ids", label: "account.menu.gameIds", icon: Gamepad2 },
   { path: "/account/settings", label: "account.menu.settings", icon: Settings },
 ];

@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 
 import { LiveChat } from "@/components/layout/live-chat";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SeasonalEffect } from "@/components/layout/seasonal-effect";
 import { SiteHeader } from "@/components/layout/site-header";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { resolveLiveChat } from "@/lib/livechat";
+import { getActiveStoreEffect } from "@/server/settings";
 
 /** Kerangka storefront (05 §2 `[locale]/(store)`): skip link WCAG, header sticky, konten, footer. */
 export default async function StoreLayout({
@@ -20,6 +22,7 @@ export default async function StoreLayout({
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
   const liveChat = resolveLiveChat(process.env);
+  const effect = await getActiveStoreEffect();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -35,6 +38,7 @@ export default async function StoreLayout({
       </div>
       <SiteFooter locale={locale} />
       {liveChat ? <LiveChat config={liveChat} locale={locale} /> : null}
+      <SeasonalEffect effect={effect} />
     </div>
   );
 }

@@ -65,6 +65,7 @@ const orderKo = {
     OTHER: "상태 업데이트",
   },
   success: {
+    badge: "거래 성공",
     title: "완료! 상품이 지급되었습니다",
     message: "대상 계정으로 상품을 보냈습니다.",
     pointsEarned: "+{points} 포인트",

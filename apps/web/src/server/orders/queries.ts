@@ -11,6 +11,8 @@ import type {
 import type { L10n } from "@/components/store/types";
 
 import { db } from "../db";
+import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
+
 import { mediaUrl } from "../storage";
 
 import { verifyOrderToken } from "./tokens";
@@ -28,6 +30,7 @@ export type PublicOrderView = {
     baseQty: number;
     bonusQty: number;
   };
+  itemIcon: ItemIconSpec;
   accountSummary: string;
   nickname: string;
   subtotal: string;
@@ -62,6 +65,7 @@ export type PublicOrderView = {
     methodCode: string;
     methodName: L10n;
     group: PaymentGroup;
+    logoUrl: string | null;
     gateway: string;
     status: PaymentStatus;
     qrString: string;
@@ -114,7 +118,15 @@ export async function getPublicOrderByInvoiceAndToken(
         take: 1,
         include: {
           game: { select: { slug: true } },
-          sku: { select: { deliveryType: true, baseQty: true, bonusQty: true } },
+          sku: {
+            select: {
+              deliveryType: true,
+              baseQty: true,
+              bonusQty: true,
+              iconKey: true,
+              group: { select: { iconPreset: true, iconKey: true } },
+            },
+          },
           fulfillments: {
             orderBy: { attempt: "desc" },
             take: 1,
@@ -125,7 +137,7 @@ export async function getPublicOrderByInvoiceAndToken(
       payments: {
         orderBy: { createdAt: "desc" },
         take: 1,
-        include: { method: { select: { nameId: true, nameEn: true } } },
+        include: { method: { select: { nameId: true, nameEn: true, logoKey: true } } },
       },
       events: {
         orderBy: { createdAt: "desc" },
@@ -182,6 +194,13 @@ export async function getPublicOrderByInvoiceAndToken(
       baseQty: line?.sku.baseQty ?? 0,
       bonusQty: line?.sku.bonusQty ?? 0,
     },
+    itemIcon: {
+      preset:
+        line?.sku.group && isIconPreset(line.sku.group.iconPreset)
+          ? line.sku.group.iconPreset
+          : "diamond",
+      imageUrl: mediaUrl(line?.sku.iconKey ?? line?.sku.group?.iconKey) ?? null,
+    },
     accountSummary: formatAccountSummary(line?.accountData),
     nickname: line?.nickname ?? "",
     subtotal: order.subtotal.toString(),
@@ -222,6 +241,7 @@ export async function getPublicOrderByInvoiceAndToken(
             en: pay.method.nameEn || pay.method.nameId,
           },
           group: pay.methodGroup,
+          logoUrl: mediaUrl(pay.method.logoKey) ?? null,
           gateway: pay.gateway,
           status: pay.status,
           qrString: pay.qrString,

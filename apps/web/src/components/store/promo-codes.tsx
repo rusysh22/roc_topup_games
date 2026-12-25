@@ -5,7 +5,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Countdown } from "@/components/ui/countdown";
 import { Dialog } from "@/components/ui/dialog";
+import { Marquee } from "@/components/ui/marquee";
+import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -36,16 +39,39 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
   const [open, setOpen] = useState<string | null>(null);
   const active = promos.find((p) => p.code === open) ?? null;
   const lang = contentLocale(locale);
+  // Penanda merah ala flash sale: hitung mundur ke promo yang paling cepat berakhir (bila ada).
+  const soonest = promos
+    .map((p) => p.endsAt)
+    .filter((e): e is string => Boolean(e))
+    .sort()[0];
 
   return (
-    <section aria-labelledby="promo-codes-title" className="mt-8">
-      <div className="mb-4 flex items-end justify-between gap-4">
+    <section
+      aria-labelledby="promo-codes-title"
+      className="mt-10 border border-steel bg-carbon py-5 max-[600px]:py-4"
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4 px-5 max-[600px]:px-4">
         <div>
-          <h2 id="promo-codes-title" className="t-h2 flex items-center gap-2.5">
-            <TicketPercent size={22} className="text-volt" aria-hidden="true" />
-            {t("home.promo.title")}
-          </h2>
-          <p className="mt-1 text-[14px] text-fog">{t("home.promo.subtitle")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="promo-codes-title" className="t-h2 flex items-center gap-3">
+              <Tag tone="peach">{t("home.promo.tag")}</Tag>
+              <span className="flex items-center gap-2">
+                <TicketPercent size={22} className="text-volt" aria-hidden="true" />
+                {t("home.promo.title")}
+              </span>
+            </h2>
+            {soonest ? (
+              <span className="flex items-center gap-2 text-[14px] font-semibold">
+                <span className="text-peach">{t("home.endsIn")}</span>
+                <Countdown
+                  deadline={{ at: soonest }}
+                  locale={locale}
+                  label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}
+                />
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1.5 text-[14px] text-fog">{t("home.promo.subtitle")}</p>
         </div>
         <Link
           href={localePath(locale, "promo")}
@@ -55,12 +81,16 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <ul className="grid grid-cols-3 gap-3 max-[960px]:grid-cols-2 max-[600px]:flex max-[600px]:snap-x max-[600px]:overflow-x-auto max-[600px]:pb-1 max-[600px]:[scrollbar-width:none]">
-        {promos.map((p) => (
-          <li
-            key={p.code}
-            className="max-[600px]:w-[78%] max-[600px]:shrink-0 max-[600px]:snap-start"
-          >
+      {/* Satu baris berjalan KANAN → KIRI; berhenti saat kursor/fokus di atas kartu. */}
+      <Marquee
+        minItems={10}
+        secondsPerItem={3.5}
+        label={t("home.promo.title")}
+        itemClassName="mr-3 w-[340px] max-[600px]:w-[290px]"
+        testId="promo-marquee"
+        items={promos.map((p) => ({
+          key: p.code,
+          node: (
             <button
               type="button"
               onClick={() => setOpen(p.code)}
@@ -92,9 +122,9 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
                 </span>
               </span>
             </button>
-          </li>
-        ))}
-      </ul>
+          ),
+        }))}
+      />
       {active ? <PromoDialog promo={active} locale={locale} onClose={() => setOpen(null)} /> : null}
     </section>
   );

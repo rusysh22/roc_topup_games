@@ -158,6 +158,7 @@ export function OrderSummary({
         size="lg"
         block
         ready={ready}
+        className={ready ? "buy-cue" : undefined}
         aria-disabled={!ready || undefined}
         onClick={onBuy}
         data-testid="buy"

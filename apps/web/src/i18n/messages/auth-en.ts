@@ -109,6 +109,7 @@ const authEn: AuthMessages = {
     expired: "Verification time ran out. Please sign in again.",
   },
   menu: {
+    openCms: "Open admin CMS",
     openPrefix: "Account menu",
     signOut: "Sign out",
     signedOut: "You've signed out.",

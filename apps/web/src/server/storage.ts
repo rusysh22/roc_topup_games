@@ -65,13 +65,20 @@ function resolveKey(key: string): string {
 }
 
 /** Validasi + simpan gambar. Mengembalikan kunci objek. */
+export type MediaFolder =
+  "games" | "banners" | "skus" | "proofs" | "articles" | "notices" | "icons";
+
 export async function putImage(
-  folder: "games" | "banners" | "skus" | "proofs" | "articles" | "notices",
+  folder: MediaFolder,
   file: File,
+  /** Olah byte sebelum disimpan (mis. hapus latar ikon); hasil wajib gambar yang valid. */
+  transform?: (bytes: Uint8Array) => Promise<Uint8Array>,
 ): Promise<string> {
   if (file.size === 0) throw new UploadError("EMPTY");
   if (file.size > MAX_IMAGE_BYTES) throw new UploadError("TOO_LARGE");
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  if (!sniffImage(bytes)) throw new UploadError("BAD_TYPE");
+  if (transform) bytes = new Uint8Array(await transform(bytes));
   const ext = sniffImage(bytes);
   if (!ext) throw new UploadError("BAD_TYPE");
   const key = `${folder}/${randomBytes(12).toString("hex")}.${ext}`;

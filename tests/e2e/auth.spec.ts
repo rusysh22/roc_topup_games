@@ -112,7 +112,7 @@ test("?next tidak bisa dipakai untuk redirect ke situs lain", async ({ page }) =
   await page.locator("input[name=login]").fill(email);
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:3000\/id\/account$/);
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/id\/account$/);
 });
 
 test("halaman auth tanpa pelanggaran aksesibilitas & tanpa overflow", async ({ page }) => {

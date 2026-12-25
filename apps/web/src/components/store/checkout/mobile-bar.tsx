@@ -114,6 +114,7 @@ export function MobileBar({
         </button>
         <Button
           ready={ready}
+          className={ready ? "buy-cue" : undefined}
           aria-disabled={!ready || undefined}
           onClick={onBuy}
           data-testid="mobile-buy"

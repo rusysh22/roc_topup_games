@@ -21,10 +21,11 @@ import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
 import { Container } from "./container";
-import { LanguageSwitcher } from "./language-switcher";
+import { LanguageMenu } from "./language-switcher";
 import { MobileMenu, type NavItem } from "./mobile-menu";
-import { ThemeSwitcher } from "./theme-switcher";
+import { ThemeMenu } from "./theme-switcher";
 import { UserMenu } from "./user-menu";
+import { RESELLER_ENABLED } from "@/lib/features";
 
 type SearchHit = {
   slug: string;
@@ -62,7 +63,9 @@ const NAV: readonly NavItem[] = [
   { href: "/track", key: "header.navTrack", icon: ReceiptText },
   { href: "/promo", key: "header.navPromo", icon: TicketPercent },
   { href: "/articles", key: "header.navArticles", icon: Newspaper },
-  { href: "/account/reseller", key: "header.navReseller", icon: Store },
+  ...(RESELLER_ENABLED
+    ? [{ href: "/account/reseller", key: "header.navReseller", icon: Store } as const]
+    : []),
 ];
 
 /**
@@ -336,8 +339,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             )}
           </button>
           <div className="hidden items-center gap-2 min-[601px]:flex">
-            <ThemeSwitcher locale={locale} />
-            <LanguageSwitcher locale={locale} />
+            <ThemeMenu locale={locale} />
+            <LanguageMenu locale={locale} />
           </div>
           <UserMenu locale={locale} />
         </div>

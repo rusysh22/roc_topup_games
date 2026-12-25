@@ -3,7 +3,7 @@
 import type { FormState } from "@/components/cms/form-state";
 import { saveSkuGroup } from "@/server/catalog/sku-groups";
 import { actionActor } from "@/server/cms-auth";
-import { fail, finish, formObject, noticeImage, safeLocale } from "@/server/cms-actions";
+import { fail, finish, formObject, iconImage, noticeImage, safeLocale } from "@/server/cms-actions";
 import { fieldErrors, skuGroupInput } from "@/server/catalog/schemas";
 
 export async function saveSkuGroupAction(
@@ -20,11 +20,11 @@ export async function saveSkuGroupAction(
   if (!pre.success) return fail(fieldErrors(pre.error));
   const image = await noticeImage(fd);
   if (image.error) return fail({ noticeImage: image.error });
-  const result = await saveSkuGroup(
-    actor,
-    id,
-    raw,
-    image.key !== undefined ? { noticeImageKey: image.key } : {},
-  );
+  const icon = await iconImage(fd);
+  if (icon.error) return fail({ iconImage: icon.error });
+  const result = await saveSkuGroup(actor, id, raw, {
+    ...(image.key !== undefined && { noticeImageKey: image.key }),
+    ...(icon.key !== undefined && { iconKey: icon.key }),
+  });
   return finish(result, safeLocale(locale), id, "/cms/catalog/sku-groups");
 }

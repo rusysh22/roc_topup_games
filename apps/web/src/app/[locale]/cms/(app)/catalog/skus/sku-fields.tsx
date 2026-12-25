@@ -146,6 +146,12 @@ export function SkuStatusSection({ values }: { values: SkuValues }) {
       />
       <Toggle field="sku.active" name="active" defaultChecked={values.active} />
       <Toggle field="sku.bestSeller" name="bestSeller" defaultChecked={values.bestSeller} />
+      <BilingualInput
+        field="sku.tag"
+        names={["tagId", "tagEn"]}
+        values={[values.tagId, values.tagEn]}
+        maxLength={20}
+      />
     </FormSection>
   );
 }

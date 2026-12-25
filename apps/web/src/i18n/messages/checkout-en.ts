@@ -6,6 +6,9 @@ const checkoutEn = {
     AUTO: "Automatic · ~1 minute",
     MANUAL: "Manual · processed by our team",
   },
+  region: {
+    label: "Choose region",
+  },
   guarantee: {
     label: "Guarantees",
     secure: "Secure payment",
@@ -58,7 +61,7 @@ const checkoutEn = {
     groups: "Item groups",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
-    flash: "Flash sale",
+    flash: "Promo",
     delivery: {
       AUTO: "Automatic",
       MANUAL: "Manual",
@@ -109,7 +112,7 @@ const checkoutEn = {
       MIN_SUBTOTAL: "Minimum transaction of {min} required for this promo.",
       INVALID_SCOPE: "Promo doesn't apply to this game, item, method, or tier.",
       NEW_USER_ONLY: "Promo is valid for first-time buyers only.",
-      NOT_COMBINABLE_WITH_FLASH_SALE: "This promo can't be combined with flash sale items.",
+      NOT_COMBINABLE_WITH_FLASH_SALE: "This code can't be combined with promo-priced items.",
       GENERIC: "Promo code cannot be applied.",
     },
   },

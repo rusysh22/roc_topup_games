@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { PickerMenu } from "@/components/ui/picker-menu";
 import { cx } from "@/lib/cx";
 import { THEME_COOKIE, applyTheme, parseTheme, type ThemePref } from "@/lib/theme";
 
@@ -70,5 +71,25 @@ export function ThemeSwitcher({ locale, labels = false }: { locale: Locale; labe
         );
       })}
     </div>
+  );
+}
+
+/** Header desktop (feedback klien Maple): satu tombol berisi ikon tema aktif → dropdown/hover. */
+export function ThemeMenu({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
+  const pref = useSyncExternalStore(subscribe, readCookie, () => "system" as ThemePref);
+  return (
+    <PickerMenu
+      label={t("common.theme")}
+      value={pref}
+      testId="theme-menu"
+      onChange={choose}
+      options={OPTIONS.map(({ value, icon: Icon, key }) => ({
+        value,
+        label: t(key),
+        short: <Icon size={16} strokeWidth={1.75} aria-hidden="true" />,
+        icon: <Icon size={16} strokeWidth={1.75} aria-hidden="true" />,
+      }))}
+    />
   );
 }

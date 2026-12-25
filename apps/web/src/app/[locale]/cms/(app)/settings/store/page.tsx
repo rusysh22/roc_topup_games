@@ -33,6 +33,8 @@ export default async function CmsStoreSettingsPage({
         pointsRedeemMaxBp: settings.pointsRedeemMaxBp,
         fraudNewAccountThreshold: settings.fraudNewAccountThreshold.toString(),
         homeTrustMinTransactions: settings.homeTrustMinTransactions,
+        storeEffect: settings.storeEffect,
+        storeEffectUntil: settings.storeEffectUntil,
       }}
     />
   );

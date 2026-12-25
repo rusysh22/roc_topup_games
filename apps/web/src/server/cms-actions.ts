@@ -9,7 +9,8 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
 
 import type { MutationResult } from "./catalog/common";
-import { putImage, UploadError } from "./storage";
+import { removeSolidBackground } from "./media/remove-bg";
+import { putImage, UploadError, type MediaFolder } from "./storage";
 
 /** FormData → objek polos (berkas diabaikan; ditangani `uploadImage`). */
 export function formObject(fd: FormData): Record<string, string> {
@@ -35,12 +36,13 @@ export function safeLocale(value: string): Locale {
 export async function uploadImage(
   fd: FormData,
   field: string,
-  folder: "games" | "banners" | "skus" | "proofs" | "articles" | "notices",
+  folder: MediaFolder,
+  transform?: (bytes: Uint8Array) => Promise<Uint8Array>,
 ): Promise<{ key?: string; error?: string }> {
   const file = fd.get(field);
   if (!(file instanceof File) || file.size === 0) return {};
   try {
-    return { key: await putImage(folder, file) };
+    return { key: await putImage(folder, file, transform) };
   } catch (error) {
     if (error instanceof UploadError) {
       return {
@@ -97,4 +99,20 @@ export async function noticeImage(fd: FormData): Promise<{ key?: string | null; 
   const up = await uploadImage(fd, "noticeImage", "notices");
   if (up.error || up.key) return up;
   return fd.get("noticeImageRemove") === "on" ? { key: null } : {};
+}
+
+/**
+ * Ikon nominal (D-046): berkas `iconImage`; centang `iconRemoveBg` → latar polos dibuang
+ * (jadi transparan); centang `iconImageRemove` → `null` (kembali ke preset).
+ */
+export async function iconImage(fd: FormData): Promise<{ key?: string | null; error?: string }> {
+  const removeBg = fd.get("iconRemoveBg") === "on";
+  const up = await uploadImage(
+    fd,
+    "iconImage",
+    "icons",
+    removeBg ? removeSolidBackground : undefined,
+  );
+  if (up.error || up.key) return up;
+  return fd.get("iconImageRemove") === "on" ? { key: null } : {};
 }

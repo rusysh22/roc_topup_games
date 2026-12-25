@@ -109,6 +109,7 @@ const authId = {
     expired: "Waktu verifikasi habis. Silakan masuk lagi.",
   },
   menu: {
+    openCms: "Buka CMS admin",
     openPrefix: "Menu akun",
     signOut: "Keluar",
     signedOut: "Kamu sudah keluar.",

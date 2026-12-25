@@ -3,6 +3,8 @@
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  Coins,
   ChevronDown,
   Clock,
   Copy,
@@ -24,6 +26,8 @@ import { localePath } from "@/lib/routes";
 import type { PublicOrderView } from "@/server/orders/queries";
 
 import { CountUpInt, SuccessBurst } from "./success-burst";
+import { ItemIcon } from "../item-icon";
+import { PayLogo } from "../pay-logo";
 import { contentLocale } from "@/i18n/config";
 
 export type QrMatrix = { size: number; data: number[] };
@@ -251,22 +255,24 @@ export function OrderView({
       </div>
 
       {/* Stepper status horizontal (P5) */}
-      <ol
-        data-testid="order-stepper"
-        className="my-7 grid grid-cols-4 gap-2 max-[600px]:grid-cols-2"
-      >
+      <ol data-testid="order-stepper" className="my-7 grid grid-cols-4 gap-2 max-[600px]:gap-1">
         {stepLabels.map((label, idx) => {
           const done = !isBranch && (idx < activeStep || (idx === 3 && order.status === "SUCCESS"));
           const now = !isBranch && idx === activeStep && order.status !== "SUCCESS";
           const branchHere = isBranch && idx === activeStep;
           return (
-            <li key={label} className="relative pt-6 text-[13px]">
+            <li
+              key={label}
+              className="relative pt-6 text-[13px] max-[600px]:text-[11px] max-[600px]:leading-4"
+            >
               <span
                 aria-hidden="true"
                 className={cx(
                   "absolute top-1.5 left-0 size-3 transition-transform duration-[400ms] ease-[var(--ease-snap)]",
                   done
-                    ? "bg-volt"
+                    ? order.status === "SUCCESS"
+                      ? "bg-success"
+                      : "bg-volt"
                     : branchHere
                       ? "bg-peach"
                       : now
@@ -278,8 +284,8 @@ export function OrderView({
                 <span
                   aria-hidden="true"
                   className={cx(
-                    "absolute top-[11px] right-1.5 left-4.5 h-0.5 max-[600px]:hidden",
-                    done ? "bg-volt" : "bg-steel",
+                    "absolute top-[11px] right-1.5 left-4.5 h-0.5 max-[600px]:right-1 max-[600px]:left-4",
+                    done ? (order.status === "SUCCESS" ? "bg-success" : "bg-volt") : "bg-steel",
                   )}
                 />
               ) : null}
@@ -544,10 +550,20 @@ export function OrderView({
               </div>
             </section>
           ) : order.status === "SUCCESS" ? (
-            <section className="cf animate-[open-mid_320ms_var(--ease-out)_both]">
-              <div className="in relative overflow-hidden p-7 text-center max-[600px]:p-5">
+            <section
+              data-testid="order-success"
+              className="cf animate-[open-mid_320ms_var(--ease-out)_both]"
+            >
+              <div className="in relative overflow-hidden border-t-4 border-success p-7 text-center max-[600px]:p-5">
                 <SuccessBurst />
-                <div className="relative mx-auto mb-4 grid size-14 place-items-center border-2 border-volt text-volt">
+                <p
+                  data-testid="order-success-badge"
+                  className="relative mx-auto mb-4 inline-flex items-center gap-1.5 bg-success px-2.5 py-1 text-[12px] font-semibold tracking-wide text-void uppercase"
+                >
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  {t("order.success.badge")}
+                </p>
+                <div className="relative mx-auto mb-4 grid size-14 place-items-center bg-success text-void">
                   <svg viewBox="0 0 28 28" className="size-7" fill="none" aria-hidden="true">
                     <path
                       d="M6 14.5L11.5 20L22 8.5"
@@ -565,15 +581,16 @@ export function OrderView({
                   {t("order.success.title")}
                 </h1>
                 {totalDelivered > 0 ? (
-                  <div className="num relative mt-2 text-[22px] font-bold text-volt">
+                  <div className="num relative mt-2 text-[22px] font-bold text-success">
                     +<CountUpInt value={totalDelivered} />
                   </div>
                 ) : null}
                 {order.pointsEarned > 0 ? (
                   <div
                     data-testid="order-points-earned"
-                    className="num relative mt-2 inline-block border border-volt/40 bg-volt-tint px-3 py-1 text-[13px] font-semibold text-volt animate-[float-up_600ms_var(--ease-out)_both]"
+                    className="num relative mt-2 inline-flex items-center gap-1.5 border border-gold/50 bg-gold-tint px-3 py-1 text-[13px] font-semibold text-gold animate-[float-up_600ms_var(--ease-out)_both]"
                   >
+                    <Coins size={14} aria-hidden="true" />
                     {t("order.success.pointsEarned", { points: order.pointsEarned })}
                   </div>
                 ) : null}
@@ -849,56 +866,77 @@ export function OrderView({
         <aside className="cf">
           <div className="in p-5">
             <h2 className="t-micro mb-3 text-fog">{t("order.details.title")}</h2>
-            <dl className="divide-y divide-steel border-y border-steel text-[14px]">
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fog">{t("order.details.game")}</dt>
-                <dd className="text-right font-medium">{order.gameName[contentLocale(locale)]}</dd>
+            {/* Feedback klien Maple: kartu item berikon + akun & metode dengan logo — tidak kaku. */}
+            <div
+              data-testid="order-item-card"
+              className="flex items-center gap-3.5 border border-steel bg-graphite p-3.5"
+            >
+              <span className="grid size-12 flex-none place-items-center border border-steel bg-void">
+                <ItemIcon
+                  spec={order.itemIcon}
+                  many={order.itemSummary.baseQty + order.itemSummary.bonusQty > 300}
+                  size={30}
+                />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[16px] leading-6 font-semibold">
+                  {order.skuName[contentLocale(locale)]}
+                </p>
+                <p className="truncate text-[13px] leading-5 text-fog">
+                  {order.gameName[contentLocale(locale)]}
+                </p>
               </div>
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fog">{t("order.details.product")}</dt>
-                <dd className="text-right font-medium">{order.skuName[contentLocale(locale)]}</dd>
-              </div>
+            </div>
+            <dl className="mt-3 space-y-1 text-[14px]">
               {order.accountSummary ? (
-                <div className="flex justify-between gap-4 py-2">
+                <div className="flex items-center justify-between gap-4 py-2">
                   <dt className="text-fog">{t("order.details.account")}</dt>
-                  <dd className="text-right font-medium">
-                    {order.nickname
-                      ? `${order.nickname} · ${order.accountSummary}`
-                      : order.accountSummary}
+                  <dd className="min-w-0 text-right">
+                    <span className="block truncate font-semibold">
+                      {order.nickname || order.accountSummary}
+                    </span>
+                    {order.nickname ? (
+                      <span className="num block truncate text-[12px] text-fog">
+                        ID {order.accountSummary}
+                      </span>
+                    ) : null}
                   </dd>
                 </div>
               ) : null}
               {pay ? (
-                <div className="flex justify-between gap-4 py-2">
+                <div className="flex items-center justify-between gap-4 py-2">
                   <dt className="text-fog">{t("order.details.method")}</dt>
-                  <dd className="text-right font-medium">
-                    {pay.methodName[contentLocale(locale)]}
+                  <dd className="flex items-center gap-2.5 font-medium">
+                    <PayLogo name={pay.methodName[contentLocale(locale)]} logoUrl={pay.logoUrl} />
+                    <span>{pay.methodName[contentLocale(locale)]}</span>
                   </dd>
                 </div>
               ) : null}
-              <div className="flex justify-between gap-4 py-2">
+            </dl>
+            <dl className="mt-2 space-y-0.5 border-t border-dashed border-steel pt-3 text-[14px]">
+              <div className="flex justify-between gap-4 py-1">
                 <dt className="text-fog">{t("order.details.subtotal")}</dt>
                 <dd className="num font-medium">{formatMoney(subBig, locale)}</dd>
               </div>
-              <div className="flex justify-between gap-4 py-2">
+              <div className="flex justify-between gap-4 py-1">
                 <dt className="text-fog">{t("order.details.fee")}</dt>
                 <dd className="num font-medium">{formatMoney(feeBig, locale)}</dd>
               </div>
               {discBig > 0n ? (
-                <div className="flex justify-between gap-4 py-2">
+                <div className="flex justify-between gap-4 py-1">
                   <dt className="text-fog">{t("order.details.discount")}</dt>
                   <dd className="num font-medium text-peach">-{formatMoney(discBig, locale)}</dd>
                 </div>
               ) : null}
               {pointsDiscBig > 0n ? (
-                <div className="flex justify-between gap-4 py-2">
+                <div className="flex justify-between gap-4 py-1">
                   <dt className="text-fog">{t("order.details.pointsDiscount")}</dt>
-                  <dd className="num font-medium text-volt">
+                  <dd className="num font-medium text-gold">
                     -{formatMoney(pointsDiscBig, locale)}
                   </dd>
                 </div>
               ) : null}
-              <div className="flex items-end justify-between gap-4 py-2.5">
+              <div className="mt-2 flex items-end justify-between gap-4 border-t border-steel pt-3">
                 <dt className="text-fog">{t("order.details.total")}</dt>
                 <dd data-testid="order-total" className="num text-[22px] leading-7 font-bold">
                   {formatMoney(totalBig, locale)}

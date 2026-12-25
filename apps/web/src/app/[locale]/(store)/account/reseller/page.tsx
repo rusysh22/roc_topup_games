@@ -4,6 +4,7 @@ import type { SerializedPayMethod } from "@/components/account/balance-panel";
 import { ResellerApiPanel } from "@/components/account/reseller-api-panel";
 import { ResellerPanel } from "@/components/account/reseller-panel";
 import { isLocale } from "@/i18n/config";
+import { RESELLER_ENABLED } from "@/lib/features";
 import { siteBaseUrl } from "@/lib/seo";
 import { db } from "@/server/db";
 import { getStoreSettings } from "@/server/settings";
@@ -16,7 +17,8 @@ export default async function AccountResellerPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+  // Fitur reseller belum diaktifkan klien (D-045) → halaman tidak ada.
+  if (!isLocale(locale) || !RESELLER_ENABLED) notFound();
   const { user } = await requireUser(locale, `/${locale}/account/reseller`);
 
   const [dbUser, settings, balance, methodRows, latestApp, apiKey] = await Promise.all([

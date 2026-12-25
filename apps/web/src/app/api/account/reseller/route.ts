@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { RESELLER_ENABLED } from "@/lib/features";
 import { clientIp, rateLimit } from "@/server/rate-limit";
 import { applyForReseller } from "@/server/reseller/service";
 import { currentSession } from "@/server/user-session";
@@ -26,6 +27,8 @@ function sameOrigin(req: NextRequest): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Fitur reseller belum aktif (D-045): upgrade ditolak seperti endpoint yang tidak ada.
+  if (!RESELLER_ENABLED) return NextResponse.json({ status: "NOT_FOUND" }, { status: 404 });
   if (!sameOrigin(req)) {
     return NextResponse.json({ status: "FORBIDDEN" }, { status: 403, headers: NO_STORE });
   }

@@ -16,8 +16,8 @@ describe("formatMoney — I18N-04", () => {
     expect(formatMoney(1248310n, "id")).toBe("Rp 1.248.310");
   });
 
-  it("en: IDR dengan koma ribuan", () => {
-    expect(formatMoney(12500n, "en")).toBe("IDR 12,500");
+  it("en: Rp dengan koma ribuan", () => {
+    expect(formatMoney(12500n, "en")).toBe("Rp 12,500");
   });
 
   it("nol, ratusan, dan negatif", () => {

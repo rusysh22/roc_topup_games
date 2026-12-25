@@ -91,6 +91,7 @@ const ko = {
   },
   home: {
     promo: {
+      tag: "기간 한정",
       title: "프로모션 코드",
       subtitle: "카드를 눌러 약관을 확인하고 충전하세요 — 코드가 자동으로 적용됩니다.",
       off: "할인",
@@ -110,7 +111,7 @@ const ko = {
         noEnd: "수량 소진 시까지 유효.",
         perUser: "계정 / WhatsApp 번호당 최대 {n}회.",
         newUser: "신규 사용자 전용.",
-        noFlash: "플래시 세일 가격과 중복 사용 불가.",
+        noFlash: "프로모션 가격 상품과 중복 사용 불가.",
         methods: "결제 수단 한정: {methods}.",
         games: "적용 대상: {games}.",
         auto: "금액을 선택하면 충전 페이지에서 코드가 자동으로 적용됩니다.",
@@ -121,7 +122,7 @@ const ko = {
     promoRegion: "프로모션",
     announcementLabel: "공지사항",
     slideLabel: "슬라이드 {current} / {total}",
-    flashSale: "플래시 세일",
+    flashSale: "프로모션",
     seeAll: "모두 보기",
     endsIn: "종료까지",
     stock: "{total}개 중 {left}개 남음",
@@ -304,7 +305,7 @@ const ko = {
       revoked: "기기가 로그아웃되었습니다",
       language: "표시 언어",
       deleteAccount: "계정 삭제",
-      deleteNote: "계정을 삭제하려면 잔액이 IDR 0이어야 합니다.",
+      deleteNote: "계정을 삭제하려면 잔액이 Rp 0이어야 합니다.",
     },
     twoFa: {
       title: "2단계 인증 켜기",
@@ -357,8 +358,8 @@ const ko = {
   promoPage: {
     title: "프로모션 & 플래시 세일",
     subtitle: "결제할 때 바로 사용할 수 있는 진행 중인 혜택입니다.",
-    flashTitle: "진행 중인 플래시 세일",
-    flashEmpty: "지금 진행 중인 플래시 세일이 없습니다.",
+    flashTitle: "진행 중인 프로모션 가격",
+    flashEmpty: "지금 진행 중인 프로모션 가격이 없습니다.",
     codesTitle: "공개 프로모션 코드",
     codesEmpty: "현재 사용할 수 있는 공개 프로모션 코드가 없습니다.",
     until: "{date}까지 유효",

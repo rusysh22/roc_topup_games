@@ -19,6 +19,7 @@ import { getWalletBalance } from "@/server/wallet/ledger";
 
 import { markNotificationsReadAction } from "./actions";
 import { contentLocale } from "@/i18n/config";
+import { RESELLER_ENABLED } from "@/lib/features";
 
 export default async function AccountOverviewPage({
   params,
@@ -71,7 +72,7 @@ export default async function AccountOverviewPage({
           <h2 id="ov-points" className="text-[13px] leading-5 text-fog">
             {t("account.overview.points")}
           </h2>
-          <p className="t-num-xl mt-1">{formatInteger(points, locale)}</p>
+          <p className="t-num-xl mt-1 text-gold">{formatInteger(points, locale)}</p>
           <div className="mt-auto pt-4">
             {seeAll("/account/points", t("account.points.historyTitle"))}
           </div>
@@ -83,12 +84,14 @@ export default async function AccountOverviewPage({
           </h2>
           <p className="t-num-xl mt-1 text-volt">{t(`account.tier.${tier}`)}</p>
           <div className="mt-auto pt-4">
-            {seeAll(
-              "/account/reseller",
-              tier === "RESELLER"
-                ? t("accountLive.reseller.activeTitle")
-                : t("accountLive.reseller.upgradeTitle"),
-            )}
+            {RESELLER_ENABLED
+              ? seeAll(
+                  "/account/reseller",
+                  tier === "RESELLER"
+                    ? t("accountLive.reseller.activeTitle")
+                    : t("accountLive.reseller.upgradeTitle"),
+                )
+              : null}
           </div>
         </Panel>
       </div>

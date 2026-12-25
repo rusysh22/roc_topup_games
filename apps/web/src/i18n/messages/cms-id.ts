@@ -509,7 +509,39 @@ const cmsId = {
     groupIntro:
       "Muncul saat pembeli memilih kategori ini (mis. WDP atau Diamond), sekali per sesi. Cocok untuk syarat region atau cara cek ID. Mengubah isi membuatnya tampil lagi.",
   },
+  icon: {
+    section: "Ikon nominal",
+    intro:
+      "Ikon di setiap kartu nominal kategori ini. Pilih ikon bawaan, atau unggah PNG sendiri (mis. ikon diamond resmi game).",
+    preview: "Pratinjau kartu",
+    removeBg: "Hapus latar polos otomatis (putih/hitam/warna rata jadi transparan)",
+    removeBgNote: "Latar dihapus saat disimpan. Paling rapi untuk ikon berlatar satu warna.",
+    removeImage: "Hapus PNG saat disimpan (kembali ke ikon bawaan)",
+    presets: {
+      diamond: "Berlian",
+      coin: "Koin",
+      crystal: "Kristal",
+      star: "Bintang",
+      ticket: "Tiket",
+      crown: "Mahkota",
+      bolt: "Petir",
+      gift: "Hadiah",
+    },
+  },
   storeSettings: {
+    effectSection: "Efek tampilan toko",
+    effect: "Efek musiman / tema",
+    effectHelp:
+      "Animasi dekoratif di seluruh halaman toko. Otomatis nonaktif untuk pembeli yang mematikan animasi di perangkatnya.",
+    effectUntil: "Matikan otomatis setelah tanggal (opsional)",
+    effects: {
+      none: "Tanpa efek",
+      neon: "Neon (kilau ungu pada kartu & tombol)",
+      christmas: "Natal (salju turun)",
+      newyear: "Tahun Baru (kembang api & konfeti)",
+      ramadan: "Ramadan / Lebaran (bintang & lentera)",
+      sakura: "Imlek / Musim semi (kelopak bunga)",
+    },
     resellerMode: "Mode pengajuan Reseller",
     resellerFee: "Biaya aktivasi Reseller (IDR)",
     csRefundThreshold: "Batas refund CS ke saldo (IDR)",

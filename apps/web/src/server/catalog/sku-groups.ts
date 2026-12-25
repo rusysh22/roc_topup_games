@@ -54,7 +54,7 @@ export function saveSkuGroup(
   actor: Actor,
   id: string | null,
   raw: unknown,
-  media: { noticeImageKey?: string | null } = {},
+  media: { noticeImageKey?: string | null; iconKey?: string | null } = {},
 ) {
   return mutate(actor, "catalog.manage", skuGroupInput, raw, (input) =>
     db.$transaction(async (tx) => {

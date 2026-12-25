@@ -64,6 +64,7 @@ const orderEn = {
     OTHER: "Status update",
   },
   success: {
+    badge: "Transaction successful",
     title: "Done! Item delivered",
     message: "Your item has been sent to the target account.",
     pointsEarned: "+{points} points",

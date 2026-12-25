@@ -214,6 +214,9 @@ model Game {
   deliveryType    DeliveryType   @default(AUTO)
   supportsIdCheck Boolean        @default(false)
   region          String         @default("")
+  /// Kunci keluarga region (D-047): game dengan kunci sama = varian region satu sama lain
+  /// (mis. "mlbb" untuk MLBB Indonesia & MLBB Malaysia). Kosong = tanpa pemilih region.
+  regionGroup     String         @default("")
   /// Kunci objek di storage (bukan URL penuh); URL dibentuk saat render.
   coverKey        String?
   iconKey         String?
@@ -236,6 +239,7 @@ model Game {
   articles        Article[]
 
   @@index([categoryId, status, sortOrder])
+  @@index([regionGroup])
 }
 
 /// Grup nominal dalam satu game: "Diamond", "Weekly Pass", …
@@ -253,6 +257,9 @@ model SkuGroup {
   noticeId       String   @default("")
   noticeEn       String   @default("")
   noticeImageKey String?
+  /// Ikon nominal (D-046): preset bawaan ("diamond", "coin", …) atau PNG unggahan (`iconKey`).
+  iconPreset     String   @default("")
+  iconKey        String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   skus           Sku[]
@@ -274,6 +281,9 @@ model Sku {
   bonusQty         Int             @default(0)
   deliveryType     DeliveryType    @default(AUTO)
   bestSeller       Boolean         @default(false)
+  /// Tag bebas di kartu katalog (D-046), mis. "Hemat" / "Value". Kosong = tanpa tag kustom.
+  tagId            String          @default("")
+  tagEn            String          @default("")
   active           Boolean         @default(true)
   pricingMode      PricingMode     @default(MANUAL)
   /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.

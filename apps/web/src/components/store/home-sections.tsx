@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CountUp } from "@/components/ui/count-up";
 import { Countdown } from "@/components/ui/countdown";
+import { Marquee } from "@/components/ui/marquee";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
@@ -151,7 +152,10 @@ export function FlashSale({
   );
 }
 
-/** Terlaris bulan ini (feedback klien): logo game + nama developer, mis. Mobile Legends · Moonton. */
+/**
+ * Terlaris bulan ini (feedback klien): logo game + nama developer, mis. Mobile Legends · Moonton.
+ * Satu baris berjalan KIRI → KANAN, lebih lambat dari pita kode promo (arah & tempo berbeda).
+ */
 export function HotProducts({ items, locale }: { items: readonly HotItem[]; locale: Locale }) {
   const t = createTranslator(locale);
   return (
@@ -159,9 +163,16 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
       <h2 id="hot-title" className="t-h2 mb-4">
         {t("home.hotTitle")}
       </h2>
-      <ul className="grid grid-cols-4 gap-2 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
-        {items.map((item, index) => (
-          <li key={item.slug}>
+      <Marquee
+        reverse
+        minItems={12}
+        secondsPerItem={4.5}
+        label={t("home.hotTitle")}
+        itemClassName="mr-2.5 w-[290px] max-[600px]:w-[250px]"
+        testId="hot-marquee"
+        items={items.map((item, index) => ({
+          key: item.slug,
+          node: (
             <Link
               href={localePath(locale, `/topup/${item.slug}`)}
               className="group flex items-center gap-3 border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 transition-colors duration-[140ms] hover:border-l-volt"
@@ -200,9 +211,9 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
                 aria-hidden="true"
               />
             </Link>
-          </li>
-        ))}
-      </ul>
+          ),
+        }))}
+      />
     </section>
   );
 }

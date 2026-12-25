@@ -41,7 +41,11 @@ export default async function SkuGroupPage({
   return (
     <SkuGroupForm
       locale={locale}
-      values={{ ...row, noticeImageUrl: mediaUrl(row.noticeImageKey) }}
+      values={{
+        ...row,
+        noticeImageUrl: mediaUrl(row.noticeImageKey),
+        iconImageUrl: mediaUrl(row.iconKey),
+      }}
       games={games.map((g) => ({ value: g.id, label: g.nameId, hint: g.slug }))}
       action={saveSkuGroupAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}

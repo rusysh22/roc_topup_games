@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ICON_PRESETS } from "@/lib/item-icons";
 import { ROUND_OPTIONS, TIERS } from "./pricing";
 
 /**
@@ -108,6 +109,13 @@ export const gameInput = z.object({
   deliveryType,
   supportsIdCheck: bool,
   region: text(20),
+  regionGroup: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(40, "tooLong")
+    .regex(/^[a-z0-9-]*$/, "slug")
+    .default(""),
   initials: text(3),
   termsId: text(5000),
   termsEn: text(5000),
@@ -129,6 +137,8 @@ export const skuGroupInput = z.object({
   noticeTitleEn: text(80),
   noticeId: text(1200),
   noticeEn: text(1200),
+  // Ikon nominal (D-046): "" = berlian bawaan.
+  iconPreset: z.enum(["", ...ICON_PRESETS]).default(""),
 });
 export type SkuGroupInput = z.infer<typeof skuGroupInput>;
 
@@ -154,6 +164,9 @@ export const skuInput = z.object({
   bonusQty: int(0, 10_000_000).default(0),
   deliveryType,
   bestSeller: bool,
+  // Tag kartu kustom (D-046), mis. "Hemat".
+  tagId: text(20).default(""),
+  tagEn: text(20).default(""),
   active: bool,
   pricingMode: z.enum(["MANUAL", "MARKUP"]),
   roundTo: z.coerce

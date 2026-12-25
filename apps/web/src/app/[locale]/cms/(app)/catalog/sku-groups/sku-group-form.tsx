@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { ComboOption } from "@/components/cms/combobox";
 import { BilingualInput, SelectInput, TextInput } from "@/components/cms/fields";
 import { FormPage, FormSection } from "@/components/cms/form-page";
+import { IconFields, type IconValues } from "@/components/cms/icon-fields";
 import { NoticeFields, type NoticeValues } from "@/components/cms/notice-fields";
 import type { FormState } from "@/components/cms/form-state";
 import { createTranslator } from "@/i18n";
@@ -16,7 +17,8 @@ export type SkuGroupValues = {
   nameId: string;
   nameEn: string;
   sortOrder: number;
-} & NoticeValues;
+} & NoticeValues &
+  IconValues;
 
 export function SkuGroupForm({
   locale,
@@ -48,6 +50,7 @@ export function SkuGroupForm({
     noticeTitleEn: "",
     noticeId: "",
     noticeEn: "",
+    iconPreset: "",
   };
   return (
     <FormPage
@@ -82,6 +85,7 @@ export function SkuGroupForm({
           defaultValue={v.sortOrder}
         />
       </FormSection>
+      <IconFields values={v} />
       <NoticeFields
         title={t("cms.notice.groupSection")}
         intro={t("cms.notice.groupIntro")}

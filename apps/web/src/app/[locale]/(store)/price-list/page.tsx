@@ -16,10 +16,14 @@ import { getGamePriceList, listPriceListGames } from "@/server/catalog/price-lis
 import { db } from "@/server/db";
 import { currentUser } from "@/server/user-session";
 import { contentLocale } from "@/i18n/config";
+import { RESELLER_ENABLED } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
-const TIERS = ["PUBLIC", "MEMBER", "RESELLER"] as const;
+// Kolom Reseller disembunyikan selama fitur reseller belum aktif (D-045).
+const TIERS = RESELLER_ENABLED
+  ? (["PUBLIC", "MEMBER", "RESELLER"] as const)
+  : (["PUBLIC", "MEMBER"] as const);
 
 export async function generateMetadata({
   params,

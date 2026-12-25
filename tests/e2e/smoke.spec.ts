@@ -59,8 +59,12 @@ test("pindah bahasa mempertahankan halaman & query (I18N-02)", async ({ page }) 
   // Mobile: pemilih bahasa ada di menu hamburger.
   if ((page.viewportSize()?.width ?? 1440) <= 600) {
     await page.getByRole("button", { name: "Buka menu" }).click();
+    await page.getByRole("button", { name: /switch to english/i }).click();
+  } else {
+    // Desktop: satu tombol bahasa aktif → menu (hover/klik), pilih English.
+    await page.getByTestId("language-menu").getByRole("button").click();
+    await page.getByRole("menuitemradio", { name: "Inggris" }).click();
   }
-  await page.getByRole("button", { name: /switch to english/i }).click();
 
   await expect(page).toHaveURL(/\/en\?ref=smoke$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -94,8 +98,13 @@ test.describe("tema (D-039)", () => {
       // #f6f5fa → rgb(246, 245, 250)
       expect(await bg()).toBe("rgb(246, 245, 250)");
       const isMobile = (page.viewportSize()?.width ?? 1440) <= 600;
-      if (isMobile) await page.getByRole("button", { name: "Buka menu" }).click();
-      await page.getByRole("button", { name: "Gelap" }).first().click();
+      if (isMobile) {
+        await page.getByRole("button", { name: "Buka menu" }).click();
+        await page.getByRole("button", { name: "Gelap" }).first().click();
+      } else {
+        await page.getByTestId("theme-menu").getByRole("button").click();
+        await page.getByRole("menuitemradio", { name: "Gelap" }).click();
+      }
       expect(await bg()).toBe("rgb(11, 10, 16)");
       await page.reload();
       expect(await bg()).toBe("rgb(11, 10, 16)");

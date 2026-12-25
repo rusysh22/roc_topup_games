@@ -29,6 +29,7 @@ export type GameValues = {
   deliveryType: "AUTO" | "MANUAL";
   supportsIdCheck: boolean;
   region: string;
+  regionGroup: string;
   initials: string;
   termsId: string;
   termsEn: string;
@@ -74,6 +75,7 @@ export function GameForm({
     deliveryType: "AUTO",
     supportsIdCheck: false,
     region: "",
+    regionGroup: "",
     initials: "",
     termsId: "",
     termsEn: "",
@@ -89,7 +91,11 @@ export function GameForm({
       badge={
         values ? <CodeLabel domain="publishStatus" code={values.status} locale={locale} /> : null
       }
-      steps={codeOptions("publishStatus", locale).map((o) => ({ code: o.value, label: o.label }))}
+      steps={codeOptions("publishStatus", locale).map((o) => ({
+        code: o.value,
+        label: o.label,
+        tone: o.tone,
+      }))}
       currentStep={v.status}
       stepsLabel={fieldLabel("game.status", locale)}
       backHref={backHref}
@@ -176,6 +182,13 @@ export function GameForm({
             defaultChecked={v.supportsIdCheck}
           />
           <TextInput field="game.region" name="region" defaultValue={v.region} maxLength={20} />
+          <TextInput
+            field="game.regionGroup"
+            name="regionGroup"
+            defaultValue={v.regionGroup}
+            mono
+            maxLength={40}
+          />
         </FormSection>
       </FormTab>
       <FormTab id="content">

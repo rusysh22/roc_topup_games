@@ -108,6 +108,7 @@ const authKo: AuthMessages = {
     expired: "인증 시간이 지났습니다. 다시 로그인해 주세요.",
   },
   menu: {
+    openCms: "관리자 CMS 열기",
     openPrefix: "계정 메뉴",
     signOut: "로그아웃",
     signedOut: "로그아웃되었습니다.",

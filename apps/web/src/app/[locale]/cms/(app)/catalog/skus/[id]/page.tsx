@@ -50,6 +50,8 @@ export default async function SkuPage({
     bonusQty: sku.bonusQty,
     deliveryType: sku.deliveryType,
     bestSeller: sku.bestSeller,
+    tagId: sku.tagId,
+    tagEn: sku.tagEn,
     active: sku.active,
     pricingMode: sku.pricingMode,
     roundTo: sku.roundTo,

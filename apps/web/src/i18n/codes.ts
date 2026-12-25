@@ -32,7 +32,7 @@ const c = (
 
 export const CODES = {
   publishStatus: {
-    DRAFT: c("Draft", "Draft", "fog", "Belum tampil di toko.", "Not shown in the store yet."),
+    DRAFT: c("Draft", "Draft", "warning", "Belum tampil di toko.", "Not shown in the store yet."),
     ACTIVE: c("Aktif", "Active", "success", "Tampil di toko.", "Shown in the store."),
     ARCHIVED: c("Arsip", "Archived", "fog", "Disembunyikan permanen.", "Hidden permanently."),
   },
@@ -326,9 +326,10 @@ export function codeLabel(domain: CodeDomain, code: string, locale: Locale): str
 export function codeOptions(
   domain: CodeDomain,
   locale: Locale,
-): { value: string; label: string }[] {
+): { value: string; label: string; tone: CodeTone }[] {
   return Object.entries(CODES[domain] as Record<string, Entry>).map(([value, e]) => ({
     value,
     label: e.label[contentLocale(locale)],
+    tone: e.tone,
   }));
 }

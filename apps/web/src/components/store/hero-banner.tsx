@@ -98,7 +98,7 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
       </section>
 
       {count > 1 ? (
-        <div className="mt-1 flex gap-1.5">
+        <div className="mt-1 flex justify-center gap-1.5">
           {banners.map((banner, index) => {
             const current = index === active;
             return (

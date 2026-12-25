@@ -192,11 +192,16 @@ function PayOption({
           <>
             {formatMoney(quote.total, locale)}
             <span className={cx("t-micro block", cheapest ? "text-volt" : "text-fog")}>
-              {cheapest
-                ? t("checkout.payment.cheapest")
-                : quote.fee > 0n
-                  ? t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })
-                  : t("checkout.payment.noFee")}
+              {(() => {
+                // Biaya nominal + aturan (mis. "Biaya Rp 165 · 0,7%") agar persentase terlihat.
+                const rule = feeRuleText(method, locale);
+                const fee =
+                  quote.fee > 0n
+                    ? t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) }) +
+                      (rule && rule !== formatMoney(quote.fee, locale) ? ` · ${rule}` : "")
+                    : t("checkout.payment.noFee");
+                return cheapest ? `${t("checkout.payment.cheapest")} · ${fee}` : fee;
+              })()}
             </span>
           </>
         ) : (

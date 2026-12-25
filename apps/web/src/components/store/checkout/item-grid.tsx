@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -8,6 +9,8 @@ import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
 
 import { contentLocale } from "@/i18n/config";
+
+import { ItemIcon } from "../item-icon";
 
 /**
  * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
@@ -90,20 +93,21 @@ export function ItemGrid({
       ) : null}
       <div id="items-panel">
         <div
+          key={group.id}
           role="group"
           aria-label={t("checkout.steps.item")}
           className="grid grid-cols-3 gap-2.5 max-[600px]:grid-cols-2"
         >
-          {group.items.map((item) => (
+          {group.items.map((item, i) => (
             <ItemCard
               key={item.id}
+              index={i}
               item={item}
               selected={item.id === selectedId}
               locale={locale}
               onSelect={() => onSelect(item)}
               bestLabel={t("checkout.item.bestSeller")}
               flashLabel={t("checkout.item.flash")}
-              deliveryLabel={t(`checkout.item.delivery.${item.delivery}`)}
               bonusLabel={
                 item.bonusQty > 0
                   ? t("checkout.item.bonus", {
@@ -127,16 +131,16 @@ function ItemCard({
   onSelect,
   bestLabel,
   flashLabel,
-  deliveryLabel,
   bonusLabel,
+  index = 0,
 }: {
+  index?: number;
   item: CheckoutItem;
   selected: boolean;
   locale: Locale;
   onSelect: () => void;
   bestLabel: string;
   flashLabel: string;
-  deliveryLabel: string;
   bonusLabel: string | null;
 }) {
   const qty = item.baseQty + item.bonusQty;
@@ -148,7 +152,11 @@ function ItemCard({
       aria-pressed={selected}
       data-sku={item.code}
       onClick={onSelect}
-      className={cx("cf is-pickable relative block w-full text-left", selected && "is-selected")}
+      style={{ "--i": index } as CSSProperties}
+      className={cx(
+        "cf is-pickable card-in relative block w-full text-left",
+        selected && "is-selected",
+      )}
     >
       {/* C7 — border menggambar diri mengelilingi kartu (stroke-dashoffset); kebalikannya saat
           batal dipilih. Garis 2px dipotong separuh oleh tepi → tampil 1px seperti border. */}
@@ -170,16 +178,30 @@ function ItemCard({
       </svg>
       <span className="in relative flex min-h-32 flex-col gap-0.5 p-3.5">
         {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
-        <span
-          className={cx(
-            "t-micro absolute top-3 right-4 max-[600px]:static max-[600px]:mb-1 max-[600px]:self-end",
-            item.flashSale ? "text-peach" : item.bestSeller ? "text-volt" : "text-fog",
-          )}
-        >
-          {item.flashSale ? flashLabel : item.bestSeller ? bestLabel : deliveryLabel}
+        {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
+        {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
+        <span className="mb-1 flex min-h-[18px] flex-wrap justify-end gap-1 self-end">
+          {item.tag ? (
+            <span
+              data-testid="item-tag"
+              className="t-micro tag-shine border border-gold/50 bg-gold-tint px-1.5 py-0.5 text-gold"
+            >
+              {item.tag[contentLocale(locale)]}
+            </span>
+          ) : null}
+          {item.flashSale || item.bestSeller ? (
+            <span
+              className={cx(
+                "t-micro tag-shine px-1.5 py-0.5",
+                item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
+              )}
+            >
+              {item.flashSale ? flashLabel : bestLabel}
+            </span>
+          ) : null}
         </span>
-        <span className="flex items-center gap-2.5 pr-14 max-[600px]:pr-0">
-          <span aria-hidden="true" className={cx("gem", qty > 300 && "many")} />
+        <span className="flex items-center gap-2.5">
+          <ItemIcon spec={item.icon} many={qty > 300} />
           <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
             {qty > 1 ? formatInteger(qty, locale) : item.name[contentLocale(locale)]}
           </span>

@@ -66,6 +66,7 @@ const orderId = {
     OTHER: "Pembaruan status",
   },
   success: {
+    badge: "Transaksi berhasil",
     title: "Berhasil! Item sudah masuk",
     message: "Item telah dikirim ke akun tujuan.",
     pointsEarned: "+{points} poin",

@@ -15,7 +15,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { LanguageMenu } from "@/components/layout/language-switcher";
+import { ThemeMenu } from "@/components/layout/theme-switcher";
 import {
   activeModule,
   CMS_MODULES,
@@ -209,8 +210,10 @@ export function CmsShell({
             <Search size={16} strokeWidth={1.5} aria-hidden="true" />
             <span className="max-[600px]:hidden">{t("cms.palette.shortcut")}</span>
           </button>
+          {/* Tema terang/gelap juga di CMS (feedback klien Maple) — satu tombol + dropdown/hover. */}
+          <ThemeMenu locale={locale} />
           <div className="max-[600px]:hidden">
-            <LanguageSwitcher locale={locale} locales={CMS_LOCALES} />
+            <LanguageMenu locale={locale} locales={CMS_LOCALES} />
           </div>
           <Link
             href={localePath(locale)}

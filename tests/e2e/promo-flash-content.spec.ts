@@ -43,7 +43,9 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     await page.goto("/id");
     const section = page.locator("section[aria-labelledby='promo-codes-title']");
     await expect(section).toBeVisible();
-    await section.getByTestId("home-promo-HEMAT10").click();
+    // Pita berjalan berhenti saat di-hover → kartu diam & bisa diklik.
+    await section.getByTestId("promo-marquee").hover();
+    await section.getByTestId("home-promo-HEMAT10").first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Syarat & ketentuan")).toBeVisible();
     await expect(dialog.getByText(/Minimal belanja Rp\s?15\.000/)).toBeVisible();
@@ -57,6 +59,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     await expect(page.getByTestId("promo-status")).toContainText("HEMAT10");
     const item = page
       .locator("[data-sku]")
+      .filter({ hasNotText: "Promo" })
       .filter({ hasText: /Rp\s?(1[5-9]|[2-9]\d)\./ })
       .first();
     await item.click();
@@ -156,7 +159,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
       await expect(page.getByTestId("nickname")).toBeVisible();
 
       const flashItem = page.locator("[data-sku='AL-DM-86']");
-      await expect(flashItem.getByText("Flash", { exact: true })).toBeVisible();
+      await expect(flashItem.getByText("Promo", { exact: true })).toBeVisible();
       await flashItem.click();
 
       await page.locator('[data-method="QRIS"]').click();

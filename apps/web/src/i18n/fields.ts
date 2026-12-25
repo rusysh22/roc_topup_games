@@ -92,9 +92,9 @@ export const FIELDS = {
   ),
   "game.region": f(
     "Region",
-    "Label kecil di sampul, mis. ID atau Global.",
+    "Kode negara 2 huruf (ID, MY, SG, PH, …) agar tampil dengan bendera, atau Global.",
     "Region",
-    "Small label on the cover, e.g. ID or Global.",
+    "2-letter country code (ID, MY, SG, PH, …) to show a flag, or Global.",
   ),
   "game.initials": f(
     "Inisial sampul",
@@ -672,19 +672,19 @@ export const FIELDS = {
     "Tipe diskon",
     "Persentase atau nominal tetap.",
     "Discount type",
-    "Percentage or flat IDR amount.",
+    "Percentage or flat Rupiah amount.",
   ),
   "promoCode.value": f(
     "Nilai diskon",
     "Basis poin untuk % (1000 = 10%) atau Rupiah.",
     "Discount value",
-    "Basis points for % (1000 = 10%) or IDR.",
+    "Basis points for % (1000 = 10%) or Rupiah.",
   ),
   "promoCode.maxDiscount": f(
     "Maksimal diskon",
     "Batas potongan dalam Rupiah (0 = tanpa batas).",
     "Max discount",
-    "Discount cap in IDR (0 = uncapped).",
+    "Discount cap in Rupiah (0 = uncapped).",
   ),
   "promoCode.minSubtotal": f(
     "Minimal transaksi",
@@ -991,6 +991,32 @@ export const FIELDS = {
     "Hanya entri aktif yang menolak checkout.",
     "Status",
     "Only active entries reject checkout.",
+  ),
+
+  // Ikon & tag kartu nominal (D-046), keluarga region (D-047)
+  "icon.preset": f(
+    "Ikon bawaan",
+    "Dipakai bila tidak ada PNG unggahan.",
+    "Built-in icon",
+    "Used when no PNG is uploaded.",
+  ),
+  "icon.image": f(
+    "PNG ikon (opsional)",
+    "Persegi, minimal 128 px. PNG/JPG/WebP, maks 2 MB.",
+    "Icon PNG (optional)",
+    "Square, at least 128 px. PNG/JPG/WebP, max 2 MB.",
+  ),
+  "sku.tag": f(
+    "Tag kartu",
+    "Label kecil di pojok kartu nominal, mis. Hemat, Populer, Bonus. Kosongkan bila tidak perlu.",
+    "Card tag",
+    "Small label on the item card corner, e.g. Value, Popular, Bonus. Leave empty if not needed.",
+  ),
+  "game.regionGroup": f(
+    "Grup region",
+    "Isi kunci yang sama untuk varian region satu game (mis. mlbb untuk MLBB Indonesia & MLBB Malaysia). Pembeli bisa pindah region di halaman top up.",
+    "Region group",
+    "Use the same key for region variants of one game (e.g. mlbb for MLBB Indonesia & MLBB Malaysia). Buyers can switch region on the top up page.",
   ),
 
   // Pop up info — Kategori & Grup nominal (Batch 12B, D-041)

@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
 import { createTranslator, type Locale } from "@/i18n";
+import { STORE_EFFECTS, type StoreEffect } from "@/lib/store-effects";
 
 export function StoreSettingsForm({
   locale,
@@ -21,6 +22,8 @@ export function StoreSettingsForm({
     pointsRedeemMaxBp: number;
     fraudNewAccountThreshold: string;
     homeTrustMinTransactions: number;
+    storeEffect: StoreEffect;
+    storeEffectUntil: string;
   };
   action: (state: FormState, fd: FormData) => Promise<FormState>;
 }) {
@@ -144,6 +147,48 @@ export function StoreSettingsForm({
             className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
           />
         </div>
+
+        <fieldset className="space-y-4 border-t border-steel pt-5">
+          <legend className="mb-1 text-[14px] font-semibold">
+            {t("cms.storeSettings.effectSection")}
+          </legend>
+          <div>
+            <label htmlFor="st-effect" className="mb-1.5 block text-[13px] font-medium text-fog">
+              {t("cms.storeSettings.effect")}
+            </label>
+            <select
+              id="st-effect"
+              name="storeEffect"
+              defaultValue={values.storeEffect}
+              aria-describedby="st-effect-help"
+              className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+            >
+              {STORE_EFFECTS.map((e) => (
+                <option key={e} value={e}>
+                  {t(`cms.storeSettings.effects.${e}`)}
+                </option>
+              ))}
+            </select>
+            <p id="st-effect-help" className="mt-1.5 text-[12px] text-fog">
+              {t("cms.storeSettings.effectHelp")}
+            </p>
+          </div>
+          <div>
+            <label
+              htmlFor="st-effect-until"
+              className="mb-1.5 block text-[13px] font-medium text-fog"
+            >
+              {t("cms.storeSettings.effectUntil")}
+            </label>
+            <input
+              id="st-effect-until"
+              name="storeEffectUntil"
+              type="date"
+              defaultValue={values.storeEffectUntil}
+              className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+            />
+          </div>
+        </fieldset>
 
         {state.status === "saved" ? (
           <p className="text-[13px] text-volt">{t("cms.form.saved")}</p>

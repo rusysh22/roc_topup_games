@@ -6,6 +6,7 @@ import type { FormState } from "@/components/cms/form-state";
 import { fail, safeLocale } from "@/server/cms-actions";
 import { actionActor } from "@/server/cms-auth";
 import { ForbiddenError } from "@/server/policy";
+import { isStoreEffect } from "@/lib/store-effects";
 import { updateBatch07Settings } from "@/server/settings";
 
 export async function saveStoreSettingsAction(
@@ -27,6 +28,12 @@ export async function saveStoreSettingsAction(
   const rawTrustMin = Number(fd.get("homeTrustMinTransactions") ?? "5");
   const autoRefundFailed = fd.get("autoRefundFailed") === "on";
   const pointsEarnEnabled = fd.get("pointsEarnEnabled") === "on";
+  const rawEffect = fd.get("storeEffect");
+  const storeEffect = isStoreEffect(rawEffect) ? rawEffect : "none";
+  const storeEffectUntil = String(fd.get("storeEffectUntil") ?? "").trim();
+  if (storeEffectUntil && !/^\d{4}-\d{2}-\d{2}$/.test(storeEffectUntil)) {
+    return fail({ storeEffectUntil: "range" });
+  }
 
   if (!/^\d{1,12}$/.test(rawFee)) return fail({ resellerActivationFee: "money" });
   if (!/^\d{1,12}$/.test(rawThreshold)) return fail({ csRefundThreshold: "money" });
@@ -48,11 +55,13 @@ export async function saveStoreSettingsAction(
       pointsRedeemMaxBp: rawMaxBp,
       fraudNewAccountThreshold: BigInt(rawFraudThresh),
       homeTrustMinTransactions: rawTrustMin,
+      storeEffect,
+      storeEffectUntil,
     });
     const loc = safeLocale(locale);
     revalidatePath(`/${loc}/cms/settings/store`, "page");
     revalidatePath(`/${loc}/account/reseller`, "page");
-    revalidatePath(`/${loc}`, "page");
+    revalidatePath(`/${loc}`, "layout");
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });

@@ -156,19 +156,27 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
       timeout: 20_000,
     });
 
-    // Upgrade ke Reseller menggunakan Saldo -> harga produk berubah turun
-    await page.goto("/id/account/reseller");
-    await checkA11yAndOverflow(page);
-    await shot(page, "account-reseller");
-    await page.getByTestId("reseller-method-select").selectOption("BALANCE");
-    await page.getByTestId("reseller-apply-btn").click();
-    await expect(page.getByTestId("reseller-current-tier")).toContainText("Reseller", {
-      timeout: 15_000,
-    });
+    if (process.env.NEXT_PUBLIC_FEATURE_RESELLER === "on") {
+      // Upgrade ke Reseller menggunakan Saldo -> harga produk berubah turun
+      await page.goto("/id/account/reseller");
+      await checkA11yAndOverflow(page);
+      await shot(page, "account-reseller");
+      await page.getByTestId("reseller-method-select").selectOption("BALANCE");
+      await page.getByTestId("reseller-apply-btn").click();
+      await expect(page.getByTestId("reseller-current-tier")).toContainText("Reseller", {
+        timeout: 15_000,
+      });
 
-    await page.goto("/id/topup/arena-legends");
-    const resellerPriceText = await page.locator("[data-sku]").first().innerText();
-    expect(resellerPriceText).not.toBe(memberPriceText);
+      await page.goto("/id/topup/arena-legends");
+      const resellerPriceText = await page.locator("[data-sku]").first().innerText();
+      expect(resellerPriceText).not.toBe(memberPriceText);
+    } else {
+      // D-045: fitur reseller belum aktif → halaman & menu tidak ada.
+      const res = await page.goto("/id/account/reseller");
+      expect(res?.status()).toBe(404);
+      await page.goto("/id/account");
+      await expect(page.getByRole("link", { name: "Reseller" })).toHaveCount(0);
+    }
 
     await page.goto("/id/account/orders");
     await checkA11yAndOverflow(page);

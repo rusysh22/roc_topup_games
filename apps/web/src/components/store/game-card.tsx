@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
+import { Flag } from "@/components/ui/flag";
 
 import { localized, type Product } from "./types";
 
@@ -53,7 +54,8 @@ export function GameCover({
         {product.initials}
       </div>
       {product.region ? (
-        <span className="t-micro absolute bottom-2 left-2 bg-void px-1.5 py-0.5">
+        <span className="t-micro absolute bottom-2 left-2 flex items-center gap-1 bg-void px-1.5 py-0.5">
+          <Flag iso={product.region} className="text-[10px]" />
           {product.region}
         </span>
       ) : null}

@@ -503,7 +503,39 @@ const cmsEn = {
     groupIntro:
       "Shown when a buyer picks this category (e.g. WDP or Diamond), once per session. Good for region rules or how to find the ID. Changing the content shows it again.",
   },
+  icon: {
+    section: "Item icon",
+    intro:
+      "Icon on every item card in this category. Pick a built-in icon, or upload your own PNG (e.g. the game's official diamond icon).",
+    preview: "Card preview",
+    removeBg: "Remove plain background automatically (white/black/flat color becomes transparent)",
+    removeBgNote: "The background is removed on save. Works best for icons on a single color.",
+    removeImage: "Remove the PNG on save (back to the built-in icon)",
+    presets: {
+      diamond: "Diamond",
+      coin: "Coin",
+      crystal: "Crystal",
+      star: "Star",
+      ticket: "Ticket",
+      crown: "Crown",
+      bolt: "Bolt",
+      gift: "Gift",
+    },
+  },
   storeSettings: {
+    effectSection: "Store visual effect",
+    effect: "Seasonal effect / theme",
+    effectHelp:
+      "Decorative animation across the store. Automatically off for buyers who turned off animations on their device.",
+    effectUntil: "Turn off automatically after this date (optional)",
+    effects: {
+      none: "No effect",
+      neon: "Neon (purple glow on cards & buttons)",
+      christmas: "Christmas (falling snow)",
+      newyear: "New Year (fireworks & confetti)",
+      ramadan: "Ramadan / Eid (stars & lanterns)",
+      sakura: "Lunar New Year / Spring (petals)",
+    },
     resellerMode: "Reseller application mode",
     resellerFee: "Reseller activation fee (IDR)",
     csRefundThreshold: "CS refund-to-balance threshold (IDR)",

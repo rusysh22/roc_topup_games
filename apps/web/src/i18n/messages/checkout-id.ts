@@ -9,6 +9,9 @@ const checkoutId = {
     AUTO: "Otomatis · ±1 menit",
     MANUAL: "Manual · diproses tim kami",
   },
+  region: {
+    label: "Pilih region",
+  },
   guarantee: {
     label: "Jaminan",
     secure: "Pembayaran aman",
@@ -61,7 +64,7 @@ const checkoutId = {
     groups: "Kelompok nominal",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
-    flash: "Flash",
+    flash: "Promo",
     delivery: {
       AUTO: "Otomatis",
       MANUAL: "Manual",
@@ -112,7 +115,8 @@ const checkoutId = {
       MIN_SUBTOTAL: "Minimal transaksi {min} untuk memakai promo ini.",
       INVALID_SCOPE: "Promo tidak berlaku untuk game, item, metode, atau tier ini.",
       NEW_USER_ONLY: "Promo hanya berlaku untuk transaksi pertama.",
-      NOT_COMBINABLE_WITH_FLASH_SALE: "Promo ini tidak dapat digabung dengan item flash sale.",
+      NOT_COMBINABLE_WITH_FLASH_SALE:
+        "Kode promo ini tidak dapat digabung dengan nominal berharga promo.",
       GENERIC: "Kode promo tidak dapat digunakan.",
     },
   },

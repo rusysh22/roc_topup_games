@@ -10,6 +10,7 @@ import { getStoreContentConfig } from "@/server/content/service";
 
 import { Container } from "./container";
 import { PayLogo } from "@/components/store/pay-logo";
+import { Marquee } from "@/components/ui/marquee";
 
 /** Nomor WA CMS (62…/08…) → tautan wa.me; kosong bila tidak valid. */
 function waLink(raw: string): string {
@@ -20,11 +21,7 @@ function waLink(raw: string): string {
 /** Satu ubin kanal bayar: logo CMS bila ada, jika tidak nama metode. */
 function PayTile({ method, locale }: { method: PayMethod; locale: Locale }) {
   const name = method.name[contentLocale(locale)] || method.name.id;
-  return (
-    <li className="mr-2.5 shrink-0">
-      <PayLogo name={name} logoUrl={method.logoUrl} size="md" />
-    </li>
-  );
+  return <PayLogo name={name} logoUrl={method.logoUrl} size="md" />;
 }
 
 /**
@@ -77,15 +74,12 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
     },
   ];
 
-  // Cukup banyak ubin agar satu salinan lebih lebar dari layar (loop mulus).
-  const reel =
-    methods.length > 0
-      ? Array.from({ length: Math.ceil(12 / methods.length) }).flatMap(() => methods)
-      : [];
+  // Saldo akun bukan kanal pembayaran publik → tidak dipajang.
+  const channels = methods.filter((m) => m.group !== "BALANCE");
 
   return (
     <footer className="mt-16 border-t border-steel bg-carbon pb-24 min-[601px]:pb-0">
-      {reel.length > 0 ? (
+      {channels.length > 0 ? (
         <section aria-labelledby="pay-title" className="border-b border-steel py-6">
           <Container className="mb-3.5 flex items-center gap-2">
             <ShieldCheck size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
@@ -93,23 +87,17 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
               {t("footer.payTitle")}
             </h2>
           </Container>
-          <div
-            className="marquee"
-            style={{ ["--marquee-duration" as string]: `${reel.length * 3}s` }}
-          >
-            <div className="marquee-track">
-              <ul className="flex">
-                {reel.map((m, i) => (
-                  <PayTile key={`${m.code}-${i}`} method={m} locale={locale} />
-                ))}
-              </ul>
-              <ul className="marquee-dup flex" aria-hidden="true">
-                {reel.map((m, i) => (
-                  <PayTile key={`dup-${m.code}-${i}`} method={m} locale={locale} />
-                ))}
-              </ul>
-            </div>
-          </div>
+          <Marquee
+            minItems={28}
+            secondsPerItem={2.4}
+            label={t("footer.payTitle")}
+            itemClassName="mr-2.5"
+            testId="pay-marquee"
+            items={channels.map((m) => ({
+              key: m.code,
+              node: <PayTile method={m} locale={locale} />,
+            }))}
+          />
         </section>
       ) : null}
 

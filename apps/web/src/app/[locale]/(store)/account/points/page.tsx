@@ -56,7 +56,7 @@ export default async function AccountPointsPage({
             value={points}
             locale={locale}
             format="integer"
-            className="t-display mt-1 text-volt"
+            className="t-display mt-1 text-gold"
           />
         </div>
         <p className="mt-1 text-[13px] leading-5 text-fog">
@@ -115,7 +115,7 @@ export default async function AccountPointsPage({
                   <p
                     className={cx(
                       "num font-semibold whitespace-nowrap",
-                      credit ? "text-volt" : "text-peach",
+                      credit ? "text-gold" : "text-peach",
                     )}
                   >
                     {credit ? "+" : "-"}

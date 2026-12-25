@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { writeAudit, type Actor } from "./audit";
 import { db } from "./db";
 import { assertCan } from "./policy";
+import { activeEffect, isStoreEffect, type StoreEffect } from "@/lib/store-effects";
 
 export type ResellerMode = "FEE" | "MANUAL";
 
@@ -21,6 +22,9 @@ export type StoreSettings = {
   resellerActivationFee: bigint;
   fraudNewAccountThreshold: bigint;
   homeTrustMinTransactions: number;
+  /** Efek dekoratif toko (D-048) + tanggal mati otomatis (YYYY-MM-DD, kosong = tanpa batas). */
+  storeEffect: StoreEffect;
+  storeEffectUntil: string;
 };
 
 function asBigInt(v: unknown, fallback: bigint): bigint {
@@ -57,6 +61,8 @@ const KEYS = [
   "reseller.activationFee",
   "fraud.newAccountThreshold",
   "home.trustMinTransactions",
+  "appearance.effect",
+  "appearance.effectUntil",
 ] as const;
 
 export async function getStoreSettings(
@@ -79,7 +85,32 @@ export async function getStoreSettings(
     resellerActivationFee: asBigInt(map.get("reseller.activationFee"), 100_000n),
     fraudNewAccountThreshold: asBigInt(map.get("fraud.newAccountThreshold"), 1_000_000n),
     homeTrustMinTransactions: asInt(map.get("home.trustMinTransactions"), 5, 1, 100_000),
+    storeEffect: isStoreEffect(map.get("appearance.effect"))
+      ? (map.get("appearance.effect") as StoreEffect)
+      : "none",
+    storeEffectUntil: asDate(map.get("appearance.effectUntil")),
   };
+}
+
+function asDate(v: unknown): string {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+}
+
+/** Efek toko yang berlaku SEKARANG (tanggal mati sudah diperhitungkan). Gagal baca → tanpa efek. */
+export async function getActiveStoreEffect(): Promise<StoreEffect> {
+  try {
+    const rows = await db.setting.findMany({
+      where: { key: { in: ["appearance.effect", "appearance.effectUntil"] } },
+    });
+    const map = new Map(rows.map((r) => [r.key, r.value]));
+    const effect = map.get("appearance.effect");
+    return activeEffect(
+      isStoreEffect(effect) ? effect : "none",
+      asDate(map.get("appearance.effectUntil")),
+    );
+  } catch {
+    return "none";
+  }
 }
 
 export async function updateBatch07Settings(
@@ -93,6 +124,8 @@ export async function updateBatch07Settings(
     pointsRedeemMaxBp: number;
     fraudNewAccountThreshold: bigint;
     homeTrustMinTransactions: number;
+    storeEffect: StoreEffect;
+    storeEffectUntil: string;
   }>,
 ): Promise<void> {
   assertCan(actor.role, "cms.users.manage");
@@ -121,6 +154,11 @@ export async function updateBatch07Settings(
       "home.trustMinTransactions",
       Math.max(1, Math.min(100_000, input.homeTrustMinTransactions)),
     ]);
+  }
+
+  if (input.storeEffect !== undefined) updates.push(["appearance.effect", input.storeEffect]);
+  if (input.storeEffectUntil !== undefined) {
+    updates.push(["appearance.effectUntil", asDate(input.storeEffectUntil)]);
   }
 
   await db.$transaction(async (tx) => {

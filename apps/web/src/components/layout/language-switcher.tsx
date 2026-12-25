@@ -6,6 +6,7 @@ import { useTransition } from "react";
 
 import { createTranslator, type MessageKey } from "@/i18n";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALES, type Locale } from "@/i18n/config";
+import { PickerMenu } from "@/components/ui/picker-menu";
 import { cx } from "@/lib/cx";
 
 /**
@@ -94,5 +95,41 @@ export function LanguageSwitcher({
         );
       })}
     </div>
+  );
+}
+
+/** Header desktop (feedback klien Maple): satu tombol berisi kode bahasa aktif → dropdown/hover. */
+export function LanguageMenu({
+  locale,
+  locales = LOCALES,
+}: {
+  locale: Locale;
+  /** CMS memakai `["id", "en"]`. */
+  locales?: readonly Locale[];
+}) {
+  const t = createTranslator(locale);
+  const pathname = usePathname();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  return (
+    <PickerMenu
+      label={t("common.language")}
+      value={locale}
+      testId="language-menu"
+      onChange={(target) => {
+        if (target === locale) return;
+        writeLocaleCookie(target);
+        const nextPath = `${swapLocaleInPath(pathname ?? "/", target)}${window.location.search}`;
+        startTransition(() => router.replace(nextPath as Route));
+      }}
+      options={locales.map((code) => ({
+        value: code,
+        label: t(LANGUAGE_NAME[code]),
+        lang: code,
+        short: <span className="uppercase">{code}</span>,
+        shortText: code.toUpperCase(),
+        icon: <span className="text-[11px] font-bold uppercase text-fog">{code}</span>,
+      }))}
+    />
   );
 }

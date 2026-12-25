@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CountryCodePicker } from "@/components/ui/country-code-picker";
 import { TextField } from "@/components/ui/text-field";
 import { Turnstile } from "@/components/ui/turnstile";
 import type { Locale } from "@/i18n/config";
-import { COUNTRY_CODES } from "@/lib/checkout/account";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
 import { suggestUsernamesAction } from "@/app/[locale]/(store)/auth/actions";
@@ -275,18 +275,12 @@ export function SignUpForm({
           error={tk(state.fields?.phone)}
           required
           leading={
-            <select
+            <CountryCodePicker
               name="cc"
-              aria-label={t("auth.fields.countryCode")}
+              label={t("auth.fields.countryCode")}
               defaultValue={state.values?.cc ?? "62"}
-              className="num h-full cursor-pointer bg-transparent pr-1 pl-3 text-[14px] font-medium outline-none"
-            >
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code} className="bg-graphite">
-                  {c.iso} +{c.code}
-                </option>
-              ))}
-            </select>
+              locale={locale}
+            />
           }
         />
         <PasswordField

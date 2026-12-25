@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   ReceiptText,
   Settings,
@@ -45,6 +46,8 @@ export function UserMenu({ locale }: { locale: Locale }) {
   // undefined = sesi belum diketahui (placeholder, tanpa kilasan "Masuk" bagi yang sudah masuk).
   const [user, setUser] = useState<MenuUser | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  /** Staf CMS aktif → tombol "Buka CMS" di menu (feedback klien Maple). */
+  const [cmsAccess, setCmsAccess] = useState(false);
   // Path saja (tanpa query): useSearchParams memaksa CSR di halaman SSG (03_MEMORY).
   const here = usePathname();
   const menuId = useId();
@@ -57,6 +60,12 @@ export function UserMenu({ locale }: { locale: Locale }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { user?: MenuUser & { tier?: string } } | null) => {
         if (alive) setUser(data?.user ?? null);
+        if (!data?.user) return;
+        return fetch("/api/account/cms-access", { cache: "no-store", credentials: "same-origin" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((c: { cms?: boolean } | null) => {
+            if (alive) setCmsAccess(Boolean(c?.cms));
+          });
       })
       .catch(() => {
         if (alive) setUser(null);
@@ -202,6 +211,21 @@ export function UserMenu({ locale }: { locale: Locale }) {
               </Link>
             ))}
           </div>
+          {cmsAccess ? (
+            <div className="border-t border-steel py-1">
+              <Link
+                role="menuitem"
+                // CMS hanya id/en; /ko/cms diarahkan proxy ke /en/cms.
+                href={localePath(locale === "id" ? "id" : "en", "/cms")}
+                onClick={() => setOpen(false)}
+                data-testid="menu-open-cms"
+                className="flex min-h-11 items-center gap-3 px-4 text-[14px] font-semibold text-volt hover:bg-volt-tint focus-visible:bg-volt-tint focus-visible:-outline-offset-2"
+              >
+                <LayoutGrid size={18} strokeWidth={1.5} aria-hidden="true" />
+                {t("auth.menu.openCms")}
+              </Link>
+            </div>
+          ) : null}
           <form action={signOutAction.bind(null, locale)} className="border-t border-steel">
             <button
               type="submit"

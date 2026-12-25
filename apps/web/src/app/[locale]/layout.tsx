@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 // Font self-host (07 §4, D-003): tanpa request ke server font luar.
 import "@fontsource-variable/lexend/wght.css";
 import "@fontsource/jetbrains-mono/500.css";
+// Bendera negara (flag-icons, MIT): nomor WhatsApp & pemilih region.
+import "flag-icons/css/flag-icons.min.css";
 
 import { ToastProvider } from "@/components/ui/toast";
 import { createTranslator } from "@/i18n";
