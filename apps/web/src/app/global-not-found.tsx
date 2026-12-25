@@ -4,7 +4,7 @@ import { createTranslator } from "@/i18n";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "404 — Rusydani Diamond",
+  title: "404 — Maple TopUp",
 };
 
 /**

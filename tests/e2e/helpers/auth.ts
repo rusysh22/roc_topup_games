@@ -42,14 +42,36 @@ export function uniqueEmail(tag = "u"): string {
   return `e2e-${tag}-${Date.now().toString(36)}${randomBytes(3).toString("hex")}@example.test`;
 }
 
+/** Nomor WA unik (wajib sejak Batch 12A) — 812 + 8 digit acak. */
+export function uniquePhone(): string {
+  return `812${String(randomBytes(4).readUInt32BE(0) % 100_000_000).padStart(8, "0")}`;
+}
+
+/** Username unik (D-042) dari jam + acak, selalu valid (diawali huruf). */
+export function uniqueUsername(tag = "u"): string {
+  return `e2e${tag}${Date.now().toString(36)}${randomBytes(2).toString("hex")}`.slice(0, 20);
+}
+
+/** Isi field daftar yang wajib selain nama/email/password: WhatsApp & username. */
+export async function fillSignUpExtras(
+  page: Page,
+  opts: { phone?: string; username?: string } = {},
+): Promise<{ phone: string; username: string }> {
+  const phone = opts.phone ?? uniquePhone();
+  const username = opts.username ?? uniqueUsername();
+  await page.locator("input[name=phone]").fill(phone);
+  await page.locator("input[name=username]").fill(username);
+  return { phone, username };
+}
+
 /**
  * Daftar + verifikasi lewat UI (alur nyata, server action) lalu berakhir masuk di /account.
  * Lebih lambat dari API, tapi tidak bergantung pada Origin/BETTER_AUTH_URL.
  */
 export async function signUpVerified(
   page: Page,
-  opts: { name?: string; email?: string; locale?: "id" | "en" } = {},
-): Promise<{ email: string; name: string }> {
+  opts: { name?: string; email?: string; username?: string; locale?: "id" | "en" } = {},
+): Promise<{ email: string; name: string; username: string }> {
   const name = opts.name ?? "Uji Pemain";
   const email = opts.email ?? uniqueEmail();
   const locale = opts.locale ?? "id";
@@ -58,6 +80,7 @@ export async function signUpVerified(
   await page.goto(`/${locale}/auth/sign-up`);
   await page.locator("input[name=name]").fill(name);
   await page.locator("input[name=email]").fill(email);
+  const { username } = await fillSignUpExtras(page, { username: opts.username });
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.locator("input[name=confirm]").fill(PASSWORD);
   await page.locator("input[name=agree]").check();
@@ -66,12 +89,13 @@ export async function signUpVerified(
   await page.locator("input[name=otp]").fill(await readOtp(email, started));
   await page.locator("form button[type=submit]").first().click();
   await expect(page).toHaveURL(new RegExp(`/${locale}/account`));
-  return { email, name };
+  return { email, name, username };
 }
 
-export async function signInPassword(page: Page, email: string, password = PASSWORD, next = "") {
+export async function signInPassword(page: Page, login: string, password = PASSWORD, next = "") {
   await page.goto(`/id/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-  await page.locator("input[name=email]").fill(email);
+  // Field masuk bernama `login` (email / username / nomor WA) sejak D-040.
+  await page.locator("input[name=login]").fill(login);
   await page.locator("input[name=password]").fill(password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }

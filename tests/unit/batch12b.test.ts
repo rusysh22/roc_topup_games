@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { parseLoginId } from "../../apps/web/src/lib/auth/login-id";
+import { usernameCandidates, usernameProblem } from "../../apps/web/src/lib/auth/username";
 import { isWeakPin, validatePin } from "../../apps/web/src/lib/pin";
 import {
   hashApiKey,
@@ -29,7 +30,36 @@ describe("parseLoginId — masuk dengan email atau nomor WA (D-040)", () => {
     expect(parseLoginId("60123456789")).toBeNull();
   });
   it("menolak isian tidak valid", () => {
-    for (const raw of ["", "raka", "raka@", "12345", "+0123"]) expect(parseLoginId(raw)).toBeNull();
+    for (const raw of ["", "ra", "raka@", "12345", "+0123", "raka gamer"]) {
+      expect(parseLoginId(raw)).toBeNull();
+    }
+  });
+  it("username (D-042): huruf kecil, @ boleh di depan, tidak tertukar dengan nomor", () => {
+    expect(parseLoginId("@Raka.Gamer")).toEqual({ kind: "username", value: "raka.gamer" });
+    expect(parseLoginId("raka_27")).toEqual({ kind: "username", value: "raka_27" });
+    expect(parseLoginId("081234567890")?.kind).toBe("phone");
+  });
+});
+
+describe("username (D-042)", () => {
+  it("aturan bentuk", () => {
+    expect(usernameProblem("ab")).toBe("length");
+    expect(usernameProblem("a".repeat(21))).toBe("length");
+    expect(usernameProblem("_raka")).toBe("chars");
+    expect(usernameProblem("raka..gamer")).toBe("chars");
+    expect(usernameProblem("12345")).toBe("chars");
+    expect(usernameProblem("admin")).toBe("reserved");
+    expect(usernameProblem("Raka.Gamer")).toBeNull();
+  });
+  it("saran dari nama & email selalu valid, unik, dan berubah dengan seed", () => {
+    const a = usernameCandidates("Raka Pratama Putra", "raka.p@example.test", 1);
+    expect(a[0]).toBe("rakapratamaputra");
+    expect(a).toContain("raka.pratama.putra");
+    expect(new Set(a).size).toBe(a.length);
+    for (const u of a) expect(usernameProblem(u)).toBeNull();
+    expect(usernameCandidates("Raka", "", 2)).not.toEqual(usernameCandidates("Raka", "", 3));
+    expect(usernameCandidates("Zoë Ångström").length).toBeGreaterThan(0);
+    expect(usernameCandidates("").every((u) => usernameProblem(u) === null)).toBe(true);
   });
 });
 

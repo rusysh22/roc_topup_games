@@ -5,54 +5,63 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { createTranslator, type Locale } from "@/i18n";
-import type { ProductDetail } from "@/server/catalog/product";
 import { contentLocale } from "@/i18n/config";
+import type { Notice } from "@/server/catalog/product";
 
 const STORAGE_KEY = "rd_cat_notice";
 
+function readSeen(): string[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Pop up info per kategori game (feedback klien, Batch 12B). Tampil sekali per sesi browser
- * untuk tiap versi isi (`key` berubah saat admin mengubah teks → tampil lagi).
+ * Antrean pop up info (Batch 12B, D-041): pop up kategori game saat halaman dibuka, lalu pop up
+ * grup nominal (WDP, Diamond, …) saat kategori itu dipilih. Masing-masing tampil sekali per sesi
+ * browser untuk tiap versi isi (`key` berubah saat admin mengubah isi → tampil lagi).
  */
-export function CategoryNotice({
-  notice,
+export function NoticeQueue({
+  notices,
   locale,
 }: {
-  notice: NonNullable<ProductDetail["categoryNotice"]>;
+  notices: ReadonlyArray<Notice | undefined>;
   locale: Locale;
 }) {
   const t = createTranslator(locale);
-  const [open, setOpen] = useState(false);
+  // `null` = sessionStorage belum terbaca (render server / sebelum efek) → belum ada pop up.
+  const [seen, setSeen] = useState<string[] | null>(null);
 
   useEffect(() => {
-    let seen: string[] = [];
-    try {
-      seen = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]") as string[];
-    } catch {
-      seen = [];
-    }
-    if (seen.includes(notice.key)) return;
     // Sedikit tunda agar halaman tampil dulu (dan setState tidak sinkron di dalam efek).
-    const timer = window.setTimeout(() => setOpen(true), 250);
+    const timer = window.setTimeout(() => setSeen(readSeen()), 250);
     return () => window.clearTimeout(timer);
-  }, [notice.key]);
+  }, []);
+
+  const current = seen
+    ? notices.find((n): n is Notice => Boolean(n) && !seen.includes(n!.key))
+    : undefined;
 
   function close() {
-    setOpen(false);
+    if (!current) return;
+    const next = [...(seen ?? []), current.key].slice(-30);
+    setSeen(next);
     try {
-      const seen = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]") as string[];
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...seen, notice.key].slice(-20)));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // sessionStorage diblokir → pop up muncul lagi di kunjungan berikutnya, tidak fatal.
     }
   }
 
-  const paragraphs = notice.body[contentLocale(locale)].split(/\n+/).filter((p) => p.trim());
+  const lang = contentLocale(locale);
+  const paragraphs = current ? current.body[lang].split(/\n+/).filter((p) => p.trim()) : [];
   return (
     <Dialog
-      open={open}
+      open={Boolean(current)}
       onClose={close}
-      title={notice.title[contentLocale(locale)] || t("categoryNotice.ok")}
+      title={current?.title[lang] || t("categoryNotice.title")}
       closeLabel={t("common.close")}
       footer={
         <Button onClick={close} data-testid="category-notice-ok">
@@ -60,7 +69,15 @@ export function CategoryNotice({
         </Button>
       }
     >
-      <div className="space-y-3 text-[14px] leading-[22px]">
+      {current?.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- media CMS, ukuran bebas
+        <img
+          src={current.imageUrl}
+          alt=""
+          className="mb-4 block max-h-[45dvh] w-full border border-steel bg-void object-contain"
+        />
+      ) : null}
+      <div className="space-y-2 text-[14px] leading-[22px]">
         {paragraphs.map((p, i) => (
           <p key={i}>{p}</p>
         ))}

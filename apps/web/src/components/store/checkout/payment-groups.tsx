@@ -13,19 +13,16 @@ import {
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
 import { contentLocale } from "@/i18n/config";
+import { logoText, PayLogo } from "@/components/store/pay-logo";
 
 /**
  * Langkah 3 — metode pembayaran (02 CHK-11…13), mockup `.pg` / `.po`. Grup akordeon
  * (grid-rows 0fr→1fr, C10), opsi 64px: radio persegi (C11), kotak logo, nama, TOTAL AKHIR di
  * kanan + biaya/“Termurah” (teks micro hijau, bukan badge). Di luar batas min/maks → nonaktif
- * dengan alasan. Grup "Saldo Rusydani" menyusul Batch 07.
+ * dengan alasan. Grup "Saldo Maple" menyusul Batch 07.
  */
 
-/** Label kotak logo sampai logo resmi diunggah (Batch 05): kata pertama nama, maks 5 huruf. */
-export function logoText(name: string): string {
-  const word = (name.split(/\s+/)[0] ?? "").toUpperCase();
-  return word.length > 5 ? word.slice(0, 4) : word;
-}
+export { logoText };
 
 export function PaymentGroups({
   methods,
@@ -172,20 +169,11 @@ function PayOption({
           )}
         />
       </span>
-      {method.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- logo metode dari media CMS
-        <img src={method.logoUrl} alt="" className="h-7 w-[52px] flex-none object-contain" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className={cx(
-            "grid h-7 w-[52px] flex-none place-items-center border text-[10px] font-bold tracking-[0.04em] transition-colors duration-[140ms]",
-            selected ? "border-bone text-bone" : "border-steel text-fog",
-          )}
-        >
-          {logoText(method.name[contentLocale(locale)])}
-        </span>
-      )}
+      <PayLogo
+        name={method.name[contentLocale(locale)]}
+        logoUrl={method.logoUrl}
+        className={cx(!method.logoUrl && selected && "border-bone")}
+      />
       <span className="min-w-0 truncate font-medium">{method.name[contentLocale(locale)]}</span>
       <span className="num ml-auto flex-none text-right font-semibold">
         {blocked ? (

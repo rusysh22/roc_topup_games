@@ -335,7 +335,7 @@ const cmsId = {
   banner: {
     sections: {
       text: "Teks",
-      textIntro: "Judul dipecah tiga: sebelum, kata aksen hijau (maks satu), sesudah.",
+      textIntro: "Judul dipecah tiga: sebelum, kata aksen ungu (maks satu), sesudah.",
       link: "Tautan & tampilan",
       linkIntro: "Tujuan tombol dan angka besar di pojok banner.",
       schedule: "Jadwal",
@@ -497,6 +497,17 @@ const cmsId = {
     noticeSection: "Pop up info",
     noticeIntro:
       "Ditampilkan sekali per sesi saat pembeli membuka halaman top up game di kategori ini, mis. jam gangguan atau syarat region. Mengubah teks membuatnya tampil lagi.",
+  },
+  notice: {
+    preview: "Pratinjau pop up",
+    liveOn: "Aktif — tampil ke pembeli",
+    liveOff: "Nonaktif — tidak tampil",
+    untitled: "Judul pop up",
+    empty: "Isi teks pop up akan tampil di sini.",
+    removeImage: "Hapus gambar saat disimpan",
+    groupSection: "Pop up saat kategori dipilih",
+    groupIntro:
+      "Muncul saat pembeli memilih kategori ini (mis. WDP atau Diamond), sekali per sesi. Cocok untuk syarat region atau cara cek ID. Mengubah isi membuatnya tampil lagi.",
   },
   storeSettings: {
     resellerMode: "Mode pengajuan Reseller",

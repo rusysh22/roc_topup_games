@@ -42,6 +42,7 @@ const accountLiveId = {
     phone: "Nomor WhatsApp",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "Dipakai untuk mengisi kontak di checkout. Opsional.",
+    usernameEmpty: "Belum diatur — atur agar bisa masuk dengan username.",
     phoneEmpty: "Belum diisi",
     save: "Simpan",
     saved: "Profil diperbarui",

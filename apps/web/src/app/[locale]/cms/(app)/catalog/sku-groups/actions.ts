@@ -3,7 +3,8 @@
 import type { FormState } from "@/components/cms/form-state";
 import { saveSkuGroup } from "@/server/catalog/sku-groups";
 import { actionActor } from "@/server/cms-auth";
-import { fail, finish, formObject, safeLocale } from "@/server/cms-actions";
+import { fail, finish, formObject, noticeImage, safeLocale } from "@/server/cms-actions";
+import { fieldErrors, skuGroupInput } from "@/server/catalog/schemas";
 
 export async function saveSkuGroupAction(
   id: string | null,
@@ -13,6 +14,17 @@ export async function saveSkuGroupAction(
 ): Promise<FormState> {
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
-  const result = await saveSkuGroup(actor, id, formObject(fd));
+  const raw = formObject(fd);
+  // Validasi dulu agar gambar tidak tersimpan untuk isian yang ditolak.
+  const pre = skuGroupInput.safeParse(raw);
+  if (!pre.success) return fail(fieldErrors(pre.error));
+  const image = await noticeImage(fd);
+  if (image.error) return fail({ noticeImage: image.error });
+  const result = await saveSkuGroup(
+    actor,
+    id,
+    raw,
+    image.key !== undefined ? { noticeImageKey: image.key } : {},
+  );
   return finish(result, safeLocale(locale), id, "/cms/catalog/sku-groups");
 }

@@ -328,7 +328,7 @@ const cmsEn = {
   banner: {
     sections: {
       text: "Text",
-      textIntro: "The title has three parts: before, the green accent word (one at most), after.",
+      textIntro: "The title has three parts: before, the purple accent word (one at most), after.",
       link: "Link & display",
       linkIntro: "Button target and the large figure in the banner corner.",
       schedule: "Schedule",
@@ -491,6 +491,17 @@ const cmsEn = {
     noticeSection: "Info pop up",
     noticeIntro:
       "Shown once per session when a buyer opens the top up page of a game in this category, e.g. maintenance hours or region rules. Changing the text shows it again.",
+  },
+  notice: {
+    preview: "Pop up preview",
+    liveOn: "On — shown to buyers",
+    liveOff: "Off — not shown",
+    untitled: "Pop up title",
+    empty: "The pop up text will appear here.",
+    removeImage: "Remove image on save",
+    groupSection: "Pop up when this category is chosen",
+    groupIntro:
+      "Shown when a buyer picks this category (e.g. WDP or Diamond), once per session. Good for region rules or how to find the ID. Changing the content shows it again.",
   },
   storeSettings: {
     resellerMode: "Reseller application mode",

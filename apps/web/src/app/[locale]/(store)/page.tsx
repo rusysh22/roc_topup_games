@@ -5,20 +5,15 @@ import { Container } from "@/components/layout/container";
 import { ArticlesSection } from "@/components/store/article-card";
 import { CategoryCatalog } from "@/components/store/category-catalog";
 import { HeroBanner } from "@/components/store/hero-banner";
-import {
-  AnnouncementBar,
-  FlashSale,
-  HotProducts,
-  RecentTransactions,
-  TrustBar,
-} from "@/components/store/home-sections";
+import { AnnouncementBar, HotProducts, TrustBar } from "@/components/store/home-sections";
+import { PromoCodes } from "@/components/store/promo-codes";
 import { SeoText } from "@/components/store/seo-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { listRecentTransactions } from "@/server/catalog/recent-transactions";
 import { getHomeData } from "@/server/catalog/storefront";
 import { latestArticles } from "@/server/content/articles";
+import { listHomePromos } from "@/server/promo/home-promos";
 import { contentLocale } from "@/i18n/config";
 
 /**
@@ -27,7 +22,7 @@ import { contentLocale } from "@/i18n/config";
  * tidak butuh koneksi DB. Cache + revalidasi saat simpan CMS dievaluasi di Batch 11.
  *
  * Panel "Lanjutkan top up" dihapus atas feedback klien (Batch 12B); artikel/event game tampil
- * 4 terbaru setelah daftar game. Angka kepercayaan hanya tampil bila diisi di Setting.
+ * 4 terbaru setelah daftar game. Blok flash sale diganti kartu kode promo (D-043). Angka kepercayaan hanya tampil bila diisi di Setting.
  */
 export const dynamic = "force-dynamic";
 
@@ -35,10 +30,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const [data, articles, recent] = await Promise.all([
+  const [data, articles, promos] = await Promise.all([
     getHomeData(),
     latestArticles(4),
-    listRecentTransactions(10),
+    listHomePromos(),
   ]);
   const seoBody = data.seoText[contentLocale(locale)] || data.seoText.id;
 
@@ -57,9 +52,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         ) : null}
 
-        {data.flashSales.length > 0 ? (
-          <FlashSale items={data.flashSales} endsAt={data.flashSaleEndsAt} locale={locale} />
-        ) : null}
+        {/* Feedback klien Maple (D-043): beranda menampilkan KODE PROMO, bukan flash sale.
+            Harga flash sale tetap berlaku di halaman top up. */}
+        {promos.length > 0 ? <PromoCodes promos={promos} locale={locale} /> : null}
 
         {data.hot.length > 0 ? <HotProducts items={data.hot} locale={locale} /> : null}
 
@@ -74,11 +69,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           />
         )}
 
-        {recent.length > 0 ? <RecentTransactions items={recent} locale={locale} /> : null}
-
         {articles.length > 0 ? <ArticlesSection items={articles} locale={locale} /> : null}
 
-        {data.trust ? <TrustBar data={data.trust} locale={locale} /> : null}
+        <TrustBar data={data.trust} locale={locale} />
         {seoBody ? <SeoText text={seoBody} locale={locale} /> : null}
       </Container>
     </main>

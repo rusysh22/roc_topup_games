@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { Container } from "@/components/layout/container";
-import { CategoryNotice } from "@/components/store/checkout/category-notice";
 import { Checkout, type CheckoutViewer } from "@/components/store/checkout/checkout";
 import { InfoTabs } from "@/components/store/checkout/info-tabs";
 import { ProductHeader } from "@/components/store/checkout/product-header";
@@ -47,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: localizedAlternates(locale, `/topup/${slug}`),
     openGraph: {
       type: "website",
-      siteName: "Rusydani Diamond",
+      siteName: "Maple TopUp",
       locale: OG_LOCALE[locale],
       title,
       description,
@@ -140,6 +139,7 @@ export default async function TopupPage({
     searchParams,
   ]);
   const savedId = typeof sp.id === "string" ? sp.id : undefined;
+  const initialPromo = typeof sp.promo === "string" ? sp.promo : undefined;
 
   const publicPromos = rawPromos
     .filter((p) => {
@@ -161,7 +161,7 @@ export default async function TopupPage({
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name[contentLocale(locale)],
-    brand: { "@type": "Brand", name: product.publisher || "Rusydani Diamond" },
+    brand: { "@type": "Brand", name: product.publisher || "Maple TopUp" },
     ...(product.coverUrl && { image: product.coverUrl }),
     offers: {
       "@type": "AggregateOffer",
@@ -190,9 +190,6 @@ export default async function TopupPage({
       />
       <Container>
         <ProductHeader product={product} locale={locale} />
-        {product.categoryNotice ? (
-          <CategoryNotice notice={product.categoryNotice} locale={locale} />
-        ) : null}
         <Checkout
           product={product}
           methods={methods}
@@ -200,6 +197,7 @@ export default async function TopupPage({
           viewer={viewer}
           initialSavedId={savedId}
           publicPromos={publicPromos}
+          initialPromo={initialPromo}
           pointsConfig={{
             maxBp: settings.pointsEarnEnabled
               ? settings.pointsRedeemMaxBp

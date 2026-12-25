@@ -10,7 +10,7 @@ const authEn: AuthMessages = {
     twoFactor: "Two-step verification",
   },
   showcase: {
-    tag: "Rusydani Diamond account",
+    tag: "Maple TopUp account",
     titleBefore: "Top up ",
     titleAccent: "faster",
     titleAfter: ", earn points every time.",
@@ -20,12 +20,20 @@ const authEn: AuthMessages = {
     gamesLabel: "Popular games",
   },
   fields: {
+    username: "Username",
+    usernamePlaceholder: "e.g. rakagamer",
+    usernameHint:
+      "Use it to sign in besides your email. 3–20 lowercase letters, numbers, dots or underscores.",
+    usernameOk: "Username is available.",
+    usernameChecking: "Checking availability…",
+    usernameGenerate: "Generate",
+    usernameSuggest: "Suggestions:",
     name: "Name",
     namePlaceholder: "Display name",
     email: "Email",
     emailPlaceholder: "name@email.com",
-    login: "Email or WhatsApp number",
-    loginPlaceholder: "name@email.com or 0812…",
+    login: "Email, username or WhatsApp number",
+    loginPlaceholder: "name@email.com, @username or 0812…",
     phone: "WhatsApp number",
     phonePlaceholder: "812 3456 7890",
     phoneHint: "You can use it to sign in besides email.",
@@ -42,7 +50,7 @@ const authEn: AuthMessages = {
     hidePassword: "Hide password",
   },
   signIn: {
-    title: "Sign in to Rusydani Diamond",
+    title: "Sign in to Maple TopUp",
     intro: "Save game IDs, see your order history, and collect points.",
     methods: "Sign-in method",
     tabPassword: "Password",
@@ -92,7 +100,7 @@ const authEn: AuthMessages = {
   },
   twoFactor: {
     title: "Two-step verification",
-    intro: "Open your authenticator app and enter the 6-digit code for Rusydani Diamond.",
+    intro: "Open your authenticator app and enter the 6-digit code for Maple TopUp.",
     introBackup: "Enter one of the backup codes you saved when you turned on 2FA.",
     useBackup: "Use a backup code",
     useApp: "Use authenticator app",
@@ -119,8 +127,15 @@ const authEn: AuthMessages = {
     sentAt: "Sent",
   },
   errors: {
+    username: {
+      length: "Username must be 3–20 characters.",
+      chars:
+        "Use lowercase letters, numbers, dots or underscores; start and end with a letter or number.",
+      reserved: "This username can't be used.",
+      taken: "This username is taken. Pick a suggestion below or try another.",
+    },
     required: "Required.",
-    loginInvalid: "Enter a valid email or WhatsApp number.",
+    loginInvalid: "Enter a valid email, username or WhatsApp number.",
     phoneInvalid: "Invalid WhatsApp number.",
     phoneTaken:
       "This number is already used by another account. Sign in with it or use another number.",

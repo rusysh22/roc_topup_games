@@ -1,8 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Wand2 } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -11,6 +11,8 @@ import type { Locale } from "@/i18n/config";
 import { COUNTRY_CODES } from "@/lib/checkout/account";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
+import { suggestUsernamesAction } from "@/app/[locale]/(store)/auth/actions";
+import { USERNAME_MAX, usernameProblem } from "@/lib/auth/username";
 import type { AuthFormState } from "@/server/auth-actions";
 
 import { FormAlert, OtpField, PasswordField, useAuthT } from "./auth-parts";
@@ -79,6 +81,146 @@ function SubmitButton({
   );
 }
 
+/**
+ * Username unik (D-042) dengan bantuan isi: tombol "Buat otomatis" mengisi saran pertama dari
+ * nama/email yang belum dipakai, chip saran bisa diketuk, dan ketersediaan dicek saat mengetik
+ * (jeda 400 ms). Server tetap memvalidasi ulang saat daftar.
+ */
+function UsernameField({
+  locale,
+  formRef,
+  defaultValue,
+  error,
+}: {
+  locale: Locale;
+  formRef: RefObject<HTMLFormElement | null>;
+  defaultValue: string;
+  error?: string;
+}) {
+  const { t, tk } = useAuthT(locale);
+  const [value, setValue] = useState(defaultValue);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [status, setStatus] = useState<"idle" | "checking" | "ok" | "taken" | "invalid">("idle");
+  const [busy, setBusy] = useState(false);
+  const seed = useRef(0);
+
+  function readNameEmail() {
+    const form = formRef.current;
+    const get = (n: string) =>
+      (form?.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "";
+    return { name: get("name"), email: get("email") };
+  }
+
+  async function generate(fill: boolean) {
+    setBusy(true);
+    seed.current = (seed.current + 1) % 1000;
+    try {
+      const res = await suggestUsernamesAction({ ...readNameEmail(), seed: seed.current });
+      setSuggestions(res.suggestions);
+      if (fill && res.suggestions[0]) {
+        setValue(res.suggestions[0]);
+        setStatus("ok");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    const v = value.trim();
+    if (!v) return;
+    if (usernameProblem(v)) return;
+    const timer = window.setTimeout(async () => {
+      setStatus("checking");
+      const res = await suggestUsernamesAction({ ...readNameEmail(), check: v });
+      setStatus(res.check ?? "idle");
+      if (res.check === "taken") setSuggestions(res.suggestions);
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const problem = value.trim() ? usernameProblem(value) : null;
+  const shownStatus = problem ? "invalid" : value.trim() ? status : "idle";
+  const hint =
+    shownStatus === "ok"
+      ? t("auth.fields.usernameOk")
+      : shownStatus === "taken"
+        ? t("auth.errors.username.taken")
+        : shownStatus === "checking"
+          ? t("auth.fields.usernameChecking")
+          : problem
+            ? tk(`auth.errors.username.${problem}`)
+            : t("auth.fields.usernameHint");
+  return (
+    <div>
+      <TextField
+        label={t("auth.fields.username")}
+        name="username"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={USERNAME_MAX + 1}
+        placeholder={t("auth.fields.usernamePlaceholder")}
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value.replace(/\s/g, "").toLowerCase());
+          setStatus("idle");
+        }}
+        hint={
+          <span
+            className={cx(
+              shownStatus === "ok" && "text-success",
+              (shownStatus === "taken" || shownStatus === "invalid") && "text-peach",
+            )}
+            data-testid="username-status"
+          >
+            {hint}
+          </span>
+        }
+        error={error}
+        required
+        leading={<span className="pl-3.5 text-[15px] font-semibold text-fog">@</span>}
+        suffix={
+          <button
+            type="button"
+            onClick={() => void generate(true)}
+            disabled={busy}
+            className="mr-1.5 flex h-9 items-center gap-1.5 border border-steel px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors hover:border-volt hover:text-volt disabled:opacity-50"
+            data-testid="username-generate"
+          >
+            <Wand2 size={14} aria-hidden="true" />
+            {t("auth.fields.usernameGenerate")}
+          </button>
+        }
+      />
+      {suggestions.length > 0 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[12px] text-fog">{t("auth.fields.usernameSuggest")}</span>
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setValue(s);
+                setStatus("ok");
+              }}
+              className={cx(
+                "border px-2 py-0.5 text-[12px] font-semibold transition-colors",
+                s === value
+                  ? "border-volt bg-volt text-volt-ink"
+                  : "border-steel hover:border-volt",
+              )}
+            >
+              @{s}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SignUpForm({
   locale,
   next,
@@ -90,9 +232,10 @@ export function SignUpForm({
 }) {
   const { t, tk } = useAuthT(locale);
   const [state, submit, pending] = useActionState(action, EMPTY);
+  const formRef = useRef<HTMLFormElement>(null);
   return (
     <div className="flex flex-col gap-5">
-      <form action={submit} className="flex flex-col gap-4" noValidate>
+      <form ref={formRef} action={submit} className="flex flex-col gap-4" noValidate>
         <FormAlert state={state} locale={locale} />
         <TextField
           label={t("auth.fields.name")}
@@ -112,6 +255,13 @@ export function SignUpForm({
           defaultValue={state.values?.email ?? ""}
           error={tk(state.fields?.email)}
           required
+        />
+        <UsernameField
+          key={state.values?.username ?? ""}
+          locale={locale}
+          formRef={formRef}
+          defaultValue={state.values?.username ?? ""}
+          error={tk(state.fields?.username)}
         />
         <TextField
           label={t("auth.fields.phone")}

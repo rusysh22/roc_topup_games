@@ -69,6 +69,8 @@ describe("kamus id & en", () => {
       // Batch 12B: istilah sama di kedua bahasa (Top up, Reseller, Email, WhatsApp, PIN, Member).
       "header.navTopup",
       "header.navReseller",
+      "header.menuTitle",
+    "auth.fields.username",
       "cms.customer.fieldEmail",
       "cms.customer.fieldPhone",
       "checkout.pin.label",
@@ -158,7 +160,7 @@ describe("penerjemah", () => {
 
   it("menerjemahkan tanpa merusak placeholder yang tidak diberikan", () => {
     const t = createTranslator("id");
-    expect(t("brand.first")).toBe("Rusydani");
+    expect(t("brand.first")).toBe("Maple");
     expect(t("common.retry")).toBe("Coba lagi");
   });
 

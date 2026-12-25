@@ -65,6 +65,12 @@
 @keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } } /* C16 overlay */
 /* prettier-ignore */
 @keyframes dialog-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } } /* C16 panel */
+
+/* prettier-ignore */
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } } /* menu mobile */
+
+/* prettier-ignore */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } } /* footer: kanal bayar */
 /* prettier-ignore */
 @keyframes seg-load  { 0%, 100% { opacity: 0.25; } 33% { opacity: 1; } } /* C17 */
 

@@ -28,7 +28,7 @@ const rules = [
   { re: /font-family\s*:(?![^;]*(Lexend|JetBrains|var\(--font))/i, msg: "Font hanya Lexend (mono: JetBrains Mono untuk kode) (07 §4)." },
   { re: /\bfont-(serif|\[)/, msg: "Font hanya Lexend / JetBrains Mono lewat token (07 §4)." },
   { re: /#[0-9a-fA-F]{3,8}\b/, msg: "Hex langsung di komponen dilarang. Pakai token CSS (--void, --volt, --peach, …) (07 §9).", skip: isTokenFile || !isUi },
-  { re: /\b(purple|violet|indigo|fuchsia|pink|blue|sky|amber|yellow|orange)-\d{2,3}\b/, msg: "Warna di luar palet (hijau neon/hitam/putih/peach) dilarang di storefront (07 §3).", skip: !isUi || /\/cms\//.test(rel) },
+  { re: /\b(purple|violet|indigo|fuchsia|pink|blue|sky|amber|yellow|orange)-\d{2,3}\b/, msg: "Warna di luar palet (ungu/hitam/putih/peach) dilarang di storefront (07 §3).", skip: !isUi || /\/cms\//.test(rel) },
   { re: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, msg: "Emoji sebagai ikon/teks UI dilarang (07 §2). Pakai lucide-react." },
   { re: /\b(parseFloat|toFixed)\s*\(/, msg: "Uang wajib BigInt Rupiah, tanpa float/toFixed (04 DON'T #1).", skip: !isServer },
   { re: /\bNumber\s*\(\s*[^)]*(price|amount|total|balance|harga|saldo)/i, msg: "Jangan ubah nilai uang ke Number; tetap BigInt (04 DON'T #1).", skip: !isServer },

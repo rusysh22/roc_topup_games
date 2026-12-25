@@ -12,7 +12,7 @@ import {
 const balanceMethod: PayMethod = {
   code: "BALANCE",
   group: "BALANCE",
-  name: { id: "Saldo Rusydani", en: "Rusydani Balance" },
+  name: { id: "Saldo Maple", en: "Maple Balance" },
   feeFlat: 0n,
   feeBp: 0,
   feePaidBy: "STORE",

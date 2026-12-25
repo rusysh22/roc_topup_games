@@ -9,6 +9,7 @@ import { getSkuGroup } from "@/server/catalog/sku-groups";
 import { neighbors } from "@/server/cms-actions";
 import { actorWith } from "@/server/cms-auth";
 import { db } from "@/server/db";
+import { mediaUrl } from "@/server/storage";
 
 import { saveSkuGroupAction } from "../actions";
 import { SkuGroupForm } from "../sku-group-form";
@@ -40,7 +41,7 @@ export default async function SkuGroupPage({
   return (
     <SkuGroupForm
       locale={locale}
-      values={row}
+      values={{ ...row, noticeImageUrl: mediaUrl(row.noticeImageKey) }}
       games={games.map((g) => ({ value: g.id, label: g.nameId, hint: g.slug }))}
       action={saveSkuGroupAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}

@@ -12,7 +12,7 @@ import { readDevOutbox } from "@/server/mail/transport";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dev mail — Rusydani Diamond",
+  title: "Dev mail — Maple TopUp",
   robots: { index: false, follow: false },
 };
 

@@ -48,7 +48,7 @@ test.describe("akun: akses", () => {
     await page.context().clearCookies();
     await page.goto("/id/account/game-ids");
     await expect(page).toHaveURL(/\/id\/auth\/sign-in\?next=%2Fid%2Faccount%2Fgame-ids/);
-    await page.locator("input[name=email]").fill(email);
+    await page.locator("input[name=login]").fill(email);
     await page.locator("input[name=password]").fill(PASSWORD);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(/\/id\/account\/game-ids$/);

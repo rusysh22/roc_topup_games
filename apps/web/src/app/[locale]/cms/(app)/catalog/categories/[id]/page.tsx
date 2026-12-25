@@ -9,6 +9,7 @@ import { getCategory } from "@/server/catalog/categories";
 import { neighbors } from "@/server/cms-actions";
 import { actorWith } from "@/server/cms-auth";
 import { db } from "@/server/db";
+import { mediaUrl } from "@/server/storage";
 
 import { saveCategoryAction } from "../actions";
 import { CategoryForm } from "../category-form";
@@ -37,7 +38,7 @@ export default async function CategoryPage({
   return (
     <CategoryForm
       locale={locale}
-      values={row}
+      values={{ ...row, noticeImageUrl: mediaUrl(row.noticeImageKey) }}
       action={saveCategoryAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}
       pager={neighbors(

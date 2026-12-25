@@ -88,42 +88,60 @@ export const flashSale: readonly FlashItem[] = [
 export const hotItems: readonly HotItem[] = [
   {
     slug: "mobile-legends",
+    publisher: "Moonton",
     name: "Mobile Legends",
     initials: "ML",
     detail: { id: "Indonesia", en: "Indonesia" },
   },
-  { slug: "roblox", name: "Roblox", initials: "RBX", detail: { id: "Username", en: "Username" } },
+  {
+    slug: "roblox",
+    publisher: "Roblox Corporation",
+    name: "Roblox",
+    initials: "RBX",
+    detail: { id: "Username", en: "Username" },
+  },
   {
     slug: "genshin-impact",
+    publisher: "HoYoverse",
     name: "Genshin Impact",
     initials: "GI",
     detail: { id: "Semua server", en: "All servers" },
   },
   {
     slug: "valorant",
+    publisher: "Riot Games",
     name: "Valorant",
     initials: "VAL",
     detail: { id: "Indonesia", en: "Indonesia" },
   },
   {
     slug: "mobile-legends-my",
+    publisher: "Moonton",
     name: "Mobile Legends",
     initials: "ML",
     detail: { id: "Malaysia", en: "Malaysia" },
   },
   {
     slug: "mobile-legends-global",
+    publisher: "Moonton",
     name: "Mobile Legends",
     initials: "ML",
     detail: { id: "Global", en: "Global" },
   },
   {
     slug: "roblox-gift-card",
+    publisher: "Roblox Corporation",
     name: "Roblox Gift Card",
     initials: "RBX",
     detail: { id: "Voucher", en: "Voucher" },
   },
-  { slug: "poppo-live", name: "Poppo Live", initials: "PL", detail: { id: "Koin", en: "Coins" } },
+  {
+    slug: "poppo-live",
+    publisher: "",
+    name: "Poppo Live",
+    initials: "PL",
+    detail: { id: "Koin", en: "Coins" },
+  },
 ];
 
 export const categoryOrder: readonly CategoryKey[] = [

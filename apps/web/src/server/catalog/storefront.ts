@@ -180,7 +180,10 @@ export async function getHomeData(now = new Date()): Promise<{
     hot.push({
       slug: s.game.slug,
       name: s.game.nameId,
+      nameEn: s.game.nameEn || undefined,
       initials: s.game.initials,
+      publisher: s.game.publisher,
+      coverUrl: mediaUrl(s.game.coverKey),
       detail: { id: s.nameId, en: s.nameEn || s.nameId },
     });
   }

@@ -84,7 +84,7 @@ const orderKo = {
     mbanking: "모바일 뱅킹",
     mbankingSteps: [
       "모바일 뱅킹 앱에서 이체 / 가상계좌 메뉴를 여세요.",
-      "위의 가상계좌 번호를 입력하고 받는 사람이 Rusydani Diamond인지 확인하세요.",
+      "위의 가상계좌 번호를 입력하고 받는 사람이 Maple TopUp인지 확인하세요.",
       "금액을 확인한 뒤 PIN으로 승인하세요.",
     ],
     atm: "ATM",

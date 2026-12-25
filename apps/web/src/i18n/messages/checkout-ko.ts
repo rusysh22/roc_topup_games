@@ -1,7 +1,7 @@
 /** 상품 & 결제 사전 — 한국어. `checkout-id.ts`와 같은 구조여야 합니다. */
 const checkoutKo = {
   metaTitle: "{game} 충전",
-  metaDescription: "Rusydani Diamond에서 {game}을(를) 빠르고 자동으로 충전하세요.",
+  metaDescription: "Maple TopUp에서 {game}을(를) 빠르고 자동으로 충전하세요.",
   delivery: {
     AUTO: "자동 · 약 1분",
     MANUAL: "수동 · 담당 팀이 처리",
@@ -11,6 +11,7 @@ const checkoutKo = {
     secure: "안전한 결제",
     refund: "실패 시 환불",
   },
+  nextStep: "다음 단계",
   stepDone: "완료",
   optional: "선택",
   steps: {
@@ -51,6 +52,9 @@ const checkoutKo = {
     },
   },
   item: {
+    chooseCategory: "카테고리 선택",
+    chooseItem: "금액 선택",
+    groupMeta: "{count}개 · {from}부터",
     groups: "상품 그룹",
     bonus: "{base} + 보너스 {bonus}",
     bestSeller: "베스트셀러",
@@ -73,7 +77,7 @@ const checkoutKo = {
     insufficientBalance: "잔액 부족",
     empty: "아직 사용할 수 있는 결제 수단이 없습니다.",
     groups: {
-      BALANCE: "Rusydani 잔액",
+      BALANCE: "Maple 잔액",
       QRIS: "QRIS",
       EWALLET: "전자지갑",
       VA: "가상계좌",
@@ -92,6 +96,7 @@ const checkoutKo = {
     remove: "삭제",
     publicTitle: "사용 가능한 프로모션:",
     applied: "프로모션 {code} 적용됨 (−{amount}).",
+    pendingItem: "{code} 코드가 준비되었습니다 — 금액을 선택하면 자동으로 적용됩니다.",
     selectItemFirst: "프로모션 코드를 적용하기 전에 상품을 선택하세요.",
     unavailable: "프로모션 코드는 아직 사용할 수 없습니다. 곧 제공됩니다.",
     errors: {

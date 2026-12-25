@@ -10,7 +10,6 @@ import {
   Store,
   TicketPercent,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,6 +22,8 @@ import { localePath } from "@/lib/routes";
 
 import { Container } from "./container";
 import { LanguageSwitcher } from "./language-switcher";
+import { MobileMenu, type NavItem } from "./mobile-menu";
+import { ThemeSwitcher } from "./theme-switcher";
 import { UserMenu } from "./user-menu";
 
 type SearchHit = {
@@ -34,7 +35,7 @@ type SearchHit = {
   categoryName: { id: string; en: string };
 };
 
-/** Logo teks (mockup `.logo`): belah ketupat volt + "Rusydani" + "Diamond" hijau. */
+/** Logo teks (mockup `.logo`): belah ketupat volt + "Maple" + "TopUp" berwarna aksen. */
 export function Logo({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   return (
@@ -55,7 +56,7 @@ export function Logo({ locale }: { locale: Locale }) {
 }
 
 /** Navbar kedua (feedback beranda klien, Batch 12B): pintasan halaman utama toko. */
-const NAV: readonly { href: string; key: string; icon: LucideIcon }[] = [
+const NAV: readonly NavItem[] = [
   { href: "/games", key: "header.navTopup", icon: Gamepad2 },
   { href: "/price-list", key: "header.navPriceList", icon: ListChecks },
   { href: "/track", key: "header.navTrack", icon: ReceiptText },
@@ -208,7 +209,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         role="region"
         aria-label={t("header.searchResults")}
         data-testid="search-dropdown"
-        className="absolute top-full right-0 left-0 z-50 mt-1 border border-steel bg-obsidian"
+        className="absolute top-full right-0 left-0 z-50 mt-1 border border-steel bg-carbon"
       >
         {results.length === 0 ? (
           <p className="px-3.5 py-3 text-[13px] text-fog">{t("header.searchEmpty", { q })}</p>
@@ -280,6 +281,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
       )}
     >
       <Container className="flex h-16 items-center gap-2 min-[601px]:gap-6">
+        <MobileMenu locale={locale} items={NAV} logo={<Logo locale={locale} />} />
         <Logo locale={locale} />
 
         <div className="relative mx-auto hidden max-w-[640px] flex-1 min-[601px]:block">
@@ -333,12 +335,15 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               <Search size={16} aria-hidden="true" />
             )}
           </button>
-          <LanguageSwitcher locale={locale} />
+          <div className="hidden items-center gap-2 min-[601px]:flex">
+            <ThemeSwitcher locale={locale} />
+            <LanguageSwitcher locale={locale} />
+          </div>
           <UserMenu locale={locale} />
         </div>
       </Container>
 
-      <nav aria-label={t("header.nav")} className="border-t border-steel">
+      <nav aria-label={t("header.nav")} className="border-t border-steel max-[600px]:hidden">
         <Container className="flex h-10 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
           {NAV.map((item) => {
             const href = localePath(locale, item.href);
@@ -355,7 +360,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
                 )}
               >
                 <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
-                {t(item.key as Parameters<typeof t>[0])}
+                {t(item.key)}
               </Link>
             );
           })}

@@ -37,6 +37,32 @@ async function shot(page: Page, name: string) {
 }
 
 test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
+  test("kode promo beranda → pop up S&K → top up dengan kode terpasang otomatis (D-043)", async ({
+    page,
+  }) => {
+    await page.goto("/id");
+    const section = page.locator("section[aria-labelledby='promo-codes-title']");
+    await expect(section).toBeVisible();
+    await section.getByTestId("home-promo-HEMAT10").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Syarat & ketentuan")).toBeVisible();
+    await expect(dialog.getByText(/Minimal belanja Rp\s?15\.000/)).toBeVisible();
+    await expect(dialog.getByText(/Diskon maksimal Rp\s?5\.000/)).toBeVisible();
+    await checkA11yAndOverflow(page);
+    await shot(page, "home-promo-dialog");
+    await dialog.getByTestId("promo-game-arena-legends").click();
+    await expect(page).toHaveURL(/\/id\/topup\/arena-legends\?promo=HEMAT10/);
+
+    // Kode menunggu nominal dipilih, lalu terpasang sendiri.
+    await expect(page.getByTestId("promo-status")).toContainText("HEMAT10");
+    const item = page
+      .locator("[data-sku]")
+      .filter({ hasText: /Rp\s?(1[5-9]|[2-9]\d)\./ })
+      .first();
+    await item.click();
+    await expect(page.getByTestId("promo-applied-code")).toHaveText("HEMAT10");
+  });
+
   test("pencarian instan alias (mlbb), halaman /search, & direktori /games", async ({ page }) => {
     await page.goto("/id");
     if (isMobile()) {
@@ -66,7 +92,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     page,
   }) => {
     await page.goto("/id/about");
-    await expect(page.getByRole("heading", { name: "Tentang Rusydani Diamond" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tentang Maple TopUp" })).toBeVisible();
     await checkA11yAndOverflow(page);
 
     await page.goto("/id/page/terms");
@@ -111,14 +137,10 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     await expect(toggleBtn).toBeVisible();
 
     try {
-      // Beranda menampilkan strip Flash Sale dengan countdown & sisa kuota
+      // D-043: beranda menampilkan KODE PROMO, bukan strip flash sale (harga flash tetap di checkout).
       await page.goto("/id");
-      const flashSection = page.locator("section[aria-labelledby='flash-title']");
-      await expect(flashSection).toBeVisible();
-      await expect(flashSection.getByRole("timer")).toBeVisible();
-      await expect(flashSection.getByText(/Rp 16\.000/)).toBeVisible();
-      await checkA11yAndOverflow(page);
-      await shot(page, "home-flash");
+      await expect(page.locator("section[aria-labelledby='flash-title']")).toHaveCount(0);
+      await expect(page.locator("section[aria-labelledby='promo-codes-title']")).toBeVisible();
 
       // Halaman /promo menampilkan flash sale aktif & HEMAT10
       await page.goto("/id/promo");

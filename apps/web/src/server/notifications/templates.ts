@@ -35,10 +35,10 @@ export function wrapNotificationHtml(locale: Locale, subject: string, body: stri
         `<p style="margin:0 0 12px;font-size:14px;line-height:22px">${escapeHtml(line)}</p>`,
     )
     .join("");
-  return `<!doctype html><html lang="${locale}"><body style="margin:0;background:#0A0B0A;color:#F2F5EF;font-family:Lexend,Arial,sans-serif">
+  return `<!doctype html><html lang="${locale}"><body style="margin:0;background:#0B0A10;color:#F3F1F8;font-family:Lexend,Arial,sans-serif">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="margin:0 0 20px;font-weight:700;font-size:18px;color:#39FF7A">Rusydani Diamond</p>
-<h1 style="margin:0 0 16px;font-size:18px;line-height:26px;color:#F2F5EF">${safeSubj}</h1>
+<p style="margin:0 0 20px;font-weight:700;font-size:18px;color:#A77BFF">Maple TopUp</p>
+<h1 style="margin:0 0 16px;font-size:18px;line-height:26px;color:#F3F1F8">${safeSubj}</h1>
 ${paragraphs}
 </div></body></html>`;
 }

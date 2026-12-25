@@ -1,4 +1,4 @@
-// Skema Prisma — Rusydani Diamond (core_docs/05_ARCHITECTURE.md §3).
+// Skema Prisma — Maple TopUp (core_docs/05_ARCHITECTURE.md §3).
 //
 // Aturan uang: semua nominal Rupiah memakai BigInt, tidak pernah Float.
 // Persen memakai basis poin (Int, 10000 = 100%).
@@ -170,22 +170,24 @@ enum BlacklistKind {
 // ---------------------------------------------------------------- katalog
 
 model Category {
-  id            String   @id @default(cuid())
-  slug          String   @unique
-  nameId        String
-  nameEn        String   @default("")
-  pointRateBp   Int      @default(100)
-  sortOrder     Int      @default(0)
-  active        Boolean  @default(true)
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  nameId         String
+  nameEn         String   @default("")
+  pointRateBp    Int      @default(100)
+  sortOrder      Int      @default(0)
+  active         Boolean  @default(true)
   /// Pop up info saat membuka halaman top up game di kategori ini (feedback klien, Batch 12B).
-  noticeActive  Boolean  @default(false)
-  noticeTitleId String   @default("")
-  noticeTitleEn String   @default("")
-  noticeId      String   @default("")
-  noticeEn      String   @default("")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  games         Game[]
+  noticeActive   Boolean  @default(false)
+  noticeTitleId  String   @default("")
+  noticeTitleEn  String   @default("")
+  noticeId       String   @default("")
+  noticeEn       String   @default("")
+  /// Gambar opsional di atas teks pop up (kunci storage).
+  noticeImageKey String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  games          Game[]
 }
 
 /// Skema field data akun yang diminta di checkout (User ID, Zone ID, server, …).
@@ -238,15 +240,22 @@ model Game {
 
 /// Grup nominal dalam satu game: "Diamond", "Weekly Pass", …
 model SkuGroup {
-  id        String   @id @default(cuid())
-  gameId    String
-  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  nameId    String
-  nameEn    String   @default("")
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  skus      Sku[]
+  id             String   @id @default(cuid())
+  gameId         String
+  game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  nameId         String
+  nameEn         String   @default("")
+  sortOrder      Int      @default(0)
+  /// Pop up info saat pembeli memilih kategori ini (feedback klien Maple, D-041).
+  noticeActive   Boolean  @default(false)
+  noticeTitleId  String   @default("")
+  noticeTitleEn  String   @default("")
+  noticeId       String   @default("")
+  noticeEn       String   @default("")
+  noticeImageKey String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  skus           Sku[]
 
   @@index([gameId, sortOrder])
 }
@@ -429,6 +438,9 @@ model User {
   id                   String                @id
   name                 String
   email                String                @unique
+  /// Username unik untuk masuk (D-042). Disimpan huruf kecil; `displayUsername` = tulisan asli.
+  username             String?               @unique
+  displayUsername      String?
   emailVerified        Boolean               @default(false)
   image                String?
   phone                String                @default("")

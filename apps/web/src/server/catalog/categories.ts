@@ -42,7 +42,12 @@ export async function getCategory(actor: Actor, id: string) {
   return db.category.findUnique({ where: { id } });
 }
 
-export function saveCategory(actor: Actor, id: string | null, raw: unknown) {
+export function saveCategory(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  media: { noticeImageKey?: string | null } = {},
+) {
   return mutate(
     actor,
     "catalog.manage",
@@ -51,7 +56,7 @@ export function saveCategory(actor: Actor, id: string | null, raw: unknown) {
     (input) =>
       db.$transaction(async (tx) => {
         if (!id) {
-          const row = await tx.category.create({ data: input });
+          const row = await tx.category.create({ data: { ...input, ...media } });
           await writeAudit(tx, actor, {
             action: "create",
             entity: "Category",
@@ -62,7 +67,7 @@ export function saveCategory(actor: Actor, id: string | null, raw: unknown) {
         }
         const before = await tx.category.findUnique({ where: { id } });
         if (!before) throw new NotFoundError();
-        const row = await tx.category.update({ where: { id }, data: input });
+        const row = await tx.category.update({ where: { id }, data: { ...input, ...media } });
         await writeAudit(tx, actor, {
           action: "update",
           entity: "Category",

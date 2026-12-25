@@ -7,13 +7,14 @@ import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
 
-import { SubTabs } from "./sub-tabs";
 import { contentLocale } from "@/i18n/config";
 
 /**
  * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
  * hover bingkai fog + ikon naik (C6), pilih bingkai volt + latar volt-tint + centang (C7).
  * Grid 3 kolom, 2 kolom ≤600px. Tombol `aria-pressed`: satu nominal terpilih.
+ * Feedback klien Maple: alur = pilih game → pilih KATEGORI (ubin besar berlatar solid, berisi
+ * jumlah nominal & harga mulai) → pilih nominal. Memilih kategori memicu pop up kategori (D-041).
  * Belum ada: harga coret (Batch 08), poin (Batch 07), qty (belum ada di model SKU).
  */
 export function ItemGrid({
@@ -38,20 +39,56 @@ export function ItemGrid({
   return (
     <div>
       {groups.length > 1 ? (
-        <SubTabs
-          items={groups.map((g) => ({ value: g.id, label: g.name[contentLocale(locale)] }))}
-          value={group.id}
-          onValueChange={onGroupChange}
-          label={t("checkout.item.groups")}
-          idBase="items"
-          className="mb-4"
-        />
+        <div className="mb-5">
+          <p className="mb-2 text-[13px] font-semibold text-fog" id="items-groups-label">
+            {t("checkout.item.chooseCategory")}
+          </p>
+          <div
+            role="group"
+            aria-labelledby="items-groups-label"
+            className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2"
+          >
+            {groups.map((g) => {
+              const active = g.id === group.id;
+              const from = g.items.reduce<bigint | null>(
+                (min, i) => (min === null || i.price < min ? i.price : min),
+                null,
+              );
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={active}
+                  data-group={g.id}
+                  onClick={() => onGroupChange(g.id)}
+                  className={cx(
+                    "chamfer-btn flex min-h-16 flex-col items-start justify-center gap-0.5 border px-3.5 py-2.5 text-left transition-colors duration-[140ms]",
+                    active
+                      ? "border-volt bg-volt text-volt-ink"
+                      : "border-steel bg-graphite hover:border-fog",
+                  )}
+                >
+                  <span className="text-[15px] leading-5 font-semibold">
+                    {g.name[contentLocale(locale)]}
+                  </span>
+                  <span
+                    className={cx("num text-[12px] leading-4", active ? "opacity-80" : "text-fog")}
+                  >
+                    {t("checkout.item.groupMeta", {
+                      count: formatInteger(g.items.length, locale),
+                      from: from !== null ? formatMoney(from, locale) : "–",
+                    })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-4 mb-2 text-[13px] font-semibold text-fog">
+            {t("checkout.item.chooseItem")}
+          </p>
+        </div>
       ) : null}
-      <div
-        id="items-panel"
-        role={groups.length > 1 ? "tabpanel" : undefined}
-        aria-labelledby={groups.length > 1 ? `items-tab-${group.id}` : undefined}
-      >
+      <div id="items-panel">
         <div
           role="group"
           aria-label={t("checkout.steps.item")}

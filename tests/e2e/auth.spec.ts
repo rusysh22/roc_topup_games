@@ -1,7 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { isolateIp, PASSWORD, readOtp, signUpVerified, uniqueEmail } from "./helpers/auth";
+import {
+  isolateIp,
+  PASSWORD,
+  readOtp,
+  signInPassword,
+  signUpVerified,
+  uniqueEmail,
+  uniquePhone,
+} from "./helpers/auth";
 
 /**
  * Batch 04 — auth toko (02 ACC-01, §6.10): daftar → OTP email (salah/benar) → menu profil →
@@ -34,6 +42,12 @@ test("daftar: validasi, OTP salah ditolak, OTP benar → masuk + menu profil →
   const started = Date.now() - 1000;
   await page.locator("input[name=name]").fill("Raka");
   await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=phone]").fill(uniquePhone());
+  // D-042: "Buat otomatis" mengisi username yang tersedia dari nama/email.
+  await page.getByTestId("username-generate").click();
+  await expect(page.getByTestId("username-status")).toHaveText("Username tersedia.");
+  const username = await page.locator("input[name=username]").inputValue();
+  expect(username).toMatch(/^[a-z0-9._]{3,20}$/);
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.locator("input[name=confirm]").fill(PASSWORD);
   await page.locator("input[name=agree]").check();
@@ -57,13 +71,17 @@ test("daftar: validasi, OTP salah ditolak, OTP benar → masuk + menu profil →
   await page.getByRole("menuitem", { name: "Keluar" }).click();
   await expect(page.getByText("Kamu sudah keluar.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Masuk" })).toBeVisible();
+
+  // D-042: masuk lagi memakai username (verifikasi & notifikasi tetap lewat email).
+  await signInPassword(page, `@${username}`);
+  await expect(page).toHaveURL(/\/id\/account$/);
 });
 
 test("masuk: password salah → pesan umum; benar → kembali ke ?next", async ({ page }) => {
   const { email } = await signUpVerified(page);
   await page.context().clearCookies();
   await page.goto("/id/auth/sign-in?next=%2Fid%2Faccount%2Fgame-ids");
-  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=login]").fill(email);
   await page.locator("input[name=password]").fill("bukan-password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
@@ -91,7 +109,7 @@ test("?next tidak bisa dipakai untuk redirect ke situs lain", async ({ page }) =
   const { email } = await signUpVerified(page);
   await page.context().clearCookies();
   await page.goto("/id/auth/sign-in?next=%2F%2Fevil.example%2Fx");
-  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=login]").fill(email);
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/127\.0\.0\.1:3000\/id\/account$/);

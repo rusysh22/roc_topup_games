@@ -17,12 +17,15 @@ export function ProfilePanel({
   email,
   emailVerified,
   phone,
+  username = "",
 }: {
   locale: Locale;
   name: string;
   email: string;
   emailVerified: boolean;
   phone: string;
+  /** Username masuk (D-042); kosong = akun lama/Google yang belum memasang. */
+  username?: string;
 }) {
   const t = createTranslator(locale);
   const toast = useToast();
@@ -32,6 +35,11 @@ export function ProfilePanel({
 
   const rows = [
     { label: t("account.settings.name"), value: name, extra: null },
+    {
+      label: t("auth.fields.username"),
+      value: username ? `@${username}` : t("accountLive.profile.usernameEmpty"),
+      extra: null,
+    },
     {
       label: t("account.settings.email"),
       value: email,
@@ -105,6 +113,19 @@ export function ProfilePanel({
             maxLength={60}
             required
             error={error?.field === "name" ? error.text : undefined}
+          />
+          <TextField
+            label={t("auth.fields.username")}
+            name="username"
+            defaultValue={username}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={21}
+            placeholder={t("auth.fields.usernamePlaceholder")}
+            hint={t("auth.fields.usernameHint")}
+            leading={<span className="pl-3.5 text-[15px] font-semibold text-fog">@</span>}
+            error={error?.field === "username" ? error.text : undefined}
           />
           <TextField
             label={t("accountLive.profile.phone")}

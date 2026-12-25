@@ -41,6 +41,7 @@ const accountLiveKo: AccountLiveMessages = {
     phone: "WhatsApp 번호",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "결제 시 연락처를 자동으로 채우는 데 사용됩니다. 선택 사항.",
+    usernameEmpty: "미설정 — 설정하면 사용자 이름으로 로그인할 수 있습니다.",
     phoneEmpty: "미설정",
     save: "저장",
     saved: "프로필이 업데이트되었습니다",

@@ -92,7 +92,7 @@ export async function maybeAutoRefundFailedOrder(
 }
 
 /**
- * Refund manual ke Saldo Rusydani dari CMS Pesanan (`orders.refundBalance`).
+ * Refund manual ke Saldo Maple dari CMS Pesanan (`orders.refundBalance`).
  * Peran CS dibatasi ambang `wallet.csRefundThreshold`; idempoten per order (`WalletEntry` unik).
  */
 export async function refundOrderToBalance(
@@ -183,7 +183,7 @@ export async function refundOrderToBalance(
 
 /**
  * Refund manual ke rekening/e-wallet pembeli (`orders.refundManual` — Finance/Owner).
- * Tidak menyentuh Saldo Rusydani; mewajibkan alasan (dan bukti opsional).
+ * Tidak menyentuh Saldo Maple; mewajibkan alasan (dan bukti opsional).
  */
 export async function refundOrderManual(
   actor: Actor,

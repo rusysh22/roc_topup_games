@@ -24,6 +24,7 @@ import { apiErrorCode, authHeaders, limitAuth } from "@/server/auth-actions";
 import { db } from "@/server/db";
 import { markAllUserNotificationsRead } from "@/server/notifications/service";
 import { currentSession, requireUser } from "@/server/user-session";
+import { normalizeUsername, usernameProblem } from "@/lib/auth/username";
 
 /**
  * Server action halaman akun. Setiap aksi membaca sesi SENDIRI (bukan dari argumen klien)
@@ -127,7 +128,29 @@ export async function updateProfileAction(
     });
     if (taken) return { ok: false, error: "auth.errors.phoneTaken", field: "phone" };
   }
-  await db.user.update({ where: { id: s.user.id }, data: { name: parsed.data.name, phone } });
+  // Username (D-042): kosong = tidak diubah (tidak bisa dihapus agar tetap bisa dipakai masuk).
+  const usernameRaw = str(form, "username").trim().replace(/^@/, "");
+  let usernameData: { username: string; displayUsername: string } | undefined;
+  if (usernameRaw) {
+    const problem = usernameProblem(usernameRaw);
+    if (problem) return { ok: false, error: `auth.errors.username.${problem}`, field: "username" };
+    const username = normalizeUsername(usernameRaw);
+    const taken = await db.user.findFirst({
+      where: { username, id: { not: s.user.id } },
+      select: { id: true },
+    });
+    if (taken) return { ok: false, error: "auth.errors.username.taken", field: "username" };
+    usernameData = { username, displayUsername: usernameRaw };
+  }
+  try {
+    await db.user.update({
+      where: { id: s.user.id },
+      data: { name: parsed.data.name, phone, ...usernameData },
+    });
+  } catch {
+    // Bentrok unik di detik yang sama.
+    return { ok: false, error: "auth.errors.username.taken", field: "username" };
+  }
   refreshAccount(locale);
   return { ok: true, message: "accountLive.profile.saved" };
 }

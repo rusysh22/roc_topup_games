@@ -16,6 +16,8 @@ export function Step({
   doneLabel,
   aside,
   highlight = false,
+  current = false,
+  currentLabel,
   children,
 }: {
   id: string;
@@ -26,6 +28,10 @@ export function Step({
   aside?: ReactNode;
   /** Kedip sekali saat dituju dari daftar "Lengkapi dulu" (C13). */
   highlight?: boolean;
+  /** Langkah berikutnya yang harus dilengkapi: latar solid + garis & nomor volt (feedback Maple). */
+  current?: boolean;
+  /** Label kecil "Langkah berikutnya" di sisi kanan judul saat `current`. */
+  currentLabel?: string;
   children: ReactNode;
 }) {
   const headingId = `${id}-title`;
@@ -33,7 +39,14 @@ export function Step({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="relative scroll-mt-28 border-l-2 border-steel pt-1 pb-7 pl-6 max-[600px]:pl-4"
+      aria-current={current ? "step" : undefined}
+      data-current={current || undefined}
+      className={cx(
+        "relative scroll-mt-28 border-l-2 pt-1 pb-7 pl-6 transition-colors duration-[220ms] max-[600px]:pl-4",
+        current
+          ? "-mx-px mb-3 border-volt bg-volt-tint pt-4 pr-5 max-[600px]:pr-3"
+          : "border-steel",
+      )}
     >
       {/* C2 — garis volt mengisi dari atas ke bawah di atas garis steel. */}
       <span
@@ -48,7 +61,7 @@ export function Step({
           aria-hidden="true"
           className={cx(
             "grid size-7 flex-none place-items-center border text-[14px] font-bold transition-colors duration-[220ms]",
-            done ? "border-volt bg-volt text-volt-ink" : "border-steel bg-graphite",
+            done || current ? "border-volt bg-volt text-volt-ink" : "border-steel bg-graphite",
           )}
         >
           {n}
@@ -62,7 +75,11 @@ export function Step({
         >
           {title}
         </h2>
-        {aside ? (
+        {current && !done && currentLabel ? (
+          <span className="ml-auto bg-volt px-2 py-0.5 text-[12px] leading-5 font-semibold text-volt-ink">
+            {currentLabel}
+          </span>
+        ) : aside ? (
           <span className="ml-auto text-[13px] leading-5 text-fog">{aside}</span>
         ) : done ? (
           <span className="ml-auto flex items-center gap-1.5 text-[13px] leading-5 text-volt animate-[pop-in_var(--dur-base)_var(--ease-snap)]">

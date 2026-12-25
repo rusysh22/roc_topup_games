@@ -316,21 +316,21 @@ export const FIELDS = {
   ),
   "banner.title": f(
     "Judul (sebelum aksen)",
-    "Bagian judul sebelum kata hijau.",
+    "Bagian judul sebelum kata aksen.",
     "Title (before accent)",
-    "Title part before the green word.",
+    "Title part before the accent word.",
   ),
   "banner.accent": f(
     "Kata aksen",
-    "Satu frasa yang tampil hijau.",
+    "Satu frasa yang tampil berwarna aksen.",
     "Accent word",
-    "One phrase shown in green.",
+    "One phrase shown in the accent colour.",
   ),
   "banner.after": f(
     "Judul (sesudah aksen)",
-    "Bagian judul sesudah kata hijau.",
+    "Bagian judul sesudah kata aksen.",
     "Title (after accent)",
-    "Title part after the green word.",
+    "Title part after the accent word.",
   ),
   "banner.cta": f("Teks tombol", "Mis. Top up sekarang.", "Button text", "E.g. Top up now."),
   "banner.href": f(
@@ -993,24 +993,30 @@ export const FIELDS = {
     "Only active entries reject checkout.",
   ),
 
-  // Kategori — pop up info (Batch 12B)
-  "category.noticeActive": f(
+  // Pop up info — Kategori & Grup nominal (Batch 12B, D-041)
+  "notice.active": f(
     "Tampilkan pop up",
-    "Aktifkan agar pop up muncul di halaman top up game kategori ini.",
+    "Nyalakan agar pop up muncul ke pembeli. Matikan untuk menyembunyikan tanpa menghapus isi.",
     "Show pop up",
-    "Turn on to show the pop up on top up pages of games in this category.",
+    "Turn on to show the pop up to buyers. Turn off to hide it without deleting the content.",
   ),
-  "category.noticeTitle": f(
+  "notice.title": f(
     "Judul pop up",
-    "Judul singkat, mis. Info penting.",
+    "Judul singkat, mis. Mohon dibaca!",
     "Pop up title",
-    "Short title, e.g. Important info.",
+    "Short title, e.g. Please read!",
   ),
-  "category.notice": f(
+  "notice.body": f(
     "Isi pop up",
-    "Teks info. Pisahkan paragraf dengan baris baru.",
+    "Teks info. Tekan Enter untuk paragraf atau poin baru.",
     "Pop up text",
-    "Info text. Separate paragraphs with new lines.",
+    "Info text. Press Enter for a new paragraph or point.",
+  ),
+  "notice.image": f(
+    "Gambar (opsional)",
+    "Mis. tangkapan layar cara cek ID. PNG/JPG/WebP, maks 2 MB.",
+    "Image (optional)",
+    "E.g. a screenshot showing how to find the ID. PNG/JPG/WebP, max 2 MB.",
   ),
 
   // Artikel (Batch 12B)

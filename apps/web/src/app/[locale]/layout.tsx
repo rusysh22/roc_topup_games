@@ -9,6 +9,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { createTranslator } from "@/i18n";
 import { LOCALES, OG_LOCALE, isLocale } from "@/i18n/config";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { localizedAlternates, siteBaseUrl } from "@/lib/seo";
 import "@/styles/globals.css";
 
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0a0b0a", // design-allow: meta theme-color butuh nilai literal (= --void)
+  themeColor: "#0b0a10", // design-allow: meta theme-color butuh nilai literal (= --void)
   colorScheme: "dark",
 };
 
@@ -38,7 +39,7 @@ export async function generateMetadata({
     alternates: localizedAlternates(locale),
     openGraph: {
       type: "website",
-      siteName: "Rusydani Diamond",
+      siteName: "Maple TopUp",
       locale: OG_LOCALE[locale],
       title,
       description,
@@ -70,7 +71,11 @@ export default async function LocaleRootLayout({
   if (!isLocale(locale)) notFound();
 
   return (
-    <html lang={locale}>
+    // `data-theme` dipasang skrip sebelum hidrasi (cookie `rd_theme`), jadi atributnya boleh beda.
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
         <ToastProvider locale={locale}>{children}</ToastProvider>
       </body>

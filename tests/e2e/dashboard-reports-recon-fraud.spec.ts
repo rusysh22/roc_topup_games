@@ -47,9 +47,9 @@ test.describe("Batch 10 — Dashboard, Laporan, Rekonsiliasi, Audit & HOME-07", 
   }) => {
     test.setTimeout(180_000);
 
-    // 1. Storefront Beranda: HOME-07 Fakta Rusydani Diamond tampil dari DB nyata
+    // 1. Storefront Beranda: HOME-07 Fakta Maple TopUp tampil dari DB nyata
     await page.goto("/id");
-    const trustRegion = page.getByRole("region", { name: "Fakta Rusydani Diamond" });
+    const trustRegion = page.getByRole("region", { name: "Fakta Maple TopUp" });
     await expect(trustRegion).toBeVisible();
     await checkA11yAndOverflow(page);
     await trustRegion.scrollIntoViewIfNeeded();

@@ -40,6 +40,7 @@ const accountLiveEn: AccountLiveMessages = {
     phone: "WhatsApp number",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "Used to fill your contact at checkout. Optional.",
+    usernameEmpty: "Not set — set one to sign in with a username.",
     phoneEmpty: "Not set",
     save: "Save",
     saved: "Profile updated",

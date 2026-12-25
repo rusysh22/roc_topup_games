@@ -53,7 +53,16 @@ export type CheckoutItem = {
   bestSeller: boolean;
 };
 
-export type CheckoutGroup = { id: string; name: L10n; items: CheckoutItem[] };
+/** Pop up info (CMS). `key` berubah saat isi diubah → tampil lagi untuk pembeli yang sudah menutupnya. */
+export type Notice = { key: string; title: L10n; body: L10n; imageUrl?: string };
+
+export type CheckoutGroup = {
+  id: string;
+  name: L10n;
+  items: CheckoutItem[];
+  /** Pop up saat kategori ini dipilih (CMS › Grup nominal, D-041). */
+  notice?: Notice;
+};
 
 export type ProductDetail = {
   id: string;
@@ -68,7 +77,7 @@ export type ProductDetail = {
   /** Slug kategori (untuk game terkait). */
   category: string;
   /** Pop up info kategori (CMS › Kategori). `key` berubah saat isi diubah → tampil lagi. */
-  categoryNotice?: { key: string; title: L10n; body: L10n };
+  categoryNotice?: Notice;
   delivery: DeliveryType;
   /** Game mendukung cek nickname lewat supplier (CHK-03). */
   idCheck: boolean;
@@ -112,6 +121,7 @@ export async function getProduct(
           noticeTitleEn: true,
           noticeId: true,
           noticeEn: true,
+          noticeImageKey: true,
         },
       },
       groups: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
@@ -160,6 +170,15 @@ export async function getProduct(
       id: g.id,
       name: l10n(g.nameId, g.nameEn),
       items: game.skus.filter((s) => s.groupId === g.id).map(toItem),
+      ...(g.noticeActive &&
+        (g.noticeId.trim() || g.noticeImageKey) && {
+          notice: {
+            key: `group:${g.id}:${g.updatedAt.getTime()}`,
+            title: l10n(g.noticeTitleId, g.noticeTitleEn),
+            body: l10n(g.noticeId, g.noticeEn),
+            imageUrl: mediaUrl(g.noticeImageKey),
+          },
+        }),
     }))
     .filter((g) => g.items.length > 0);
   const loose = game.skus.filter((s) => !s.groupId).map(toItem);
@@ -197,11 +216,12 @@ export async function getProduct(
     region: game.region,
     category: game.category.slug,
     ...(game.category.noticeActive &&
-      game.category.noticeId.trim() && {
+      (game.category.noticeId.trim() || game.category.noticeImageKey) && {
         categoryNotice: {
           key: `${game.category.slug}:${game.category.updatedAt.getTime()}`,
           title: l10n(game.category.noticeTitleId, game.category.noticeTitleEn),
           body: l10n(game.category.noticeId, game.category.noticeEn),
+          imageUrl: mediaUrl(game.category.noticeImageKey),
         },
       }),
     delivery: game.deliveryType,

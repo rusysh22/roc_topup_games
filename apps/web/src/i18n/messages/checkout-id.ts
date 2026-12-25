@@ -4,7 +4,7 @@
  */
 const checkoutId = {
   metaTitle: "Top up {game}",
-  metaDescription: "Top up {game} cepat dan otomatis di Rusydani Diamond.",
+  metaDescription: "Top up {game} cepat dan otomatis di Maple TopUp.",
   delivery: {
     AUTO: "Otomatis · ±1 menit",
     MANUAL: "Manual · diproses tim kami",
@@ -14,6 +14,7 @@ const checkoutId = {
     secure: "Pembayaran aman",
     refund: "Dana kembali bila gagal",
   },
+  nextStep: "Langkah berikutnya",
   stepDone: "Lengkap",
   optional: "Opsional",
   steps: {
@@ -54,6 +55,9 @@ const checkoutId = {
     },
   },
   item: {
+    chooseCategory: "Pilih kategori",
+    chooseItem: "Pilih nominal",
+    groupMeta: "{count} nominal · mulai {from}",
     groups: "Kelompok nominal",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
@@ -76,7 +80,7 @@ const checkoutId = {
     insufficientBalance: "Saldo tidak cukup",
     empty: "Metode pembayaran belum tersedia.",
     groups: {
-      BALANCE: "Saldo Rusydani",
+      BALANCE: "Saldo Maple",
       QRIS: "QRIS",
       EWALLET: "E-Wallet",
       VA: "Virtual Account",
@@ -95,6 +99,7 @@ const checkoutId = {
     remove: "Hapus",
     publicTitle: "Promo tersedia:",
     applied: "Promo {code} aktif (−{amount}).",
+    pendingItem: "Kode {code} siap — otomatis terpasang setelah kamu memilih nominal.",
     selectItemFirst: "Pilih nominal dulu sebelum menggunakan kode promo.",
     unavailable: "Kode promo belum bisa dipakai. Fitur ini segera hadir.",
     errors: {

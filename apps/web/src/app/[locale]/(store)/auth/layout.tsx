@@ -34,7 +34,7 @@ export default async function AuthLayout({
     <main>
       <Container className="py-6 min-[601px]:py-12">
         <div className="mx-auto grid max-w-[1040px] border border-steel bg-carbon min-[901px]:grid-cols-[minmax(0,1fr)_440px]">
-          <aside className="relative hidden overflow-hidden border-r border-steel min-[901px]:block">
+          <aside className="theme-dark relative hidden overflow-hidden border-r border-steel min-[901px]:block">
             <div
               aria-hidden="true"
               className={

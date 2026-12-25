@@ -2,31 +2,39 @@
 @import "./motion.css";
 
 /* =========================================================================
-   Rusydani Diamond — token visual.
+   Maple TopUp — token visual.
    Salinan LITERAL dari design/tokens.css (sumber kebenaran). Jangan mengubah
    nilai tanpa keputusan D-xxx di 13_DECISIONS_AND_OPEN_ITEMS.md.
    Keyframes & token gerak ada di motion.css.
    ========================================================================= */
 
-:root {
+:root,
+.theme-dark {
   /* Permukaan & teks */
-  --void: #0a0b0a; /* latar halaman */
-  --carbon: #121412; /* kartu, panel */
-  --graphite: #1a1d1a; /* input, hover, header saat scroll */
-  --steel: #2a2f2a; /* border, divider */
-  --ash: #5e665e; /* teks nonaktif, placeholder (kontras 3,3:1 — bukan info penting) */
-  --fog: #9aa39a; /* teks sekunder */
-  --bone: #f2f5ef; /* teks utama */
+  --void: #0b0a10; /* latar halaman */
+  --carbon: #131119; /* kartu, panel */
+  --graphite: #1b1824; /* input, hover, header saat scroll */
+  --steel: #2c2838; /* border, divider */
+  --ash: #67607a; /* teks nonaktif, placeholder (kontras 3,3:1 — bukan info penting) */
+  --fog: #a39db3; /* teks sekunder */
+  --bone: #f3f1f8; /* teks utama */
   --white: #ffffff;
 
   /* Aksi & sinyal */
-  --volt: #39ff7a; /* hijau neon: aksi utama, aktif, sukses, fokus */
-  --volt-press: #24e063;
-  --volt-ink: #06210f; /* teks di atas hijau */
-  --volt-tint: color-mix(in srgb, #39ff7a 8%, #121412);
+  --volt: #a77bff; /* ungu: aksi utama, aktif, sukses, fokus */
+  --volt-press: #9461ff;
+  --volt-ink: #160935; /* teks di atas ungu */
+  --volt-tint: color-mix(in srgb, #a77bff 8%, #131119);
   --peach: #ff6b5c; /* merah peach: diskon, flash sale, error, urgensi */
   --peach-press: #f0503f;
-  --peach-tint: color-mix(in srgb, #ff6b5c 10%, #121412);
+  --peach-tint: color-mix(in srgb, #ff6b5c 10%, #131119);
+  /* Status admin (feedback klien Maple, D-044): warna semantik khusus label status CMS. */
+  --success: #4ade80;
+  --success-tint: color-mix(in srgb, #4ade80 12%, #131119);
+  --warning: #fbbf24;
+  --warning-tint: color-mix(in srgb, #fbbf24 12%, #131119);
+  --info: #60a5fa;
+  --info-tint: color-mix(in srgb, #60a5fa 12%, #131119);
 
   /* Tipografi */
   --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
@@ -42,6 +50,70 @@
   --overlay: rgba(0, 0, 0, 0.72);
 
   color-scheme: dark;
+}
+
+/* ---------- Mode terang (D-039, feedback klien) ----------
+   Default mengikuti sistem (`prefers-color-scheme`); browser lama tanpa dukungan = gelap.
+   Pilihan manual disimpan di cookie `rd_theme` → `<html data-theme="light|dark">` sebelum
+   render pertama (skrip di root layout). Ungu & peach digelapkan agar teks lolos kontras AA
+   di atas putih; tinta di atas ungu menjadi putih. */
+:root[data-theme="light"] {
+  --void: #f6f5fa;
+  --carbon: #ffffff;
+  --graphite: #eeecf4;
+  --steel: #d9d5e3;
+  --ash: #8f8a9e;
+  --fog: #5b5670;
+  --bone: #120f1a;
+  --white: #ffffff;
+  --volt: #6d28d9;
+  --volt-press: #5b21b6;
+  --volt-ink: #ffffff;
+  --volt-tint: color-mix(in srgb, #6d28d9 8%, #ffffff);
+  --peach: #c4321f;
+  --peach-press: #a82819;
+  --peach-tint: color-mix(in srgb, #c4321f 8%, #ffffff);
+  --success: #116b34;
+  --success-tint: color-mix(in srgb, #116b34 9%, #ffffff);
+  --warning: #9a4a07;
+  --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
+  --info: #1d4ed8;
+  --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+  --overlay: rgba(18, 15, 26, 0.5);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --void: #f6f5fa;
+    --carbon: #ffffff;
+    --graphite: #eeecf4;
+    --steel: #d9d5e3;
+    --ash: #8f8a9e;
+    --fog: #5b5670;
+    --bone: #120f1a;
+    --white: #ffffff;
+    --volt: #6d28d9;
+    --volt-press: #5b21b6;
+    --volt-ink: #ffffff;
+    --volt-tint: color-mix(in srgb, #6d28d9 8%, #ffffff);
+    --peach: #c4321f;
+    --peach-press: #a82819;
+    --peach-tint: color-mix(in srgb, #c4321f 8%, #ffffff);
+    --success: #116b34;
+    --success-tint: color-mix(in srgb, #116b34 9%, #ffffff);
+    --warning: #9a4a07;
+    --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
+    --info: #1d4ed8;
+    --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+    --overlay: rgba(18, 15, 26, 0.5);
+    color-scheme: light;
+  }
+}
+
+/* Area di atas gambar/foto (hero banner, panel visual login) selalu memakai token gelap,
+   apa pun temanya, supaya teks putih di atas overlay tetap terbaca. */
+.theme-dark {
+  color: var(--bone);
 }
 
 /* Peta token → utilitas Tailwind (bg-void, text-volt, border-steel, font-mono, …).
@@ -63,6 +135,12 @@
   --color-peach: var(--peach);
   --color-peach-press: var(--peach-press);
   --color-peach-tint: var(--peach-tint);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -226,9 +304,9 @@ body {
 /* ---------- tekstur grid tipis: hanya hero banner & layar sukses ---------- */
 .grid-texture {
   background-image:
-    linear-gradient(rgba(242, 245, 239, 0.03) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--bone) 4%, transparent) 1px, transparent 1px),
     /* design-allow: tekstur grid 1px, bukan gradien dekoratif */
-    linear-gradient(90deg, rgba(242, 245, 239, 0.03) 1px, transparent 1px);
+    linear-gradient(90deg, color-mix(in srgb, var(--bone) 4%, transparent) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -243,32 +321,32 @@ body {
   ); /* design-allow: pola placeholder sampul dari mockup */
 }
 .art-1 {
-  --art-a: #1d2a20;
-  --art-b: #101310;
+  --art-a: #241d2e;
+  --art-b: #0f0d14;
 }
 .art-2 {
   --art-a: #2a1d1d;
-  --art-b: #101310;
+  --art-b: #0f0d14;
 }
 .art-3 {
   --art-a: #1d222a;
-  --art-b: #101310;
+  --art-b: #0f0d14;
 }
 .art-4 {
   --art-a: #24201a;
-  --art-b: #101310;
+  --art-b: #0f0d14;
 }
 .art-5 {
   --art-a: #1f1d2a;
-  --art-b: #101310;
+  --art-b: #0f0d14;
 }
 .art-6 {
   --art-a: #1a2626;
-  --art-b: #101310;
+  --art-b: #0f0d14;
 }
 .art-banner {
-  --art-a: #141814;
-  --art-b: #101310;
+  --art-a: #16131c;
+  --art-b: #0f0d14;
   background: repeating-linear-gradient(
     135deg,
     var(--art-a) 0 22px,
@@ -279,7 +357,7 @@ body {
 /* Teks garis (outline) untuk inisial sampul & angka besar banner (mockup `.ini`, `.big`). */
 .text-outline {
   color: transparent;
-  -webkit-text-stroke: 1px rgba(242, 245, 239, 0.25);
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--bone) 25%, transparent);
 }
 .text-outline-steel {
   color: transparent;
@@ -322,7 +400,7 @@ body {
   background: linear-gradient(
     100deg,
     transparent 30%,
-    rgba(242, 245, 239, 0.04) 50%,
+    color-mix(in srgb, var(--bone) 5%, transparent) 50%,
     transparent 70%
   ); /* design-allow: sapuan shimmer G7 */
   animation: shimmer 1.4s linear infinite;
@@ -352,6 +430,42 @@ body {
   background: rgba(255, 255, 255, 0.45);
   transform: skewX(-20deg);
   animation: sweep 600ms var(--ease-out) 1;
+}
+
+/* ---------- Marquee kanal pembayaran (footer, feedback klien) ----------
+   Daftar digandakan; track bergeser -50% lalu berulang mulus. Berhenti saat hover/fokus.
+   Reduced motion: diam, salinan disembunyikan, item membungkus ke baris berikut. */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  ); /* design-allow: memudarkan tepi marquee, bukan gradien dekoratif */
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    mask-image: none;
+  }
+  .marquee-track {
+    width: auto;
+    flex-wrap: wrap;
+    animation: none;
+  }
+  .marquee-dup {
+    display: none;
+  }
 }
 
 /* Hanya untuk pembaca layar. */

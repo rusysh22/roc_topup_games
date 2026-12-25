@@ -1,4 +1,4 @@
-import { ChevronRight, Megaphone, Star, Zap } from "lucide-react";
+import { ChevronRight, Headset, Megaphone, ShieldCheck, Star, Zap } from "lucide-react";
 import Link from "next/link";
 
 import { CountUp } from "@/components/ui/count-up";
@@ -8,7 +8,6 @@ import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney, formatScaled } from "@/lib/format";
-import { relativeAgo, type RecentTransaction } from "@/lib/recent-transactions";
 import { localePath } from "@/lib/routes";
 import type { HomeAnnouncement } from "@/server/catalog/storefront";
 
@@ -152,7 +151,7 @@ export function FlashSale({
   );
 }
 
-/** Terlaris bulan ini (mockup `.hot-grid`, 07 §7 HotProductRow). */
+/** Terlaris bulan ini (feedback klien): logo game + nama developer, mis. Mobile Legends · Moonton. */
 export function HotProducts({ items, locale }: { items: readonly HotItem[]; locale: Locale }) {
   const t = createTranslator(locale);
   return (
@@ -161,17 +160,37 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
         {t("home.hotTitle")}
       </h2>
       <ul className="grid grid-cols-4 gap-2 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.slug}>
             <Link
               href={localePath(locale, `/topup/${item.slug}`)}
-              className="group flex items-center gap-3 border border-l-2 border-steel bg-carbon px-3.5 py-2.5 transition-colors duration-[140ms] hover:border-l-volt"
+              className="group flex items-center gap-3 border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 transition-colors duration-[140ms] hover:border-l-volt"
             >
-              <Thumb initials={item.initials} />
+              <span className="relative size-12 shrink-0">
+                {item.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- media CMS lokal
+                  <img
+                    src={item.coverUrl}
+                    alt=""
+                    loading="lazy"
+                    className="chamfer-btn size-12 object-cover"
+                  />
+                ) : (
+                  <Thumb initials={item.initials} />
+                )}
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -left-1 grid size-5 place-items-center bg-volt text-[11px] font-bold text-volt-ink"
+                >
+                  {index + 1}
+                </span>
+              </span>
               <span className="min-w-0">
-                <span className="block font-semibold">{item.name}</span>
-                <span className="block text-[13px] leading-5 text-fog">
-                  {item.detail[contentLocale(locale)]}
+                <span className="block truncate font-semibold transition-colors group-hover:text-volt">
+                  {locale !== "id" && item.nameEn ? item.nameEn : item.name}
+                </span>
+                <span className="block truncate text-[13px] leading-5 text-fog">
+                  {item.publisher || item.detail[contentLocale(locale)]}
                 </span>
               </span>
               <ChevronRight
@@ -188,93 +207,80 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
   );
 }
 
-/** Angka kepercayaan (mockup `.trust`, H9). */
-export function TrustBar({ data, locale }: { data: TrustData; locale: Locale }) {
+const REASONS = [
+  { icon: Zap, title: "home.why.fastTitle", body: "home.why.fastBody" },
+  { icon: ShieldCheck, title: "home.why.safeTitle", body: "home.why.safeBody" },
+  { icon: Headset, title: "home.why.supportTitle", body: "home.why.supportBody" },
+] as const;
+
+/**
+ * Kenapa pilih kami + angka kepercayaan (mockup `.trust`, H9; feedback klien). Tiga alasan
+ * selalu tampil; baris angka hanya bila ambang transaksi di Setting terpenuhi (`data`).
+ */
+export function TrustBar({ data, locale }: { data: TrustData | null; locale: Locale }) {
   const t = createTranslator(locale);
   const cell = "border-steel px-6 py-5 max-[600px]:px-4";
   const big = "block text-[26px] leading-8 font-bold tracking-[-0.01em]";
   const caption = "text-[13px] leading-5 text-fog";
 
   return (
-    <section
-      aria-label={t("home.trustLabel")}
-      className="mt-12 grid grid-cols-4 border border-steel max-[600px]:grid-cols-2"
-    >
-      <div className={`${cell} border-r max-[600px]:border-b`}>
-        <b className={big}>
-          <CountUp value={data.transactions} locale={locale} />
-        </b>
-        <span className={caption}>{t("home.trustTransactions")}</span>
-      </div>
-      <div className={`${cell} border-r max-[600px]:border-r-0 max-[600px]:border-b`}>
-        <b className={big}>
-          <CountUp value={data.avgDeliverySeconds} locale={locale} /> {t("home.trustSeconds")}
-        </b>
-        <span className={caption}>{t("home.trustDelivery")}</span>
-      </div>
-      <div className={`${cell} border-r`}>
-        <b className={`${big} flex items-center gap-1.5`}>
-          {formatScaled(data.ratingX10, 1, locale)}
-          <span className="text-fog">/ 5</span>
-          <Star size={18} strokeWidth={1.5} className="text-fog" aria-hidden="true" />
-        </b>
-        <span className={caption}>
-          {t("home.trustRating", { count: formatInteger(data.reviews, locale) })}
-        </span>
-      </div>
-      <div className={cell}>
-        <b className={big}>
-          <CountUp value={data.paymentMethods} locale={locale} />
-        </b>
-        <span className={caption}>{t("home.trustMethods")}</span>
-      </div>
-    </section>
-  );
-}
-
-/** Transaksi terbaru (paket 360X): 10 order sukses terakhir, nama pembeli disamarkan. */
-export function RecentTransactions({
-  items,
-  locale,
-}: {
-  items: readonly RecentTransaction[];
-  locale: Locale;
-}) {
-  const t = createTranslator(locale);
-  const lang = locale === "id" ? "id" : "en";
-  return (
-    <section aria-labelledby="recent-title" className="mt-10">
-      <h2 id="recent-title" className="t-h2 mb-4 flex items-center gap-2">
-        <Zap size={20} strokeWidth={1.5} className="text-volt" aria-hidden="true" />
-        {t("home.recentTitle")}
-      </h2>
-      <ul className="grid grid-cols-2 gap-2 max-[600px]:grid-cols-1">
-        {items.map((item, index) => {
-          const ago = relativeAgo(item.minutesAgo);
-          return (
-            <li
-              key={`${item.gameSlug}-${index}`}
-              className="flex items-center gap-3 border border-steel bg-carbon px-3.5 py-2.5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] leading-5">
-                  <b className="font-semibold">{item.buyer}</b>{" "}
-                  <span className="text-fog">{t("home.recentBought")}</span> {item.skuName[lang]}
-                </span>
-                <Link
-                  href={localePath(locale, `/topup/${item.gameSlug}`)}
-                  className="block truncate text-[13px] leading-5 text-fog hover:text-volt"
-                >
-                  {item.gameName[lang]}
-                </Link>
+    <section aria-labelledby="why-title" className="mt-12 border border-steel bg-carbon">
+      <div className="p-6 max-[600px]:p-4">
+        <h2 id="why-title" className="t-h2">
+          {t("home.why.title")}
+        </h2>
+        <ul className="mt-5 grid grid-cols-3 gap-4 max-[900px]:grid-cols-1">
+          {REASONS.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex items-start gap-3.5">
+              <span className="chamfer-btn grid size-11 shrink-0 place-items-center bg-volt-tint text-volt">
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               </span>
-              <span className="shrink-0 text-[12px] leading-4 text-fog">
-                {t(`home.recentAgo.${ago.key}`, { n: ago.n })}
+              <span>
+                <b className="block font-semibold">{t(title)}</b>
+                <span className="mt-0.5 block text-[13.5px] leading-[21px] text-fog">
+                  {t(body)}
+                </span>
               </span>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      </div>
+
+      {data ? (
+        <section
+          aria-label={t("home.trustLabel")}
+          className="grid grid-cols-4 border-t border-steel max-[600px]:grid-cols-2"
+        >
+          <div className={`${cell} border-r max-[600px]:border-b`}>
+            <b className={big}>
+              <CountUp value={data.transactions} locale={locale} />
+            </b>
+            <span className={caption}>{t("home.trustTransactions")}</span>
+          </div>
+          <div className={`${cell} border-r max-[600px]:border-r-0 max-[600px]:border-b`}>
+            <b className={big}>
+              <CountUp value={data.avgDeliverySeconds} locale={locale} /> {t("home.trustSeconds")}
+            </b>
+            <span className={caption}>{t("home.trustDelivery")}</span>
+          </div>
+          <div className={`${cell} border-r`}>
+            <b className={`${big} flex items-center gap-1.5`}>
+              {formatScaled(data.ratingX10, 1, locale)}
+              <span className="text-fog">/ 5</span>
+              <Star size={18} strokeWidth={1.5} className="text-fog" aria-hidden="true" />
+            </b>
+            <span className={caption}>
+              {t("home.trustRating", { count: formatInteger(data.reviews, locale) })}
+            </span>
+          </div>
+          <div className={cell}>
+            <b className={big}>
+              <CountUp value={data.paymentMethods} locale={locale} />
+            </b>
+            <span className={caption}>{t("home.trustMethods")}</span>
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }

@@ -87,7 +87,7 @@ async function deliverSingleChannel(input: {
     try {
       await deliverMail({
         to: email,
-        subject: input.subject || `Rusydani Diamond — ${input.event}`,
+        subject: input.subject || `Maple TopUp — ${input.event}`,
         text: input.body,
         html: wrapNotificationHtml(input.locale, input.subject, input.body),
       });

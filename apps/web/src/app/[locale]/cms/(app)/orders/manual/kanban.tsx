@@ -32,6 +32,15 @@ export type KanbanTask = {
   nickname: string;
 };
 
+/** Garis atas kolom sewarna status (D-044) — sama dengan label status di tabel. */
+const COLUMN_TONE: Record<KanbanTask["status"], string> = {
+  WAITING: "border-t-warning",
+  IN_PROGRESS: "border-t-info",
+  ON_HOLD: "border-t-warning",
+  DONE: "border-t-success",
+  FAILED: "border-t-peach",
+};
+
 const COLUMNS: readonly KanbanTask["status"][] = [
   "WAITING",
   "IN_PROGRESS",
@@ -146,7 +155,10 @@ export function ManualKanban({
             <section
               key={col}
               data-testid={`kanban-col-${col}`}
-              className="flex min-w-[230px] flex-col border border-steel bg-carbon"
+              className={cx(
+                "flex min-w-[230px] flex-col border border-t-2 border-steel bg-carbon",
+                COLUMN_TONE[col],
+              )}
             >
               <header className="flex items-center justify-between border-b border-steel px-3 py-2.5">
                 <span className="text-[13px] font-semibold">{t(`cms.manual.columns.${col}`)}</span>

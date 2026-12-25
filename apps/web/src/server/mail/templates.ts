@@ -1,7 +1,7 @@
 /**
  * Template email auth (ACC-01). Murni (tanpa I/O) agar bisa diuji unit.
  * Teks sederhana + HTML minimal (tanpa gambar/tracking). Warna literal dari design/tokens.css
- * karena klien email tidak membaca CSS variable: --void #0A0B0A, --bone #F2F5EF, --volt #39FF7A.
+ * karena klien email tidak membaca CSS variable: --void #0B0A10, --bone #F3F1F8, --volt #A77BFF.
  */
 // Relatif (bukan alias): modul murni ini dimuat langsung oleh tes unit.
 import { contentLocale, type Locale } from "../../i18n/config";
@@ -12,9 +12,9 @@ export type OtpPurpose = "sign-in" | "email-verification" | "forget-password" | 
 
 const COPY = {
   id: {
-    brand: "Rusydani Diamond",
+    brand: "Maple TopUp",
     subject: {
-      "sign-in": "Kode masuk Rusydani Diamond: {otp}",
+      "sign-in": "Kode masuk Maple TopUp: {otp}",
       "email-verification": "Kode verifikasi email: {otp}",
       "forget-password": "Kode atur ulang password: {otp}",
       "change-email": "Kode ganti email: {otp}",
@@ -30,9 +30,9 @@ const COPY = {
     never: "Tim kami tidak pernah meminta kode ini lewat chat atau telepon.",
   },
   en: {
-    brand: "Rusydani Diamond",
+    brand: "Maple TopUp",
     subject: {
-      "sign-in": "Your Rusydani Diamond sign-in code: {otp}",
+      "sign-in": "Your Maple TopUp sign-in code: {otp}",
       "email-verification": "Your email verification code: {otp}",
       "forget-password": "Your password reset code: {otp}",
       "change-email": "Your email change code: {otp}",
@@ -77,11 +77,11 @@ export function otpMail(input: {
     c.ignore,
   ];
   const text = `${c.brand}\n\n${lines.join("\n")}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0A0B0A;color:#F2F5EF;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0B0A10;color:#F3F1F8;font-family:Lexend,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${c.brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.intro[input.purpose])}</p>
-<p style="margin:0 0 16px;font-family:'JetBrains Mono',monospace;font-size:32px;letter-spacing:8px;color:#39FF7A">${escapeHtml(input.otp)}</p>
+<p style="margin:0 0 16px;font-family:'JetBrains Mono',monospace;font-size:32px;letter-spacing:8px;color:#A77BFF">${escapeHtml(input.otp)}</p>
 <p style="margin:0 0 8px;font-size:13px">${escapeHtml(fill(c.expires, vars))}</p>
 <p style="margin:0 0 8px;font-size:13px">${escapeHtml(c.never)}</p>
 <p style="margin:0;font-size:13px">${escapeHtml(c.ignore)}</p>
@@ -91,15 +91,15 @@ export function otpMail(input: {
 
 const INVITE = {
   id: {
-    subject: "Undangan tim CMS Rusydani Diamond",
-    intro: "{inviter} mengundangmu ke CMS Rusydani Diamond sebagai {role}.",
+    subject: "Undangan tim CMS Maple TopUp",
+    intro: "{inviter} mengundangmu ke CMS Maple TopUp sebagai {role}.",
     steps:
       "Daftar atau masuk dengan email ini, aktifkan verifikasi 2 langkah (2FA) di pengaturan akun, lalu buka CMS:",
     ignore: "Tidak mengenal pengundang? Abaikan email ini.",
   },
   en: {
-    subject: "Rusydani Diamond CMS team invitation",
-    intro: "{inviter} invited you to the Rusydani Diamond CMS as {role}.",
+    subject: "Maple TopUp CMS team invitation",
+    intro: "{inviter} invited you to the Maple TopUp CMS as {role}.",
     steps:
       "Sign up or sign in with this email, turn on two-step verification (2FA) in your account settings, then open the CMS:",
     ignore: "Don't know the sender? Ignore this email.",
@@ -118,12 +118,12 @@ export function cmsInviteMail(input: {
   const vars = { inviter: input.inviter, role: input.role };
   const intro = fill(c.intro, vars);
   const text = `${COPY[contentLocale(input.locale)].brand}\n\n${intro}\n\n${c.steps}\n${input.link}\n\n${c.ignore}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0A0B0A;color:#F2F5EF;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0B0A10;color:#F3F1F8;font-family:Lexend,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${COPY[contentLocale(input.locale)].brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(intro)}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.steps)}</p>
-<p style="margin:0 0 24px;font-size:15px"><a href="${escapeHtml(input.link)}" style="color:#39FF7A">${escapeHtml(input.link)}</a></p>
+<p style="margin:0 0 24px;font-size:15px"><a href="${escapeHtml(input.link)}" style="color:#A77BFF">${escapeHtml(input.link)}</a></p>
 <p style="margin:0;font-size:13px">${escapeHtml(c.ignore)}</p>
 </div></body></html>`;
   return { to: input.to, subject: c.subject, text, html };

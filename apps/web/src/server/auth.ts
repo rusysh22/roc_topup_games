@@ -46,10 +46,10 @@ export function localeFromHeaders(headers: Headers | undefined | null): Locale {
 const appUrl = process.env.BETTER_AUTH_URL || process.env.APP_URL || "http://localhost:3000";
 
 /** Nama penerbit di aplikasi autentikator (TOTP). */
-export const TOTP_ISSUER = "Rusydani Diamond";
+export const TOTP_ISSUER = "Maple TopUp";
 
 export const auth = betterAuth({
-  appName: "Rusydani Diamond",
+  appName: "Maple TopUp",
   baseURL: appUrl,
   secret: resolveAuthSecret(),
   trustedOrigins: [appUrl, process.env.APP_URL ?? ""].filter(Boolean),

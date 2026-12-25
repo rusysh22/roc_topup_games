@@ -55,7 +55,17 @@ export type FlashItem = {
   stockTotal: number;
 };
 
-export type HotItem = { slug: string; name: string; initials: string; detail: L10n };
+/** Terlaris: logo game + nama developer/publisher (feedback klien, mis. MLBB · Moonton). */
+export type HotItem = {
+  slug: string;
+  name: string;
+  nameEn?: string;
+  initials: string;
+  /** Developer/publisher dari CMS; kosong → nama item terlaris. */
+  publisher: string;
+  coverUrl?: string;
+  detail: L10n;
+};
 
 /** Angka kepercayaan (H9). Rating berskala ×10 agar tanpa float. */
 export type TrustData = {

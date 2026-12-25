@@ -85,7 +85,7 @@ const orderId = {
     mbanking: "m-Banking",
     mbankingSteps: [
       "Buka menu Transfer / Virtual Account di aplikasi m-Banking.",
-      "Masukkan nomor VA di atas dan pastikan nama penerima Rusydani Diamond.",
+      "Masukkan nomor VA di atas dan pastikan nama penerima Maple TopUp.",
       "Periksa nominal tagihan lalu konfirmasi dengan PIN.",
     ],
     atm: "ATM",

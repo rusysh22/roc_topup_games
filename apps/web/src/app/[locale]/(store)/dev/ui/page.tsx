@@ -5,7 +5,7 @@ import { UiShowcase } from "@/components/dev/ui-showcase";
 import { isLocale } from "@/i18n/config";
 
 export const metadata: Metadata = {
-  title: "UI kit — Rusydani Diamond",
+  title: "UI kit — Maple TopUp",
   robots: { index: false, follow: false },
 };
 

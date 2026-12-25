@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInCms, signUpVerified } from "./helpers/auth";
 
 /**
- * Batch 07 — Aset static/img, isi saldo, checkout Saldo Rusydani + poin, auto-refund,
+ * Batch 07 — Aset static/img, isi saldo, checkout Saldo Maple + poin, auto-refund,
  * upgrade Reseller (tier pricing), & modul CMS Pelanggan/Penyesuaian/Refund.
  */
 
@@ -64,7 +64,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await shot(page, "home-assets");
   });
 
-  test("pembeli: isi saldo → CSV → beli Saldo Rusydani → +poin → tukar poin checkout", async ({
+  test("pembeli: isi saldo → CSV → beli Saldo Maple → +poin → tukar poin checkout", async ({
     page,
   }) => {
     test.slow();
@@ -92,7 +92,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     const csvBody = await csvRes.text();
     expect(csvBody).toContain("TOPUP");
 
-    // 2. Beli item dengan Saldo Rusydani (BALANCE) -> auto-fulfill SUKSES & dapat poin
+    // 2. Beli item dengan Saldo Maple (BALANCE) -> auto-fulfill SUKSES & dapat poin
     await page.goto("/id/topup/arena-legends");
     await page.fill("#acc-userId", "12345678");
     await page.fill("#acc-zoneId", "1234");

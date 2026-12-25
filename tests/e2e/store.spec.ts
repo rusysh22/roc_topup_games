@@ -24,7 +24,7 @@ test.describe("beranda", () => {
     await expect(promo.getByRole("heading", { name: /Pass mingguan/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Terlaris bulan ini" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Kategori produk" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Fakta Rusydani Diamond" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Fakta Maple TopUp" })).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
 
@@ -126,24 +126,27 @@ test.describe("reduced motion (08 §1)", () => {
   });
 });
 
-test.describe("aksesibilitas (axe, WCAG 2.1 AA)", () => {
-  for (const path of ["/id", "/en", "/id/dev/ui"]) {
-    test(`tanpa pelanggaran di ${path}`, async ({ page }) => {
-      await page.goto(path, { waitUntil: "networkidle" });
-      const result = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze();
-      const summary = result.violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes
-            .map((n) => n.target.join(" "))
-            .slice(0, 3)
-            .join(" | ")}`,
-      );
-      expect(summary).toEqual([]);
-    });
-  }
-});
+for (const scheme of ["dark", "light"] as const) {
+  test.describe(`aksesibilitas (axe, WCAG 2.1 AA) — tema ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+    for (const path of ["/id", "/en", "/id/dev/ui", "/id/track"]) {
+      test(`tanpa pelanggaran di ${path}`, async ({ page }) => {
+        await page.goto(path, { waitUntil: "networkidle" });
+        const result = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        const summary = result.violations.map(
+          (v) =>
+            `${v.id}: ${v.nodes
+              .map((n) => n.target.join(" "))
+              .slice(0, 3)
+              .join(" | ")}`,
+        );
+        expect(summary).toEqual([]);
+      });
+    }
+  });
+}
 
 test.describe("/dev/ui", () => {
   test("memuat semua komponen tanpa overflow", async ({ page }) => {

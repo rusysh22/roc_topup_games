@@ -1,7 +1,7 @@
 /** Product & checkout dictionary — English. Must match the shape of `checkout-id.ts`. */
 const checkoutEn = {
   metaTitle: "Top up {game}",
-  metaDescription: "Fast, automatic {game} top up at Rusydani Diamond.",
+  metaDescription: "Fast, automatic {game} top up at Maple TopUp.",
   delivery: {
     AUTO: "Automatic · ~1 minute",
     MANUAL: "Manual · processed by our team",
@@ -11,6 +11,7 @@ const checkoutEn = {
     secure: "Secure payment",
     refund: "Refund if it fails",
   },
+  nextStep: "Next step",
   stepDone: "Done",
   optional: "Optional",
   steps: {
@@ -51,6 +52,9 @@ const checkoutEn = {
     },
   },
   item: {
+    chooseCategory: "Choose a category",
+    chooseItem: "Choose an amount",
+    groupMeta: "{count} items · from {from}",
     groups: "Item groups",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
@@ -73,7 +77,7 @@ const checkoutEn = {
     insufficientBalance: "Insufficient balance",
     empty: "No payment methods available yet.",
     groups: {
-      BALANCE: "Rusydani Balance",
+      BALANCE: "Maple Balance",
       QRIS: "QRIS",
       EWALLET: "E-wallet",
       VA: "Virtual account",
@@ -92,6 +96,7 @@ const checkoutEn = {
     remove: "Remove",
     publicTitle: "Available promos:",
     applied: "Promo {code} applied (−{amount}).",
+    pendingItem: "Code {code} is ready — it applies automatically once you pick an amount.",
     selectItemFirst: "Select an item before applying a promo code.",
     unavailable: "Promo codes can't be used yet. Coming soon.",
     errors: {

@@ -35,7 +35,7 @@ export function safeLocale(value: string): Locale {
 export async function uploadImage(
   fd: FormData,
   field: string,
-  folder: "games" | "banners" | "skus" | "proofs" | "articles",
+  folder: "games" | "banners" | "skus" | "proofs" | "articles" | "notices",
 ): Promise<{ key?: string; error?: string }> {
   const file = fd.get(field);
   if (!(file instanceof File) || file.size === 0) return {};
@@ -87,4 +87,14 @@ export function neighbors(
     prevHref: i > 0 ? localePath(locale, `${base}/${ids[i - 1]}`) : undefined,
     nextHref: i < ids.length - 1 ? localePath(locale, `${base}/${ids[i + 1]}`) : undefined,
   };
+}
+
+/**
+ * Gambar pop up info (kategori & grup nominal): berkas baru → kunci baru; centang "hapus" →
+ * `null`; selain itu `undefined` (tidak diubah).
+ */
+export async function noticeImage(fd: FormData): Promise<{ key?: string | null; error?: string }> {
+  const up = await uploadImage(fd, "noticeImage", "notices");
+  if (up.error || up.key) return up;
+  return fd.get("noticeImageRemove") === "on" ? { key: null } : {};
 }

@@ -33,6 +33,7 @@ import { MobileBar } from "./mobile-bar";
 import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
+import { NoticeQueue } from "./category-notice";
 import { Step } from "./step";
 import { contentLocale } from "@/i18n/config";
 
@@ -95,6 +96,7 @@ export function Checkout({
   viewer = null,
   initialSavedId,
   publicPromos = [],
+  initialPromo,
   pointsConfig = { maxBp: 5000, valueIdr: 1 },
   children,
 }: {
@@ -105,6 +107,8 @@ export function Checkout({
   /** `?id=` dari Akun › ID game → field akun langsung terisi ID itu. */
   initialSavedId?: string;
   publicPromos?: PublicPromoChip[];
+  /** `?promo=` dari kartu promo beranda → kode terisi & otomatis dipasang saat nominal dipilih. */
+  initialPromo?: string;
   pointsConfig?: { maxBp: number; valueIdr: number };
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
@@ -211,7 +215,15 @@ export function Checkout({
   const subtotal = item ? item.price : null;
 
   // ---------------------------------------------------------------- langkah 4: promo
-  const [promo, setPromo] = useState("");
+  const [promo, setPromo] = useState(() =>
+    (initialPromo ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "")
+      .slice(0, 40),
+  );
+  // Kode dari tautan promo menunggu nominal dipilih, lalu dipasang sekali secara otomatis.
+  const [pendingPromo, setPendingPromo] = useState(promo);
   const [appliedPromo, setAppliedPromo] = useState<{
     code: string;
     discount: bigint;
@@ -345,9 +357,11 @@ export function Checkout({
   const emailOk = email.trim() !== "" && isValidEmail(email);
   const contactDone = waOk && emailOk;
 
-  async function applyPromoCode(rawCode: string) {
+  async function applyPromoCode(rawCode: string, forItem: CheckoutItem | null = item) {
     const clean = rawCode.trim().toUpperCase();
     if (!clean) return;
+    setPendingPromo("");
+    const item = forItem;
     if (!item) {
       setPromoError(t("checkout.promo.selectItemFirst"));
       return;
@@ -450,6 +464,8 @@ export function Checkout({
   if (!paymentDone) missing.push({ id: STEP.payment, label: t("checkout.steps.payment") });
   if (!contactDone) missing.push({ id: STEP.contact, label: t("checkout.steps.contact") });
   const ready = missing.length === 0;
+  /** Langkah wajib pertama yang belum lengkap → disorot solid & tujuan gulir otomatis. */
+  const nextStep = missing[0]?.id ?? null;
 
   const accountValues = product.fields.map((f) => validation.values[f.key]).filter(Boolean);
   const idText =
@@ -472,6 +488,27 @@ export function Checkout({
     window.clearTimeout(highlightTimer.current);
     highlightTimer.current = window.setTimeout(() => setHighlight(null), 600);
   }
+
+  // Gulir otomatis ke langkah berikutnya setelah pembeli MENYELESAIKAN satu langkah lewat
+  // pilihan (nominal, metode, atau ID ditemukan). Tidak saat mengetik agar fokus tidak lompat.
+  const progress = {
+    account: accountDone && check.status === "FOUND",
+    item: item !== null,
+    payment: paymentDone,
+  };
+  const prevProgress = useRef(progress);
+  useEffect(() => {
+    const prev = prevProgress.current;
+    prevProgress.current = progress;
+    const advanced =
+      (!prev.item && progress.item) ||
+      (!prev.payment && progress.payment) ||
+      (!prev.account && progress.account);
+    if (!advanced || !nextStep) return;
+    const timer = window.setTimeout(() => scrollToStep(nextStep), 180);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.account, progress.item, progress.payment, nextStep]);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -648,8 +685,11 @@ export function Checkout({
     onMissing: goToStep,
   };
 
+  const activeGroup = product.groups.find((g) => g.id === groupId) ?? product.groups[0];
+
   return (
     <>
+      <NoticeQueue notices={[product.categoryNotice, activeGroup?.notice]} locale={locale} />
       <div className="mt-6 grid grid-cols-[minmax(0,8fr)_minmax(0,4fr)] items-start gap-6 max-[960px]:grid-cols-1">
         <div>
           <Step
@@ -659,6 +699,8 @@ export function Checkout({
             done={accountDone}
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.account}
+            current={nextStep === STEP.account}
+            currentLabel={t("checkout.nextStep")}
           >
             {viewer && viewer.saved.length > 0 && product.fields.length > 0 ? (
               <SavedIdPicker
@@ -699,6 +741,8 @@ export function Checkout({
             done={item !== null}
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.item}
+            current={nextStep === STEP.item}
+            currentLabel={t("checkout.nextStep")}
           >
             <ItemGrid
               groups={product.groups}
@@ -706,7 +750,12 @@ export function Checkout({
               selectedId={itemId}
               locale={locale}
               onGroupChange={setGroupId}
-              onSelect={(i) => setItemId(i.id)}
+              onSelect={(i) => {
+                setItemId(i.id);
+                if (pendingPromo && !appliedPromo) {
+                  void applyPromoCode(pendingPromo, i);
+                }
+              }}
             />
           </Step>
 
@@ -717,6 +766,8 @@ export function Checkout({
             done={paymentDone}
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.payment}
+            current={nextStep === STEP.payment}
+            currentLabel={t("checkout.nextStep")}
           >
             <PaymentGroups
               methods={methods}
@@ -863,7 +914,11 @@ export function Checkout({
               data-testid="promo-status"
               className={cx(
                 "mt-1.5 text-[13px] leading-5",
-                promoError ? "text-peach" : appliedPromo ? "text-volt" : "sr-only",
+                promoError
+                  ? "text-peach"
+                  : appliedPromo || (pendingPromo && promo && !item)
+                    ? "text-volt"
+                    : "sr-only",
               )}
             >
               {promoError
@@ -873,7 +928,9 @@ export function Checkout({
                       code: appliedPromo.code,
                       amount: formatMoney(promoDiscount, locale),
                     })
-                  : ""}
+                  : pendingPromo && promo && !item
+                    ? t("checkout.promo.pendingItem", { code: promo })
+                    : ""}
             </p>
           </Step>
 
@@ -884,6 +941,8 @@ export function Checkout({
             done={contactDone}
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.contact}
+            current={nextStep === STEP.contact}
+            currentLabel={t("checkout.nextStep")}
           >
             <ContactFields
               wa={wa}

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { CodeLabel } from "@/components/cms/code-label";
 import { BilingualInput, TextInput, Toggle } from "@/components/cms/fields";
+import { NoticeFields } from "@/components/cms/notice-fields";
 import { FormPage, FormSection } from "@/components/cms/form-page";
 import type { FormState } from "@/components/cms/form-state";
 import { createTranslator } from "@/i18n";
@@ -22,6 +23,7 @@ export type CategoryValues = {
   noticeTitleEn: string;
   noticeId: string;
   noticeEn: string;
+  noticeImageUrl?: string;
 };
 
 export function CategoryForm({
@@ -100,22 +102,11 @@ export function CategoryForm({
         />
         <Toggle field="category.active" name="active" defaultChecked={v.active} />
       </FormSection>
-      <FormSection title={t("cms.category.noticeSection")} intro={t("cms.category.noticeIntro")}>
-        <Toggle field="category.noticeActive" name="noticeActive" defaultChecked={v.noticeActive} />
-        <BilingualInput
-          field="category.noticeTitle"
-          names={["noticeTitleId", "noticeTitleEn"]}
-          values={[v.noticeTitleId, v.noticeTitleEn]}
-          maxLength={80}
-        />
-        <BilingualInput
-          field="category.notice"
-          names={["noticeId", "noticeEn"]}
-          values={[v.noticeId, v.noticeEn]}
-          multiline
-          maxLength={1200}
-        />
-      </FormSection>
+      <NoticeFields
+        title={t("cms.category.noticeSection")}
+        intro={t("cms.category.noticeIntro")}
+        values={v}
+      />
     </FormPage>
   );
 }

@@ -6,11 +6,17 @@ import type { ReactNode } from "react";
 import type { ComboOption } from "@/components/cms/combobox";
 import { BilingualInput, SelectInput, TextInput } from "@/components/cms/fields";
 import { FormPage, FormSection } from "@/components/cms/form-page";
+import { NoticeFields, type NoticeValues } from "@/components/cms/notice-fields";
 import type { FormState } from "@/components/cms/form-state";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 
-export type SkuGroupValues = { gameId: string; nameId: string; nameEn: string; sortOrder: number };
+export type SkuGroupValues = {
+  gameId: string;
+  nameId: string;
+  nameEn: string;
+  sortOrder: number;
+} & NoticeValues;
 
 export function SkuGroupForm({
   locale,
@@ -32,7 +38,17 @@ export function SkuGroupForm({
   history?: ReactNode;
 }) {
   const t = createTranslator(locale);
-  const v = values ?? { gameId: defaultGameId ?? "", nameId: "", nameEn: "", sortOrder: 0 };
+  const v: SkuGroupValues = values ?? {
+    gameId: defaultGameId ?? "",
+    nameId: "",
+    nameEn: "",
+    sortOrder: 0,
+    noticeActive: false,
+    noticeTitleId: "",
+    noticeTitleEn: "",
+    noticeId: "",
+    noticeEn: "",
+  };
   return (
     <FormPage
       locale={locale}
@@ -66,6 +82,11 @@ export function SkuGroupForm({
           defaultValue={v.sortOrder}
         />
       </FormSection>
+      <NoticeFields
+        title={t("cms.notice.groupSection")}
+        intro={t("cms.notice.groupIntro")}
+        values={v}
+      />
     </FormPage>
   );
 }

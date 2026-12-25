@@ -123,6 +123,12 @@ export const skuGroupInput = z.object({
   nameId: requiredText(60),
   nameEn: text(60),
   sortOrder: int(0, 9999).default(0),
+  // Pop up saat kategori dipilih pembeli (feedback klien Maple, D-041).
+  noticeActive: bool,
+  noticeTitleId: text(80),
+  noticeTitleEn: text(80),
+  noticeId: text(1200),
+  noticeEn: text(1200),
 });
 export type SkuGroupInput = z.infer<typeof skuGroupInput>;
 

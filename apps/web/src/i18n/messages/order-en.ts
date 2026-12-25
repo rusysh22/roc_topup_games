@@ -83,7 +83,7 @@ const orderEn = {
     mbanking: "Mobile banking",
     mbankingSteps: [
       "Open Transfer / Virtual Account in your mobile banking app.",
-      "Enter the VA number above and confirm the recipient name Rusydani Diamond.",
+      "Enter the VA number above and confirm the recipient name Maple TopUp.",
       "Verify the amount and confirm with your PIN.",
     ],
     atm: "ATM",

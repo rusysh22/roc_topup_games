@@ -128,7 +128,7 @@ test.describe("Batch 09 — Notifikasi, lacak pesanan, ulasan & filter akun", ()
     await expect(page.getByTestId("test-send-result")).toContainText("WA_PROVIDER_NOT_CONFIGURED");
 
     // CMS Ulasan: balas ulasan pembeli
-    const officialReply = `Terima kasih telah top up di Rusydani Diamond (${isMobile() ? "M" : "D"})!`;
+    const officialReply = `Terima kasih telah top up di Maple TopUp (${isMobile() ? "M" : "D"})!`;
     await page.goto("/id/cms/reviews");
     await expect(page.getByRole("heading", { name: "Ulasan pembeli" })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(invoice) }).click();

@@ -5,8 +5,10 @@ import { contentLocale, type ContentLocale, type Locale } from "./config";
  * nada warna (09 §3). Nama teknis hanya di tooltip.
  *  volt = aktif/sukses · peach = bahaya/gagal · bone = menunggu/proses (pulse = titik berdenyut)
  *  fog = netral/arsip
+ * Status admin (D-044): success = hijau (selesai), warning = kuning (menunggu/perlu perhatian),
+ *  info = biru (sedang diproses), peach = merah (gagal), fog = abu (netral), volt = ungu (aksen).
  */
-export type CodeTone = "volt" | "peach" | "bone" | "fog";
+export type CodeTone = "volt" | "peach" | "bone" | "fog" | "success" | "warning" | "info";
 type Entry = {
   label: Record<ContentLocale, string>;
   help: Record<ContentLocale, string>;
@@ -31,7 +33,7 @@ const c = (
 export const CODES = {
   publishStatus: {
     DRAFT: c("Draft", "Draft", "fog", "Belum tampil di toko.", "Not shown in the store yet."),
-    ACTIVE: c("Aktif", "Active", "volt", "Tampil di toko.", "Shown in the store."),
+    ACTIVE: c("Aktif", "Active", "success", "Tampil di toko.", "Shown in the store."),
     ARCHIVED: c("Arsip", "Archived", "fog", "Disembunyikan permanen.", "Hidden permanently."),
   },
   deliveryType: {
@@ -66,7 +68,7 @@ export const CODES = {
     ),
   },
   active: {
-    yes: c("Aktif", "Active", "volt"),
+    yes: c("Aktif", "Active", "success"),
     no: c("Nonaktif", "Inactive", "fog"),
   },
   inactiveReason: {
@@ -101,21 +103,21 @@ export const CODES = {
     LINKED: c(
       "Terhubung",
       "Linked",
-      "volt",
+      "success",
       "Sudah masuk dengan akun email ini.",
       "Has signed in with this email account.",
     ),
     INVITED: c(
       "Menunggu",
       "Pending",
-      "bone",
+      "warning",
       "Diundang, belum masuk ke CMS.",
       "Invited, has not signed in to the CMS yet.",
       true,
     ),
   },
   twoFa: {
-    on: c("Aktif", "On", "volt", "Verifikasi 2 langkah aktif.", "Two-step verification is on."),
+    on: c("Aktif", "On", "success", "Verifikasi 2 langkah aktif.", "Two-step verification is on."),
     off: c(
       "Belum",
       "Off",
@@ -130,27 +132,27 @@ export const CODES = {
     select: c("Pilihan", "Choice", "fog"),
   },
   auditAction: {
-    create: c("Dibuat", "Created", "volt"),
-    update: c("Diubah", "Updated", "bone"),
-    activate: c("Diaktifkan", "Activated", "volt"),
+    create: c("Dibuat", "Created", "success"),
+    update: c("Diubah", "Updated", "info"),
+    activate: c("Diaktifkan", "Activated", "success"),
     deactivate: c("Dinonaktifkan", "Deactivated", "fog"),
     costChange: c("Modal berubah", "Cost changed", "bone"),
     retry: c("Proses ulang", "Retried", "bone"),
     switch_supplier: c("Ganti supplier", "Switched supplier", "bone"),
-    manual_success: c("Sukses manual", "Marked manual success", "volt"),
+    manual_success: c("Sukses manual", "Marked manual success", "success"),
     manual_update: c("Antrean manual diubah", "Manual task updated", "bone"),
-    resolve_alert: c("Alert diselesaikan", "Alert resolved", "volt"),
+    resolve_alert: c("Alert diselesaikan", "Alert resolved", "success"),
     sync_prices: c("Sinkron supplier", "Supplier synced", "bone"),
     loss_guard: c("Guard rugi", "Loss guard", "peach"),
     wallet_adjust_request: c("Ajukan penyesuaian", "Adjustment requested", "bone"),
-    wallet_adjust_approve: c("Setujui penyesuaian", "Adjustment approved", "volt"),
+    wallet_adjust_approve: c("Setujui penyesuaian", "Adjustment approved", "success"),
     wallet_adjust_reject: c("Tolak penyesuaian", "Adjustment rejected", "peach"),
     refund_balance: c("Refund ke saldo", "Refunded to balance", "bone"),
     refund_manual: c("Refund manual", "Manual refund", "bone"),
-    reseller_approve: c("Setujui reseller", "Reseller approved", "volt"),
+    reseller_approve: c("Setujui reseller", "Reseller approved", "success"),
     reseller_reject: c("Tolak reseller", "Reseller rejected", "peach"),
-    release_hold: c("Lepas tahanan", "Hold released", "volt"),
-    reconcile_review: c("Rekonsiliasi ditinjau", "Reconciliation reviewed", "volt"),
+    release_hold: c("Lepas tahanan", "Hold released", "success"),
+    reconcile_review: c("Rekonsiliasi ditinjau", "Reconciliation reviewed", "success"),
   },
   auditEntity: {
     Category: c("Kategori", "Category", "fog"),
@@ -188,45 +190,45 @@ export const CODES = {
     IN_APP: c("In-App", "In-App", "fog"),
   },
   notificationEvent: {
-    ORDER_CREATED: c("Pesanan dibuat", "Order created", "bone"),
-    PAYMENT_RECEIVED: c("Pembayaran diterima", "Payment received", "volt"),
-    ORDER_SUCCESS: c("Pesanan sukses", "Order completed", "volt"),
+    ORDER_CREATED: c("Pesanan dibuat", "Order created", "info"),
+    PAYMENT_RECEIVED: c("Pembayaran diterima", "Payment received", "success"),
+    ORDER_SUCCESS: c("Pesanan sukses", "Order completed", "success"),
     ORDER_FAILED: c("Pesanan gagal", "Order failed", "peach"),
-    MANUAL_UPDATE: c("Update antrean manual", "Manual queue update", "bone"),
-    PAYMENT_REMINDER: c("Pengingat kedaluwarsa", "Payment reminder", "bone"),
+    MANUAL_UPDATE: c("Update antrean manual", "Manual queue update", "info"),
+    PAYMENT_REMINDER: c("Pengingat kedaluwarsa", "Payment reminder", "warning"),
     WALLET_MOVEMENT: c("Mutasi saldo", "Wallet movement", "fog"),
   },
   notificationStatus: {
-    QUEUED: c("Antrean", "Queued", "bone"),
-    SENT: c("Terkirim", "Sent", "volt"),
+    QUEUED: c("Antrean", "Queued", "warning"),
+    SENT: c("Terkirim", "Sent", "success"),
     NOT_CONFIGURED: c("Belum dikonfigurasi", "Not configured", "peach"),
     FAILED: c("Gagal", "Failed", "peach"),
     SKIPPED: c("Dilewati", "Skipped", "fog"),
   },
   reviewHidden: {
-    no: c("Tampil", "Visible", "volt"),
+    no: c("Tampil", "Visible", "success"),
     yes: c("Disembunyikan", "Hidden", "peach"),
   },
   orderStatus: {
-    AWAITING_PAYMENT: c("Menunggu bayar", "Awaiting payment", "bone", "", "", true),
-    PAID: c("Dibayar", "Paid", "bone"),
-    PROCESSING: c("Diproses", "Processing", "bone", "", "", true),
-    MANUAL_QUEUE: c("Antrean manual", "Manual queue", "bone"),
-    ON_HOLD: c("Ditahan (verifikasi)", "On hold", "peach"),
-    SUCCESS: c("Selesai", "Completed", "volt"),
+    AWAITING_PAYMENT: c("Menunggu bayar", "Awaiting payment", "warning", "", "", true),
+    PAID: c("Dibayar", "Paid", "info"),
+    PROCESSING: c("Diproses", "Processing", "info", "", "", true),
+    MANUAL_QUEUE: c("Antrean manual", "Manual queue", "warning"),
+    ON_HOLD: c("Ditahan (verifikasi)", "On hold", "warning"),
+    SUCCESS: c("Selesai", "Completed", "success"),
     FAILED: c("Gagal", "Failed", "peach"),
-    REFUNDED: c("Dikembalikan", "Refunded", "fog"),
+    REFUNDED: c("Dikembalikan", "Refunded", "volt"),
     EXPIRED: c("Kedaluwarsa", "Expired", "fog"),
     CANCELLED: c("Dibatalkan", "Cancelled", "fog"),
   },
   paymentStatus: {
-    PENDING: c("Menunggu", "Pending", "bone", "", "", true),
-    PAID: c("Dibayar", "Paid", "volt"),
+    PENDING: c("Menunggu", "Pending", "warning", "", "", true),
+    PAID: c("Dibayar", "Paid", "success"),
     EXPIRED: c("Kedaluwarsa", "Expired", "fog"),
     FAILED: c("Gagal", "Failed", "peach"),
   },
   paymentGroup: {
-    BALANCE: c("Saldo Rusydani", "Rusydani Balance", "volt"),
+    BALANCE: c("Saldo Maple", "Maple Balance", "volt"),
     QRIS: c("QRIS", "QRIS", "fog"),
     EWALLET: c("E-Wallet", "E-Wallet", "fog"),
     VA: c("Virtual Account", "Virtual Account", "fog"),
@@ -237,10 +239,10 @@ export const CODES = {
     STORE: c("Toko", "Store", "volt"),
   },
   fulfillmentStatus: {
-    QUEUED: c("Antrean", "Queued", "bone"),
-    SENT: c("Dikirim (menunggu)", "Sent (pending)", "bone", "", "", true),
-    SUCCESS: c("Sukses", "Success", "volt"),
-    RETRYING: c("Coba ulang", "Retrying", "peach", "", "", true),
+    QUEUED: c("Antrean", "Queued", "warning"),
+    SENT: c("Dikirim (menunggu)", "Sent (pending)", "info", "", "", true),
+    SUCCESS: c("Sukses", "Success", "success"),
+    RETRYING: c("Coba ulang", "Retrying", "warning", "", "", true),
     FAILED: c("Gagal", "Failed", "peach"),
   },
   promoType: {
@@ -259,7 +261,7 @@ export const CODES = {
     IP: c("Alamat IP", "IP address", "peach"),
   },
   reconCategory: {
-    MATCHED: c("Cocok", "Matched", "volt"),
+    MATCHED: c("Cocok", "Matched", "success"),
     PAID_WITHOUT_ORDER: c("Dibayar tanpa order", "Paid without order", "peach"),
     ORDER_SUCCESS_NO_SUPPLIER: c(
       "Order sukses tanpa supplier",
@@ -277,14 +279,14 @@ export const CODES = {
     RESERVED: c(
       "Dipesan",
       "Reserved",
-      "bone",
+      "warning",
       "Kuota dipegang sampai pesanan dibayar atau kedaluwarsa.",
       "Quota held until the order is paid or expires.",
     ),
     USED: c(
       "Terpakai",
       "Used",
-      "volt",
+      "success",
       "Pesanan dibayar; promo terpakai.",
       "Order paid; promo used.",
     ),
@@ -301,10 +303,10 @@ export const CODES = {
     API: c("API reseller", "Reseller API", "bone"),
   },
   manualStatus: {
-    WAITING: c("Menunggu", "Waiting", "bone"),
-    IN_PROGRESS: c("Dikerjakan", "In progress", "bone", "", "", true),
-    ON_HOLD: c("Ditahan", "On hold", "peach"),
-    DONE: c("Selesai", "Done", "volt"),
+    WAITING: c("Menunggu", "Waiting", "warning"),
+    IN_PROGRESS: c("Dikerjakan", "In progress", "info", "", "", true),
+    ON_HOLD: c("Ditahan", "On hold", "warning"),
+    DONE: c("Selesai", "Done", "success"),
     FAILED: c("Gagal", "Failed", "peach"),
   },
 } as const satisfies Record<string, Record<string, Entry>>;

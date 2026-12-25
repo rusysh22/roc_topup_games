@@ -36,7 +36,10 @@ export default async function AccountSettingsPage({
       select: { id: true },
     }),
     db.cmsUser.findFirst({ where: { userId: user.id, active: true }, select: { id: true } }),
-    db.user.findUnique({ where: { id: user.id }, select: { pinHash: true } }),
+    db.user.findUnique({
+      where: { id: user.id },
+      select: { pinHash: true, displayUsername: true, username: true },
+    }),
   ]);
 
   return (
@@ -74,6 +77,7 @@ export default async function AccountSettingsPage({
           email={user.email}
           emailVerified={user.emailVerified}
           phone={user.phone}
+          username={pinRow?.displayUsername || pinRow?.username || ""}
         />
       </Panel>
 

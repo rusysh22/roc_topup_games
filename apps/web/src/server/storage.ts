@@ -66,7 +66,7 @@ function resolveKey(key: string): string {
 
 /** Validasi + simpan gambar. Mengembalikan kunci objek. */
 export async function putImage(
-  folder: "games" | "banners" | "skus" | "proofs" | "articles",
+  folder: "games" | "banners" | "skus" | "proofs" | "articles" | "notices",
   file: File,
 ): Promise<string> {
   if (file.size === 0) throw new UploadError("EMPTY");

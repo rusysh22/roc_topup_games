@@ -14,7 +14,8 @@ import {
   signUpSchema,
   totpSchema,
 } from "@/lib/auth/schemas";
-import { parseLoginId } from "@/lib/auth/login-id";
+import { parseLoginId, type LoginId } from "@/lib/auth/login-id";
+import { normalizeUsername, usernameCandidates, usernameProblem } from "@/lib/auth/username";
 import { safeNext } from "@/lib/auth/safe-next";
 import { normalizePhoneIntl } from "@/lib/checkout/account";
 import { localePath, toRoute } from "@/lib/routes";
@@ -87,11 +88,18 @@ export async function signInPasswordAction(
 }
 
 /**
- * Nomor WA → email akun. Nomor tidak terdaftar / dipakai >1 akun → alamat yang pasti gagal,
+ * Nomor WA / username → email akun. Tidak terdaftar / nomor dipakai >1 akun → alamat yang pasti gagal,
  * sehingga respons sama dengan password salah (tidak membocorkan nomor terdaftar).
  */
-async function resolveLoginEmail(id: { kind: "email" | "phone"; value: string }): Promise<string> {
+async function resolveLoginEmail(id: LoginId): Promise<string> {
   if (id.kind === "email") return id.value;
+  if (id.kind === "username") {
+    const user = await db.user.findUnique({
+      where: { username: id.value },
+      select: { email: true },
+    });
+    return user?.email ?? "no-account@invalid.local";
+  }
   const users = await db.user.findMany({
     where: { phone: id.value },
     select: { email: true },
@@ -166,9 +174,30 @@ export async function signUpAction(
     agree: str(form, "agree"),
   };
   const cc = str(form, "cc") || "62";
-  const values = { name: raw.name, email: raw.email, phone: str(form, "phone"), cc };
+  const usernameRaw = str(form, "username");
+  const values = {
+    name: raw.name,
+    email: raw.email,
+    phone: str(form, "phone"),
+    cc,
+    username: usernameRaw,
+  };
   const parsed = signUpSchema.safeParse(raw);
-  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const usernameError = !usernameRaw.trim()
+    ? "auth.errors.required"
+    : usernameProblem(usernameRaw)
+      ? `auth.errors.username.${usernameProblem(usernameRaw)}`
+      : null;
+  if (!parsed.success || usernameError) {
+    return {
+      fields: {
+        ...(parsed.success ? {} : fieldErrors(parsed.error)),
+        ...(usernameError && { username: usernameError }),
+      },
+      values,
+    };
+  }
+  const username = normalizeUsername(usernameRaw);
   const phone = normalizePhoneIntl(cc, values.phone);
   if (!phone) {
     return {
@@ -185,6 +214,11 @@ export async function signUpAction(
     select: { id: true },
   });
   if (phoneTaken) return { fields: { phone: "auth.errors.phoneTaken" }, values };
+  const usernameTaken = await db.user.findFirst({
+    where: { username, email: { not: parsed.data.email } },
+    select: { id: true },
+  });
+  if (usernameTaken) return { fields: { username: "auth.errors.username.taken" }, values };
   try {
     // Email sudah terdaftar: Better Auth membalas sukses semu (anti enumerasi), OTP tidak
     // dikirim. Pengguna diarahkan ke verifikasi yang sama → tidak membocorkan status akun.
@@ -197,13 +231,21 @@ export async function signUpAction(
       },
       headers: await authHeaders(locale),
     });
-    // Akun baru (belum terverifikasi & tanpa nomor) → simpan nomor WA. Akun lama tidak disentuh.
+    // Akun baru (belum terverifikasi & tanpa nomor) → simpan nomor WA & username. Akun lama
+    // tidak disentuh. Username bentrok di detik yang sama (unik di DB) → akun tetap jadi tanpa
+    // username; pengguna bisa memasangnya di Akun › Profil.
     const userId = (res as { user?: { id?: string } } | null)?.user?.id;
     if (userId) {
       await db.user.updateMany({
         where: { id: userId, emailVerified: false, phone: "" },
         data: { phone },
       });
+      await db.user
+        .updateMany({
+          where: { id: userId, emailVerified: false, username: null },
+          data: { username, displayUsername: usernameRaw.trim().replace(/^@/, "") },
+        })
+        .catch(() => undefined);
     }
   } catch (error) {
     if (apiErrorCode(error)?.startsWith("USER_ALREADY_EXISTS")) {
@@ -363,4 +405,36 @@ export async function signOutAction(locale: Locale): Promise<void> {
     // Sesi sudah tidak ada → tetap anggap keluar.
   }
   redirect(withQuery(localePath(locale), { signedOut: "1" }));
+}
+
+/**
+ * Saran username yang BELUM dipakai (tombol "Buat otomatis" & chip saran di form daftar).
+ * Hanya membaca DB; hasil dibatasi 4. `check` = cek ketersediaan satu username yang diketik.
+ */
+export async function suggestUsernamesAction(input: {
+  name: string;
+  email: string;
+  seed?: number;
+  check?: string;
+}): Promise<{ suggestions: string[]; check?: "ok" | "taken" | "invalid" }> {
+  const name = String(input.name ?? "").slice(0, 60);
+  const email = String(input.email ?? "").slice(0, 254);
+  const seed = Math.abs(Math.trunc(Number(input.seed) || 0)) % 1000;
+  const candidates = usernameCandidates(name || "pemain", email, seed).slice(0, 10);
+  const wanted = input.check ? normalizeUsername(String(input.check).slice(0, 40)) : "";
+  const lookup = [...candidates, ...(wanted && !usernameProblem(wanted) ? [wanted] : [])];
+  const taken = new Set(
+    (
+      await db.user.findMany({
+        where: { username: { in: lookup } },
+        select: { username: true },
+      })
+    ).map((u) => u.username),
+  );
+  return {
+    suggestions: candidates.filter((c) => !taken.has(c)).slice(0, 4),
+    ...(input.check !== undefined && {
+      check: usernameProblem(wanted) ? "invalid" : taken.has(wanted) ? "taken" : "ok",
+    }),
+  };
 }

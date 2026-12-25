@@ -183,7 +183,7 @@ export async function deliverResellerCallback(
       "content-type": "application/json",
       "x-rd-timestamp": timestamp,
       "x-rd-signature": signCallback(cfg.callbackSecret, timestamp, body),
-      "user-agent": "RusydaniDiamond-Callback/1",
+      "user-agent": "MapleTopUp-Callback/1",
     },
     body,
     redirect: "manual",

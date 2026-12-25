@@ -494,7 +494,7 @@ async function seedCmsUsers() {
   console.log(
     `Akun CMS demo: ${CMS_USERS.map((u) => u.email).join(", ")}\n` +
       `  password: ${password === DEV_CMS_PASSWORD ? DEV_CMS_PASSWORD : "(dari SEED_CMS_PASSWORD)"}\n` +
-      `  2FA (tambahkan ke aplikasi autentikator): otpauth://totp/Rusydani%20Diamond?secret=${base32(totpSecret)}&issuer=Rusydani%20Diamond`,
+      `  2FA (tambahkan ke aplikasi autentikator): otpauth://totp/Maple%20TopUp?secret=${base32(totpSecret)}&issuer=Maple%20TopUp`,
   );
 }
 
@@ -704,8 +704,8 @@ async function main() {
       code: "BALANCE",
       group: "BALANCE",
       gateway: "INTERNAL_WALLET",
-      nameId: "Saldo Rusydani",
-      nameEn: "Rusydani Balance",
+      nameId: "Saldo Maple",
+      nameEn: "Maple Balance",
       feeFlat: 0n,
       feeBp: 0,
       feePaidBy: "STORE",
@@ -775,8 +775,8 @@ async function main() {
     "reseller.mode": "FEE",
     "reseller.activationFee": "100000",
     "content.homeSeo": {
-      id: "Rusydani Diamond adalah platform top up game dan voucher digital otomatis 24 jam dengan pembayaran lengkap mulai dari QRIS, e-wallet, Virtual Account, gerai retail, hingga Saldo Rusydani. Nikmati harga khusus Member dan Reseller, perolehan poin setiap transaksi berhasil, serta garansi pengembalian dana otomatis bila pengiriman supplier gagal.",
-      en: "Rusydani Diamond is an automated 24/7 game top-up and digital voucher store supporting QRIS, e-wallets, Virtual Accounts, retail outlets, and Rusydani Balance. Enjoy automatic Member and Reseller tier pricing, loyalty points on completed orders, and automatic balance refunds on failed deliveries.",
+      id: "Maple TopUp adalah platform top up game dan voucher digital otomatis 24 jam dengan pembayaran lengkap mulai dari QRIS, e-wallet, Virtual Account, gerai retail, hingga Saldo Maple. Nikmati harga khusus Member dan Reseller, perolehan poin setiap transaksi berhasil, serta garansi pengembalian dana otomatis bila pengiriman supplier gagal.",
+      en: "Maple TopUp is an automated 24/7 game top-up and digital voucher store supporting QRIS, e-wallets, Virtual Accounts, retail outlets, and Maple Balance. Enjoy automatic Member and Reseller tier pricing, loyalty points on completed orders, and automatic balance refunds on failed deliveries.",
     },
     "content.footer": {
       noteId: "Harga sudah termasuk pajak. Pembayaran diproses oleh mitra resmi.",
@@ -817,14 +817,14 @@ async function main() {
   const staticPages = [
     {
       slug: "about",
-      titleId: "Tentang Rusydani Diamond",
-      titleEn: "About Rusydani Diamond",
+      titleId: "Tentang Maple TopUp",
+      titleEn: "About Maple TopUp",
       bodyId:
-        "Rusydani Diamond menyediakan layanan top up game, voucher digital, dan pengisian saldo dengan pengiriman otomatis 24 jam.\nKami menjaga transparansi harga, keamanan saldo append-only, serta antrean dukungan pelanggan yang jelas.",
+        "Maple TopUp menyediakan layanan top up game, voucher digital, dan pengisian saldo dengan pengiriman otomatis 24 jam.\nKami menjaga transparansi harga, keamanan saldo append-only, serta antrean dukungan pelanggan yang jelas.",
       bodyEn:
-        "Rusydani Diamond provides instant 24/7 game top-ups, digital vouchers, and wallet balance services.\nWe focus on transparent pricing, append-only balance security, and reliable customer support.",
-      metaDescId: "Informasi profil platform top up Rusydani Diamond.",
-      metaDescEn: "Profile and overview of Rusydani Diamond top-up store.",
+        "Maple TopUp provides instant 24/7 game top-ups, digital vouchers, and wallet balance services.\nWe focus on transparent pricing, append-only balance security, and reliable customer support.",
+      metaDescId: "Informasi profil platform top up Maple TopUp.",
+      metaDescEn: "Profile and overview of Maple TopUp top-up store.",
       sortOrder: 10,
     },
     {
@@ -832,11 +832,11 @@ async function main() {
       titleId: "Syarat & Ketentuan",
       titleEn: "Terms & Conditions",
       bodyId:
-        "Pembeli wajib memastikan User ID, Zone ID, dan server akun sudah benar sebelum konfirmasi bayar.\nPesanan sukses tidak dapat dipindahkan atau dibatalkan.\nPesanan gagal otomatis dikembalikan ke Saldo Rusydani (untuk pengguna terdaftar) atau melalui refund manual tim Finance.",
+        "Pembeli wajib memastikan User ID, Zone ID, dan server akun sudah benar sebelum konfirmasi bayar.\nPesanan sukses tidak dapat dipindahkan atau dibatalkan.\nPesanan gagal otomatis dikembalikan ke Saldo Maple (untuk pengguna terdaftar) atau melalui refund manual tim Finance.",
       bodyEn:
-        "Buyers are responsible for verifying their game User ID, Zone ID, and server before confirming payment.\nCompleted orders cannot be reversed or transferred.\nFailed deliveries for registered users are automatically refunded to Rusydani Balance.",
-      metaDescId: "Syarat dan ketentuan layanan Rusydani Diamond.",
-      metaDescEn: "Terms and conditions of Rusydani Diamond.",
+        "Buyers are responsible for verifying their game User ID, Zone ID, and server before confirming payment.\nCompleted orders cannot be reversed or transferred.\nFailed deliveries for registered users are automatically refunded to Maple Balance.",
+      metaDescId: "Syarat dan ketentuan layanan Maple TopUp.",
+      metaDescEn: "Terms and conditions of Maple TopUp.",
       sortOrder: 20,
     },
     {
@@ -847,8 +847,8 @@ async function main() {
         "Kami hanya mengumpulkan data yang diperlukan untuk memproses top up (ID game, nomor WhatsApp, dan email).\nKata sandi dan token rahasia disimpan terenkripsi dan nomor telepon disamarkan bagi peran yang tidak membutuhkannya.",
       bodyEn:
         "We collect only the details needed to deliver your top-ups (game ID, WhatsApp number, and email).\nPasswords and secret tokens are encrypted and phone numbers are masked for non-privileged roles.",
-      metaDescId: "Kebijakan privasi pelanggan Rusydani Diamond.",
-      metaDescEn: "Rusydani Diamond customer privacy policy.",
+      metaDescId: "Kebijakan privasi pelanggan Maple TopUp.",
+      metaDescEn: "Maple TopUp customer privacy policy.",
       sortOrder: 30,
     },
   ];
@@ -873,8 +873,8 @@ async function main() {
     },
     {
       category: "wallet",
-      questionId: "Apa keuntungan bayar memakai Saldo Rusydani?",
-      questionEn: "What are the benefits of paying with Rusydani Balance?",
+      questionId: "Apa keuntungan bayar memakai Saldo Maple?",
+      questionEn: "What are the benefits of paying with Maple Balance?",
       answerId:
         "Pembayaran memakai Saldo bebas biaya admin dan pesanan gagal otomatis dikembalikan ke saldo.",
       answerEn:
@@ -939,8 +939,8 @@ async function main() {
       channel: "EMAIL" as const,
       nameId: "Pesanan dibuat (Email)",
       nameEn: "Order created (Email)",
-      subjectId: "Pesanan {invoice} menunggu pembayaran — Rusydani Diamond",
-      subjectEn: "Order {invoice} awaiting payment — Rusydani Diamond",
+      subjectId: "Pesanan {invoice} menunggu pembayaran — Maple TopUp",
+      subjectEn: "Order {invoice} awaiting payment — Maple TopUp",
       bodyId:
         "Pesanan {invoice} untuk {game} ({item}) senilai {total} sudah dicatat.\nAkun tujuan: {nickname}.\nBuka halaman pembayaran: {payUrl}",
       bodyEn:
@@ -1100,8 +1100,8 @@ async function main() {
       channel: "EMAIL" as const,
       nameId: "Mutasi saldo akun (Email)",
       nameEn: "Wallet balance movement (Email)",
-      subjectId: "Mutasi saldo Rusydani Diamond ({status})",
-      subjectEn: "Rusydani Diamond wallet update ({status})",
+      subjectId: "Mutasi saldo Maple TopUp ({status})",
+      subjectEn: "Maple TopUp wallet update ({status})",
       bodyId: "Ada pergerakan saldo ({status}) sebesar {amount}.\nSaldo terbaru: {balance}.",
       bodyEn: "A wallet movement ({status}) of {amount} was recorded.\nCurrent balance: {balance}.",
     },

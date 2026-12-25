@@ -2,11 +2,15 @@ import { codeEntry, type CodeDomain } from "@/i18n/codes";
 import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 
+/** Latar tint solid + teks & garis tepi sewarna (D-044): status terbaca sekilas di tabel padat. */
 const TONE = {
-  volt: "text-volt",
-  peach: "text-peach",
-  bone: "text-bone",
-  fog: "text-fog",
+  volt: "border-volt/40 bg-volt-tint text-volt",
+  peach: "border-peach/40 bg-peach-tint text-peach",
+  bone: "border-steel bg-graphite text-bone",
+  fog: "border-steel bg-graphite text-fog",
+  success: "border-success/40 bg-success-tint text-success",
+  warning: "border-warning/40 bg-warning-tint text-warning",
+  info: "border-info/40 bg-info-tint text-info",
 } as const;
 
 /**
@@ -32,7 +36,7 @@ export function CodeLabel({
     <span
       title={help ? `${help} · ${code}` : code}
       className={cx(
-        "t-micro inline-flex items-center gap-1.5 rounded-xs border border-current px-2 py-[3px] whitespace-nowrap",
+        "t-micro inline-flex items-center gap-1.5 rounded-xs border px-2 py-[3px] whitespace-nowrap",
         TONE[entry.tone],
         className,
       )}

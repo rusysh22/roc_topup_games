@@ -44,7 +44,7 @@ test("cookie rd_locale menang atas Accept-Language", async ({ request }) => {
 test("/id merender teks Indonesia dari kamus", async ({ page }) => {
   await page.goto("/id");
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Rusydani Diamond/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Maple TopUp/);
   await expect(page.getByRole("heading", { name: "Terlaris bulan ini" })).toBeVisible();
 });
 
@@ -56,6 +56,10 @@ test("/en merender teks Inggris dari kamus", async ({ page }) => {
 
 test("pindah bahasa mempertahankan halaman & query (I18N-02)", async ({ page }) => {
   await page.goto("/id?ref=smoke");
+  // Mobile: pemilih bahasa ada di menu hamburger.
+  if ((page.viewportSize()?.width ?? 1440) <= 600) {
+    await page.getByRole("button", { name: "Buka menu" }).click();
+  }
   await page.getByRole("button", { name: /switch to english/i }).click();
 
   await expect(page).toHaveURL(/\/en\?ref=smoke$/);
@@ -71,11 +75,33 @@ test("tidak ada overflow horizontal di 390px", async ({ page }) => {
   expect(overflow, "overflow horizontal > 0").toBeLessThanOrEqual(0);
 });
 
-test("latar halaman memakai token --void, bukan putih", async ({ page }) => {
-  await page.goto("/id");
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // #0a0b0a → rgb(10, 11, 10)
-  expect(bg).toBe("rgb(10, 11, 10)");
+test.describe("tema (D-039)", () => {
+  test.describe("sistem gelap", () => {
+    test.use({ colorScheme: "dark" });
+    test("latar halaman memakai token --void gelap", async ({ page }) => {
+      await page.goto("/id");
+      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      // #0b0a10 → rgb(11, 10, 16)
+      expect(bg).toBe("rgb(11, 10, 16)");
+    });
+  });
+
+  test.describe("sistem terang", () => {
+    test.use({ colorScheme: "light" });
+    test("mengikuti sistem → terang; pilihan Gelap disimpan & bertahan", async ({ page }) => {
+      await page.goto("/id");
+      const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      // #f6f5fa → rgb(246, 245, 250)
+      expect(await bg()).toBe("rgb(246, 245, 250)");
+      const isMobile = (page.viewportSize()?.width ?? 1440) <= 600;
+      if (isMobile) await page.getByRole("button", { name: "Buka menu" }).click();
+      await page.getByRole("button", { name: "Gelap" }).first().click();
+      expect(await bg()).toBe("rgb(11, 10, 16)");
+      await page.reload();
+      expect(await bg()).toBe("rgb(11, 10, 16)");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    });
+  });
 });
 
 test("halaman tidak dikenal memberi 404", async ({ page }) => {

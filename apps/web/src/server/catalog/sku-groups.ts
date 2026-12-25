@@ -50,11 +50,16 @@ export async function skuGroupOptions(actor: Actor) {
   });
 }
 
-export function saveSkuGroup(actor: Actor, id: string | null, raw: unknown) {
+export function saveSkuGroup(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  media: { noticeImageKey?: string | null } = {},
+) {
   return mutate(actor, "catalog.manage", skuGroupInput, raw, (input) =>
     db.$transaction(async (tx) => {
       if (!id) {
-        const row = await tx.skuGroup.create({ data: input });
+        const row = await tx.skuGroup.create({ data: { ...input, ...media } });
         await writeAudit(tx, actor, {
           action: "create",
           entity: "SkuGroup",
@@ -65,7 +70,7 @@ export function saveSkuGroup(actor: Actor, id: string | null, raw: unknown) {
       }
       const before = await tx.skuGroup.findUnique({ where: { id } });
       if (!before) throw new NotFoundError();
-      const row = await tx.skuGroup.update({ where: { id }, data: input });
+      const row = await tx.skuGroup.update({ where: { id }, data: { ...input, ...media } });
       await writeAudit(tx, actor, {
         action: "update",
         entity: "SkuGroup",
