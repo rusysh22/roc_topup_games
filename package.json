@@ -30,7 +30,8 @@
     "db:seed:dev": "node --env-file-if-exists=.env --import tsx prisma/seed-dev.ts",
     "db:studio": "prisma studio",
     "db:verify-backup": "node scripts/db-backup-restore.mjs",
-    "test:load": "node scripts/load-test-orders.mjs"
+    "test:load": "node scripts/load-test-orders.mjs",
+    "migrate:legacy": "cd apps/web && node --conditions=react-server --env-file-if-exists=../../.env --import tsx ../../scripts/migrate-legacy.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

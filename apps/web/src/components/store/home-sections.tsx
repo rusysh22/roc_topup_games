@@ -1,4 +1,4 @@
-import { ChevronRight, Megaphone, Star } from "lucide-react";
+import { ChevronRight, Megaphone, Star, Zap } from "lucide-react";
 import Link from "next/link";
 
 import { CountUp } from "@/components/ui/count-up";
@@ -8,6 +8,7 @@ import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney, formatScaled } from "@/lib/format";
+import { relativeAgo, type RecentTransaction } from "@/lib/recent-transactions";
 import { localePath } from "@/lib/routes";
 import type { HomeAnnouncement } from "@/server/catalog/storefront";
 
@@ -225,6 +226,54 @@ export function TrustBar({ data, locale }: { data: TrustData; locale: Locale }) 
         </b>
         <span className={caption}>{t("home.trustMethods")}</span>
       </div>
+    </section>
+  );
+}
+
+/** Transaksi terbaru (paket 360X): 10 order sukses terakhir, nama pembeli disamarkan. */
+export function RecentTransactions({
+  items,
+  locale,
+}: {
+  items: readonly RecentTransaction[];
+  locale: Locale;
+}) {
+  const t = createTranslator(locale);
+  const lang = locale === "id" ? "id" : "en";
+  return (
+    <section aria-labelledby="recent-title" className="mt-10">
+      <h2 id="recent-title" className="t-h2 mb-4 flex items-center gap-2">
+        <Zap size={20} strokeWidth={1.5} className="text-volt" aria-hidden="true" />
+        {t("home.recentTitle")}
+      </h2>
+      <ul className="grid grid-cols-2 gap-2 max-[600px]:grid-cols-1">
+        {items.map((item, index) => {
+          const ago = relativeAgo(item.minutesAgo);
+          return (
+            <li
+              key={`${item.gameSlug}-${index}`}
+              className="flex items-center gap-3 border border-steel bg-carbon px-3.5 py-2.5"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] leading-5">
+                  <b className="font-semibold">{item.buyer}</b>{" "}
+                  <span className="text-fog">{t("home.recentBought")}</span>{" "}
+                  {item.skuName[lang]}
+                </span>
+                <Link
+                  href={localePath(locale, `/topup/${item.gameSlug}`)}
+                  className="block truncate text-[13px] leading-5 text-fog hover:text-volt"
+                >
+                  {item.gameName[lang]}
+                </Link>
+              </span>
+              <span className="shrink-0 text-[12px] leading-4 text-fog">
+                {t(`home.recentAgo.${ago.key}`, { n: ago.n })}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

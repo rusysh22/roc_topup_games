@@ -9,12 +9,14 @@ import {
   AnnouncementBar,
   FlashSale,
   HotProducts,
+  RecentTransactions,
   TrustBar,
 } from "@/components/store/home-sections";
 import { SeoText } from "@/components/store/seo-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { listRecentTransactions } from "@/server/catalog/recent-transactions";
 import { getHomeData } from "@/server/catalog/storefront";
 import { latestArticles } from "@/server/content/articles";
 
@@ -32,7 +34,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const [data, articles] = await Promise.all([getHomeData(), latestArticles(4)]);
+  const [data, articles, recent] = await Promise.all([
+    getHomeData(),
+    latestArticles(4),
+    listRecentTransactions(10),
+  ]);
   const seoBody = data.seoText[locale] || data.seoText.id;
 
   return (
@@ -66,6 +72,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             className="mt-10"
           />
         )}
+
+        {recent.length > 0 ? <RecentTransactions items={recent} locale={locale} /> : null}
 
         {articles.length > 0 ? <ArticlesSection items={articles} locale={locale} /> : null}
 

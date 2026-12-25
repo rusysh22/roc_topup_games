@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import type { NextConfig } from "next";
 
+import { liveChatCsp, resolveLiveChat } from "./src/lib/livechat";
+
 /**
  * Monorepo: `.env` ada di root repo, sedangkan Next hanya memuat `.env` dari `apps/web`.
  * Muat root `.env` (bila ada) untuk dev & start lokal. Production memakai env asli
@@ -17,15 +19,17 @@ const isHttps =
   (process.env.BETTER_AUTH_URL ?? "").startsWith("https://");
 
 const turnstileHost = process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
+// Live chat (Batch 13): host Chatwoot hanya masuk CSP bila env chat diisi saat build.
+const chat = liveChatCsp(resolveLiveChat(process.env));
 
 const cspHeader = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""}${turnstileHost}`,
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""}${turnstileHost}${chat.script}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${chat.img}`,
   "font-src 'self' data:",
-  `connect-src 'self'${turnstileHost}`,
-  `frame-src 'self'${turnstileHost}`,
+  `connect-src 'self'${turnstileHost}${chat.connect}`,
+  `frame-src 'self'${turnstileHost}${chat.frame}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
