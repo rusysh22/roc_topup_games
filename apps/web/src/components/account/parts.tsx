@@ -68,15 +68,15 @@ export function Panel({
 }
 
 /**
- * Status pesanan — 07 §3.2: sukses volt, diproses/menunggu bone + titik berdenyut (P2/P6),
- * gagal peach. Tidak ada warna ketiga; teks dari kamus, bukan nama enum (04 DON'T #10).
+ * Status pesanan: tiap status warna sendiri (feedback klien) — sukses hijau, diproses biru,
+ * menunggu kuning (+ titik berdenyut P2/P6), gagal peach, refund ungu. Teks dari kamus.
  */
 const STATUS_TONE: Record<AccountOrderStatus, string> = {
-  success: "text-volt",
-  processing: "text-bone",
-  pending: "text-bone",
+  success: "text-success",
+  processing: "text-info",
+  pending: "text-warning",
   failed: "text-peach",
-  refunded: "text-fog",
+  refunded: "text-volt",
 };
 
 export function StatusLabel({ status, locale }: { status: AccountOrderStatus; locale: Locale }) {

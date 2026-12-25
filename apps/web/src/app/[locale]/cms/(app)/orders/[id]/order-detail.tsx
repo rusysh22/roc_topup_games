@@ -17,6 +17,7 @@ import { CodeLabel } from "@/components/cms/code-label";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
+import { codeLabel } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { fieldLabel } from "@/i18n/fields";
 import { cx } from "@/lib/cx";
@@ -229,17 +230,27 @@ export function OrderDetail({
 
       {/* Status bar gaya Odoo + Tombol Aksi (Batch 06) */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {STEPS.map((st) => (
-          <div
-            key={st}
-            className={cx(
-              "border px-3 py-1.5 text-[12px] font-semibold",
-              order.status === st ? "border-volt bg-volt-tint text-volt" : "border-steel text-fog",
-            )}
-          >
-            <CodeLabel domain="orderStatus" code={st} locale={locale} />
-          </div>
-        ))}
+        {/* Langkah aktif = label isi penuh + bingkai tebal; langkah lain teks abu (tidak
+            berebut perhatian). */}
+        {STEPS.map((st) =>
+          order.status === st ? (
+            <div key={st} aria-current="step" className="border-2 border-bone p-0.5">
+              <CodeLabel
+                domain="orderStatus"
+                code={st}
+                locale={locale}
+                className="px-3 py-1.5 text-[12px]"
+              />
+            </div>
+          ) : (
+            <div
+              key={st}
+              className="border border-steel px-3 py-1.5 text-[12px] font-semibold text-fog uppercase"
+            >
+              {codeLabel("orderStatus", st, locale)}
+            </div>
+          ),
+        )}
         {!STEPS.includes(order.status as (typeof STEPS)[number]) ? (
           <div className="border border-peach px-3 py-1.5 text-[12px] font-semibold">
             <CodeLabel domain="orderStatus" code={order.status} locale={locale} />

@@ -35,6 +35,13 @@
   --warning-tint: color-mix(in srgb, #fbbf24 12%, #131119);
   --info: #60a5fa;
   --info-tint: color-mix(in srgb, #60a5fa 12%, #131119);
+  /* Nada status tambahan (D-044 rev.): tiap status dalam satu kelompok punya warna sendiri. */
+  --teal: #2dd4bf;
+  --teal-tint: color-mix(in srgb, #2dd4bf 12%, #131119);
+  --orange: #fb923c;
+  --orange-tint: color-mix(in srgb, #fb923c 12%, #131119);
+  --pink: #f472b6;
+  --pink-tint: color-mix(in srgb, #f472b6 12%, #131119);
   /* Efek musiman (D-048): salju & kelopak. */
   --fx-snow: rgba(243, 241, 248, 0.85);
   --fx-petal: #ff9fb8;
@@ -86,6 +93,12 @@
   --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
   --info: #1d4ed8;
   --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+  --teal: #0f766e;
+  --teal-tint: color-mix(in srgb, #0f766e 9%, #ffffff);
+  --orange: #c2410c;
+  --orange-tint: color-mix(in srgb, #c2410c 9%, #ffffff);
+  --pink: #be185d;
+  --pink-tint: color-mix(in srgb, #be185d 9%, #ffffff);
   --gold: #8a5a00;
   --gold-ink: #ffffff;
   --fx-snow: rgba(120, 150, 200, 0.55);
@@ -117,6 +130,12 @@
     --warning-tint: color-mix(in srgb, #d97706 12%, #ffffff);
     --info: #1d4ed8;
     --info-tint: color-mix(in srgb, #1d4ed8 9%, #ffffff);
+    --teal: #0f766e;
+    --teal-tint: color-mix(in srgb, #0f766e 9%, #ffffff);
+    --orange: #c2410c;
+    --orange-tint: color-mix(in srgb, #c2410c 9%, #ffffff);
+    --pink: #be185d;
+    --pink-tint: color-mix(in srgb, #be185d 9%, #ffffff);
     --gold: #8a5a00;
     --gold-ink: #ffffff;
     --fx-snow: rgba(120, 150, 200, 0.55);
@@ -158,6 +177,12 @@
   --color-warning-tint: var(--warning-tint);
   --color-info: var(--info);
   --color-info-tint: var(--info-tint);
+  --color-teal: var(--teal);
+  --color-teal-tint: var(--teal-tint);
+  --color-orange: var(--orange);
+  --color-orange-tint: var(--orange-tint);
+  --color-pink: var(--pink);
+  --color-pink-tint: var(--pink-tint);
   --color-gold: var(--gold);
   --color-gold-ink: var(--gold-ink);
   --color-gold-tint: var(--gold-tint);
@@ -473,8 +498,15 @@ body {
 .marquee-reverse .marquee-track {
   animation-direction: reverse;
 }
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
+/* Berhenti saat disorot MOUSE atau fokus KEYBOARD saja. Di layar sentuh, ketukan membuat
+   :hover "menempel" dan dialog mengembalikan fokus ke kartu → dulu marquee macet setelah pop
+   up ditutup. :focus-visible tidak aktif untuk fokus hasil ketukan. */
+@media (hover: hover) and (pointer: fine) {
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+.marquee:has(:focus-visible) .marquee-track {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {

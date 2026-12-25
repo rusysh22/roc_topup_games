@@ -36,7 +36,7 @@ export type KanbanTask = {
 const COLUMN_TONE: Record<KanbanTask["status"], string> = {
   WAITING: "border-t-warning",
   IN_PROGRESS: "border-t-info",
-  ON_HOLD: "border-t-warning",
+  ON_HOLD: "border-t-pink",
   DONE: "border-t-success",
   FAILED: "border-t-peach",
 };

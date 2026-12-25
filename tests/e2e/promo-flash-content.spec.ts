@@ -40,11 +40,12 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
   test("kode promo beranda → pop up S&K → top up dengan kode terpasang otomatis (D-043)", async ({
     page,
   }) => {
+    // Pita berjalan diam pada reduced motion → kartu stabil untuk diklik di desktop & HP
+    // (di layar sentuh hover tidak lagi menjeda pita).
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/id");
     const section = page.locator("section[aria-labelledby='promo-codes-title']");
     await expect(section).toBeVisible();
-    // Pita berjalan berhenti saat di-hover → kartu diam & bisa diklik.
-    await section.getByTestId("promo-marquee").hover();
     await section.getByTestId("home-promo-HEMAT10").first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Syarat & ketentuan")).toBeVisible();

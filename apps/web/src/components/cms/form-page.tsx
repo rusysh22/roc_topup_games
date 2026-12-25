@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
 import type { CodeTone } from "@/i18n/codes";
+
+import { CODE_FILL } from "./code-label";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 
@@ -50,17 +52,6 @@ export function errorText(locale: Locale, code: string | undefined): string | un
 }
 
 export type FormStep = { code: string; label: string; tone?: CodeTone };
-
-/** Isi solid untuk langkah aktif di status bar — warna mengikuti nada kode (D-044). */
-const STEP_FILL: Record<CodeTone, string> = {
-  volt: "border-volt bg-volt text-volt-ink",
-  peach: "border-peach bg-peach text-void",
-  bone: "border-bone bg-bone text-void",
-  fog: "border-fog bg-fog text-void",
-  success: "border-success bg-success text-void",
-  warning: "border-warning bg-warning text-void",
-  info: "border-info bg-info text-void",
-};
 
 /**
  * FormPage — 09 §2.2. Header (judul, status, aksi, pager ‹ n/N ›), status bar gaya Odoo,
@@ -254,7 +245,7 @@ export function FormPage({
                 className={cx(
                   "relative border border-steel px-3 py-1.5 text-[13px] font-medium -ml-px first:ml-0",
                   s.code === currentStep
-                    ? cx("z-10 font-semibold", STEP_FILL[s.tone ?? "volt"])
+                    ? cx("z-10 font-semibold", CODE_FILL[s.tone ?? "volt"])
                     : "bg-carbon text-fog",
                 )}
               >
