@@ -9,6 +9,16 @@ const authEn: AuthMessages = {
     reset: "Set a new password",
     twoFactor: "Two-step verification",
   },
+  showcase: {
+    tag: "Rusydani Diamond account",
+    titleBefore: "Top up ",
+    titleAccent: "faster",
+    titleAfter: ", earn points every time.",
+    perkFast: "Save your game IDs, no retyping on every top-up.",
+    perkPoints: "Earn points on every purchase, redeem them as discounts.",
+    perkHistory: "Order history and top-up status in one place.",
+    gamesLabel: "Popular games",
+  },
   fields: {
     name: "Name",
     namePlaceholder: "Display name",

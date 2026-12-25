@@ -153,6 +153,8 @@ const cmsId = {
     groupNone: "Tanpa grup",
     removeFilter: "Hapus filter {name}",
     bulkLabel: "Untuk baris terpilih",
+    selectedCount: "{n} dipilih",
+    clearSelection: "Batalkan pilihan",
     open: "Buka {name}",
     yes: "Ya",
     no: "Tidak",

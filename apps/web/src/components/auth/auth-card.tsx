@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Container } from "@/components/layout/container";
-
 /**
- * Kartu halaman auth: satu kolom 440px di tengah, latar carbon + border steel (pola
- * login CMS, 07 §3). Judul t-h1 + intro fog. Mobile 390: lebar penuh dengan padding Container.
+ * Kolom form halaman auth. Bingkai (border, panel visual kiri, Container) ada di
+ * `app/[locale]/(store)/auth/layout.tsx`; komponen ini hanya isi kanan: garis aksen volt,
+ * judul t-h1, intro fog, form, lalu catatan kaki dipisah garis steel.
  */
 export function AuthCard({
   title,
@@ -18,17 +17,16 @@ export function AuthCard({
   footer?: ReactNode;
 }) {
   return (
-    <main>
-      <Container className="flex justify-center py-8 min-[601px]:py-14">
-        <div className="w-full max-w-[440px]">
-          <section className="border border-steel bg-carbon p-5 min-[601px]:p-7">
-            <h1 className="t-h1">{title}</h1>
-            {intro ? <p className="mt-2 text-[14px] text-fog">{intro}</p> : null}
-            <div className="mt-6">{children}</div>
-          </section>
-          {footer ? <div className="mt-4 text-center text-[13px] text-fog">{footer}</div> : null}
+    <section className="flex h-full flex-col p-5 min-[601px]:p-9">
+      <span aria-hidden="true" className="block h-[3px] w-10 bg-volt" />
+      <h1 className="t-h1 mt-4">{title}</h1>
+      {intro ? <p className="mt-2 text-[14px] text-fog">{intro}</p> : null}
+      <div className="mt-7">{children}</div>
+      {footer ? (
+        <div className="mt-auto pt-8">
+          <div className="border-t border-steel pt-4 text-[13px] text-fog">{footer}</div>
         </div>
-      </Container>
-    </main>
+      ) : null}
+    </section>
   );
 }

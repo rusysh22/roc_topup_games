@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -15,15 +15,109 @@ export function SelectAll({ formId, label }: { formId: string; label: string }) 
       type="checkbox"
       aria-label={label}
       className="size-4 accent-[var(--volt)]"
+      data-select-all={formId}
       onChange={(e) => {
-        const boxes = document.querySelectorAll<HTMLInputElement>(
-          `input[name="ids"][form="${formId}"]`,
-        );
+        const boxes = document.querySelectorAll<HTMLInputElement>(idsSelector(formId));
         boxes.forEach((box) => {
           box.checked = e.currentTarget.checked;
         });
+        notifySelection(formId);
       }}
     />
+  );
+}
+
+const SELECTION_EVENT = "rd:list-selection";
+
+function idsSelector(formId: string): string {
+  return `input[name="ids"][form="${formId}"]`;
+}
+
+/** Perubahan centang lewat kode tidak memicu `change`; kabari BulkBar secara eksplisit. */
+function notifySelection(formId: string) {
+  document.dispatchEvent(new CustomEvent(SELECTION_EVENT, { detail: formId }));
+}
+
+/**
+ * Bilah aksi massal kontekstual (pola Odoo/Gmail): tersembunyi sampai ada baris dicentang,
+ * lalu menutupi baris toolbar (absolute, tanpa menggeser tabel) dengan "N dipilih", tombol
+ * aksi, dan "Batalkan pilihan". `<form>` selalu ada di DOM agar checkbox `form=` tetap terikat.
+ */
+export function BulkBar({
+  formId,
+  label,
+  countLabel,
+  clearLabel,
+  children,
+}: {
+  formId: string;
+  /** Nama aksesibel bilah, mis. "Untuk baris terpilih". */
+  label: string;
+  /** Mengandung `{n}`, mis. "{n} dipilih". */
+  countLabel: string;
+  clearLabel: string;
+  children: ReactNode;
+}) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const recount = () => {
+      const boxes = document.querySelectorAll<HTMLInputElement>(idsSelector(formId));
+      const checked = Array.from(boxes).filter((b) => b.checked).length;
+      setCount(checked);
+      const all = document.querySelector<HTMLInputElement>(`input[data-select-all="${formId}"]`);
+      if (all) {
+        all.checked = checked > 0 && checked === boxes.length;
+        all.indeterminate = checked > 0 && checked < boxes.length;
+      }
+    };
+    const onChange = (e: Event) => {
+      const el = e.target as HTMLInputElement | null;
+      if (el?.name === "ids" && el.getAttribute("form") === formId) recount();
+    };
+    const onNotify = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === formId) recount();
+    };
+    recount();
+    document.addEventListener("change", onChange);
+    document.addEventListener(SELECTION_EVENT, onNotify);
+    return () => {
+      document.removeEventListener("change", onChange);
+      document.removeEventListener(SELECTION_EVENT, onNotify);
+    };
+  }, [formId]);
+
+  const clear = () => {
+    document.querySelectorAll<HTMLInputElement>(idsSelector(formId)).forEach((b) => {
+      b.checked = false;
+    });
+    notifySelection(formId);
+  };
+
+  return (
+    <form
+      id={formId}
+      hidden={count === 0}
+      aria-label={label}
+      aria-live="polite"
+      className={cx(
+        "absolute inset-0 z-20 flex-wrap items-center gap-2 border border-volt bg-carbon px-3",
+        count === 0 ? "hidden" : "flex",
+      )}
+    >
+      <span className="mr-2 text-[13px] font-semibold text-volt">
+        {countLabel.replace("{n}", String(count))}
+      </span>
+      {children}
+      <button
+        type="button"
+        onClick={clear}
+        className="ml-auto flex h-8 items-center gap-1 px-2 text-[13px] text-fog hover:text-bone"
+      >
+        <X size={14} aria-hidden="true" />
+        {clearLabel}
+      </button>
+    </form>
   );
 }
 

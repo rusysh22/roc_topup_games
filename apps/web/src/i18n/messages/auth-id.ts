@@ -11,6 +11,16 @@ const authId = {
     reset: "Buat password baru",
     twoFactor: "Verifikasi dua langkah",
   },
+  showcase: {
+    tag: "Akun Rusydani Diamond",
+    titleBefore: "Top up lebih ",
+    titleAccent: "cepat",
+    titleAfter: ", poin terus jalan.",
+    perkFast: "Simpan ID game, tidak perlu ketik ulang tiap top up.",
+    perkPoints: "Kumpulkan poin di setiap transaksi, tukar jadi potongan.",
+    perkHistory: "Riwayat pesanan & status top up di satu tempat.",
+    gamesLabel: "Game populer",
+  },
   fields: {
     name: "Nama",
     namePlaceholder: "Nama panggilan",

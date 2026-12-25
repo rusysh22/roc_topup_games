@@ -24,7 +24,7 @@ import { cx } from "@/lib/cx";
 import { formatInteger } from "@/lib/format";
 import type { ListResult } from "@/server/catalog/common";
 
-import { BulkSubmit, SelectAll, ToolbarMenu } from "./list-select";
+import { BulkBar, BulkSubmit, SelectAll, ToolbarMenu } from "./list-select";
 
 export type Column<R> = {
   field: FieldKey;
@@ -135,7 +135,7 @@ export function ListPage<R>({
     return (
       <tr
         key={key}
-        className="border-b border-steel transition-colors duration-[140ms] hover:bg-graphite"
+        className="border-b border-steel transition-colors duration-[140ms] last:border-b-0 hover:bg-graphite"
       >
         {selectable ? (
           <td className="w-10 px-3">
@@ -153,7 +153,7 @@ export function ListPage<R>({
           <td
             key={col.field}
             className={cx(
-              "px-3 py-2.5 align-middle whitespace-nowrap",
+              "px-3 py-2 align-middle whitespace-nowrap",
               col.align === "right" && "text-right",
             )}
           >
@@ -203,7 +203,7 @@ export function ListPage<R>({
 
       {/* Toolbar (09 §2.1, gaya control panel Odoo): cari + chip filter aktif di dalam kotak,
           menu Filter & Kelompokkan, rentang + pager di kanan. */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="relative mt-4 flex flex-wrap items-center gap-2">
         <form
           role="search"
           action={basePath}
@@ -319,24 +319,28 @@ export function ListPage<R>({
           nextLabel={t("cms.list.next")}
           className="ml-auto"
         />
-      </div>
 
-      {selectable && rows.length > 0 ? (
-        <form id={formId} className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="t-micro mr-1 text-fog">{t("cms.list.bulkLabel")}</span>
-          {bulkActions.map((b) => (
-            <BulkSubmit
-              key={b.id}
-              formId={formId}
-              action={b.action}
-              danger={b.danger}
-              emptyMessage={t("cms.bulk.none")}
-            >
-              {b.label}
-            </BulkSubmit>
-          ))}
-        </form>
-      ) : null}
+        {selectable && rows.length > 0 ? (
+          <BulkBar
+            formId={formId}
+            label={t("cms.list.bulkLabel")}
+            countLabel={t("cms.list.selectedCount")}
+            clearLabel={t("cms.list.clearSelection")}
+          >
+            {bulkActions.map((b) => (
+              <BulkSubmit
+                key={b.id}
+                formId={formId}
+                action={b.action}
+                danger={b.danger}
+                emptyMessage={t("cms.bulk.none")}
+              >
+                {b.label}
+              </BulkSubmit>
+            ))}
+          </BulkBar>
+        ) : null}
+      </div>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -352,12 +356,12 @@ export function ListPage<R>({
           className="mt-6"
         />
       ) : (
-        <div className="mt-4 max-h-[calc(100dvh-300px)] min-h-[240px] overflow-auto border border-steel">
-          <table className="w-full border-collapse text-[14px]">
+        <div className="mt-4 max-h-[calc(100dvh-250px)] min-h-[240px] overflow-auto border border-steel">
+          <table className="w-full border-collapse text-[13.5px]">
             <thead className="sticky top-0 z-10 bg-carbon">
               <tr className="border-b border-steel text-left">
                 {selectable ? (
-                  <th scope="col" className="w-10 px-3 py-2.5">
+                  <th scope="col" className="w-10 px-3 py-2">
                     <SelectAll formId={formId} label={t("cms.list.selectAll")} />
                   </th>
                 ) : null}
@@ -367,7 +371,7 @@ export function ListPage<R>({
                     scope="col"
                     title={fieldHelp(col.field, locale)}
                     className={cx(
-                      "t-micro px-3 py-2.5 font-semibold whitespace-nowrap text-fog",
+                      "t-micro px-3 py-2 font-semibold whitespace-nowrap text-fog",
                       col.align === "right" && "text-right",
                     )}
                   >
@@ -395,7 +399,7 @@ export function ListPage<R>({
                           <td
                             key={col.field}
                             className={cx(
-                              "px-3 py-2 font-bold",
+                              "px-3 py-2 font-bold whitespace-nowrap",
                               col.align === "right" && "text-right",
                             )}
                           >
@@ -409,8 +413,8 @@ export function ListPage<R>({
                 : rows.map(renderRow)}
             </tbody>
             {hasAggregate ? (
-              <tfoot className="sticky bottom-0 bg-carbon">
-                <tr className="border-t border-steel">
+              <tfoot className="sticky bottom-0 z-10">
+                <tr className="bg-carbon shadow-[0_-1px_0_var(--steel)]">
                   <th
                     scope="row"
                     colSpan={selectable ? 2 : 1}
@@ -421,7 +425,10 @@ export function ListPage<R>({
                   {columns.slice(1).map((col) => (
                     <td
                       key={col.field}
-                      className={cx("px-3 py-2.5 font-bold", col.align === "right" && "text-right")}
+                      className={cx(
+                        "px-3 py-2.5 font-bold whitespace-nowrap",
+                        col.align === "right" && "text-right",
+                      )}
                     >
                       {col.aggregate ? col.aggregate(rows) : null}
                     </td>

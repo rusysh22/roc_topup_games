@@ -148,6 +148,8 @@ const cmsEn = {
     groupNone: "No grouping",
     removeFilter: "Remove filter {name}",
     bulkLabel: "For selected rows",
+    selectedCount: "{n} selected",
+    clearSelection: "Clear selection",
     open: "Open {name}",
     yes: "Yes",
     no: "No",
