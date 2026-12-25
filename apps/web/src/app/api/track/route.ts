@@ -1,3 +1,4 @@
+import { LOCALES } from "@/i18n/config";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -22,7 +23,7 @@ const bodySchema = z.object({
       .regex(/^\d{4}$/),
     z.string().trim().toLowerCase().email().max(254),
   ]),
-  locale: z.enum(["id", "en"]).optional(),
+  locale: z.enum(LOCALES).optional(),
 });
 
 const NO_STORE = { "cache-control": "no-store" };

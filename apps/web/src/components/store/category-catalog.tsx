@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 
 import { GameCard } from "./game-card";
 import type { CategoryTab, Product } from "./types";
@@ -43,7 +43,10 @@ export function CategoryCatalog({
           setCategory(next);
           setExpanded(false);
         }}
-        items={categories.map((c) => ({ value: c.key, label: c.label[locale] || c.label.id }))}
+        items={categories.map((c) => ({
+          value: c.key,
+          label: c.label[contentLocale(locale)] || c.label.id,
+        }))}
         className="mb-4"
       />
       <div

@@ -14,11 +14,11 @@ import {
   signInOtpAction,
   signInPasswordAction,
 } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "en" ? "Sign in" : "Masuk", robots: { index: false } };
+  return { title: authTitle(locale, "signIn"), robots: { index: false } };
 }
 
 export default async function SignInPage(props: AuthPageProps) {

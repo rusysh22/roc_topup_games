@@ -6,11 +6,11 @@ import { VerifyForm } from "@/components/auth/auth-forms";
 import { localePath } from "@/lib/routes";
 
 import { resendVerificationAction, verifyEmailAction } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "en" ? "Verify email" : "Verifikasi email", robots: { index: false } };
+  return { title: authTitle(locale, "verify"), robots: { index: false } };
 }
 
 export default async function VerifyPage(props: AuthPageProps) {

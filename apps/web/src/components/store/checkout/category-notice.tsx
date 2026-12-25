@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { createTranslator, type Locale } from "@/i18n";
 import type { ProductDetail } from "@/server/catalog/product";
+import { contentLocale } from "@/i18n/config";
 
 const STORAGE_KEY = "rd_cat_notice";
 
@@ -46,12 +47,12 @@ export function CategoryNotice({
     }
   }
 
-  const paragraphs = notice.body[locale].split(/\n+/).filter((p) => p.trim());
+  const paragraphs = notice.body[contentLocale(locale)].split(/\n+/).filter((p) => p.trim());
   return (
     <Dialog
       open={open}
       onClose={close}
-      title={notice.title[locale] || t("categoryNotice.ok")}
+      title={notice.title[contentLocale(locale)] || t("categoryNotice.ok")}
       closeLabel={t("common.close")}
       footer={
         <Button onClick={close} data-testid="category-notice-ok">

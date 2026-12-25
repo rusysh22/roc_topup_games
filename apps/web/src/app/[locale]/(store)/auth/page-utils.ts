@@ -28,3 +28,11 @@ export async function readAuthPage({ params, searchParams }: AuthPageProps) {
     q: (key: string) => one(q[key]),
   };
 }
+
+/** Judul `<title>` halaman auth dari kamus (`auth.meta.*`), termasuk `ko`. */
+export function authTitle(
+  locale: string,
+  key: "signIn" | "signUp" | "verify" | "forgot" | "reset" | "twoFactor",
+): string {
+  return createTranslator(isLocale(locale) ? locale : "id")(`auth.meta.${key}`);
+}

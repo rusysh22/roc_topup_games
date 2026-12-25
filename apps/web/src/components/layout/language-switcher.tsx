@@ -4,7 +4,7 @@ import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { createTranslator } from "@/i18n";
+import { createTranslator, type MessageKey } from "@/i18n";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALES, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 
@@ -13,6 +13,18 @@ import { cx } from "@/lib/cx";
  * (I18N-01: cookie → Accept-Language → id). Ditulis di luar komponen supaya
  * aturan `react-hooks/immutability` tidak perlu dikecualikan.
  */
+const LANGUAGE_NAME = {
+  id: "common.indonesian",
+  en: "common.english",
+  ko: "common.korean",
+} as const satisfies Record<Locale, MessageKey>;
+
+const SWITCH_TO = {
+  id: "common.toIndonesian",
+  en: "common.toEnglish",
+  ko: "common.toKorean",
+} as const satisfies Record<Locale, MessageKey>;
+
 export function writeLocaleCookie(target: Locale): void {
   document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
 }
@@ -26,11 +38,18 @@ export function swapLocaleInPath(pathname: string, target: Locale): string {
 }
 
 /**
- * Pemilih bahasa ID | EN — tampilan mockup `.lang` (border steel; aktif = teks bone di
+ * Pemilih bahasa ID | EN | KO — tampilan mockup `.lang` (border steel; aktif = teks bone di
  * latar graphite). Pindah bahasa mempertahankan halaman & query (I18N-02); root layout
  * berbeda per locale sehingga Next memuat ulang penuh dan `<html lang>` ikut berganti.
  */
-export function LanguageSwitcher({ locale }: { locale: Locale }) {
+export function LanguageSwitcher({
+  locale,
+  locales = LOCALES,
+}: {
+  locale: Locale;
+  /** CMS memakai `["id", "en"]` (CMS tidak punya bahasa Korea). */
+  locales?: readonly Locale[];
+}) {
   const t = createTranslator(locale);
   const pathname = usePathname();
   const router = useRouter();
@@ -50,15 +69,9 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
 
   return (
     <div role="group" aria-label={t("common.language")} className="flex border border-steel">
-      {LOCALES.map((code) => {
+      {locales.map((code) => {
         const active = code === locale;
-        const label = active
-          ? code === "id"
-            ? t("common.indonesian")
-            : t("common.english")
-          : code === "id"
-            ? t("common.toIndonesian")
-            : t("common.toEnglish");
+        const label = active ? t(LANGUAGE_NAME[code]) : t(SWITCH_TO[code]);
 
         return (
           <button

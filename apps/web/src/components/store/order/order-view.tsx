@@ -24,6 +24,7 @@ import { localePath } from "@/lib/routes";
 import type { PublicOrderView } from "@/server/orders/queries";
 
 import { CountUpInt, SuccessBurst } from "./success-burst";
+import { contentLocale } from "@/i18n/config";
 
 export type QrMatrix = { size: number; data: number[] };
 
@@ -296,7 +297,7 @@ export function OrderView({
         {/* Panel kiri: instruksi pembayaran atau status */}
         <div className="space-y-4">
           {order.status === "AWAITING_PAYMENT" && pay ? (
-            <section className="cf" aria-label={pay.methodName[locale]}>
+            <section className="cf" aria-label={pay.methodName[contentLocale(locale)]}>
               <div className="in p-7 max-[600px]:p-5">
                 {pay.group === "QRIS" || pay.group === "EWALLET" ? (
                   <div className="grid grid-cols-[auto_1fr] items-center gap-7 max-[960px]:grid-cols-1 max-[960px]:justify-items-center max-[960px]:text-center">
@@ -319,13 +320,17 @@ export function OrderView({
                       <span className="pointer-events-none absolute -right-2 -bottom-2 size-[22px] animate-[pulse_1.6s_ease-in-out_infinite] border-r-2 border-b-2 border-volt" />
                     </div>
                     <div>
-                      <span className="t-micro text-fog">{pay.methodName[locale]}</span>
+                      <span className="t-micro text-fog">
+                        {pay.methodName[contentLocale(locale)]}
+                      </span>
                       <div className="num mt-1.5 mb-4 text-[36px] leading-[42px] font-bold tracking-[-0.02em] max-[600px]:text-[28px]">
                         {formatMoney(totalBig, locale)}
                       </div>
                       <p className="mb-4 text-[13px] leading-5 text-fog">
                         {pay.group === "EWALLET"
-                          ? t("order.ewallet.note", { method: pay.methodName[locale] })
+                          ? t("order.ewallet.note", {
+                              method: pay.methodName[contentLocale(locale)],
+                            })
                           : t("order.qris.scan")}
                       </p>
                       <div className="flex flex-wrap gap-2 max-[960px]:justify-center">
@@ -339,7 +344,9 @@ export function OrderView({
                             className={buttonClasses({ variant: "primary", size: "sm" })}
                           >
                             <ExternalLink size={16} aria-hidden="true" />
-                            {t("order.ewallet.openApp", { method: pay.methodName[locale] })}
+                            {t("order.ewallet.openApp", {
+                              method: pay.methodName[contentLocale(locale)],
+                            })}
                           </a>
                         ) : null}
                       </div>
@@ -348,7 +355,9 @@ export function OrderView({
                   </div>
                 ) : pay.group === "VA" ? (
                   <div>
-                    <span className="t-micro text-fog">{pay.methodName[locale]}</span>
+                    <span className="t-micro text-fog">
+                      {pay.methodName[contentLocale(locale)]}
+                    </span>
                     <div className="num mt-1.5 mb-4 text-[36px] leading-[42px] font-bold tracking-[-0.02em] max-[600px]:text-[28px]">
                       {formatMoney(totalBig, locale)}
                     </div>
@@ -408,7 +417,9 @@ export function OrderView({
                   </div>
                 ) : (
                   <div>
-                    <span className="t-micro text-fog">{pay.methodName[locale]}</span>
+                    <span className="t-micro text-fog">
+                      {pay.methodName[contentLocale(locale)]}
+                    </span>
                     <div className="num mt-1.5 mb-4 text-[36px] leading-[42px] font-bold tracking-[-0.02em] max-[600px]:text-[28px]">
                       {formatMoney(totalBig, locale)}
                     </div>
@@ -841,11 +852,11 @@ export function OrderView({
             <dl className="divide-y divide-steel border-y border-steel text-[14px]">
               <div className="flex justify-between gap-4 py-2">
                 <dt className="text-fog">{t("order.details.game")}</dt>
-                <dd className="text-right font-medium">{order.gameName[locale]}</dd>
+                <dd className="text-right font-medium">{order.gameName[contentLocale(locale)]}</dd>
               </div>
               <div className="flex justify-between gap-4 py-2">
                 <dt className="text-fog">{t("order.details.product")}</dt>
-                <dd className="text-right font-medium">{order.skuName[locale]}</dd>
+                <dd className="text-right font-medium">{order.skuName[contentLocale(locale)]}</dd>
               </div>
               {order.accountSummary ? (
                 <div className="flex justify-between gap-4 py-2">
@@ -860,7 +871,9 @@ export function OrderView({
               {pay ? (
                 <div className="flex justify-between gap-4 py-2">
                   <dt className="text-fog">{t("order.details.method")}</dt>
-                  <dd className="text-right font-medium">{pay.methodName[locale]}</dd>
+                  <dd className="text-right font-medium">
+                    {pay.methodName[contentLocale(locale)]}
+                  </dd>
                 </div>
               ) : null}
               <div className="flex justify-between gap-4 py-2">

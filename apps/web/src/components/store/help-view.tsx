@@ -10,7 +10,7 @@ export async function HelpView({ locale, invoice }: { locale: Locale; invoice?: 
   const t = createTranslator(locale);
   const [faqs, content] = await Promise.all([listPublicFaqs(), getStoreContentConfig()]);
   const hours =
-    locale === "en"
+    locale !== "id"
       ? content.contactCs.hoursEn || content.contactCs.hoursId
       : content.contactCs.hoursId;
 
@@ -40,8 +40,8 @@ export async function HelpView({ locale, invoice }: { locale: Locale; invoice?: 
             ) : (
               <div className="border-t border-steel">
                 {faqs.map((faq, idx) => {
-                  const q = locale === "en" && faq.questionEn ? faq.questionEn : faq.questionId;
-                  const a = locale === "en" && faq.answerEn ? faq.answerEn : faq.answerId;
+                  const q = locale !== "id" && faq.questionEn ? faq.questionEn : faq.questionId;
+                  const a = locale !== "id" && faq.answerEn ? faq.answerEn : faq.answerId;
                   return (
                     <details key={faq.id} open={idx === 0} className="group border-b border-steel">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold transition-colors hover:text-volt">

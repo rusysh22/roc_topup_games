@@ -1,6 +1,7 @@
-import { DEFAULT_LOCALE, type Locale } from "./config";
+import { DEFAULT_LOCALE, contentLocale, type Locale } from "./config";
 import en from "./messages/en";
 import id from "./messages/id";
+import ko from "./messages/ko";
 
 export type { Locale } from "./config";
 export { DEFAULT_LOCALE, LOCALES, isLocale, matchAcceptLanguage, resolveLocale } from "./config";
@@ -21,8 +22,10 @@ type DotPaths<T, Prefix extends string = ""> = {
       : never;
 }[keyof T & string];
 
-export function getMessages(locale: Locale): typeof id | typeof en {
-  return locale === "en" ? en : id;
+const DICTIONARIES = { id, en, ko } as const;
+
+export function getMessages(locale: Locale): (typeof DICTIONARIES)[Locale] {
+  return DICTIONARIES[locale] ?? id;
 }
 
 function lookup(dict: unknown, key: string): string | undefined {
@@ -38,14 +41,16 @@ export type Translate = (key: MessageKey, vars?: Record<string, string | number>
 
 /**
  * Buat penerjemah untuk satu locale.
- * Kunci hilang → kembalikan kunci itu sendiri (terlihat di dev, tidak pernah crash di produksi).
+ * Kunci hilang → bahasa cadangan (ko → en → id), lalu kunci itu sendiri (terlihat di dev, tidak pernah crash di produksi).
  */
 export function createTranslator(locale: Locale): Translate {
   const dict = getMessages(locale);
-  const fallback = getMessages(DEFAULT_LOCALE);
+  // ko → en → id; en → id; id → id.
+  const fallback = getMessages(contentLocale(locale));
+  const last = getMessages(DEFAULT_LOCALE);
 
   return (key, vars) => {
-    const template = lookup(dict, key) ?? lookup(fallback, key) ?? key;
+    const template = lookup(dict, key) ?? lookup(fallback, key) ?? lookup(last, key) ?? key;
     if (!vars) return template;
     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
       name in vars ? String(vars[name]) : match,

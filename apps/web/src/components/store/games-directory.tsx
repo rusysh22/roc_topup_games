@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 import type { GameSort } from "@/server/catalog/search";
@@ -82,7 +82,7 @@ export function GamesDirectory({
                     : "border-steel bg-graphite text-fog hover:border-bone hover:text-bone",
                 )}
               >
-                {cat.label[locale] || cat.label.id}
+                {cat.label[contentLocale(locale)] || cat.label.id}
               </button>
             );
           })}

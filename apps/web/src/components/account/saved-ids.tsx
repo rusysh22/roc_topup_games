@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 import { localePath, toRoute } from "@/lib/routes";
@@ -138,13 +138,14 @@ export function SavedIds({
                   <Thumb initials={entry.game.initials} coverUrl={entry.game.coverUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">
-                      {entry.label} <span className="text-fog">·</span> {entry.game.name[locale]}
+                      {entry.label} <span className="text-fog">·</span>{" "}
+                      {entry.game.name[contentLocale(locale)]}
                     </p>
                     <p className="truncate text-[13px] leading-5 text-fog">
                       {entry.fields.map((f, i) => (
                         <span key={f.key}>
                           {i > 0 ? " · " : ""}
-                          {f.label[locale]}{" "}
+                          {f.label[contentLocale(locale)]}{" "}
                           <span className="font-mono text-[12px] text-bone">{f.value}</span>
                         </span>
                       ))}
@@ -280,7 +281,7 @@ function AddIdDialog({
               <option value="">{t("accountLive.gameIds.gamePlaceholder")}</option>
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.name[locale]}
+                  {g.name[contentLocale(locale)]}
                 </option>
               ))}
             </select>
@@ -292,7 +293,7 @@ function AddIdDialog({
                   htmlFor={`add-${f.key}`}
                   className="mb-1.5 block text-[13px] leading-5 font-medium"
                 >
-                  {f.label[locale]}
+                  {f.label[contentLocale(locale)]}
                 </label>
                 <select id={`add-${f.key}`} name={`f_${f.key}`} required className={selectClass}>
                   {f.options.map((o) => (
@@ -305,7 +306,7 @@ function AddIdDialog({
             ) : (
               <TextField
                 key={`${game.id}-${f.key}`}
-                label={f.label[locale]}
+                label={f.label[contentLocale(locale)]}
                 name={`f_${f.key}`}
                 placeholder={f.placeholder}
                 inputMode={f.type === "number" ? "numeric" : undefined}

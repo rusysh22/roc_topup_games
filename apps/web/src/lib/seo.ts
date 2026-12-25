@@ -5,7 +5,7 @@ export function siteBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return raw.replace(/\/+$/, "");
 }
 
-/** Alternates kanonik + hreflang ID/EN/x-default (PRD §9 SEO). */
+/** Alternates kanonik + hreflang ID/EN/KO/x-default (PRD §9 SEO). */
 export function localizedAlternates(locale: Locale, subPath = "") {
   const clean = subPath.startsWith("/") || subPath === "" ? subPath : `/${subPath}`;
   return {
@@ -13,6 +13,7 @@ export function localizedAlternates(locale: Locale, subPath = "") {
     languages: {
       id: `/id${clean}`,
       en: `/en${clean}`,
+      ko: `/ko${clean}`,
       "x-default": `/id${clean}`,
     },
   };

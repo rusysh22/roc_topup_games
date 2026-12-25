@@ -1,13 +1,27 @@
 /**
  * Konfigurasi i18n — 02_PRD §6.10 I18N-01/02.
- * Default `id`; rute `/id` & `/en`; `/` dialihkan per cookie → Accept-Language → `id`.
+ * Default `id`; rute `/id`, `/en`, `/ko`; `/` dialihkan per cookie → Accept-Language → `id`.
+ *
+ * `ko` (Batch 13) hanya untuk teks UI storefront. Konten DB (kolom `*Id`/`*En`), CMS, dan
+ * email tetap dwibahasa id/en: locale `ko` membaca konten bahasa Inggris (`contentLocale`).
  */
 
-export const LOCALES = ["id", "en"] as const;
+export const LOCALES = ["id", "en", "ko"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "id";
+
+/** Bahasa konten DB, CMS, dan email: hanya id/en. */
+export type ContentLocale = "id" | "en";
+
+/** Locale UI → bahasa konten. `ko` memakai konten Inggris (konten Korea belum diisi di CMS). */
+export function contentLocale(locale: string | null | undefined): ContentLocale {
+  return locale === "en" || locale === "ko" ? "en" : "id";
+}
+
+/** Nilai Open Graph `og:locale`. */
+export const OG_LOCALE: Record<Locale, string> = { id: "id_ID", en: "en_US", ko: "ko_KR" };
 
 /** Nama cookie pilihan bahasa. Tidak sensitif rahasia. */
 export const LOCALE_COOKIE = "rd_locale";
@@ -16,7 +30,7 @@ export const LOCALE_COOKIE = "rd_locale";
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 export function isLocale(value: string | undefined | null): value is Locale {
-  return value === "id" || value === "en";
+  return value === "id" || value === "en" || value === "ko";
 }
 
 /**

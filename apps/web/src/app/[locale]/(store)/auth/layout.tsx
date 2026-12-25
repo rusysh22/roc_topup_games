@@ -76,7 +76,7 @@ export default async function AuthLayout({
                         {/* eslint-disable-next-line @next/next/no-img-element -- media lokal /api/media */}
                         <img
                           src={g.coverUrl}
-                          alt={locale === "en" ? g.nameEn : g.name}
+                          alt={locale !== "id" ? g.nameEn : g.name}
                           loading="lazy"
                           className="chamfer-cover aspect-[3/4] w-full border border-steel object-cover"
                         />

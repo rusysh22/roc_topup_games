@@ -18,6 +18,7 @@ import { formatDateTimeShortWib, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 
 import { Panel, SectionHeader } from "./parts";
+import { contentLocale } from "@/i18n/config";
 
 export type SerializedPayMethod = {
   code: string;
@@ -260,7 +261,7 @@ export function BalancePanel({
                 >
                   {methods.map((m) => (
                     <option key={m.code} value={m.code}>
-                      {m.name[locale]}
+                      {m.name[contentLocale(locale)]}
                     </option>
                   ))}
                 </select>

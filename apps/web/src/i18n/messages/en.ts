@@ -16,6 +16,8 @@ const en = {
     english: "English",
     toEnglish: "Switch to English",
     toIndonesian: "Switch to Indonesian",
+    korean: "Korean",
+    toKorean: "Switch to Korean",
     loading: "Loading…",
     processing: "Processing…",
     error: "Something went wrong",

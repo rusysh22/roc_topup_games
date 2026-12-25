@@ -19,6 +19,7 @@ import { isLocale } from "@/i18n/config";
 import { listRecentTransactions } from "@/server/catalog/recent-transactions";
 import { getHomeData } from "@/server/catalog/storefront";
 import { latestArticles } from "@/server/content/articles";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Beranda — 07 §8 & design/mockup.html layar 1. Sejak Batch 02 membaca katalog & banner
@@ -39,7 +40,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     latestArticles(4),
     listRecentTransactions(10),
   ]);
-  const seoBody = data.seoText[locale] || data.seoText.id;
+  const seoBody = data.seoText[contentLocale(locale)] || data.seoText.id;
 
   return (
     <main>

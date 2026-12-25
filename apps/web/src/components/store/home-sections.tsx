@@ -5,7 +5,7 @@ import { CountUp } from "@/components/ui/count-up";
 import { Countdown } from "@/components/ui/countdown";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney, formatScaled } from "@/lib/format";
 import { relativeAgo, type RecentTransaction } from "@/lib/recent-transactions";
@@ -37,7 +37,7 @@ export function AnnouncementBar({
   const t = createTranslator(locale);
   const first = items[0];
   if (!first) return null;
-  const text = first.text[locale] || first.text.id;
+  const text = first.text[contentLocale(locale)] || first.text.id;
   const toneBorder =
     first.tone === "peach"
       ? "border-l-peach"
@@ -120,7 +120,7 @@ export function FlashSale({
               >
                 <span className="block text-[13px] leading-5 text-fog">{item.game}</span>
                 <span className="block transition-colors duration-[140ms] group-hover:text-volt">
-                  {item.item[locale]}
+                  {item.item[contentLocale(locale)]}
                 </span>
                 <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[18px] font-bold">
                   {formatMoney(item.price, locale)}
@@ -170,7 +170,9 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
               <Thumb initials={item.initials} />
               <span className="min-w-0">
                 <span className="block font-semibold">{item.name}</span>
-                <span className="block text-[13px] leading-5 text-fog">{item.detail[locale]}</span>
+                <span className="block text-[13px] leading-5 text-fog">
+                  {item.detail[contentLocale(locale)]}
+                </span>
               </span>
               <ChevronRight
                 size={18}
@@ -257,8 +259,7 @@ export function RecentTransactions({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] leading-5">
                   <b className="font-semibold">{item.buyer}</b>{" "}
-                  <span className="text-fog">{t("home.recentBought")}</span>{" "}
-                  {item.skuName[lang]}
+                  <span className="text-fog">{t("home.recentBought")}</span> {item.skuName[lang]}
                 </span>
                 <Link
                   href={localePath(locale, `/topup/${item.gameSlug}`)}

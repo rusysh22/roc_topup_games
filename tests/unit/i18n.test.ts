@@ -10,6 +10,11 @@ import {
 } from "../../apps/web/src/i18n";
 import en from "../../apps/web/src/i18n/messages/en";
 import id from "../../apps/web/src/i18n/messages/id";
+import ko from "../../apps/web/src/i18n/messages/ko";
+import { contentLocale } from "../../apps/web/src/i18n/config";
+import { codeLabel } from "../../apps/web/src/i18n/codes";
+import { formatDateWib, formatMoney } from "../../apps/web/src/lib/format";
+import { localizedAlternates } from "../../apps/web/src/lib/seo";
 
 /**
  * Kamus i18n — 02_PRD §6.10 (I18N-01…04).
@@ -76,6 +81,7 @@ describe("kamus id & en", () => {
       "health.ok",
       "common.toEnglish",
       "common.toIndonesian",
+      "common.toKorean",
       // Kata serapan yang dipakai apa adanya di kedua bahasa.
       "footer.faq",
       "home.flashSale",
@@ -163,9 +169,10 @@ describe("penerjemah", () => {
 });
 
 describe("deteksi locale", () => {
-  it("hanya menerima id & en", () => {
+  it("hanya menerima id, en & ko", () => {
     expect(isLocale("id")).toBe(true);
     expect(isLocale("en")).toBe(true);
+    expect(isLocale("ko")).toBe(true);
     expect(isLocale("fr")).toBe(false);
     expect(isLocale(undefined)).toBe(false);
   });
@@ -173,6 +180,7 @@ describe("deteksi locale", () => {
   it("membaca Accept-Language sesuai bobot q", () => {
     expect(matchAcceptLanguage("en-US,en;q=0.9,id;q=0.8")).toBe("en");
     expect(matchAcceptLanguage("id-ID,id;q=0.9,en;q=0.8")).toBe("id");
+    expect(matchAcceptLanguage("ko-KR,ko;q=0.9,en;q=0.8")).toBe("ko");
     expect(matchAcceptLanguage("fr-FR,fr;q=0.9")).toBeNull();
     expect(matchAcceptLanguage("")).toBeNull();
     expect(matchAcceptLanguage(null)).toBeNull();
@@ -183,5 +191,76 @@ describe("deteksi locale", () => {
     expect(resolveLocale({ cookieValue: undefined, acceptLanguage: "en-GB" })).toBe("en");
     expect(resolveLocale({ cookieValue: "xx", acceptLanguage: "fr" })).toBe("id");
     expect(resolveLocale({})).toBe("id");
+  });
+});
+
+const koFlat = flatten(ko);
+const placeholdersOf = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe("kamus ko (Batch 13)", () => {
+  it("punya kunci yang persis sama dengan id", () => {
+    expect([...koFlat.keys()].sort()).toEqual([...idFlat.keys()].sort());
+  });
+
+  it("memakai placeholder yang sama dengan id", () => {
+    for (const [key, value] of idFlat) {
+      expect(placeholdersOf(koFlat.get(key) ?? ""), `placeholder beda: ${key}`).toEqual(
+        placeholdersOf(value),
+      );
+    }
+  });
+
+  it("tidak punya nilai kosong (kecuali awalan judul yang memang kosong di Korea)", () => {
+    const emptyByDesign = new Set(["auth.showcase.titleBefore"]);
+    for (const [key, value] of koFlat) {
+      if (emptyByDesign.has(key)) continue;
+      expect(value.trim(), `kunci kosong: ${key}`).not.toBe("");
+    }
+  });
+
+  it("teks storefront benar-benar diterjemahkan (bukan salinan en)", () => {
+    const keys = [
+      "home.hotTitle",
+      "header.navPriceList",
+      "checkout.summary.buy",
+      "order.steps.done",
+    ];
+    for (const key of keys) {
+      expect(koFlat.get(key), key).not.toBe(enFlat.get(key));
+      expect(koFlat.get(key), key).toMatch(/[\uac00-\ud7a3]/);
+    }
+  });
+
+  it("CMS tetap bahasa Inggris (CMS hanya id/en)", () => {
+    expect(ko.cms).toBe(en.cms);
+  });
+});
+
+describe("locale ko", () => {
+  it("menerjemahkan UI ke Korea dan mengisi placeholder", () => {
+    const t = createTranslator("ko");
+    expect(t("home.hotTitle")).toBe("이번 달 베스트셀러");
+    expect(t("home.stock", { left: 28, total: 100 })).toBe("100개 중 28개 남음");
+    expect(getMessages("ko")).toBe(ko);
+  });
+
+  it("konten DB, kode, dan email memakai bahasa Inggris", () => {
+    expect(contentLocale("ko")).toBe("en");
+    expect(contentLocale("en")).toBe("en");
+    expect(contentLocale("id")).toBe("id");
+    expect(contentLocale(null)).toBe("id");
+    expect(codeLabel("orderStatus", "SUCCESS", "ko")).toBe("Completed");
+  });
+
+  it("format uang IDR dan tanggal Korea", () => {
+    expect(formatMoney(12500n, "ko")).toBe("IDR 12,500");
+    expect(formatDateWib(new Date("2026-12-11T03:00:00Z"), "ko")).toBe("2026년 12월 11일");
+  });
+
+  it("hreflang memuat ko", () => {
+    expect(localizedAlternates("ko", "/promo")).toEqual({
+      canonical: "/ko/promo",
+      languages: { id: "/id/promo", en: "/en/promo", ko: "/ko/promo", "x-default": "/id/promo" },
+    });
   });
 });

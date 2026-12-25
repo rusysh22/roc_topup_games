@@ -99,19 +99,19 @@ export async function listUserOrders(
     const line = o.lines[0];
     const pay = o.payments[0];
     const gameName = line
-      ? locale === "en" && line.game.nameEn
+      ? locale !== "id" && line.game.nameEn
         ? line.game.nameEn
         : line.game.nameId
       : "–";
     const skuName = line
-      ? locale === "en" && line.sku.nameEn
+      ? locale !== "id" && line.sku.nameEn
         ? line.sku.nameEn
         : line.sku.nameId
       : "–";
     const methodLabel = pay
       ? pay.method.code === "BALANCE"
         ? "BALANCE"
-        : locale === "en" && pay.method.nameEn
+        : locale !== "id" && pay.method.nameEn
           ? pay.method.nameEn
           : pay.method.nameId
       : "–";
@@ -145,7 +145,7 @@ export async function listUserOrderGameOptions(
   return lines
     .map((l) => ({
       slug: l.game.slug,
-      name: locale === "en" && l.game.nameEn ? l.game.nameEn : l.game.nameId,
+      name: locale !== "id" && l.game.nameEn ? l.game.nameEn : l.game.nameId,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

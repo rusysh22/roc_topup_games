@@ -12,7 +12,8 @@ Mengerjakan fitur paket 360X yang belum ada di kode: transaksi terbaru (10 terak
 ## Sub-tugas
 - [x] 1. Transaksi terbaru — 10 order SUCCESS terakhir, nama pembeli disamarkan, tanpa ID game/kontak; API publik rate-limited + blok di beranda; toggle di Pengaturan toko — AC: unit tes masker & bentuk data, tidak membocorkan PII
 - [x] 2. Live chat — widget Tawk.to atau Chatwoot diatur dari CMS Pengaturan toko (penyedia + ID/URL), dimuat lazy di storefront saja, CSP mengizinkan host terkait hanya bila aktif — AC: tanpa setting = tidak ada script; unit tes builder CSP/URL
-- [ ] 3. Bahasa Korea — locale `ko` untuk storefront (kamus ko, fallback ko→en, konten DB ko→en), hreflang/sitemap, CMS tetap id/en (`/ko/cms` → `/en/cms`) — AC: typecheck, unit tes resolve locale & fallback
+- [x] 3. Bahasa Korea — locale `ko` untuk storefront (kamus ko, fallback ko→en, konten DB ko→en), hreflang/sitemap, CMS tetap id/en (`/ko/cms` → `/en/cms`) — AC: typecheck, unit tes resolve locale & fallback
+  - Selesai: kamus `ko.ts` + `*-ko.ts` (storefront penuh, `cms` = kamus en), `contentLocale()` (ko → konten en untuk DB/kode/email/notifikasi), fallback penerjemah ko → en → id, format tanggal Korea, og:locale ko_KR, hreflang & sitemap ko, API order/track terima `ko`, pemilih bahasa ID|EN|KO (CMS tetap ID|EN), redirect `/ko/cms` → `/en/cms`. Unit 171 lulus; 2 integration gagal sudah ada sebelumnya (append-only trigger, KPI dashboard) — bukan dari perubahan ini.
 - [ ] 4. Importer migrasi — `npm run migrate:legacy` dari CSV (users, saldo, poin): dry-run default, idempoten per ID lama, saldo/poin lewat ledger append-only (`WalletEntry`/`PointEntry`) dengan alasan MIGRASI, laporan rekonsiliasi (jumlah, total saldo, total poin) — AC: integration test bila DB tersedia, unit tes parser/validasi
 - [ ] 5. Gerbang kualitas + dokumen penutup (laporan batch, memori, progres, changelog, 13_DECISIONS)
 

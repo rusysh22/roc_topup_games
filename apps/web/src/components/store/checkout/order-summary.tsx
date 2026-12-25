@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Isi ringkasan pesanan (02 CHK-17/18), mockup `.sum`. Dipakai panel sticky desktop dan sheet
@@ -68,7 +69,7 @@ export function OrderSummary({
           className="w-11 flex-none [&_div.text-outline]:text-[14px]"
         />
         <div className="min-w-0">
-          <b className="block font-semibold">{product.name[locale]}</b>
+          <b className="block font-semibold">{product.name[contentLocale(locale)]}</b>
           <div className="truncate text-[13px] leading-5 text-fog" data-testid="sum-item">
             {itemLabel ?? t("checkout.summary.noItem")}
           </div>

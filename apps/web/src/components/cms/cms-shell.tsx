@@ -54,6 +54,9 @@ function writeCollapse(value: boolean) {
  * palet perintah Ctrl K, bahasa, profil) + sidebar menu modul aktif (lipat ke ikon di
  * desktop, drawer di mobile). Modul/item yang tampil sudah difilter izin di server.
  */
+
+/** CMS hanya id/en (ko diarahkan ke en oleh proxy). */
+const CMS_LOCALES = ["id", "en"] as const;
 export function CmsShell({
   locale,
   actorName,
@@ -207,7 +210,7 @@ export function CmsShell({
             <span className="max-[600px]:hidden">{t("cms.palette.shortcut")}</span>
           </button>
           <div className="max-[600px]:hidden">
-            <LanguageSwitcher locale={locale} />
+            <LanguageSwitcher locale={locale} locales={CMS_LOCALES} />
           </div>
           <Link
             href={localePath(locale)}

@@ -1,3 +1,4 @@
+import { LOCALES } from "@/i18n/config";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -28,7 +29,7 @@ const bodySchema = z.object({
     .refine((v) => !v.startsWith("62") || /^628\d{8,11}$/.test(v))
     .optional(),
   email: z.string().trim().min(3).max(254),
-  locale: z.enum(["id", "en"]),
+  locale: z.enum(LOCALES),
   expectedTotal: z.string().regex(/^\d+$/).optional(),
   pointsUsed: z.number().int().min(0).max(10_000_000).optional(),
   promoCode: z.string().trim().max(40).optional(),

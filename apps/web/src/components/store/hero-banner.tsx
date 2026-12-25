@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
 import type { Banner } from "./types";
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
@@ -47,7 +47,7 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
           style={{ transform: `translateX(${-active * 100}%)` }}
         >
           {banners.map((banner, index) => {
-            const [before, accent, after] = banner.title[locale];
+            const [before, accent, after] = banner.title[contentLocale(locale)];
             const current = index === active;
             return (
               <div
@@ -81,14 +81,14 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
                   {banner.big}
                 </div>
                 <div className="absolute top-1/2 left-10 max-w-[56%] -translate-y-1/2 max-[600px]:left-5 max-[600px]:max-w-[80%]">
-                  <Tag tone="peach">{banner.tag[locale]}</Tag>
+                  <Tag tone="peach">{banner.tag[contentLocale(locale)]}</Tag>
                   <h2 className="t-display mt-2.5 mb-3">
                     {before}
                     <em className="text-volt not-italic">{accent}</em>
                     {after}
                   </h2>
                   <ButtonLink href={localePath(locale, banner.href)}>
-                    {banner.cta[locale]}
+                    {banner.cta[contentLocale(locale)]}
                   </ButtonLink>
                 </div>
               </div>

@@ -51,7 +51,10 @@ export async function importLegacyUsers(
 
   for (const row of rows) {
     if (!options.apply) {
-      const existing = await db.user.findUnique({ where: { email: row.email }, select: { id: true } });
+      const existing = await db.user.findUnique({
+        where: { email: row.email },
+        select: { id: true },
+      });
       const done = existing
         ? await db.walletEntry.count({ where: { userId: existing.id, refType: LEGACY_REF } })
         : 0;
@@ -141,7 +144,9 @@ export async function importLegacyUsers(
 }
 
 /** Bandingkan total CSV dengan total yang benar-benar tercatat di ledger (refType LEGACY). */
-export async function reconcileLegacy(rows: readonly LegacyUserRow[]): Promise<LegacyReconciliation> {
+export async function reconcileLegacy(
+  rows: readonly LegacyUserRow[],
+): Promise<LegacyReconciliation> {
   const csv = sumLegacy(rows);
   const ids = rows.map((r) => r.legacyId);
   const [wallet, points, users] = await Promise.all([
@@ -163,6 +168,7 @@ export async function reconcileLegacy(rows: readonly LegacyUserRow[]): Promise<L
   return {
     csv,
     ledger,
-    matches: ledger.users === csv.users && ledger.balance === csv.balance && ledger.points === csv.points,
+    matches:
+      ledger.users === csv.users && ledger.balance === csv.balance && ledger.points === csv.points,
   };
 }

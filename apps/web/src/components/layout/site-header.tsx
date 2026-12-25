@@ -17,7 +17,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
@@ -219,8 +219,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             className="divide-y divide-steel"
           >
             {results.map((hit, idx) => {
-              const title = locale === "en" && hit.nameEn ? hit.nameEn : hit.name;
-              const cat = hit.categoryName[locale] || hit.categoryName.id;
+              const title = locale !== "id" && hit.nameEn ? hit.nameEn : hit.name;
+              const cat = hit.categoryName[contentLocale(locale)] || hit.categoryName.id;
               return (
                 <li key={hit.slug} role="option" aria-selected={idx === activeIdx}>
                   <Link

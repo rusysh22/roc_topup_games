@@ -15,7 +15,7 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   const content = await getStoreContentConfig().catch(() => null);
   const note =
-    (locale === "en" ? content?.footer.noteEn || content?.footer.noteId : content?.footer.noteId) ||
+    (locale !== "id" ? content?.footer.noteEn || content?.footer.noteId : content?.footer.noteId) ||
     t("footer.note");
 
   const links = [

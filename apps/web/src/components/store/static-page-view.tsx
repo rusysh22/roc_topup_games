@@ -8,8 +8,8 @@ export async function StaticPageView({ slug, locale }: { slug: string; locale: L
   const page = await getPublicPage(slug);
   if (!page) notFound();
 
-  const title = locale === "en" && page.titleEn ? page.titleEn : page.titleId;
-  const body = locale === "en" && page.bodyEn ? page.bodyEn : page.bodyId;
+  const title = locale !== "id" && page.titleEn ? page.titleEn : page.titleId;
+  const body = locale !== "id" && page.bodyEn ? page.bodyEn : page.bodyId;
 
   return (
     <main className="py-10">

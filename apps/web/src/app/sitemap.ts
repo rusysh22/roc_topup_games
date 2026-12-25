@@ -1,9 +1,18 @@
 import type { MetadataRoute } from "next";
 
+import { LOCALES, type Locale } from "@/i18n/config";
 import { siteBaseUrl } from "@/lib/seo";
 import { db } from "@/server/db";
 
 export const dynamic = "force-dynamic";
+
+/** hreflang per URL: id, en, ko (ko = UI Korea, konten memakai teks Inggris). */
+function languages(base: string, path: string): Record<Locale, string> {
+  return Object.fromEntries(LOCALES.map((l) => [l, `${base}/${l}${path}`])) as Record<
+    Locale,
+    string
+  >;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteBaseUrl();
@@ -51,12 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: p === "" || p === "/promo" ? "hourly" : "daily",
       priority: p === "" ? 1.0 : 0.8,
-      alternates: {
-        languages: {
-          id: `${base}/id${p}`,
-          en: `${base}/en${p}`,
-        },
-      },
+      alternates: { languages: languages(base, `${p}`) },
     });
   }
 
@@ -66,12 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: g.updatedAt,
       changeFrequency: "daily",
       priority: 0.9,
-      alternates: {
-        languages: {
-          id: `${base}/id/topup/${g.slug}`,
-          en: `${base}/en/topup/${g.slug}`,
-        },
-      },
+      alternates: { languages: languages(base, `/topup/${g.slug}`) },
     });
   }
 
@@ -81,12 +80,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: pg.updatedAt,
       changeFrequency: "monthly",
       priority: 0.5,
-      alternates: {
-        languages: {
-          id: `${base}/id/page/${pg.slug}`,
-          en: `${base}/en/page/${pg.slug}`,
-        },
-      },
+      alternates: { languages: languages(base, `/page/${pg.slug}`) },
     });
   }
 
@@ -96,12 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: a.updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
-      alternates: {
-        languages: {
-          id: `${base}/id/articles/${a.slug}`,
-          en: `${base}/en/articles/${a.slug}`,
-        },
-      },
+      alternates: { languages: languages(base, `/articles/${a.slug}`) },
     });
   }
 

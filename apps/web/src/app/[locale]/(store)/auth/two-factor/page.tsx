@@ -4,12 +4,12 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { TwoFactorForm } from "@/components/auth/auth-forms";
 
 import { twoFactorAction } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
   return {
-    title: locale === "en" ? "Two-step verification" : "Verifikasi dua langkah",
+    title: authTitle(locale, "twoFactor"),
     robots: { index: false },
   };
 }

@@ -9,12 +9,21 @@ import { PATH_HEADER } from "@/lib/auth/safe-next";
  * Tanggung jawab (02_PRD §6.10 I18N-01):
  * 1. `/` → `/{locale}` dengan urutan cookie `rd_locale` → `Accept-Language` → `id`.
  * 2. URL tanpa prefiks locale (mis. `/topup/x`) → `/{locale}/topup/x`.
+ * 3. `/ko/cms/*` → `/en/cms/*` (CMS hanya id/en).
  * URL yang sudah berprefiks locale diteruskan apa adanya; `<html lang>` ditulis oleh
  * root layout `app/[locale]/layout.tsx` dari segmen URL.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const first = pathname.split("/").filter(Boolean)[0];
+  const segments = pathname.split("/").filter(Boolean);
+  const first = segments[0];
+
+  // CMS hanya id/en (tim internal): `/ko/cms/...` → `/en/cms/...`.
+  if (first === "ko" && segments[1] === "cms") {
+    const target = request.nextUrl.clone();
+    target.pathname = `/en${pathname.slice(3)}`;
+    return NextResponse.redirect(target);
+  }
 
   if (isLocale(first)) {
     // Path asli untuk server component (layout tidak tahu URL anak): dipakai `requireUser`

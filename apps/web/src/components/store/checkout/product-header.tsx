@@ -6,6 +6,7 @@ import { formatInteger, formatScaled } from "@/lib/format";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Header produk — 02 §6.3, mockup `.ph`. Sampul 96px (3:4) terbuka dari kiri (C1, 360ms),
@@ -27,7 +28,7 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
       </div>
       <div className="min-w-0">
         <h1 className="text-[28px] leading-9 font-bold tracking-[-0.015em] max-[600px]:text-[22px] max-[600px]:leading-[30px]">
-          {product.name[locale]}
+          {product.name[contentLocale(locale)]}
         </h1>
         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-5 text-fog">
           {product.publisher ? <span>{product.publisher}</span> : null}

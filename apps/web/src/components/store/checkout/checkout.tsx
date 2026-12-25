@@ -34,6 +34,7 @@ import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { Step } from "./step";
+import { contentLocale } from "@/i18n/config";
 
 export type PublicPromoChip = {
   code: string;
@@ -457,8 +458,8 @@ export function Checkout({
       : null;
   const nickname = check.status === "FOUND" && check.nickname ? check.nickname : null;
   const accountLabel = idText ? (nickname ? `${nickname} · ${idText}` : idText) : null;
-  const itemLabel = item ? item.name[locale] : null;
-  const methodName = methodObj ? methodObj.name[locale] : null;
+  const itemLabel = item ? item.name[contentLocale(locale)] : null;
+  const methodName = methodObj ? methodObj.name[contentLocale(locale)] : null;
 
   // ---------------------------------------------------------------- C13 & konfirmasi
   const [blink, setBlink] = useState(0);
@@ -783,9 +784,9 @@ export function Checkout({
                       −{formatMoney(promoDiscount, locale)}
                     </span>
                   </div>
-                  {appliedPromo.description[locale] ? (
+                  {appliedPromo.description[contentLocale(locale)] ? (
                     <p className="mt-0.5 text-[12px] text-fog">
-                      {appliedPromo.description[locale]}
+                      {appliedPromo.description[contentLocale(locale)]}
                     </p>
                   ) : null}
                 </div>
@@ -848,7 +849,7 @@ export function Checkout({
                           void applyPromoCode(p.code);
                         }}
                         className="border border-steel bg-carbon px-2.5 py-1 font-mono text-[12px] font-semibold text-bone transition-colors duration-[140ms] hover:border-volt hover:text-volt"
-                        title={p.description[locale]}
+                        title={p.description[contentLocale(locale)]}
                       >
                         {p.code}
                       </button>
@@ -930,7 +931,7 @@ export function Checkout({
       <ConfirmDialog
         open={confirmOpen}
         rows={[
-          { label: t("checkout.confirm.rows.game"), value: product.name[locale] },
+          { label: t("checkout.confirm.rows.game"), value: product.name[contentLocale(locale)] },
           { label: t("checkout.confirm.rows.item"), value: itemLabel ?? "–" },
           ...(accountLabel
             ? [{ label: t("checkout.confirm.rows.account"), value: accountLabel }]
@@ -956,7 +957,7 @@ export function Checkout({
           { label: t("checkout.confirm.rows.whatsapp"), value: waNorm ? `+${waNorm}` : "–" },
         ]}
         total={total}
-        terms={product.terms[locale]}
+        terms={product.terms[contentLocale(locale)]}
         needsAgreement={product.delivery === "MANUAL" || check.status !== "FOUND"}
         agreed={agreed}
         submit={submit}

@@ -12,6 +12,7 @@ import { formatDateWib } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { localizedAlternates } from "@/lib/seo";
 import { getPublicArticle } from "@/server/content/articles";
+import { contentLocale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const a = await load(slug);
   if (!a) return {};
   const t = createTranslator(locale);
-  const title = `${a.title[locale]} — ${t("brand.first")} ${t("brand.second")}`;
-  const description = a.excerpt[locale] || t("articles.subtitle");
+  const title = `${a.title[contentLocale(locale)]} — ${t("brand.first")} ${t("brand.second")}`;
+  const description = a.excerpt[contentLocale(locale)] || t("articles.subtitle");
   return {
     title,
     description,
@@ -47,7 +48,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const a = await load(slug);
   if (!a) notFound();
   const t = createTranslator(locale);
-  const paragraphs = a.body[locale].split(/\n+/).filter((p) => p.trim());
+  const paragraphs = a.body[contentLocale(locale)].split(/\n+/).filter((p) => p.trim());
 
   return (
     <main className="py-10">
@@ -65,7 +66,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
               {a.tag}
             </p>
           ) : null}
-          <h1 className="t-h1 mt-2">{a.title[locale]}</h1>
+          <h1 className="t-h1 mt-2">{a.title[contentLocale(locale)]}</h1>
           <p className="mt-2 text-[13px] text-fog">
             {t("articles.published", { date: formatDateWib(a.publishedAt, locale) })}
           </p>
@@ -77,8 +78,10 @@ export default async function ArticlePage({ params }: { params: Params }) {
               className="mt-6 aspect-[16/9] w-full border border-steel object-cover"
             />
           ) : null}
-          {a.excerpt[locale] ? (
-            <p className="mt-6 text-[17px] leading-7 font-medium">{a.excerpt[locale]}</p>
+          {a.excerpt[contentLocale(locale)] ? (
+            <p className="mt-6 text-[17px] leading-7 font-medium">
+              {a.excerpt[contentLocale(locale)]}
+            </p>
           ) : null}
           <div className="mt-4 space-y-4 text-[15px] leading-7">
             {paragraphs.map((p, i) => (
@@ -87,9 +90,9 @@ export default async function ArticlePage({ params }: { params: Params }) {
           </div>
           {a.gameSlug && a.gameName ? (
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-steel bg-carbon p-4">
-              <p className="font-semibold">{a.gameName[locale]}</p>
+              <p className="font-semibold">{a.gameName[contentLocale(locale)]}</p>
               <ButtonLink href={localePath(locale, `/topup/${a.gameSlug}`)}>
-                {t("articles.topUpCta", { game: a.gameName[locale] })}
+                {t("articles.topUpCta", { game: a.gameName[contentLocale(locale)] })}
               </ButtonLink>
             </div>
           ) : null}

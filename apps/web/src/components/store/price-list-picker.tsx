@@ -9,6 +9,7 @@ import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
 import type { PriceListGame } from "@/server/catalog/price-list";
+import { contentLocale } from "@/i18n/config";
 
 /** Pemilih game Daftar harga: daftar + pencarian (desktop), select (≤ 960px). */
 export function PriceListPicker({
@@ -26,7 +27,7 @@ export function PriceListPicker({
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (!term) return games;
-    return games.filter((g) => g.name[locale].toLowerCase().includes(term));
+    return games.filter((g) => g.name[contentLocale(locale)].toLowerCase().includes(term));
   }, [games, q, locale]);
   const href = (slug: string) => toRoute(`${localePath(locale, "/price-list")}?game=${slug}`);
 
@@ -41,7 +42,7 @@ export function PriceListPicker({
         >
           {games.map((g) => (
             <option key={g.slug} value={g.slug}>
-              {g.name[locale]}
+              {g.name[contentLocale(locale)]}
             </option>
           ))}
         </select>
@@ -75,7 +76,7 @@ export function PriceListPicker({
                     : "border-transparent text-fog hover:bg-graphite hover:text-bone",
                 )}
               >
-                {g.name[locale]}
+                {g.name[contentLocale(locale)]}
                 <span className="text-[12px] font-normal text-ash">{g.category}</span>
               </Link>
             </li>

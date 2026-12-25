@@ -19,6 +19,8 @@ const id = {
     english: "Inggris",
     toEnglish: "Switch to English",
     toIndonesian: "Ganti ke Bahasa Indonesia",
+    korean: "Bahasa Korea",
+    toKorean: "Ganti ke bahasa Korea",
     loading: "Memuat…",
     processing: "Memproses…",
     error: "Terjadi kesalahan",

@@ -14,7 +14,11 @@ export type RecentTransaction = {
 };
 
 /** Nama akun toko diutamakan; tamu memakai nickname game yang dicek; terakhir 2 digit WA. */
-export function maskBuyer(input: { userName?: string | null; nickname?: string | null; phone?: string | null }): string {
+export function maskBuyer(input: {
+  userName?: string | null;
+  nickname?: string | null;
+  phone?: string | null;
+}): string {
   const name = input.userName?.trim() || input.nickname?.trim() || "";
   return maskReviewerName(name, input.phone ?? "");
 }
@@ -24,7 +28,10 @@ export function minutesBetween(from: Date, to: Date): number {
 }
 
 /** Bucket waktu relatif: kunci i18n + nilai. */
-export function relativeAgo(minutes: number): { key: "justNow" | "minutesAgo" | "hoursAgo" | "daysAgo"; n: number } {
+export function relativeAgo(minutes: number): {
+  key: "justNow" | "minutesAgo" | "hoursAgo" | "daysAgo";
+  n: number;
+} {
   if (minutes < 1) return { key: "justNow", n: 0 };
   if (minutes < 60) return { key: "minutesAgo", n: minutes };
   if (minutes < 60 * 24) return { key: "hoursAgo", n: Math.floor(minutes / 60) };

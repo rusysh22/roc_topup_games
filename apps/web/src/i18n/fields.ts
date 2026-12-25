@@ -1,4 +1,4 @@
-import type { Locale } from "./config";
+import { contentLocale, type ContentLocale, type Locale } from "./config";
 
 /**
  * Registry field CMS — 09 §2.5. Setiap `<FormField field="model.field">` dan kolom ListPage
@@ -6,7 +6,7 @@ import type { Locale } from "./config";
  * (`model.field`) hanya muncul di tooltip, tidak pernah sebagai label.
  * Field bilingual memakai satu kunci (mis. `game.name` untuk nameId + nameEn).
  */
-type Entry = { label: Record<Locale, string>; help: Record<Locale, string> };
+type Entry = { label: Record<ContentLocale, string>; help: Record<ContentLocale, string> };
 
 const f = (idLabel: string, idHelp: string, enLabel: string, enHelp: string): Entry => ({
   label: { id: idLabel, en: enLabel },
@@ -1106,9 +1106,9 @@ export const FIELDS = {
 export type FieldKey = keyof typeof FIELDS;
 
 export function fieldLabel(key: FieldKey, locale: Locale): string {
-  return FIELDS[key].label[locale];
+  return FIELDS[key].label[contentLocale(locale)];
 }
 
 export function fieldHelp(key: FieldKey, locale: Locale): string {
-  return FIELDS[key].help[locale];
+  return FIELDS[key].help[contentLocale(locale)];
 }

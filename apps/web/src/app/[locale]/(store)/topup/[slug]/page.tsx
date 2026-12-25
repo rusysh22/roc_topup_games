@@ -9,7 +9,7 @@ import { InfoTabs } from "@/components/store/checkout/info-tabs";
 import { ProductHeader } from "@/components/store/checkout/product-header";
 import { RelatedGames } from "@/components/store/checkout/related-games";
 import { createTranslator } from "@/i18n";
-import { isLocale } from "@/i18n/config";
+import { OG_LOCALE, contentLocale, isLocale } from "@/i18n/config";
 import { localizedAlternates } from "@/lib/seo";
 import { countSavedIds, listSavedIds, MAX_GAME_IDS } from "@/server/account/game-ids";
 import { getProduct, getRelatedProducts } from "@/server/catalog/product";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const product = await loadProduct(slug, "PUBLIC");
   if (!product) return {};
   const t = createTranslator(locale);
-  const game = product.name[locale];
+  const game = product.name[contentLocale(locale)];
   const title = t("checkout.metaTitle", { game });
   const description = t("checkout.metaDescription", { game });
   return {
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     openGraph: {
       type: "website",
       siteName: "Rusydani Diamond",
-      locale: locale === "en" ? "en_US" : "id_ID",
+      locale: OG_LOCALE[locale],
       title,
       description,
       url: `/${locale}/topup/${slug}`,
@@ -160,7 +160,7 @@ export default async function TopupPage({
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name[locale],
+    name: product.name[contentLocale(locale)],
     brand: { "@type": "Brand", name: product.publisher || "Rusydani Diamond" },
     ...(product.coverUrl && { image: product.coverUrl }),
     offers: {
@@ -208,8 +208,8 @@ export default async function TopupPage({
           }}
         >
           <InfoTabs
-            howTo={product.howTo[locale]}
-            terms={product.terms[locale]}
+            howTo={product.howTo[contentLocale(locale)]}
+            terms={product.terms[contentLocale(locale)]}
             reviews={product.reviews}
             rating={product.rating}
             locale={locale}

@@ -15,9 +15,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLocale(locale)) return {};
   const page = await getPublicPage(slug);
   if (!page) return {};
-  const title = locale === "en" && page.titleEn ? page.titleEn : page.titleId;
+  const title = locale !== "id" && page.titleEn ? page.titleEn : page.titleId;
   const description =
-    locale === "en" && page.metaDescEn ? page.metaDescEn : page.metaDescId || undefined;
+    locale !== "id" && page.metaDescEn ? page.metaDescEn : page.metaDescId || undefined;
   return {
     title,
     description,

@@ -30,18 +30,28 @@ async function main() {
 
   const { rows, errors } = validateLegacyCsv(readFileSync(path.resolve(file), "utf8"));
   const totals = sumLegacy(rows);
-  console.log(`Baris valid: ${totals.users} · total saldo ${formatMoney(totals.balance, "id")} · total poin ${totals.points}`);
+  console.log(
+    `Baris valid: ${totals.users} · total saldo ${formatMoney(totals.balance, "id")} · total poin ${totals.points}`,
+  );
 
   if (errors.length > 0) {
-    console.error(`\n${errors.length} baris bermasalah — perbaiki CSV dulu, tidak ada yang ditulis:`);
-    for (const e of errors.slice(0, 50)) console.error(`  baris ${e.line} · ${e.field}: ${e.message}`);
+    console.error(
+      `\n${errors.length} baris bermasalah — perbaiki CSV dulu, tidak ada yang ditulis:`,
+    );
+    for (const e of errors.slice(0, 50))
+      console.error(`  baris ${e.line} · ${e.field}: ${e.message}`);
     process.exit(1);
   }
 
   const { results, reconciliation } = await importLegacyUsers(rows, { apply });
-  const count = (key: "user" | "balance" | "points", value: string) => results.filter((r) => r[key] === value).length;
+  const count = (key: "user" | "balance" | "points", value: string) =>
+    results.filter((r) => r[key] === value).length;
 
-  console.log(apply ? "\nMODE: APPLY (ditulis ke database)" : "\nMODE: DRY-RUN (tidak ada yang ditulis; tambah --apply untuk menjalankan)");
+  console.log(
+    apply
+      ? "\nMODE: APPLY (ditulis ke database)"
+      : "\nMODE: DRY-RUN (tidak ada yang ditulis; tambah --apply untuk menjalankan)",
+  );
   console.log(
     apply
       ? `Pengguna dibuat ${count("user", "created")} · sudah ada ${count("user", "existing")} · saldo dikredit ${count("balance", "credited")} (sudah sebelumnya ${count("balance", "already")}) · poin dikredit ${count("points", "credited")} (sudah ${count("points", "already")})`
@@ -52,17 +62,30 @@ async function main() {
     const r = reconciliation;
     console.log("\nREKONSILIASI (CSV vs ledger)");
     console.log(`  Pengguna   ${r.csv.users} vs ${r.ledger.users}`);
-    console.log(`  Saldo      ${formatMoney(r.csv.balance, "id")} vs ${formatMoney(r.ledger.balance, "id")}`);
+    console.log(
+      `  Saldo      ${formatMoney(r.csv.balance, "id")} vs ${formatMoney(r.ledger.balance, "id")}`,
+    );
     console.log(`  Poin       ${r.csv.points} vs ${r.ledger.points}`);
-    console.log(r.matches ? "  COCOK — siap ditandatangani Klien (Lampiran G)." : "  TIDAK COCOK — periksa laporan sebelum membuka toko.");
+    console.log(
+      r.matches
+        ? "  COCOK — siap ditandatangani Klien (Lampiran G)."
+        : "  TIDAK COCOK — periksa laporan sebelum membuka toko.",
+    );
   }
 
   const outDir = path.resolve(".data/migration");
   mkdirSync(outDir, { recursive: true });
-  const out = path.join(outDir, `legacy-${apply ? "apply" : "dryrun"}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  const out = path.join(
+    outDir,
+    `legacy-${apply ? "apply" : "dryrun"}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
+  );
   writeFileSync(
     out,
-    JSON.stringify({ apply, totals, results, reconciliation }, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2),
+    JSON.stringify(
+      { apply, totals, results, reconciliation },
+      (_k, v) => (typeof v === "bigint" ? v.toString() : v),
+      2,
+    ),
   );
   console.log(`\nLaporan: ${out}`);
   process.exit(reconciliation && !reconciliation.matches ? 1 : 0);

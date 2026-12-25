@@ -7,11 +7,11 @@ import { localePath, toRoute } from "@/lib/routes";
 import { currentUser } from "@/server/user-session";
 
 import { signUpAction } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "en" ? "Sign up" : "Daftar", robots: { index: false } };
+  return { title: authTitle(locale, "signUp"), robots: { index: false } };
 }
 
 export default async function SignUpPage(props: AuthPageProps) {

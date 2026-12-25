@@ -7,7 +7,7 @@ import { checkOrderRateLimits } from "../../apps/web/src/server/orders/rate-limi
 import { resetRateLimits } from "../../apps/web/src/server/rate-limit";
 
 describe("Batch 11 — SEO helpers & order rate limits", () => {
-  it("builds canonical and hreflang alternates for id/en", () => {
+  it("builds canonical and hreflang alternates for id/en/ko", () => {
     const prodEnv = { APP_URL: "https://rusydanidiamond.id/" } as unknown as NodeJS.ProcessEnv;
     expect(siteBaseUrl(prodEnv)).toBe("https://rusydanidiamond.id");
 
@@ -16,6 +16,7 @@ describe("Batch 11 — SEO helpers & order rate limits", () => {
       languages: {
         id: "/id/topup/arena-legends",
         en: "/en/topup/arena-legends",
+        ko: "/ko/topup/arena-legends",
         "x-default": "/id/topup/arena-legends",
       },
     });

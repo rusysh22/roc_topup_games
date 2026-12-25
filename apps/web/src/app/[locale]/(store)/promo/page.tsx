@@ -15,6 +15,7 @@ import { localePath } from "@/lib/routes";
 import { localizedAlternates } from "@/lib/seo";
 import { listActiveFlashSales } from "@/server/promo/flash-sale";
 import { listPublicPromos } from "@/server/promo/promo";
+import { contentLocale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -80,9 +81,11 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
                       href={localePath(locale, `topup/${item.gameSlug}`)}
                       className="in group block p-4"
                     >
-                      <span className="block text-[13px] text-fog">{item.gameName[locale]}</span>
+                      <span className="block text-[13px] text-fog">
+                        {item.gameName[contentLocale(locale)]}
+                      </span>
                       <span className="mt-0.5 block font-semibold transition-colors group-hover:text-volt">
-                        {item.skuName[locale]}
+                        {item.skuName[contentLocale(locale)]}
                       </span>
                       <span className="mt-2 flex flex-wrap items-baseline gap-2 text-[18px] font-bold">
                         {formatMoney(item.price, locale)}
@@ -127,7 +130,7 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {promos.map((p) => {
-                const desc = locale === "en" && p.descriptionEn ? p.descriptionEn : p.descriptionId;
+                const desc = locale !== "id" && p.descriptionEn ? p.descriptionEn : p.descriptionId;
                 const badgeText =
                   p.type === "PERCENT"
                     ? `-${Number(p.value) / 100}%`

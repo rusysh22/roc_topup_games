@@ -1,4 +1,4 @@
-import type { Locale } from "./config";
+import { contentLocale, type ContentLocale, type Locale } from "./config";
 
 /**
  * Registry kode — 09 §6. Setiap enum yang tampil di UI lewat sini: label + bantuan ID/EN +
@@ -8,8 +8,8 @@ import type { Locale } from "./config";
  */
 export type CodeTone = "volt" | "peach" | "bone" | "fog";
 type Entry = {
-  label: Record<Locale, string>;
-  help: Record<Locale, string>;
+  label: Record<ContentLocale, string>;
+  help: Record<ContentLocale, string>;
   tone: CodeTone;
   pulse?: boolean;
 };
@@ -318,7 +318,7 @@ export function codeEntry(domain: CodeDomain, code: string): Entry {
 }
 
 export function codeLabel(domain: CodeDomain, code: string, locale: Locale): string {
-  return codeEntry(domain, code).label[locale];
+  return codeEntry(domain, code).label[contentLocale(locale)];
 }
 
 export function codeOptions(
@@ -327,6 +327,6 @@ export function codeOptions(
 ): { value: string; label: string }[] {
   return Object.entries(CODES[domain] as Record<string, Entry>).map(([value, e]) => ({
     value,
-    label: e.label[locale],
+    label: e.label[contentLocale(locale)],
   }));
 }

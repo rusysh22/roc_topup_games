@@ -12,6 +12,7 @@ import {
 } from "@/lib/checkout/totals";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Langkah 3 — metode pembayaran (02 CHK-11…13), mockup `.pg` / `.po`. Grup akordeon
@@ -80,7 +81,7 @@ export function PaymentGroups({
               >
                 {group === "BALANCE" && walletInfo
                   ? formatMoney(walletInfo.balance, locale)
-                  : list.map((m) => logoText(m.name[locale])).join(" · ")}
+                  : list.map((m) => logoText(m.name[contentLocale(locale)])).join(" · ")}
               </span>
               <ChevronDown
                 size={18}
@@ -182,10 +183,10 @@ function PayOption({
             selected ? "border-bone text-bone" : "border-steel text-fog",
           )}
         >
-          {logoText(method.name[locale])}
+          {logoText(method.name[contentLocale(locale)])}
         </span>
       )}
-      <span className="min-w-0 truncate font-medium">{method.name[locale]}</span>
+      <span className="min-w-0 truncate font-medium">{method.name[contentLocale(locale)]}</span>
       <span className="num ml-auto flex-none text-right font-semibold">
         {blocked ? (
           <span className="text-[13px] leading-5 font-normal text-peach">

@@ -2,7 +2,7 @@ import { ArrowRight, Newspaper } from "lucide-react";
 import Link from "next/link";
 
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { formatDateWib } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import type { ArticleCard as ArticleCardData } from "@/server/content/articles";
@@ -40,11 +40,11 @@ export function ArticleCard({ item, locale }: { item: ArticleCardData; locale: L
       </span>
       <span className="flex flex-1 flex-col gap-1 p-3.5">
         <span className="line-clamp-2 font-semibold transition-colors group-hover:text-volt">
-          {item.title[locale]}
+          {item.title[contentLocale(locale)]}
         </span>
         <span className="mt-auto flex items-center gap-1 pt-1 text-[13px] text-fog">
           {item.gameName
-            ? t("articles.topUpCta", { game: item.gameName[locale] })
+            ? t("articles.topUpCta", { game: item.gameName[contentLocale(locale)] })
             : t("articles.readMore")}
           <ArrowRight size={14} aria-hidden="true" />
         </span>

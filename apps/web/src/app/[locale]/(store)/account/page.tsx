@@ -18,6 +18,7 @@ import { requireUser } from "@/server/user-session";
 import { getWalletBalance } from "@/server/wallet/ledger";
 
 import { markNotificationsReadAction } from "./actions";
+import { contentLocale } from "@/i18n/config";
 
 export default async function AccountOverviewPage({
   params,
@@ -188,7 +189,7 @@ export default async function AccountOverviewPage({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{entry.label}</span>
                     <span className="block truncate text-[13px] leading-5 text-fog">
-                      {entry.game.name[locale]}
+                      {entry.game.name[contentLocale(locale)]}
                     </span>
                   </span>
                 </Link>

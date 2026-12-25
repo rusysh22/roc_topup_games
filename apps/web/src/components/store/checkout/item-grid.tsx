@@ -8,6 +8,7 @@ import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
 
 import { SubTabs } from "./sub-tabs";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
@@ -38,7 +39,7 @@ export function ItemGrid({
     <div>
       {groups.length > 1 ? (
         <SubTabs
-          items={groups.map((g) => ({ value: g.id, label: g.name[locale] }))}
+          items={groups.map((g) => ({ value: g.id, label: g.name[contentLocale(locale)] }))}
           value={group.id}
           onValueChange={onGroupChange}
           label={t("checkout.item.groups")}
@@ -143,11 +144,11 @@ function ItemCard({
         <span className="flex items-center gap-2.5 pr-14 max-[600px]:pr-0">
           <span aria-hidden="true" className={cx("gem", qty > 300 && "many")} />
           <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
-            {qty > 1 ? formatInteger(qty, locale) : item.name[locale]}
+            {qty > 1 ? formatInteger(qty, locale) : item.name[contentLocale(locale)]}
           </span>
         </span>
         <span className="text-[12px] leading-4 text-fog">
-          {qty > 1 ? (bonusLabel ?? item.name[locale]) : " "}
+          {qty > 1 ? (bonusLabel ?? item.name[contentLocale(locale)]) : " "}
         </span>
         <span className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2.5">
           <span className={cx("num font-semibold", hasDiscount && "text-peach")}>

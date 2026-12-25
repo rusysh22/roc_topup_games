@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { NotificationChannel, NotificationStatus } from "@/generated/prisma/enums";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { maskPhone } from "@/lib/orders/rules";
 
 import { db, type Tx } from "../db";
@@ -47,7 +47,7 @@ export async function enqueueNotificationTx(
         userId: input.userId ?? null,
         phone: input.phone ?? "",
         email: input.email ?? "",
-        locale: input.locale === "en" ? "en" : "id",
+        locale: contentLocale(input.locale),
         vars: input.vars,
       },
       runAt: input.runAt ?? new Date(),
@@ -138,7 +138,7 @@ export async function dispatchNotificationPayload(
   const event = typeof payload.event === "string" ? payload.event : "";
   if (!event) return { sent: 0, notConfigured: 0, failed: 0 };
 
-  const locale: Locale = payload.locale === "en" ? "en" : "id";
+  const locale: Locale = contentLocale(typeof payload.locale === "string" ? payload.locale : null);
   const orderId = typeof payload.orderId === "string" ? payload.orderId : null;
   let userId = typeof payload.userId === "string" ? payload.userId : null;
   let phone = typeof payload.phone === "string" ? payload.phone : "";
@@ -255,8 +255,14 @@ export async function runPaymentReminders(
         locale: o.locale,
         vars: {
           invoice: o.invoice,
-          game: (o.locale === "en" && line?.gameNameEn ? line.gameNameEn : line?.gameNameId) ?? "",
-          item: (o.locale === "en" && line?.skuNameEn ? line.skuNameEn : line?.skuNameId) ?? "",
+          game:
+            (contentLocale(o.locale) === "en" && line?.gameNameEn
+              ? line.gameNameEn
+              : line?.gameNameId) ?? "",
+          item:
+            (contentLocale(o.locale) === "en" && line?.skuNameEn
+              ? line.skuNameEn
+              : line?.skuNameId) ?? "",
           total: `Rp ${o.total.toString()}`,
         },
       },

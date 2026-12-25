@@ -1,6 +1,6 @@
 import type { AuditLog } from "@/generated/prisma/client";
 import { createTranslator } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { FIELDS, type FieldKey } from "@/i18n/fields";
 import { formatDateTimeWib } from "@/lib/format";
 
@@ -56,7 +56,7 @@ function changedLabels(entity: string, before: unknown, after: unknown, locale: 
     if (key === "prices") candidates.push("sku.pricePublic");
     if (key === "suppliers") candidates.push("sku.costPrice");
     const hit = candidates.find((c) => c in FIELDS) as FieldKey | undefined;
-    if (hit) labels.add(FIELDS[hit].label[locale]);
+    if (hit) labels.add(FIELDS[hit].label[contentLocale(locale)]);
   }
   return [...labels];
 }

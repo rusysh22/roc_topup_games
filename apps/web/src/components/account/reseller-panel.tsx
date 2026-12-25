@@ -15,6 +15,7 @@ import { localePath } from "@/lib/routes";
 
 import type { SerializedPayMethod } from "./balance-panel";
 import { Panel, SectionHeader } from "./parts";
+import { contentLocale } from "@/i18n/config";
 
 export type ResellerAppView = {
   id: string;
@@ -257,7 +258,7 @@ export function ResellerPanel({
                     </option>
                     {methods.map((m) => (
                       <option key={m.code} value={m.code}>
-                        {m.name[locale]}
+                        {m.name[contentLocale(locale)]}
                       </option>
                     ))}
                   </select>

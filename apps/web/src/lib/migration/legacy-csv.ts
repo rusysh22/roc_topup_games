@@ -26,7 +26,15 @@ export type LegacyUserRow = {
 
 export type LegacyRowError = { line: number; field: string; message: string };
 
-export const LEGACY_HEADERS = ["legacy_id", "name", "email", "phone", "balance", "points", "tier"] as const;
+export const LEGACY_HEADERS = [
+  "legacy_id",
+  "name",
+  "email",
+  "phone",
+  "balance",
+  "points",
+  "tier",
+] as const;
 
 /** Parser CSV RFC 4180 sederhana: kutip ganda, kutip ganda ganda sebagai escape, CRLF/LF. */
 export function parseCsv(text: string): string[][] {
@@ -81,16 +89,21 @@ export function normalizePhone(raw: string): string | null {
   return e164.length >= 9 && e164.length <= 15 ? e164 : null;
 }
 
-export function validateLegacyCsv(text: string): { rows: LegacyUserRow[]; errors: LegacyRowError[] } {
+export function validateLegacyCsv(text: string): {
+  rows: LegacyUserRow[];
+  errors: LegacyRowError[];
+} {
   const table = parseCsv(text);
   const errors: LegacyRowError[] = [];
   const rows: LegacyUserRow[] = [];
-  if (table.length === 0) return { rows, errors: [{ line: 1, field: "file", message: "File kosong" }] };
+  if (table.length === 0)
+    return { rows, errors: [{ line: 1, field: "file", message: "File kosong" }] };
 
   const header = table[0]!.map((h) => h.trim().toLowerCase());
   const col = (name: (typeof LEGACY_HEADERS)[number]) => header.indexOf(name);
   for (const required of ["legacy_id", "email"] as const) {
-    if (col(required) < 0) errors.push({ line: 1, field: required, message: `Kolom "${required}" tidak ada` });
+    if (col(required) < 0)
+      errors.push({ line: 1, field: required, message: `Kolom "${required}" tidak ada` });
   }
   if (errors.length > 0) return { rows, errors };
 
@@ -107,7 +120,8 @@ export function validateLegacyCsv(text: string): { rows: LegacyUserRow[]; errors
     const before = errors.length;
 
     const legacyId = get("legacy_id");
-    if (!/^[A-Za-z0-9_.:-]{1,64}$/.test(legacyId)) fail("legacy_id", "Wajib, maks 64 karakter huruf/angka/_.:-");
+    if (!/^[A-Za-z0-9_.:-]{1,64}$/.test(legacyId))
+      fail("legacy_id", "Wajib, maks 64 karakter huruf/angka/_.:-");
     else if (seenIds.has(legacyId)) fail("legacy_id", "Duplikat di file");
 
     const email = get("email").toLowerCase();
@@ -118,7 +132,8 @@ export function validateLegacyCsv(text: string): { rows: LegacyUserRow[]; errors
     if (phone === null) fail("phone", "Nomor tidak valid");
 
     const rawBalance = get("balance") || "0";
-    if (!/^\d{1,15}$/.test(rawBalance)) fail("balance", "Saldo harus angka bulat Rupiah tanpa pemisah");
+    if (!/^\d{1,15}$/.test(rawBalance))
+      fail("balance", "Saldo harus angka bulat Rupiah tanpa pemisah");
 
     const rawPoints = get("points") || "0";
     if (!/^\d{1,9}$/.test(rawPoints)) fail("points", "Poin harus bilangan bulat ≥ 0");
@@ -149,7 +164,11 @@ export function validateLegacyCsv(text: string): { rows: LegacyUserRow[]; errors
   return { rows, errors };
 }
 
-export function sumLegacy(rows: readonly LegacyUserRow[]): { users: number; balance: bigint; points: number } {
+export function sumLegacy(rows: readonly LegacyUserRow[]): {
+  users: number;
+  balance: bigint;
+  points: number;
+} {
   let balance = 0n;
   let points = 0;
   for (const r of rows) {

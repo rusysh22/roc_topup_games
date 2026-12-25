@@ -4,11 +4,11 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { ForgotForm } from "@/components/auth/auth-forms";
 
 import { forgotPasswordAction } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "en" ? "Forgot password" : "Lupa password", robots: { index: false } };
+  return { title: authTitle(locale, "forgot"), robots: { index: false } };
 }
 
 export default async function ForgotPage(props: AuthPageProps) {

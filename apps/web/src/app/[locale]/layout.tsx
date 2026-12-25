@@ -8,7 +8,7 @@ import "@fontsource/jetbrains-mono/500.css";
 
 import { ToastProvider } from "@/components/ui/toast";
 import { createTranslator } from "@/i18n";
-import { LOCALES, isLocale } from "@/i18n/config";
+import { LOCALES, OG_LOCALE, isLocale } from "@/i18n/config";
 import { localizedAlternates, siteBaseUrl } from "@/lib/seo";
 import "@/styles/globals.css";
 
@@ -39,7 +39,7 @@ export async function generateMetadata({
     openGraph: {
       type: "website",
       siteName: "Rusydani Diamond",
-      locale: locale === "en" ? "en_US" : "id_ID",
+      locale: OG_LOCALE[locale],
       title,
       description,
       url: `/${locale}`,

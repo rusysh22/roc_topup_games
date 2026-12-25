@@ -9,6 +9,7 @@ import { createTranslator, type Locale } from "@/i18n";
 import type { FieldError } from "@/lib/checkout/account";
 import { cx } from "@/lib/cx";
 import type { CheckoutField } from "@/server/catalog/product";
+import { contentLocale } from "@/i18n/config";
 
 /**
  * Langkah 1 — data akun (02 CHK-01…03). Field dari skema CMS, validasi saat blur (CHK-02).
@@ -95,7 +96,9 @@ export function AccountStep({
 
   const errorFor = (f: CheckoutField) => {
     const err = touched[f.key] ? errors[f.key] : undefined;
-    return err ? t(`checkout.account.errors.${err}`, { label: f.label[locale] }) : undefined;
+    return err
+      ? t(`checkout.account.errors.${err}`, { label: f.label[contentLocale(locale)] })
+      : undefined;
   };
 
   let status: { text: string; tone: "fog" | "peach" } | null = null;
@@ -120,7 +123,7 @@ export function AccountStep({
         )}
       >
         {fields.map((f, index) => {
-          const label = f.label[locale];
+          const label = f.label[contentLocale(locale)];
           const error = errorFor(f);
           if (f.type === "select") {
             const id = `acc-${f.key}`;

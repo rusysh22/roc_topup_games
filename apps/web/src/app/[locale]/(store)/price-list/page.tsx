@@ -15,6 +15,7 @@ import { localizedAlternates } from "@/lib/seo";
 import { getGamePriceList, listPriceListGames } from "@/server/catalog/price-list";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/user-session";
+import { contentLocale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export default async function PriceListPage({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-steel px-4 py-3">
                 <div>
                   <h2 id="pl-game" className="t-h3">
-                    {list.name[locale]}
+                    {list.name[contentLocale(locale)]}
                   </h2>
                   <p className="text-[13px] text-fog">
                     {t("priceList.yourTier", { tier: t(`priceList.tiers.${viewerTier}`) })}
@@ -120,10 +121,10 @@ export default async function PriceListPage({
                     {list.rows.map((r) => (
                       <tr key={r.code} className="border-b border-steel last:border-b-0">
                         <th scope="row" className="px-4 py-2.5 text-left font-medium">
-                          {r.name[locale]}
-                          {r.group[locale] ? (
+                          {r.name[contentLocale(locale)]}
+                          {r.group[contentLocale(locale)] ? (
                             <span className="block text-[12px] font-normal text-fog">
-                              {r.group[locale]}
+                              {r.group[contentLocale(locale)]}
                             </span>
                           ) : null}
                         </th>

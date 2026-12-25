@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type ContentLocale, type Locale } from "@/i18n/config";
 
 /**
  * Bentuk data tampilan storefront. Batch 01 diisi fixture; mulai Batch 02 dipetakan dari
@@ -6,14 +6,20 @@ import type { Locale } from "@/i18n/config";
  * Uang = bigint Rupiah.
  */
 
-export type L10n = Record<Locale, string>;
+/** Teks konten DB dwibahasa. Locale `ko` membaca `en` — pakai `text(l10n, locale)`. */
+export type L10n = Record<ContentLocale, string>;
+
+/** Ambil teks konten untuk locale UI (`ko` → `en`). */
+export function text<T>(value: Record<ContentLocale, T>, locale: Locale): T {
+  return value[contentLocale(locale)];
+}
 export type ArtIndex = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type Banner = {
   id: string;
   tag: L10n;
   /** Judul dipecah: [sebelum, kata aksen hijau, sesudah] — maks satu aksen (07 §2). */
-  title: Record<Locale, readonly [string, string, string]>;
+  title: Record<ContentLocale, readonly [string, string, string]>;
   cta: L10n;
   href: string;
   /** Angka besar bergaris di kanan bawah banner, mis. "-20%". */
@@ -62,5 +68,5 @@ export type TrustData = {
 
 /** Nama tampil sesuai locale dengan fallback ke ID (I18N-03). */
 export function localized(locale: Locale, id: string, en: string | undefined): string {
-  return locale === "en" && en ? en : id;
+  return contentLocale(locale) === "en" && en ? en : id;
 }

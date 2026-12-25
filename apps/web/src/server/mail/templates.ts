@@ -3,7 +3,8 @@
  * Teks sederhana + HTML minimal (tanpa gambar/tracking). Warna literal dari design/tokens.css
  * karena klien email tidak membaca CSS variable: --void #0A0B0A, --bone #F2F5EF, --volt #39FF7A.
  */
-import type { Locale } from "@/i18n/config";
+// Relatif (bukan alias): modul murni ini dimuat langsung oleh tes unit.
+import { contentLocale, type Locale } from "../../i18n/config";
 
 import type { MailMessage } from "./transport";
 
@@ -63,7 +64,7 @@ export function otpMail(input: {
   locale: Locale;
   minutes: number;
 }): MailMessage {
-  const c = COPY[input.locale];
+  const c = COPY[contentLocale(input.locale)];
   const vars = { otp: input.otp, minutes: input.minutes };
   const subject = fill(c.subject[input.purpose], vars);
   const lines = [
@@ -113,13 +114,13 @@ export function cmsInviteMail(input: {
   link: string;
   locale: Locale;
 }): MailMessage {
-  const c = INVITE[input.locale];
+  const c = INVITE[contentLocale(input.locale)];
   const vars = { inviter: input.inviter, role: input.role };
   const intro = fill(c.intro, vars);
-  const text = `${COPY[input.locale].brand}\n\n${intro}\n\n${c.steps}\n${input.link}\n\n${c.ignore}\n`;
+  const text = `${COPY[contentLocale(input.locale)].brand}\n\n${intro}\n\n${c.steps}\n${input.link}\n\n${c.ignore}\n`;
   const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0A0B0A;color:#F2F5EF;font-family:Lexend,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
-<p style="margin:0 0 24px;font-weight:700;font-size:18px">${COPY[input.locale].brand}</p>
+<p style="margin:0 0 24px;font-weight:700;font-size:18px">${COPY[contentLocale(input.locale)].brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(intro)}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.steps)}</p>
 <p style="margin:0 0 24px;font-size:15px"><a href="${escapeHtml(input.link)}" style="color:#39FF7A">${escapeHtml(input.link)}</a></p>

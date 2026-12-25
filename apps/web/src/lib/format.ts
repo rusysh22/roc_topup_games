@@ -2,15 +2,15 @@ import type { Locale } from "@/i18n/config";
 
 /**
  * Format angka & uang — 02_PRD I18N-04.
- *   id: `Rp 12.500`   ·  en: `IDR 12,500`
+ *   id: `Rp 12.500`   ·  en/ko: `IDR 12,500`
  *
  * Uang selalu `bigint` Rupiah (04 DON'T #1), jadi tidak ada float di sini.
  * Pengelompokan ribuan ditulis manual (bukan Intl) supaya keluaran server dan
  * browser identik byte-per-byte → tidak ada hydration mismatch antar ICU.
  */
 
-const GROUP: Record<Locale, string> = { id: ".", en: "," };
-const DECIMAL: Record<Locale, string> = { id: ",", en: "." };
+const GROUP: Record<Locale, string> = { id: ".", en: ",", ko: "," };
+const DECIMAL: Record<Locale, string> = { id: ",", en: ".", ko: "." };
 
 function groupDigits(digits: string, separator: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
@@ -87,11 +87,15 @@ export function fromWibInputValue(value: string): string {
 const MONTHS: Record<Locale, readonly string[]> = {
   id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  ko: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
 };
 
-/** Tanggal WIB singkat untuk storefront: `11 Des 2026` / `11 Dec 2026` (tanpa Intl). */
+/** Tanggal WIB singkat untuk storefront: `11 Des 2026` / `11 Dec 2026` / `2026년 12월 11일`. */
 export function formatDateWib(date: Date, locale: Locale): string {
   const d = new Date(date.getTime() + WIB_OFFSET_MS);
+  if (locale === "ko") {
+    return `${d.getUTCFullYear()}년 ${MONTHS.ko[d.getUTCMonth()]} ${d.getUTCDate()}일`;
+  }
   return `${d.getUTCDate()} ${MONTHS[locale][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 

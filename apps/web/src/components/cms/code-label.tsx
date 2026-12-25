@@ -1,5 +1,5 @@
 import { codeEntry, type CodeDomain } from "@/i18n/codes";
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 
 const TONE = {
@@ -27,7 +27,7 @@ export function CodeLabel({
   className?: string;
 }) {
   const entry = codeEntry(domain, code);
-  const help = entry.help[locale];
+  const help = entry.help[contentLocale(locale)];
   return (
     <span
       title={help ? `${help} · ${code}` : code}
@@ -43,7 +43,7 @@ export function CodeLabel({
           className="size-1.5 bg-current animate-[pulse_1.4s_ease-in-out_infinite]"
         />
       ) : null}
-      {entry.label[locale]}
+      {entry.label[contentLocale(locale)]}
     </span>
   );
 }

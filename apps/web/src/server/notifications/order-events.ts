@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Locale } from "@/i18n/config";
+import { contentLocale, type Locale } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
 
 import type { Tx } from "../db";
@@ -59,7 +59,7 @@ export async function enqueueOrderNotificationTx(
   });
   if (!order) return;
 
-  const locale: Locale = order.locale === "en" ? "en" : "id";
+  const locale: Locale = contentLocale(order.locale);
   const line = order.lines[0];
   const game = (locale === "en" && line?.gameNameEn ? line.gameNameEn : line?.gameNameId) ?? "";
   const item = (locale === "en" && line?.skuNameEn ? line.skuNameEn : line?.skuNameId) ?? "";
@@ -108,7 +108,7 @@ export async function enqueueWalletNotificationTx(
     select: { id: true, email: true, phone: true, locale: true },
   });
   if (!user) return;
-  const locale: Locale = user.locale === "en" ? "en" : "id";
+  const locale: Locale = contentLocale(user.locale);
   await enqueueNotificationTx(tx, {
     jobKey: input.jobKey,
     event: "WALLET_MOVEMENT",

@@ -6,12 +6,12 @@ import { ResetForm } from "@/components/auth/auth-forms";
 import { localePath } from "@/lib/routes";
 
 import { resetPasswordAction } from "../actions";
-import { readAuthPage, type AuthPageProps } from "../page-utils";
+import { type AuthPageProps, authTitle, readAuthPage } from "../page-utils";
 
 export async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
   const { locale } = await params;
   return {
-    title: locale === "en" ? "Set a new password" : "Buat password baru",
+    title: authTitle(locale, "reset"),
     robots: { index: false },
   };
 }

@@ -7,7 +7,9 @@ import { maskBuyer, minutesBetween, relativeAgo } from "../../apps/web/src/lib/r
 
 describe("transaksi terbaru: masker pembeli", () => {
   it("memakai nama akun toko dan menyamarkannya", () => {
-    expect(maskBuyer({ userName: "Aditya Pratama", nickname: "DaniGG", phone: "6281234567890" })).toBe("Ad***a");
+    expect(
+      maskBuyer({ userName: "Aditya Pratama", nickname: "DaniGG", phone: "6281234567890" }),
+    ).toBe("Ad***a");
   });
 
   it("tamu memakai nickname game bila nama akun kosong", () => {
@@ -45,8 +47,18 @@ describe("live chat (Chatwoot)", () => {
   it("nonaktif bila env kosong atau tidak valid", () => {
     expect(resolveLiveChat({})).toBeNull();
     expect(resolveLiveChat({ CHATWOOT_BASE_URL: "https://chat.example.com" })).toBeNull();
-    expect(resolveLiveChat({ CHATWOOT_BASE_URL: "http://chat.example.com", CHATWOOT_WEBSITE_TOKEN: "abcdEFGH1234" })).toBeNull();
-    expect(resolveLiveChat({ CHATWOOT_BASE_URL: "https://chat.example.com", CHATWOOT_WEBSITE_TOKEN: "bad token!" })).toBeNull();
+    expect(
+      resolveLiveChat({
+        CHATWOOT_BASE_URL: "http://chat.example.com",
+        CHATWOOT_WEBSITE_TOKEN: "abcdEFGH1234",
+      }),
+    ).toBeNull();
+    expect(
+      resolveLiveChat({
+        CHATWOOT_BASE_URL: "https://chat.example.com",
+        CHATWOOT_WEBSITE_TOKEN: "bad token!",
+      }),
+    ).toBeNull();
     expect(liveChatCsp(null)).toEqual({ script: "", connect: "", frame: "", img: "" });
   });
 
@@ -55,7 +67,11 @@ describe("live chat (Chatwoot)", () => {
       CHATWOOT_BASE_URL: "https://chat.example.com/some/path",
       CHATWOOT_WEBSITE_TOKEN: "abcdEFGH1234",
     });
-    expect(cfg).toEqual({ provider: "chatwoot", baseUrl: "https://chat.example.com", websiteToken: "abcdEFGH1234" });
+    expect(cfg).toEqual({
+      provider: "chatwoot",
+      baseUrl: "https://chat.example.com",
+      websiteToken: "abcdEFGH1234",
+    });
     const csp = liveChatCsp(cfg);
     expect(csp.script).toBe(" https://chat.example.com");
     expect(csp.connect).toBe(" https://chat.example.com wss://chat.example.com");

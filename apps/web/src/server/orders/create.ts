@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
+import type { Locale } from "@/i18n/config";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PriceTier } from "@/generated/prisma/enums";
 import { validateAccount, type AccountFieldRule } from "@/lib/checkout/account";
@@ -57,7 +58,7 @@ export type CreateOrderInput = {
   account: Record<string, unknown>;
   whatsapp: string;
   email?: string;
-  locale: "id" | "en";
+  locale: Locale;
   idempotencyKey: string;
   ip: string;
   userId?: string;
