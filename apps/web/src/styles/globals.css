@@ -405,51 +405,50 @@ body {
   }
 }
 
-/* Pita bonus kartu sempit (R12): kata "BONUS" & status bergantian, geser kiri ↔ kanan.
-   Kedua kata menumpuk di satu sel grid sehingga lebar pita tetap (tidak melompat). */
-.ribbon-word-a {
-  animation: ribbon-a 5s var(--ease-out) infinite;
+/* Pita label kartu sempit (R12): kata berganti, arah geser bergantian.
+   r = kata baru masuk dari kanan (lama keluar ke kiri); l = sebaliknya. */
+.ribbon-in-r {
+  animation: ribbon-in-r 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.ribbon-word-b {
-  transform: translateX(100%);
-  animation: ribbon-b 5s var(--ease-out) infinite;
+.ribbon-out-r {
+  animation: ribbon-out-r 420ms cubic-bezier(0.4, 0, 1, 1) both;
 }
-@keyframes ribbon-a {
-  0%,
-  42% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-100%);
-  }
-  50.01%,
-  92% {
-    transform: translateX(100%);
-  }
-  100% {
-    transform: translateX(0);
-  }
+.ribbon-in-l {
+  animation: ribbon-in-l 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes ribbon-b {
-  0%,
-  42% {
-    transform: translateX(100%);
+.ribbon-out-l {
+  animation: ribbon-out-l 420ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes ribbon-in-r {
+  from {
+    opacity: 0;
+    transform: translateX(70%);
   }
-  50%,
-  92% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-100%);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ribbon-word-a {
-    animation: none;
+@keyframes ribbon-out-r {
+  to {
+    opacity: 0;
+    transform: translateX(-70%);
   }
-  .ribbon-word-b {
-    animation: none;
-    visibility: hidden;
+}
+@keyframes ribbon-in-l {
+  from {
+    opacity: 0;
+    transform: translateX(-70%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ribbon-out-l {
+  to {
+    opacity: 0;
+    transform: translateX(70%);
   }
 }
 

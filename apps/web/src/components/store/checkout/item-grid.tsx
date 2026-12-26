@@ -3,7 +3,7 @@
 import { Check, Flame, Zap } from "lucide-react";
 
 import { PriceChip } from "@/components/ui/meta";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -158,16 +158,30 @@ function ItemCard({
   const hasDiscount = Boolean(item.compareAtPrice && item.compareAtPrice > item.price);
   const pct = hasDiscount ? discountPercent(item.price, item.compareAtPrice!) : 0;
   const status = item.flashSale ? flashLabel : item.bestSeller ? bestLabel : null;
+  const narrowWords: RibbonWord[] = [
+    ...(bonusRibbon ? [{ text: bonusWord, className: "bg-gold text-gold-ink" }] : []),
+    ...(item.flashSale ? [{ text: flashLabel, className: "bg-peach text-void" }] : []),
+    ...(item.bestSeller ? [{ text: bestLabel, className: "bg-volt text-volt-ink" }] : []),
+    ...(item.tag
+      ? [
+          {
+            text: item.tag[contentLocale(locale)],
+            className: "bg-carbon text-gold ring-1 ring-gold/60 ring-inset",
+          },
+        ]
+      : []),
+  ];
   return (
     // Feedback R11: tag status (Terlaris / Flash / tag CMS) jadi tab di tepi atas, DI LUAR kartu,
     // sehingga tidak pernah bertabrakan dengan pita bonus di pojok kiri dalam kartu.
-    // R12 rev 2: kartu sempit (< 200px, container query — HP) → status menyatu dengan pita bonus
-    // di pojok kiri: [+8 BONUS][api]. Tanpa pita bonus, status tampil lengkap di sana.
+    // R12 rev 3: kartu sempit (< 200px, container query — HP) → semua label (bonus, promo/flash,
+    // terlaris, tag CMS) jadi SATU pita di pojok kiri: "+8" & ikon diam, kata di tengah berganti
+    // dengan arah geser bergantian (lihat `NarrowRibbon`). Desktop tetap: pita bonus + tab kanan.
     <div className="card-in @container relative pt-2" style={{ "--i": index } as CSSProperties}>
       {item.tag || status ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-2 z-20 flex gap-1"
+          className="pointer-events-none absolute top-0 right-2 z-20 hidden gap-1 @[200px]:flex"
         >
           {item.tag ? (
             <span
@@ -181,7 +195,7 @@ function ItemCard({
             <span
               data-testid="item-status"
               className={cx(
-                "t-micro tag-shine hidden h-[18px] items-center gap-1 px-1.5 @[200px]:inline-flex",
+                "t-micro tag-shine inline-flex h-[18px] items-center gap-1 px-1.5",
                 item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
               )}
             >
@@ -226,62 +240,34 @@ function ItemCard({
           {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
           {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
           {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
-          {bonusRibbon || status ? (
-            <span className="absolute top-0 left-0 z-[1] flex">
-              {bonusRibbon ? (
-                <span
-                  data-testid="item-bonus"
-                  className={cx(
-                    "t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink",
-                    status && bonusCount && "hidden @[200px]:block",
-                  )}
-                >
-                  {bonusRibbon}
-                </span>
-              ) : null}
-              {/* Kartu sempit + bonus + status (R12): "+8" & ikon diam, kata di tengah bergantian
-                  "BONUS" ↔ "BEST SELLER" dengan geser kiri/kanan. Pembaca layar: teks sr-only. */}
-              {status && bonusRibbon && bonusCount ? (
-                <span aria-hidden="true" className="t-micro flex @[200px]:hidden">
-                  <span className="bg-gold py-[3px] pr-1 pl-2 text-gold-ink">{bonusCount}</span>
-                  <span className="ribbon-swap grid overflow-hidden">
-                    <span className="ribbon-word-a col-start-1 row-start-1 bg-gold py-[3px] pr-2 text-gold-ink">
-                      {bonusWord}
-                    </span>
-                    <span
-                      className={cx(
-                        "ribbon-word-b col-start-1 row-start-1 py-[3px] pr-1 pl-1.5",
-                        item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
-                      )}
-                    >
-                      {status}
-                    </span>
-                  </span>
-                </span>
-              ) : null}
-              {status ? (
-                <span
-                  aria-hidden="true"
-                  data-testid="item-status-compact"
-                  className={cx(
-                    "t-micro tag-shine inline-flex items-center gap-1 px-1.5 py-[3px] @[200px]:hidden",
-                    item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
-                  )}
-                >
-                  {item.flashSale ? (
-                    <Zap size={11} strokeWidth={2.5} />
-                  ) : (
-                    <Flame size={11} strokeWidth={2.5} />
-                  )}
-                  {bonusRibbon ? null : status}
-                </span>
-              ) : null}
+          {bonusRibbon ? (
+            <span className="absolute top-0 left-0 z-[1]">
+              <span
+                data-testid="item-bonus"
+                className={cx(
+                  "t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink",
+                  narrowWords.length > 1 && "hidden @[200px]:block",
+                )}
+              >
+                {bonusRibbon}
+              </span>
             </span>
+          ) : null}
+          {narrowWords.length > 1 || (narrowWords.length === 1 && !bonusRibbon) ? (
+            <NarrowRibbon
+              lead={bonusCount}
+              words={narrowWords}
+              icon={item.flashSale ? "flash" : item.bestSeller ? "best" : null}
+              srText={bonusRibbon}
+            />
           ) : null}
           {/* Ruang pita bonus + tab status agar tinggi kartu seragam; label untuk pembaca layar. */}
           <span className="mb-1 block h-[18px]">
             {item.tag ? <span className="sr-only">{item.tag[contentLocale(locale)]}</span> : null}
             {status ? <span className="sr-only">{status}</span> : null}
+            {item.flashSale && item.bestSeller ? (
+              <span className="sr-only">{bestLabel}</span>
+            ) : null}
           </span>
           <span className="flex items-center gap-2.5">
             <ItemIcon spec={item.icon} many={qty > 300} />
@@ -321,5 +307,104 @@ function ItemCard({
         </span>
       </button>
     </div>
+  );
+}
+
+type RibbonWord = { text: string; className: string };
+
+const RIBBON_MS = 2600;
+
+/**
+ * Pita label kartu sempit (feedback R12). Satu blok utuh tanpa sambungan: warna pita berubah
+ * halus mengikuti kata aktif, lebar memanjang/memendek mengikuti kata, dan kata berganti tiap
+ * 2,6 dtk dengan geser + pudar yang arahnya BERGANTIAN (masuk dari kanan, lalu dari kiri, dst).
+ * `lead` ("+8") & ikon tetap diam. Satu kata = pita diam. Reduced motion = kata pertama saja.
+ * Dekoratif (aria-hidden); labelnya sudah ada sebagai teks sr-only di kartu.
+ */
+function NarrowRibbon({
+  lead,
+  words,
+  icon,
+  srText,
+}: {
+  lead: string | null;
+  words: RibbonWord[];
+  icon: "flash" | "best" | null;
+  srText: string | null;
+}) {
+  const [step, setStep] = useState(0);
+  const cell = useRef<HTMLSpanElement>(null);
+  const sizers = useRef<(HTMLSpanElement | null)[]>([]);
+  const n = words.length;
+  useEffect(() => {
+    if (n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setStep((v) => v + 1), RIBBON_MS);
+    return () => window.clearInterval(timer);
+  }, [n]);
+  const index = step % n;
+  // Lebar sel kata = lebar kata aktif (diukur dari salinan tak terlihat) → transisi lebar halus.
+  useEffect(() => {
+    const w = sizers.current[index]?.offsetWidth;
+    if (cell.current && w) cell.current.style.width = `${w}px`;
+  }, [index]);
+  const cur = words[index]!;
+  const prev = step > 0 ? words[(step - 1) % n]! : null;
+  const dir = step % 2 === 1 ? "l" : "r";
+  return (
+    <span className="absolute top-0 left-0 z-[1] flex @[200px]:hidden">
+      {srText ? <span className="sr-only">{srText}</span> : null}
+      <span
+        aria-hidden="true"
+        data-testid="item-ribbon"
+        className={cx(
+          "t-micro tag-shine relative flex items-center py-[3px] pr-1.5 pl-2 transition-[background-color,color,box-shadow] duration-500 ease-out",
+          cur.className,
+        )}
+      >
+        {lead ? <span className="pr-1">{lead}</span> : null}
+        {/* Salinan tak terlihat untuk mengukur lebar tiap kata. */}
+        <span className="pointer-events-none invisible absolute left-0 flex">
+          {words.map((w, i) => (
+            <span
+              key={`size-${w.text}`}
+              ref={(el) => {
+                sizers.current[i] = el;
+              }}
+              className="whitespace-nowrap"
+            >
+              {w.text}
+            </span>
+          ))}
+        </span>
+        <span
+          ref={cell}
+          className="relative inline-grid overflow-hidden whitespace-nowrap transition-[width] duration-500 ease-out"
+        >
+          {prev ? (
+            <span
+              key={`out-${step}`}
+              className={cx("col-start-1 row-start-1", `ribbon-out-${dir}`)}
+            >
+              {prev.text}
+            </span>
+          ) : null}
+          <span
+            key={`in-${step}`}
+            className={cx("col-start-1 row-start-1", step > 0 && `ribbon-in-${dir}`)}
+          >
+            {cur.text}
+          </span>
+        </span>
+        {icon ? (
+          <span className="ml-1.5 inline-flex">
+            {icon === "flash" ? (
+              <Zap size={11} strokeWidth={2.5} />
+            ) : (
+              <Flame size={11} strokeWidth={2.5} />
+            )}
+          </span>
+        ) : null}
+      </span>
+    </span>
   );
 }
