@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CountryCodePicker } from "@/components/ui/country-code-picker";
+import { PhoneField } from "@/components/ui/phone-field";
 import { TextField } from "@/components/ui/text-field";
 import { Turnstile } from "@/components/ui/turnstile";
 import type { Locale } from "@/i18n/config";
@@ -263,25 +263,18 @@ export function SignUpForm({
           defaultValue={state.values?.username ?? ""}
           error={tk(state.fields?.username)}
         />
-        <TextField
+        <PhoneField
           label={t("auth.fields.phone")}
           name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel-national"
           placeholder={t("auth.fields.phonePlaceholder")}
           hint={t("auth.fields.phoneHint")}
           defaultValue={state.values?.phone ?? ""}
+          defaultCountryCode={state.values?.cc ?? "62"}
           error={tk(state.fields?.phone)}
           required
-          leading={
-            <CountryCodePicker
-              name="cc"
-              label={t("auth.fields.countryCode")}
-              defaultValue={state.values?.cc ?? "62"}
-              locale={locale}
-            />
-          }
+          ccName="cc"
+          ccLabel={t("auth.fields.countryCode")}
+          locale={locale}
         />
         <PasswordField
           locale={locale}
