@@ -72,6 +72,7 @@ const checkoutId = {
     groupFrom: "mulai {from}",
     groups: "Kelompok nominal",
     bonusRibbon: "Bonus +{bonus}",
+    bonusWord: "Bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
     flash: "Promo",

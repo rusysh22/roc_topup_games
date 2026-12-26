@@ -379,6 +379,54 @@ body {
   }
 }
 
+/* Pita bonus kartu sempit (R12): kata "BONUS" & status bergantian, geser kiri ↔ kanan.
+   Kedua kata menumpuk di satu sel grid sehingga lebar pita tetap (tidak melompat). */
+.ribbon-word-a {
+  animation: ribbon-a 5s var(--ease-out) infinite;
+}
+.ribbon-word-b {
+  transform: translateX(100%);
+  animation: ribbon-b 5s var(--ease-out) infinite;
+}
+@keyframes ribbon-a {
+  0%,
+  42% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-100%);
+  }
+  50.01%,
+  92% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes ribbon-b {
+  0%,
+  42% {
+    transform: translateX(100%);
+  }
+  50%,
+  92% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-word-a {
+    animation: none;
+  }
+  .ribbon-word-b {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
 /* Showcase login (feedback R12): balon chat ajakan top up + bayangan banner HP. */
 .chat-bubble-in {
   animation: chat-bubble 420ms var(--ease-out) both;

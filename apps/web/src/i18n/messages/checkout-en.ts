@@ -69,6 +69,7 @@ const checkoutEn = {
     groupFrom: "from {from}",
     groups: "Item groups",
     bonusRibbon: "+{bonus} bonus",
+    bonusWord: "bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
     flash: "Promo",

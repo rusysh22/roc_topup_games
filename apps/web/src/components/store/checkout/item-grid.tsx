@@ -120,6 +120,8 @@ export function ItemGrid({
                   ? t("checkout.item.bonusRibbon", { bonus: formatInteger(item.bonusQty, locale) })
                   : null
               }
+              bonusCount={item.bonusQty > 0 ? `+${formatInteger(item.bonusQty, locale)}` : null}
+              bonusWord={t("checkout.item.bonusWord")}
             />
           ))}
         </div>
@@ -136,9 +138,14 @@ function ItemCard({
   bestLabel,
   flashLabel,
   bonusRibbon = null,
+  bonusCount = null,
+  bonusWord = "",
   index = 0,
 }: {
   bonusRibbon?: string | null;
+  /** Untuk pita ringkas kartu sempit: angka tetap ("+8"), kata bergantian dengan status. */
+  bonusCount?: string | null;
+  bonusWord?: string;
   index?: number;
   item: CheckoutItem;
   selected: boolean;
@@ -224,9 +231,32 @@ function ItemCard({
               {bonusRibbon ? (
                 <span
                   data-testid="item-bonus"
-                  className="t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink"
+                  className={cx(
+                    "t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink",
+                    status && bonusCount && "hidden @[200px]:block",
+                  )}
                 >
                   {bonusRibbon}
+                </span>
+              ) : null}
+              {/* Kartu sempit + bonus + status (R12): "+8" & ikon diam, kata di tengah bergantian
+                  "BONUS" ↔ "BEST SELLER" dengan geser kiri/kanan. Pembaca layar: teks sr-only. */}
+              {status && bonusRibbon && bonusCount ? (
+                <span aria-hidden="true" className="t-micro flex @[200px]:hidden">
+                  <span className="bg-gold py-[3px] pr-1 pl-2 text-gold-ink">{bonusCount}</span>
+                  <span className="ribbon-swap grid overflow-hidden">
+                    <span className="ribbon-word-a col-start-1 row-start-1 bg-gold py-[3px] pr-2 text-gold-ink">
+                      {bonusWord}
+                    </span>
+                    <span
+                      className={cx(
+                        "ribbon-word-b col-start-1 row-start-1 py-[3px] pr-1 pl-1.5",
+                        item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
+                      )}
+                    >
+                      {status}
+                    </span>
+                  </span>
                 </span>
               ) : null}
               {status ? (

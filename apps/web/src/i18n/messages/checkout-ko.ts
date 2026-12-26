@@ -69,6 +69,7 @@ const checkoutKo = {
     groupFrom: "{from}부터",
     groups: "상품 그룹",
     bonusRibbon: "+{bonus} 보너스",
+    bonusWord: "보너스",
     bonus: "{base} + 보너스 {bonus}",
     bestSeller: "베스트셀러",
     flash: "프로모션",
