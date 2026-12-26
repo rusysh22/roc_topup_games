@@ -20,6 +20,13 @@ const authId = {
     perkPoints: "Kumpulkan poin di setiap transaksi, tukar jadi potongan.",
     perkHistory: "Riwayat pesanan & status top up di satu tempat.",
     gamesLabel: "Game populer",
+    hookCta: "Top up sekarang",
+    hook1: "Diamond kurang buat push rank malam ini? Isi sekarang, masuk detik itu juga.",
+    hook2: "Skin incaran tinggal selangkah lagi. Top up dulu yuk!",
+    hook3: "Event baru sudah jalan. Jangan sampai ketinggalan hadiahnya.",
+    hook4: "Mabar makin seru kalau saldo aman. Top up 1 menit beres.",
+    hook5: "Harga member lebih hemat, poinnya juga terus nambah.",
+    hook6: "Bayar pakai QRIS atau e-wallet, langsung masuk ke akunmu.",
   },
   fields: {
     username: "Username",

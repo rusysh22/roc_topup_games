@@ -2,15 +2,23 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { Gift, History, Zap } from "lucide-react";
 
+import {
+  AuthGamesTicker,
+  AuthMobileBanner,
+  type ShowcaseGame,
+} from "@/components/auth/auth-showcase-live";
 import { Container } from "@/components/layout/container";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { localePath } from "@/lib/routes";
 import { getAuthShowcase } from "@/server/catalog/auth-showcase";
 
 /**
  * Bingkai semua halaman `/auth/*`: panel visual kiri (banner CMS + mozaik sampul game) dan
- * kolom form kanan (AuthCard). Panel kiri disembunyikan ≤900px agar form langsung terlihat.
+ * kolom form kanan (AuthCard). Panel kiri disembunyikan ≤900px; di HP diganti banner ringkas
+ * dengan sampul game bergantian di atas form (R12). Game populer di desktop berjalan (marquee)
+ * dengan balon chat ajakan top up yang kalimatnya berganti-ganti.
  */
 export default async function AuthLayout({
   children,
@@ -29,6 +37,22 @@ export default async function AuthLayout({
     { icon: Gift, text: t("auth.showcase.perkPoints") },
     { icon: History, text: t("auth.showcase.perkHistory") },
   ];
+  const hooks = [
+    t("auth.showcase.hook1"),
+    t("auth.showcase.hook2"),
+    t("auth.showcase.hook3"),
+    t("auth.showcase.hook4"),
+    t("auth.showcase.hook5"),
+    t("auth.showcase.hook6"),
+  ];
+  const showcase: ShowcaseGame[] = games.map((g, i) => ({
+    slug: g.slug,
+    name: locale !== "id" ? g.nameEn : g.name,
+    coverUrl: g.coverUrl,
+    href: localePath(locale, `/topup/${g.slug}`),
+    hook: hooks[i % hooks.length]!,
+  }));
+  const cta = t("auth.showcase.hookCta");
 
   return (
     <main>
@@ -67,28 +91,23 @@ export default async function AuthLayout({
                 </ul>
               </div>
 
-              {games.length > 0 ? (
-                <div>
-                  <p className="t-micro text-fog">{t("auth.showcase.gamesLabel")}</p>
-                  <ul className="mt-2.5 grid grid-cols-6 gap-2">
-                    {games.map((g) => (
-                      <li key={g.slug}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- media lokal /api/media */}
-                        <img
-                          src={g.coverUrl}
-                          alt={locale !== "id" ? g.nameEn : g.name}
-                          loading="lazy"
-                          className="chamfer-cover aspect-[3/4] w-full border border-steel object-cover"
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              {showcase.length > 0 ? (
+                <AuthGamesTicker games={showcase} label={t("auth.showcase.gamesLabel")} cta={cta} />
               ) : null}
             </div>
           </aside>
 
-          <div className="min-w-0">{children}</div>
+          <div className="min-w-0">
+            <AuthMobileBanner
+              games={showcase}
+              tag={t("auth.showcase.tag")}
+              titleBefore={t("auth.showcase.titleBefore")}
+              titleAccent={t("auth.showcase.titleAccent")}
+              titleAfter={t("auth.showcase.titleAfter")}
+              cta={cta}
+            />
+            {children}
+          </div>
         </div>
       </Container>
     </main>

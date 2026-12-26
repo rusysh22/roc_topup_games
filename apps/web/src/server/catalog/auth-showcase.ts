@@ -33,7 +33,7 @@ export async function getAuthShowcase(now = new Date()): Promise<AuthShowcase> {
         where: { status: "ACTIVE", coverKey: { not: null }, category: { active: true } },
         orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
         select: { slug: true, nameId: true, nameEn: true, initials: true, coverKey: true },
-        take: 6,
+        take: 12,
       }),
     ]);
     return {

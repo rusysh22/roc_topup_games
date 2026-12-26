@@ -18,6 +18,13 @@ const authEn: AuthMessages = {
     perkPoints: "Earn points on every purchase, redeem them as discounts.",
     perkHistory: "Order history and top-up status in one place.",
     gamesLabel: "Popular games",
+    hookCta: "Top up",
+    hook1: "Short on diamonds for tonight's rank push? Top up and it lands instantly.",
+    hook2: "That skin you want is one step away. Top up now!",
+    hook3: "A new event just started. Don't miss the rewards.",
+    hook4: "Squad games hit different with a full wallet. One minute and done.",
+    hook5: "Member prices save more, and your points keep growing.",
+    hook6: "Pay with QRIS or e-wallet, delivered straight to your account.",
   },
   fields: {
     username: "Username",
