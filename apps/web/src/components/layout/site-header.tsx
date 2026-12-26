@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ChevronRight,
   Gamepad2,
   ListChecks,
   Newspaper,
@@ -9,32 +8,23 @@ import {
   Search,
   Store,
   TicketPercent,
-  X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState, Fragment } from "react";
 
 import { createTranslator } from "@/i18n";
-import { contentLocale, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
 import { Container } from "./container";
 import { LanguageMenu } from "./language-switcher";
+import { SearchPalette } from "./search-palette";
 import { MobileMenu, type NavItem } from "./mobile-menu";
 import { ThemeMenu } from "./theme-switcher";
 import { UserMenu } from "./user-menu";
 import { RESELLER_ENABLED } from "@/lib/features";
-
-type SearchHit = {
-  slug: string;
-  name: string;
-  nameEn: string;
-  initials: string;
-  coverUrl: string;
-  categoryName: { id: string; en: string };
-};
 
 /** Logo teks (mockup `.logo`): belah ketupat volt + "Maple" + "TopUp" berwarna aksen. */
 export function Logo({ locale }: { locale: Locale }) {
@@ -120,23 +110,15 @@ function useTypedHint(hints: readonly string[], base: string, paused: boolean): 
  */
 export function SiteHeader({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
-  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchHit[]>([]);
-  const [searchedFor, setSearchedFor] = useState("");
-  const [open, setOpen] = useState(false);
-  const [mobileSearch, setMobileSearch] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(-1);
-  const [focused, setFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const pathname = usePathname();
   const hints = useMemo(() => t("header.searchHints").split("|"), [t]);
-  const typed = useTypedHint(hints, t("header.searchPlaceholder"), focused || query !== "");
+  const typed = useTypedHint(hints, t("header.searchPlaceholder"), searchOpen);
   const placeholder =
     typed && typed !== t("header.searchPlaceholder")
       ? t("header.searchTry", { q: typed })
       : t("header.searchPlaceholder");
-  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -145,139 +127,22 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Pintasan keyboard: Ctrl/⌘ + K atau "/" (di luar kolom isian) membuka pencarian.
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = el?.closest?.("input, textarea, select, [contenteditable=true]");
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) return;
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
-          signal: ctrl.signal,
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as { items?: SearchHit[] };
-        if (ctrl.signal.aborted) return;
-        setResults(data.items ?? []);
-        setSearchedFor(q);
-        setActiveIdx(-1);
-        setOpen(true);
-      } catch {
-        // Abaikan pembatalan ketikan baru.
-      }
-    }, 200);
-    return () => {
-      window.clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [query]);
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!open && e.key !== "ArrowDown") return;
-    if (e.key === "Escape") {
-      setOpen(false);
-      setActiveIdx(-1);
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setOpen(true);
-      setActiveIdx((i) => (results.length === 0 ? -1 : (i + 1) % results.length));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx((i) => (results.length === 0 ? -1 : (i - 1 + results.length) % results.length));
-    } else if (e.key === "Enter" && activeIdx >= 0 && results[activeIdx]) {
-      e.preventDefault();
-      const target = results[activeIdx]!;
-      setOpen(false);
-      setMobileSearch(false);
-      router.push(localePath(locale, `topup/${target.slug}`) as never);
-    }
-  }
-
-  function renderDropdown() {
-    const q = query.trim();
-    if (!open || !q || searchedFor !== q) return null;
-    return (
-      <div
-        role="region"
-        aria-label={t("header.searchResults")}
-        data-testid="search-dropdown"
-        className="absolute top-full right-0 left-0 z-50 mt-1 border border-steel bg-carbon"
-      >
-        {results.length === 0 ? (
-          <p className="px-3.5 py-3 text-[13px] text-fog">{t("header.searchEmpty", { q })}</p>
-        ) : (
-          <ul
-            role="listbox"
-            aria-label={t("header.searchResults")}
-            className="divide-y divide-steel"
-          >
-            {results.map((hit, idx) => {
-              const title = locale !== "id" && hit.nameEn ? hit.nameEn : hit.name;
-              const cat = hit.categoryName[contentLocale(locale)] || hit.categoryName.id;
-              return (
-                <li key={hit.slug} role="option" aria-selected={idx === activeIdx}>
-                  <Link
-                    href={localePath(locale, `topup/${hit.slug}`)}
-                    onClick={() => {
-                      setOpen(false);
-                      setMobileSearch(false);
-                    }}
-                    className={cx(
-                      "flex items-center gap-3 px-3.5 py-2.5 text-[14px] transition-colors duration-[120ms]",
-                      idx === activeIdx ? "bg-carbon text-volt" : "hover:bg-carbon",
-                    )}
-                  >
-                    {hit.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- media CMS lokal, ukuran kecil
-                      <img src={hit.coverUrl} alt="" className="size-8 shrink-0 object-cover" />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center bg-graphite text-[11px] font-bold text-fog"
-                      >
-                        {hit.initials}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{title}</span>
-                      <span className="block truncate text-[12px] text-fog">{cat}</span>
-                    </span>
-                    <ChevronRight size={15} className="shrink-0 text-fog" aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <Link
-          href={localePath(locale, `search?q=${encodeURIComponent(q)}`)}
-          onClick={() => {
-            setOpen(false);
-            setMobileSearch(false);
-          }}
-          className="flex items-center justify-between border-t border-steel bg-graphite px-3.5 py-2 text-[13px] font-semibold text-volt transition-colors hover:bg-carbon"
-        >
-          <span className="truncate">{t("header.searchAll", { q })}</span>
-          <ChevronRight size={14} className="shrink-0" aria-hidden="true" />
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <header
-      ref={boxRef}
       className={cx(
         "sticky top-0 z-40 border-b transition-colors duration-[140ms] ease-out",
         scrolled ? "border-steel bg-graphite" : "border-transparent bg-void",
@@ -287,56 +152,38 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <MobileMenu locale={locale} items={NAV} logo={<Logo locale={locale} />} />
         <Logo locale={locale} />
 
-        <div className="relative mx-auto hidden max-w-[640px] flex-1 min-[601px]:block">
-          <form
-            role="search"
-            action={`/${locale}/search`}
-            onSubmit={() => setOpen(false)}
-            className="flex h-10 items-center gap-2.5 border border-steel bg-graphite px-3.5 focus-within:border-bone"
-          >
-            <Search size={18} strokeWidth={1.5} className="shrink-0 text-fog" aria-hidden="true" />
-            <input
-              type="search"
-              name="q"
-              value={query}
-              autoComplete="off"
-              aria-label={t("header.search")}
-              placeholder={placeholder}
-              onFocus={() => {
-                setFocused(true);
-                if (query.trim()) setOpen(true);
-              }}
-              onBlur={() => setFocused(false)}
-              onChange={(e) => {
-                const v = e.target.value;
-                setQuery(v);
-                if (!v.trim()) {
-                  setResults([]);
-                  setSearchedFor("");
-                  setActiveIdx(-1);
-                  setOpen(false);
-                }
-              }}
-              onKeyDown={onKeyDown}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ash"
-            />
-          </form>
-          {!mobileSearch ? renderDropdown() : null}
-        </div>
+        {/* Feedback R12: kolom cari = pemicu pop up pencarian di tengah layar. */}
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label={t("header.searchToggle")}
+          aria-haspopup="dialog"
+          aria-expanded={searchOpen}
+          data-testid="search-trigger"
+          className="group mx-auto hidden h-10 max-w-[640px] flex-1 items-center gap-2.5 border border-steel bg-graphite px-3.5 text-left transition-colors hover:border-fog min-[601px]:flex"
+        >
+          <Search
+            size={18}
+            strokeWidth={1.5}
+            className="shrink-0 text-fog transition-colors group-hover:text-volt"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 flex-1 truncate text-ash">{placeholder}</span>
+          <kbd className="shrink-0 border border-steel px-1.5 font-mono text-[11px] leading-5 text-fog max-[900px]:hidden">
+            Ctrl K
+          </kbd>
+        </button>
 
         <div className="ml-auto flex items-center gap-1.5 min-[601px]:ml-0 min-[601px]:gap-4">
           <button
             type="button"
             aria-label={t("header.searchToggle")}
-            aria-expanded={mobileSearch}
-            onClick={() => setMobileSearch((v) => !v)}
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen(true)}
             className="grid size-9 place-items-center border border-steel bg-graphite text-fog hover:border-bone hover:text-bone min-[601px]:hidden"
           >
-            {mobileSearch ? (
-              <X size={16} aria-hidden="true" />
-            ) : (
-              <Search size={16} aria-hidden="true" />
-            )}
+            <Search size={16} aria-hidden="true" />
           </button>
           <div className="hidden items-center gap-2 min-[601px]:flex">
             <ThemeMenu locale={locale} />
@@ -348,73 +195,34 @@ export function SiteHeader({ locale }: { locale: Locale }) {
 
       <nav aria-label={t("header.nav")} className="border-t border-steel max-[600px]:hidden">
         <Container className="flex h-10 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-          {NAV.map((item) => {
+          {NAV.map((item, i) => {
             const href = localePath(locale, item.href);
             const active = pathname === href || pathname.startsWith(`${href}/`);
             const Icon = item.icon;
             return (
-              <Link
-                key={item.href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-[140ms]",
-                  active ? "border-volt text-bone" : "border-transparent text-fog hover:text-bone",
-                )}
-              >
-                <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
-                {t(item.key)}
-              </Link>
+              <Fragment key={item.href}>
+                {/* Garis pembatas tipis antar menu (feedback R9). */}
+                {i > 0 ? <span aria-hidden="true" className="h-4 w-px shrink-0 bg-steel" /> : null}
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-[140ms]",
+                    active
+                      ? "border-volt text-bone"
+                      : "border-transparent text-fog hover:text-bone",
+                  )}
+                >
+                  <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
+                  {t(item.key)}
+                </Link>
+              </Fragment>
             );
           })}
         </Container>
       </nav>
 
-      {mobileSearch ? (
-        <div className="border-t border-steel bg-void py-2.5 min-[601px]:hidden">
-          <Container className="relative">
-            <form
-              role="search"
-              action={`/${locale}/search`}
-              onSubmit={() => {
-                setOpen(false);
-                setMobileSearch(false);
-              }}
-              className="flex h-10 items-center gap-2.5 border border-steel bg-graphite px-3 focus-within:border-bone"
-            >
-              <Search
-                size={16}
-                strokeWidth={1.5}
-                className="shrink-0 text-fog"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                name="q"
-                value={query}
-                autoComplete="off"
-                autoFocus
-                aria-label={t("header.search")}
-                placeholder={t("header.searchPlaceholder")}
-                onFocus={() => query.trim() && setOpen(true)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setQuery(v);
-                  if (!v.trim()) {
-                    setResults([]);
-                    setSearchedFor("");
-                    setActiveIdx(-1);
-                    setOpen(false);
-                  }
-                }}
-                onKeyDown={onKeyDown}
-                className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ash"
-              />
-            </form>
-            {renderDropdown()}
-          </Container>
-        </div>
-      ) : null}
+      <SearchPalette locale={locale} open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }

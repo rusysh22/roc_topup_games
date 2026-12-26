@@ -69,9 +69,9 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
 
   test("pencarian instan alias (mlbb), halaman /search, & direktori /games", async ({ page }) => {
     await page.goto("/id");
-    if (isMobile()) {
-      await page.getByRole("button", { name: "Buka kolom pencarian" }).click();
-    }
+    // R12: pencarian = pop up di tengah layar (desktop & HP).
+    await page.getByRole("button", { name: "Buka kolom pencarian" }).first().click();
+    await expect(page.getByTestId("search-palette")).toBeVisible();
     const input = page.getByRole("searchbox", { name: "Cari" });
     await input.fill("mlbb");
     const dropdown = page.getByTestId("search-dropdown");
@@ -168,7 +168,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
       // HEMAT10 tidak bisa digabung dengan flash sale
       await page.getByTestId("promo-chip-HEMAT10").click();
       await expect(page.getByTestId("promo-status")).toContainText(
-        "Promo ini tidak dapat digabung dengan item flash sale.",
+        "Kode promo ini tidak dapat digabung dengan nominal berharga promo.",
       );
 
       // Pada SKU normal HEMAT10 aktif dan memotong subtotal

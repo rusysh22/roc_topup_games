@@ -18,6 +18,24 @@ export async function GET(req: NextRequest) {
     );
   }
   const q = req.nextUrl.searchParams.get("q") ?? "";
+  // Saran pop up pencarian (R12): game terpopuler 30 hari untuk diputar bergantian.
+  if (req.nextUrl.searchParams.get("suggest") === "1") {
+    const { items } = await searchStoreGames({ sort: "popular", limit: 12 });
+    return NextResponse.json(
+      {
+        items: items.map((g) => ({
+          slug: g.slug,
+          name: g.name,
+          nameEn: g.nameEn ?? "",
+          initials: g.initials,
+          coverUrl: g.coverUrl ?? "",
+          categoryName: g.categoryName,
+          publisher: g.publisher ?? "",
+        })),
+      },
+      { headers: { "cache-control": "public, max-age=60" } },
+    );
+  }
   if (!q.trim()) {
     return NextResponse.json({ items: [] }, { headers: { "cache-control": "no-store" } });
   }

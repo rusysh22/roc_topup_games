@@ -19,7 +19,7 @@ async function horizontalOverflow(page: Page): Promise<number> {
 test.describe("beranda", () => {
   test("section beranda dari DB tampil berurutan", async ({ page }) => {
     await page.goto("/id");
-    const promo = page.getByRole("region", { name: "Promo" });
+    const promo = page.getByRole("region", { name: "Promo", exact: true });
     await expect(promo).toBeVisible();
     await expect(promo.getByRole("heading", { name: /Pass mingguan/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Terlaris bulan ini" })).toBeVisible();
