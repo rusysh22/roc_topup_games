@@ -21,7 +21,7 @@ const orderKo = {
     },
     EXPIRED: {
       title: "결제 시간 만료",
-      message: "결제 기한이 지났습니다. 계속하려면 새 주문을 만드세요.",
+      message: "결제 기한이 지났습니다. 다시 결제를 눌러 새 청구서를 받으세요.",
     },
     CANCELLED: {
       title: "주문 취소됨",
@@ -115,6 +115,12 @@ const orderKo = {
     total: "합계",
   },
   reorder: "다시 주문",
+  repay: {
+    cta: "다시 결제",
+    sending: "새 청구서를 만드는 중…",
+    note: "새 청구서는 같은 상품, 계정, 결제 수단을 현재 가격으로 사용합니다.",
+    error: '새 청구서를 만들 수 없습니다. "다시 주문하기"를 이용해 주세요.',
+  },
   contactCs: "고객센터 문의",
   sandbox: {
     badge: "테스트 모드",

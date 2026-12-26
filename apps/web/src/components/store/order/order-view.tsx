@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FlaskConical,
   MessageSquare,
+  RefreshCw,
   Star,
 } from "lucide-react";
 import Link from "next/link";
@@ -156,6 +157,27 @@ export function OrderView({
     window.setTimeout(() => URL.revokeObjectURL(a.href), 1_000);
   }
 
+  // Feedback R11: bayar ulang order kedaluwarsa → order baru (data sama, harga terkini).
+  const [repay, setRepay] = useState<"idle" | "sending" | "error">("idle");
+  async function repayOrder() {
+    setRepay("sending");
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.invoice)}/repay`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, locale }),
+      });
+      const data = (await res.json().catch(() => null)) as { redirectUrl?: string } | null;
+      if (res.ok && data?.redirectUrl) {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
+      setRepay("error");
+    } catch {
+      setRepay("error");
+    }
+  }
+
   async function simulate(outcome: "PAID" | "MISMATCH" | "EXPIRED") {
     setSimState("sending");
     try {
@@ -255,42 +277,52 @@ export function OrderView({
       </div>
 
       {/* Stepper status horizontal (P5) */}
-      <ol data-testid="order-stepper" className="my-7 grid grid-cols-4 gap-2 max-[600px]:gap-1">
+      <ol data-testid="order-stepper" className="my-7 grid grid-cols-4">
         {stepLabels.map((label, idx) => {
           const done = !isBranch && (idx < activeStep || (idx === 3 && order.status === "SUCCESS"));
           const now = !isBranch && idx === activeStep && order.status !== "SUCCESS";
           const branchHere = isBranch && idx === activeStep;
+          const success = order.status === "SUCCESS";
+          // Garis ke langkah berikutnya menyala bila langkah berikutnya sudah/ sedang berjalan.
+          const lineOn = !isBranch && (idx < activeStep || success);
           return (
             <li
               key={label}
-              className="relative pt-6 text-[13px] max-[600px]:text-[11px] max-[600px]:leading-4"
+              className="relative flex flex-col items-center text-center text-[13px] leading-5 max-[600px]:text-[11px] max-[600px]:leading-4"
             >
-              <span
-                aria-hidden="true"
-                className={cx(
-                  "absolute top-1.5 left-0 size-3 transition-transform duration-[400ms] ease-[var(--ease-snap)]",
-                  done
-                    ? order.status === "SUCCESS"
-                      ? "bg-success"
-                      : "bg-volt"
-                    : branchHere
-                      ? "bg-peach"
-                      : now
-                        ? "animate-[pulse_1.2s_ease-in-out_infinite] bg-bone"
-                        : "bg-steel",
-                )}
-              />
               {idx < 3 ? (
                 <span
                   aria-hidden="true"
                   className={cx(
-                    "absolute top-[11px] right-1.5 left-4.5 h-0.5 max-[600px]:right-1 max-[600px]:left-4",
-                    done ? (order.status === "SUCCESS" ? "bg-success" : "bg-volt") : "bg-steel",
+                    "absolute top-[13px] right-[calc(-50%+18px)] left-[calc(50%+18px)] h-0.5 overflow-hidden max-[600px]:top-[11px] max-[600px]:right-[calc(-50%+15px)] max-[600px]:left-[calc(50%+15px)]",
+                    lineOn ? (success ? "bg-success" : "bg-volt") : "bg-steel",
                   )}
-                />
+                >
+                  {lineOn ? <span className="step-shine absolute inset-0" /> : null}
+                </span>
               ) : null}
               <span
-                className={cx(done || now ? "text-bone" : branchHere ? "text-peach" : "text-fog")}
+                aria-hidden="true"
+                className={cx(
+                  "relative grid size-7 place-items-center text-[12px] font-bold transition-transform duration-[400ms] ease-[var(--ease-snap)] max-[600px]:size-6",
+                  done
+                    ? success
+                      ? "bg-success text-void"
+                      : "bg-volt text-volt-ink"
+                    : branchHere
+                      ? "bg-peach text-void"
+                      : now
+                        ? "animate-[pulse_1.2s_ease-in-out_infinite] border-2 border-bone text-bone"
+                        : "border border-steel bg-graphite text-fog",
+                )}
+              >
+                {done ? <Check size={15} strokeWidth={3} /> : idx + 1}
+              </span>
+              <span
+                className={cx(
+                  "mt-2 px-1",
+                  done || now ? "font-semibold text-bone" : branchHere ? "text-peach" : "text-fog",
+                )}
               >
                 {label}
               </span>
@@ -521,7 +553,9 @@ export function OrderView({
                                   : "OTHER"
                               }`,
                             )}
-                            {ev.note ? ` · ${ev.note}` : ""}
+                            {ev.note ? (
+                              <span className="ml-2 border-l border-steel pl-2">{ev.note}</span>
+                            ) : null}
                           </span>
                           <span className="num shrink-0 text-[12px]">
                             {formatDateTimeWib(new Date(ev.createdAt))}
@@ -554,7 +588,7 @@ export function OrderView({
               data-testid="order-success"
               className="cf animate-[open-mid_320ms_var(--ease-out)_both]"
             >
-              <div className="in relative overflow-hidden border-t-4 border-success p-7 text-center max-[600px]:p-5">
+              <div className="in success-shine relative overflow-hidden border-t-4 border-success p-7 text-center max-[600px]:p-5">
                 <SuccessBurst />
                 <p
                   data-testid="order-success-badge"
@@ -563,7 +597,7 @@ export function OrderView({
                   <CheckCircle2 size={14} aria-hidden="true" />
                   {t("order.success.badge")}
                 </p>
-                <div className="relative mx-auto mb-4 grid size-14 place-items-center bg-success text-void">
+                <div className="success-glow relative mx-auto mb-4 grid size-14 place-items-center bg-success text-void">
                   <svg viewBox="0 0 28 28" className="size-7" fill="none" aria-hidden="true">
                     <path
                       d="M6 14.5L11.5 20L22 8.5"
@@ -581,8 +615,9 @@ export function OrderView({
                   {t("order.success.title")}
                 </h1>
                 {totalDelivered > 0 ? (
-                  <div className="num relative mt-2 text-[22px] font-bold text-success">
-                    +<CountUpInt value={totalDelivered} />
+                  <div className="num relative mt-2 inline-flex items-center justify-center gap-2 text-[26px] font-bold text-success">
+                    <ItemIcon spec={order.itemIcon} many={totalDelivered > 300} />+
+                    <CountUpInt value={totalDelivered} />
                   </div>
                 ) : null}
                 {order.pointsEarned > 0 ? (
@@ -727,6 +762,18 @@ export function OrderView({
                     : t(`order.branch.${order.status as "ON_HOLD"}.message`)}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
+                  {order.status === "EXPIRED" ? (
+                    <Button
+                      data-testid="repay"
+                      title={t("order.repay.note")}
+                      onClick={repayOrder}
+                      loading={repay === "sending"}
+                      loadingLabel={t("order.repay.sending")}
+                    >
+                      <RefreshCw size={15} aria-hidden="true" />
+                      {t("order.repay.cta")}
+                    </Button>
+                  ) : null}
                   {order.gameSlug ? (
                     <Link
                       href={localePath(locale, `/topup/${order.gameSlug}`)}
@@ -749,6 +796,11 @@ export function OrderView({
                     </Link>
                   ) : null}
                 </div>
+                {repay === "error" ? (
+                  <p role="alert" className="mt-3 text-[13px] leading-5 text-peach">
+                    {t("order.repay.error")}
+                  </p>
+                ) : null}
               </div>
             </section>
           )}

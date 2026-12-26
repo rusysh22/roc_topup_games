@@ -21,7 +21,7 @@ const orderId = {
     },
     EXPIRED: {
       title: "Waktu pembayaran habis",
-      message: "Batas waktu pembayaran sudah lewat. Buat pesanan baru jika ingin melanjutkan.",
+      message: "Batas waktu pembayaran sudah lewat. Tekan Bayar ulang untuk mendapat tagihan baru.",
     },
     CANCELLED: {
       title: "Pesanan dibatalkan",
@@ -116,6 +116,12 @@ const orderId = {
     total: "Total",
   },
   reorder: "Buat pesanan ulang",
+  repay: {
+    cta: "Bayar ulang",
+    sending: "Membuat tagihan baru…",
+    note: "Tagihan baru memakai item, akun & metode yang sama dengan harga terkini.",
+    error: 'Tagihan baru belum bisa dibuat. Silakan pakai "Buat pesanan ulang".',
+  },
   contactCs: "Hubungi CS",
   sandbox: {
     badge: "MODE UJI",

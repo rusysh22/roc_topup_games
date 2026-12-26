@@ -20,7 +20,7 @@ const orderEn = {
     },
     EXPIRED: {
       title: "Payment time expired",
-      message: "The payment deadline has passed. Create a new order to continue.",
+      message: "The payment deadline has passed. Tap Pay again to get a new bill.",
     },
     CANCELLED: {
       title: "Order cancelled",
@@ -114,6 +114,12 @@ const orderEn = {
     total: "Total",
   },
   reorder: "Place order again",
+  repay: {
+    cta: "Pay again",
+    sending: "Creating a new bill…",
+    note: "The new bill keeps the same item, account and method at the current price.",
+    error: 'We could not create a new bill. Please use "Place order again".',
+  },
   contactCs: "Contact support",
   sandbox: {
     badge: "TEST MODE",
