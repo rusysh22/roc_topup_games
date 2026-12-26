@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Marquee } from "@/components/ui/marquee";
+import { Tag } from "@/components/ui/tag";
 import { cx } from "@/lib/cx";
 
 /** Satu game di showcase login; `hook` & `href` sudah disiapkan server (teks terjemahan). */
@@ -145,34 +146,26 @@ export function AuthGamesTicker({
 }
 
 /**
- * Banner login versi HP (≤900px; panel kiri desktop disembunyikan di sana): sampul game
- * bergantian (crossfade) + judul berwarna yang ikut berganti + balon ajakan. Supaya halaman
- * masuk tidak monoton walau warna utamanya tetap ungu.
+ * Latar login versi HP (≤900px; panel kiri desktop disembunyikan di sana) — R12 rev: tidak
+ * membuat bingkai tambahan. Sampul game bergantian dibuat buram sebagai latar bagian atas kartu
+ * form (memudar ke warna kartu, tanpa garis grid), di atasnya tag kotak + balon ajakan yang
+ * warnanya ikut berganti supaya halaman masuk tidak monoton walau warna utamanya tetap ungu.
  */
 export function AuthMobileBanner({
   games,
   tag,
-  titleBefore,
-  titleAccent,
-  titleAfter,
   cta,
 }: {
   games: ShowcaseGame[];
   tag: string;
-  titleBefore: string;
-  titleAccent: string;
-  titleAfter: string;
   cta: string;
 }) {
   const index = useRotation(games.length);
   const tone = TONES[index % TONES.length]!;
   const game = games[index];
   return (
-    <section
-      data-testid="auth-mobile-banner"
-      className="theme-dark relative overflow-hidden border-b border-steel min-[901px]:hidden"
-    >
-      <div aria-hidden="true" className="absolute inset-0">
+    <div data-testid="auth-mobile-banner" className="min-[901px]:hidden">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[300px] overflow-hidden">
         {games.map((g, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- media lokal /api/media
           <img
@@ -181,51 +174,21 @@ export function AuthMobileBanner({
             alt=""
             loading={i === 0 ? "eager" : "lazy"}
             className={cx(
-              "absolute inset-0 size-full scale-110 object-cover blur-[2px] transition-opacity duration-1000",
+              "absolute inset-0 size-full scale-125 object-cover blur-[10px] transition-opacity duration-1000",
               i === index ? "opacity-100" : "opacity-0",
             )}
           />
         ))}
-        {games.length === 0 ? <div className="art-banner absolute inset-0" /> : null}
         <div className="auth-banner-shade absolute inset-0" />
-        <div className="grid-texture absolute inset-0" />
       </div>
-      <div className="relative px-4 pb-4 pt-5">
-        <p
-          className={cx(
-            "t-micro flex items-center gap-1.5 transition-colors",
-            TONE_CLASS[tone].text,
-          )}
-        >
-          <Sparkles aria-hidden="true" className="size-3.5" />
-          {tag}
-        </p>
-        <p className="mt-1.5 text-[22px] font-semibold leading-tight text-bone">
-          {titleBefore}
-          <em className={cx("not-italic transition-colors duration-700", TONE_CLASS[tone].text)}>
-            {titleAccent}
-          </em>
-          {titleAfter}
-        </p>
+      <div className="px-5 pt-5">
+        <Tag tone="peach">{tag}</Tag>
         {game ? (
           <div aria-live="polite" className="mt-3">
             <HookBubble key={game.slug} game={game} tone={tone} cta={cta} />
           </div>
         ) : null}
-        {games.length > 1 ? (
-          <div aria-hidden="true" className="mt-3 flex gap-1">
-            {games.map((g, i) => (
-              <span
-                key={g.slug}
-                className={cx(
-                  "h-1 transition-all duration-500",
-                  i === index ? cx("w-5", TONE_CLASS[tone].dot) : "w-2 bg-steel",
-                )}
-              />
-            ))}
-          </div>
-        ) : null}
       </div>
-    </section>
+    </div>
   );
 }

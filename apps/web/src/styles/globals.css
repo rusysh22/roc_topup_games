@@ -406,9 +406,10 @@ body {
 }
 .auth-banner-shade {
   background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--void) 92%, transparent),
-    color-mix(in srgb, var(--void) 20%, transparent)
+    to bottom,
+    color-mix(in srgb, var(--carbon) 35%, transparent),
+    color-mix(in srgb, var(--carbon) 78%, transparent) 55%,
+    var(--carbon)
   );
 }
 @media (prefers-reduced-motion: reduce) {

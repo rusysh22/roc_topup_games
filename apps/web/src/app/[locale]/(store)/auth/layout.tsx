@@ -97,15 +97,8 @@ export default async function AuthLayout({
             </div>
           </aside>
 
-          <div className="min-w-0">
-            <AuthMobileBanner
-              games={showcase}
-              tag={t("auth.showcase.tag")}
-              titleBefore={t("auth.showcase.titleBefore")}
-              titleAccent={t("auth.showcase.titleAccent")}
-              titleAfter={t("auth.showcase.titleAfter")}
-              cta={cta}
-            />
+          <div className="relative isolate min-w-0 overflow-hidden">
+            <AuthMobileBanner games={showcase} tag={t("auth.showcase.tag")} cta={cta} />
             {children}
           </div>
         </div>
