@@ -2,6 +2,18 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-26 — Feedback klien R11–R12
+
+- Keamanan data: nomor telepon terenkripsi di database (D-039), migrasi `20261227090000_pii_encryption` + `npm run db:encrypt-pii`.
+- Pencarian jadi pop up di tengah layar (latar buram, saran game bergantian, kata kunci, pintasan; Ctrl/⌘+K atau "/").
+- Kartu terlaris & kode promo di pita berjalan kembali bisa diklik (salinan marquee tidak lagi `inert`).
+- Total checkout menampilkan harga asli dicoret + "Hemat Rp…" bila ada potongan (ringkasan, bar HP, pop up konfirmasi); daftar harga memberi ikon mahkota pada harga member yang lebih murah.
+- Halaman promo: kartu tiket bergambar sampul game, nominal besar, sisa kuota, hitung mundur, CTA.
+- Login: banner HP dengan sampul game bergantian & warna aksen berganti; desktop: game populer berjalan + balon chat ajakan top up dengan kalimat bergantian.
+- Responsif: meta header game di HP, tombol nominal isi saldo 4 kolom / 2×2, tab akun menggeser tab aktif ke tengah.
+- R11: salju hanya di bingkai (lebih sedikit, tumpukan bisa jatuh), promo ringkas, toast tanpa "Next", jeda 1,5 dtk, angka 0 di depan nomor dibuang, bayar ulang order kedaluwarsa, tooltip & alignment status, filter pesanan ringkas, tag terlaris vs bonus, sampul gradasi per game, transaksi terbaru bertumpuk.
+- Tes: unit 222/222; E2E belum dijalankan ulang.
+
 ## 2026-12-20 — Batch 12A / feedback klien tahap 1
 
 - Checkout: biaya metode tampil sebelum nominal dipilih (`feeRuleText`: "Biaya 0,7%", "Biaya Rp 4.000"); Kontak = **Email wajib** + **WhatsApp opsional** dengan pemilih kode negara (+62 default), terisi otomatis untuk pengguna login; pop up konfirmasi menampilkan Email.
