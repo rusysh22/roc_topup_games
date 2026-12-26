@@ -40,6 +40,7 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
       <section
         aria-roledescription="carousel"
         aria-label={t("home.promoRegion")}
+        data-fx-top
         className="theme-dark relative aspect-[16/6] overflow-hidden border border-steel bg-carbon max-[600px]:aspect-[4/3]"
       >
         <div

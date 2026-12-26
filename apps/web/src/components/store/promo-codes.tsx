@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Countdown } from "@/components/ui/countdown";
 import { Dialog } from "@/components/ui/dialog";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Marquee } from "@/components/ui/marquee";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
@@ -48,37 +49,39 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
   return (
     <section
       aria-labelledby="promo-codes-title"
-      className="mt-10 border border-steel bg-carbon py-5 max-[600px]:py-4"
+      data-fx-top
+      className="mt-8 border border-steel bg-carbon py-3.5 max-[600px]:py-3"
     >
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4 px-5 max-[600px]:px-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id="promo-codes-title" className="t-h2 flex items-center gap-3">
+      {/* Feedback R11: satu baris judul ringkas; petunjuk pindah ke ikon (i). */}
+      <div className="mb-3 flex items-center justify-between gap-3 px-4 max-[600px]:px-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2
+            id="promo-codes-title"
+            className="flex items-center gap-2 text-[18px] leading-6 font-semibold tracking-[-0.01em]"
+          >
+            <TicketPercent size={19} className="text-volt" aria-hidden="true" />
+            {t("home.promo.title")}
+          </h2>
+          <InfoTip label={t("home.promo.title")}>{t("home.promo.subtitle")}</InfoTip>
+          {soonest ? (
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <Tag tone="peach">{t("home.promo.tag")}</Tag>
-              <span className="flex items-center gap-2">
-                <TicketPercent size={22} className="text-volt" aria-hidden="true" />
-                {t("home.promo.title")}
-              </span>
-            </h2>
-            {soonest ? (
-              <span className="flex items-center gap-2 text-[14px] font-semibold">
-                <span className="text-peach">{t("home.endsIn")}</span>
-                <Countdown
-                  deadline={{ at: soonest }}
-                  locale={locale}
-                  label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}
-                />
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1.5 text-[14px] text-fog">{t("home.promo.subtitle")}</p>
+              <Countdown
+                deadline={{ at: soonest }}
+                locale={locale}
+                label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}
+              />
+            </span>
+          ) : (
+            <Tag tone="peach">{t("home.promo.tag")}</Tag>
+          )}
         </div>
         <Link
           href={localePath(locale, "promo")}
-          className="flex shrink-0 items-center gap-1 text-[14px] font-semibold text-fog transition-colors hover:text-volt"
+          className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-fog transition-colors hover:text-volt"
         >
           {t("home.seeAll")}
-          <ChevronRight size={16} aria-hidden="true" />
+          <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </div>
       {/* Satu baris berjalan KANAN → KIRI; berhenti saat kursor/fokus di atas kartu. */}
@@ -86,7 +89,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
         minItems={10}
         secondsPerItem={3.5}
         label={t("home.promo.title")}
-        itemClassName="mr-3 w-[340px] max-[600px]:w-[290px]"
+        itemClassName="mr-2.5 w-[268px] max-[600px]:w-[232px]"
         testId="promo-marquee"
         items={promos.map((p) => ({
           key: p.code,
@@ -96,29 +99,37 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
               onClick={() => setOpen(p.code)}
               data-testid={`home-promo-${p.code}`}
               aria-haspopup="dialog"
-              className="cf is-pickable group block h-full w-full text-left"
+              aria-label={`${p.code}: ${t("home.promo.seeTerms")}`}
+              className="cf cf-sm is-pickable group block h-full w-full text-left"
             >
               <span className="in flex h-full items-stretch">
-                <span className="flex w-28 shrink-0 flex-col items-center justify-center gap-0.5 border-r border-dashed border-steel bg-volt px-2 py-4 text-volt-ink max-[600px]:w-24">
-                  <span className="text-[11px] font-semibold uppercase">{t("home.promo.off")}</span>
-                  <span className="num text-center text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px]">
+                <span className="flex w-[72px] shrink-0 flex-col items-center justify-center border-r border-dashed border-volt-ink/40 bg-volt px-1.5 py-2 text-volt-ink">
+                  <span className="text-[10px] leading-3 font-semibold uppercase">
+                    {t("home.promo.off")}
+                  </span>
+                  <span className="num text-center text-[17px] leading-6 font-bold tracking-[-0.01em]">
                     {valueLabel(p, locale)}
                   </span>
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5">
-                  <span className="w-fit border border-dashed border-volt px-2 py-0.5 font-mono text-[14px] font-bold text-volt">
-                    {p.code}
+                <span className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block w-fit border border-dashed border-volt px-1.5 font-mono text-[13px] leading-5 font-bold text-volt">
+                      {p.code}
+                    </span>
+                    <span className="mt-1 block truncate text-[12px] leading-4 text-fog">
+                      {p.description[lang] ||
+                        (p.minSubtotal > 0n
+                          ? t("home.promo.terms.min", {
+                              amount: formatMoney(p.minSubtotal, locale),
+                            })
+                          : t("home.promo.allGames"))}
+                    </span>
                   </span>
-                  <span className="line-clamp-2 text-[13px] leading-5 text-fog">
-                    {p.description[lang] ||
-                      (p.minSubtotal > 0n
-                        ? t("home.promo.terms.min", { amount: formatMoney(p.minSubtotal, locale) })
-                        : t("home.promo.allGames"))}
-                  </span>
-                  <span className="mt-auto flex items-center gap-1 text-[13px] font-semibold text-bone group-hover:text-volt">
-                    {t("home.promo.seeTerms")}
-                    <ChevronRight size={15} aria-hidden="true" />
-                  </span>
+                  <ChevronRight
+                    size={16}
+                    className="shrink-0 text-fog transition-colors group-hover:text-volt"
+                    aria-hidden="true"
+                  />
                 </span>
               </span>
             </button>

@@ -4,18 +4,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Container } from "@/components/layout/container";
-import { buttonClasses } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { discountPercent, formatDateTimeShortWib, formatInteger, formatMoney } from "@/lib/format";
+import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { localizedAlternates } from "@/lib/seo";
 import { listActiveFlashSales } from "@/server/promo/flash-sale";
-import { listPublicPromos } from "@/server/promo/promo";
+import { listHomePromos } from "@/server/promo/home-promos";
 import { contentLocale } from "@/i18n/config";
+
+import { PromoTicket } from "./promo-ticket";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
 
-  const [flashSales, promos] = await Promise.all([listActiveFlashSales(), listPublicPromos()]);
+  const [flashSales, promos] = await Promise.all([listActiveFlashSales(), listHomePromos()]);
 
   return (
     <main className="py-10">
@@ -128,63 +128,13 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
               description={t("promoPage.subtitle")}
             />
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {promos.map((p) => {
-                const desc = locale !== "id" && p.descriptionEn ? p.descriptionEn : p.descriptionId;
-                const badgeText =
-                  p.type === "PERCENT"
-                    ? `-${Number(p.value) / 100}%`
-                    : `-${formatMoney(p.value, locale)}`;
-                return (
-                  <article key={p.id} className="cf">
-                    <div className="in flex h-full flex-col justify-between p-4">
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="border border-volt bg-graphite px-2.5 py-1 font-mono text-[14px] font-bold text-volt">
-                            {p.code}
-                          </span>
-                          <Tag tone="peach">{badgeText}</Tag>
-                        </div>
-                        {desc ? <p className="mt-3 text-[14px] text-bone">{desc}</p> : null}
-                        <ul className="mt-3 space-y-1 text-[12px] text-fog">
-                          {p.minSubtotal > 0n ? (
-                            <li>
-                              {t("promoPage.minTx", {
-                                amount: formatMoney(p.minSubtotal, locale),
-                              })}
-                            </li>
-                          ) : null}
-                          {p.type === "PERCENT" && p.maxDiscount > 0n ? (
-                            <li>
-                              {t("promoPage.maxDisc", {
-                                amount: formatMoney(p.maxDiscount, locale),
-                              })}
-                            </li>
-                          ) : null}
-                          <li>
-                            {p.endsAt
-                              ? t("promoPage.until", {
-                                  date: formatDateTimeShortWib(p.endsAt, locale),
-                                })
-                              : t("promoPage.unlimited")}
-                          </li>
-                        </ul>
-                      </div>
-                      <Link
-                        href={localePath(locale, "games")}
-                        className={buttonClasses({
-                          variant: "secondary",
-                          size: "sm",
-                          className: "mt-4 w-full justify-center",
-                        })}
-                      >
-                        {t("promoPage.useNow")}
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {promos.map((p) => (
+                <li key={p.code}>
+                  <PromoTicket promo={p} locale={locale} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </Container>

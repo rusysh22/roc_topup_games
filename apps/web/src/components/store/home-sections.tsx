@@ -38,28 +38,26 @@ export function AnnouncementBar({
   const first = items[0];
   if (!first) return null;
   const text = first.text[contentLocale(locale)] || first.text.id;
-  const toneBorder =
-    first.tone === "peach"
-      ? "border-l-peach"
-      : first.tone === "fog"
-        ? "border-l-fog"
-        : "border-l-volt";
-  const toneIcon =
-    first.tone === "peach" ? "text-peach" : first.tone === "fog" ? "text-fog" : "text-volt";
-
+  // Feedback R9: latar tint + teks/ikon kontras (biru muda / hijau / merah).
+  const tone = {
+    info: "border-info/60 bg-info-tint text-info",
+    success: "border-success/60 bg-success-tint text-success",
+    peach: "border-peach/60 bg-peach-tint text-peach",
+  }[first.tone];
   return (
     <section aria-label={t("home.announcementLabel")} className="mt-4">
       <div
+        data-tone={first.tone}
         className={cx(
-          "flex items-center gap-2.5 border border-steel border-l-2 bg-graphite px-3.5 py-2 text-[13px]",
-          toneBorder,
+          "flex items-center gap-2.5 border border-l-[3px] px-3.5 py-2 text-[13px] font-semibold",
+          tone,
         )}
       >
-        <Megaphone size={15} className={cx("shrink-0", toneIcon)} aria-hidden="true" />
+        <Megaphone size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
         {first.href ? (
           <Link
             href={localePath(locale, first.href.replace(/^\//, ""))}
-            className="min-w-0 flex-1 truncate transition-colors hover:text-volt"
+            className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
           >
             {text}
           </Link>
@@ -85,6 +83,7 @@ export function FlashSale({
   return (
     <section
       aria-labelledby="flash-title"
+      data-fx-top
       className="mt-10 border border-steel bg-carbon p-5 max-[600px]:p-4"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
@@ -175,7 +174,10 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
           node: (
             <Link
               href={localePath(locale, `/topup/${item.slug}`)}
-              className="group flex items-center gap-3 border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 transition-colors duration-[140ms] hover:border-l-volt"
+              className={cx(
+                "group relative flex items-center gap-3 overflow-hidden border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 transition-colors duration-[140ms] hover:border-l-volt",
+                index < 3 && `rank-card rank-${index + 1}`,
+              )}
             >
               <span className="relative size-12 shrink-0">
                 {item.coverUrl ? (
@@ -191,13 +193,16 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
                 )}
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 -left-1 grid size-5 place-items-center bg-volt text-[11px] font-bold text-volt-ink"
+                  className={cx(
+                    "absolute -top-1 -left-1 grid size-5 place-items-center text-[11px] font-bold",
+                    index < 3 ? `medal medal-${index + 1}` : "bg-volt text-volt-ink",
+                  )}
                 >
                   {index + 1}
                 </span>
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-semibold transition-colors group-hover:text-volt">
+                <span className="line-clamp-2 leading-5 font-semibold transition-colors group-hover:text-volt max-[600px]:text-[14px]">
                   {locale !== "id" && item.nameEn ? item.nameEn : item.name}
                 </span>
                 <span className="block truncate text-[13px] leading-5 text-fog">
@@ -207,7 +212,7 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
               <ChevronRight
                 size={18}
                 strokeWidth={1.5}
-                className="ml-auto shrink-0 text-ash transition-colors group-hover:text-volt"
+                className="ml-auto shrink-0 text-ash transition-colors group-hover:text-volt max-[600px]:hidden"
                 aria-hidden="true"
               />
             </Link>
@@ -235,7 +240,11 @@ export function TrustBar({ data, locale }: { data: TrustData | null; locale: Loc
   const caption = "text-[13px] leading-5 text-fog";
 
   return (
-    <section aria-labelledby="why-title" className="mt-12 border border-steel bg-carbon">
+    <section
+      aria-labelledby="why-title"
+      data-fx-top
+      className="mt-12 border border-steel bg-carbon"
+    >
       <div className="p-6 max-[600px]:p-4">
         <h2 id="why-title" className="t-h2">
           {t("home.why.title")}

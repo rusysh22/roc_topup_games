@@ -1,4 +1,4 @@
-import { ListChecks } from "lucide-react";
+import { Crown, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -41,6 +41,13 @@ export async function generateMetadata({
     alternates: localizedAlternates(locale, "/price-list"),
     openGraph: { title, description, url: `/${locale}/price-list` },
   };
+}
+
+/** Feedback R12: harga tier (member/reseller) yang lebih murah dari harga umum → mahkota emas. */
+function cheaper(prices: Partial<Record<string, bigint>>, tier: string): boolean {
+  const base = prices.PUBLIC;
+  const price = prices[tier];
+  return tier !== "PUBLIC" && base !== undefined && price !== undefined && price < base;
 }
 
 /** Daftar harga publik per game & tier (feedback klien, OI-18). */
@@ -100,7 +107,59 @@ export default async function PriceListPage({
                   {t("priceList.topUp")}
                 </ButtonLink>
               </div>
-              <div className="overflow-x-auto">
+              {/* HP: kartu per nominal (tabel 3 kolom harga terpotong di 390px). */}
+              <ul className="min-[601px]:hidden" data-testid="price-list-mobile">
+                {list.rows.map((r) => {
+                  const mine = r.prices[viewerTier];
+                  const others = TIERS.filter(
+                    (tier) => tier !== viewerTier && r.prices[tier] !== undefined,
+                  );
+                  return (
+                    <li
+                      key={r.code}
+                      className="flex items-start justify-between gap-3 border-b border-steel px-4 py-3 last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold">{r.name[contentLocale(locale)]}</p>
+                        {r.group[contentLocale(locale)] ? (
+                          <p className="text-[12px] text-fog">{r.group[contentLocale(locale)]}</p>
+                        ) : null}
+                        {others.length ? (
+                          <p className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-fog">
+                            {others.map((tier) =>
+                              cheaper(r.prices, tier) ? (
+                                <span
+                                  key={tier}
+                                  data-testid="price-crown"
+                                  className="num inline-flex items-center gap-1 border border-gold/50 bg-gold-tint px-1.5 font-semibold whitespace-nowrap text-gold"
+                                >
+                                  <Crown size={12} strokeWidth={2.25} aria-hidden="true" />
+                                  {t(`priceList.tiers.${tier}`)}{" "}
+                                  {formatMoney(r.prices[tier]!, locale)}
+                                </span>
+                              ) : (
+                                <span key={tier} className="num whitespace-nowrap">
+                                  {t(`priceList.tiers.${tier}`)}{" "}
+                                  {formatMoney(r.prices[tier]!, locale)}
+                                </span>
+                              ),
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] font-semibold text-volt uppercase">
+                          {t(`priceList.tiers.${viewerTier}`)}
+                        </p>
+                        <p className="num text-[15px] font-semibold whitespace-nowrap">
+                          {mine !== undefined ? formatMoney(mine, locale) : "–"}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="overflow-x-auto max-[600px]:hidden">
                 <table className="w-full min-w-[560px] text-[14px]">
                   <thead>
                     <tr className="border-b border-steel text-left text-[12px] text-fog">
@@ -116,7 +175,12 @@ export default async function PriceListPage({
                             tier === viewerTier && "text-volt",
                           )}
                         >
-                          {t(`priceList.tiers.${tier}`)}
+                          <span className="inline-flex items-center gap-1">
+                            {tier !== "PUBLIC" ? (
+                              <Crown size={13} className="text-gold" aria-hidden="true" />
+                            ) : null}
+                            {t(`priceList.tiers.${tier}`)}
+                          </span>
                         </th>
                       ))}
                     </tr>
@@ -142,7 +206,20 @@ export default async function PriceListPage({
                                 tier === viewerTier ? "font-semibold text-bone" : "text-fog",
                               )}
                             >
-                              {price !== undefined ? formatMoney(price, locale) : "–"}
+                              {price !== undefined && cheaper(r.prices, tier) ? (
+                                <span
+                                  data-testid="price-crown"
+                                  className="inline-flex items-center gap-1 border border-gold/50 bg-gold-tint px-1.5 py-0.5 font-semibold text-gold"
+                                  title={t("priceList.cheaperHint")}
+                                >
+                                  <Crown size={13} strokeWidth={2.25} aria-hidden="true" />
+                                  {formatMoney(price, locale)}
+                                </span>
+                              ) : price !== undefined ? (
+                                formatMoney(price, locale)
+                              ) : (
+                                "–"
+                              )}
                             </td>
                           );
                         })}

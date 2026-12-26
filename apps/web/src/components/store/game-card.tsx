@@ -54,7 +54,7 @@ export function GameCover({
         {product.initials}
       </div>
       {product.region ? (
-        <span className="t-micro absolute bottom-2 left-2 flex items-center gap-1 bg-void px-1.5 py-0.5">
+        <span className="t-micro absolute bottom-2 left-2 flex items-center gap-1 bg-void px-1.5 py-0.5 max-[600px]:bottom-1.5 max-[600px]:left-1.5 max-[600px]:px-1 max-[600px]:py-px max-[600px]:text-[9px]">
           <Flag iso={product.region} className="text-[10px]" />
           {product.region}
         </span>
@@ -84,7 +84,7 @@ export function GameCard({
       style={{ animationDelay: `${Math.min(index, 11) * 30}ms` }}
     >
       <GameCover product={product} />
-      <p className="mt-2.5 text-[15px] leading-5 font-semibold transition-colors duration-[140ms] group-hover:text-volt max-[600px]:text-[13px]">
+      <p className="mt-2.5 line-clamp-2 text-[15px] leading-5 font-semibold transition-colors duration-[140ms] group-hover:text-volt max-[600px]:mt-2 max-[600px]:text-[13px] max-[600px]:leading-[18px]">
         {localized(locale, product.name, product.nameEn)}
       </p>
       {product.publisher ? (
