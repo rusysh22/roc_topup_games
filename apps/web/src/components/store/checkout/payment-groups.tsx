@@ -161,7 +161,7 @@ function PayOption({
       data-method={method.code}
       onClick={onSelect}
       className={cx(
-        "flex h-16 w-full items-center gap-3.5 border-t border-steel px-4 text-left transition-colors duration-[140ms]",
+        "flex min-h-16 w-full items-center gap-3.5 border-t border-steel px-4 py-2.5 text-left transition-colors duration-[140ms]",
         "enabled:hover:bg-graphite disabled:cursor-not-allowed disabled:opacity-45 max-[600px]:gap-2.5 max-[600px]:px-3",
       )}
     >
@@ -184,51 +184,40 @@ function PayOption({
         logoUrl={method.logoUrl}
         className={cx(!method.logoUrl && selected && "border-bone")}
       />
-      <span className="min-w-0 truncate font-medium">{method.name[contentLocale(locale)]}</span>
-      <span className="num ml-auto flex-none text-right font-semibold">
-        {blocked ? (
-          <span className="text-[13px] leading-5 font-normal text-peach">
-            {t(blocked.kind === "min" ? "checkout.payment.min" : "checkout.payment.max", {
-              amount: formatMoney(blocked.amount, locale),
-            })}
+      {/* R12 rev: nama + label (Termurah, biaya, %) di kolom kiri dan boleh turun baris; total
+          sendiri di kanan — tidak ada lagi nama yang terpotong "Q…" atau label yang menumpuk. */}
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium leading-5 [overflow-wrap:anywhere]">
+          {method.name[contentLocale(locale)]}
+        </span>
+        {quote && !blocked && !walletShort ? (
+          <span className="mt-1 flex flex-wrap items-center gap-1">
+            {cheapest ? (
+              <PriceChip size="xs" tone="success">
+                {t("checkout.payment.cheapest")}
+              </PriceChip>
+            ) : null}
+            {(() => {
+              // Biaya nominal + aturan (mis. "Biaya Rp 165" + chip "0,7%") agar persentase terlihat.
+              const rule = feeRuleText(method, locale);
+              if (quote.fee <= 0n)
+                return <span className="t-micro text-fog">{t("checkout.payment.noFee")}</span>;
+              return (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="t-micro whitespace-nowrap text-fog">
+                    {t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })}
+                  </span>
+                  {rule && rule !== formatMoney(quote.fee, locale) ? (
+                    <PriceChip size="xs" tone="neutral">
+                      {rule}
+                    </PriceChip>
+                  ) : null}
+                </span>
+              );
+            })()}
           </span>
-        ) : walletShort && walletInfo ? (
-          <span className="text-[13px] leading-5 font-normal text-peach">
-            {!walletInfo.verified
-              ? t("checkout.payment.verifyFirst")
-              : t("checkout.payment.insufficientBalance")}
-          </span>
-        ) : quote ? (
-          <>
-            {formatMoney(quote.total, locale)}
-            <span className="mt-0.5 flex flex-wrap items-center justify-end gap-1">
-              {cheapest ? (
-                <PriceChip size="xs" tone="success">
-                  {t("checkout.payment.cheapest")}
-                </PriceChip>
-              ) : null}
-              {(() => {
-                // Biaya nominal + aturan (mis. "Biaya Rp 165" + chip "0,7%") agar persentase terlihat.
-                const rule = feeRuleText(method, locale);
-                if (quote.fee <= 0n)
-                  return <span className="t-micro text-fog">{t("checkout.payment.noFee")}</span>;
-                return (
-                  <>
-                    <span className="t-micro text-fog">
-                      {t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })}
-                    </span>
-                    {rule && rule !== formatMoney(quote.fee, locale) ? (
-                      <PriceChip size="xs" tone="neutral">
-                        {rule}
-                      </PriceChip>
-                    ) : null}
-                  </>
-                );
-              })()}
-            </span>
-          </>
-        ) : (
-          <span className="t-micro block font-normal text-fog">
+        ) : !quote ? (
+          <span className="t-micro mt-1 block font-normal text-fog">
             {(() => {
               const rule = feeRuleText(method, locale);
               return rule
@@ -236,8 +225,25 @@ function PayOption({
                 : t("checkout.payment.noFee");
             })()}
           </span>
-        )}
+        ) : null}
       </span>
+      {blocked ? (
+        <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach">
+          {t(blocked.kind === "min" ? "checkout.payment.min" : "checkout.payment.max", {
+            amount: formatMoney(blocked.amount, locale),
+          })}
+        </span>
+      ) : walletShort && walletInfo ? (
+        <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach">
+          {!walletInfo.verified
+            ? t("checkout.payment.verifyFirst")
+            : t("checkout.payment.insufficientBalance")}
+        </span>
+      ) : quote ? (
+        <span className="num flex-none text-right font-semibold whitespace-nowrap">
+          {formatMoney(quote.total, locale)}
+        </span>
+      ) : null}
     </button>
   );
 }
