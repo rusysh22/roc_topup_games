@@ -48,7 +48,7 @@ export function AnnouncementForm({
     textId: "",
     textEn: "",
     href: "/promo",
-    tone: "volt",
+    tone: "info",
     sortOrder: 0,
     startsAt: "",
     endsAt: "",
@@ -85,8 +85,11 @@ export function AnnouncementForm({
         <SelectInput
           field="announcement.tone"
           name="tone"
-          defaultValue={v.tone}
-          options={codeOptions("announcementTone", locale)}
+          defaultValue={v.tone === "volt" || v.tone === "fog" ? "info" : v.tone}
+          // Kode lama volt/fog hanya untuk data lama → tidak ditawarkan lagi.
+          options={codeOptions("announcementTone", locale).filter(
+            (o) => o.value !== "volt" && o.value !== "fog",
+          )}
           required
         />
         <TextInput

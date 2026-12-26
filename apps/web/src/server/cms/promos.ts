@@ -21,7 +21,10 @@ const str = (max: number) => z.string().trim().max(max, "tooLong");
 const text = (max: number) => z.preprocess((v) => v ?? "", str(max));
 const requiredText = (max: number) => z.preprocess((v) => v ?? "", str(max).min(1, "required"));
 const int = (min: number, max: number) =>
-  z.coerce.number({ error: "number" }).int("number").min(min, "range").max(max, "range");
+  z.preprocess(
+    (v) => (typeof v === "string" ? v.replace(/[.,\s]/g, "") : v),
+    z.coerce.number({ error: "number" }).int("number").min(min, "range").max(max, "range"),
+  );
 const bool = z.preprocess(
   (v) => v === true || v === "on" || v === "true" || v === "1",
   z.boolean(),
@@ -90,7 +93,7 @@ export const announcementInput = z
     href: z
       .preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.string().max(200, "tooLong"))
       .refine((s) => !s || /^\/(?!\/)[a-z0-9\-/]*$/.test(s), "href"),
-    tone: z.enum(["volt", "peach", "fog"]),
+    tone: z.enum(["info", "success", "peach", "volt", "fog"]),
     sortOrder: int(0, 9999).default(0),
     startsAt: optDate,
     endsAt: optDate,

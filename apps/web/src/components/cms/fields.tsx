@@ -211,6 +211,61 @@ export function MoneyInput({
   );
 }
 
+/** Input jumlah/kuantitas bulat dengan pemisah ribuan saat mengetik (server membuang pemisah). */
+export function NumberInput({
+  field,
+  name,
+  defaultValue,
+  required,
+  suffix,
+}: {
+  field: FieldKey;
+  name: string;
+  defaultValue?: number | string | null;
+  required?: boolean;
+  suffix?: string;
+}) {
+  const id = useId();
+  const { locale } = useFormCtx();
+  const sep = locale === "id" ? "." : ",";
+  const error = useFieldError(name);
+  const initial =
+    defaultValue === null || defaultValue === undefined || defaultValue === ""
+      ? ""
+      : groupDigits(String(defaultValue), sep);
+  return (
+    <FormField field={field} htmlFor={id} required={required} error={error}>
+      <div
+        className={cx(
+          "flex h-11 items-center rounded-xs border bg-graphite",
+          error ? "border-peach" : "border-steel focus-within:border-bone",
+        )}
+      >
+        <input
+          id={id}
+          name={name}
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={initial}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-err` : undefined}
+          aria-required={required || undefined}
+          onInput={(e) => {
+            const el = e.currentTarget;
+            el.value = groupDigits(el.value, sep);
+          }}
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-right text-[14px] tabular-nums outline-none"
+        />
+        {suffix ? (
+          <span className="pr-3 text-[13px] text-fog" aria-hidden="true">
+            {suffix}
+          </span>
+        ) : null}
+      </div>
+    </FormField>
+  );
+}
+
 /** Kotak uang tanpa label (dipakai juga di line table harga tier). */
 export function MoneyBox({
   id,

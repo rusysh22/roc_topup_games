@@ -263,9 +263,12 @@ export const CODES = {
     FLAT: c("Nominal tetap", "Flat amount", "bone"),
   },
   announcementTone: {
-    volt: c("Hijau (info utama)", "Green (highlight)", "volt"),
-    peach: c("Peach (peringatan)", "Peach (alert)", "peach"),
-    fog: c("Netral", "Neutral", "fog"),
+    // Feedback R9: warna kontras. Kode lama "volt"/"fog" tetap terbaca → biru muda.
+    info: c("Biru muda (info)", "Light blue (info)", "info"),
+    success: c("Hijau (kabar baik)", "Green (good news)", "success"),
+    peach: c("Merah (peringatan)", "Red (alert)", "peach"),
+    volt: c("Biru muda (info)", "Light blue (info)", "info"),
+    fog: c("Biru muda (info)", "Light blue (info)", "info"),
   },
   blacklistKind: {
     PHONE: c("Nomor WhatsApp", "Phone number", "peach"),

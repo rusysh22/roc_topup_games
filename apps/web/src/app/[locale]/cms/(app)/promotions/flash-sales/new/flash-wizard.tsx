@@ -2,7 +2,14 @@
 
 import type { Route } from "next";
 
-import { DateTimeInput, MoneyInput, SelectInput, TextInput, Toggle } from "@/components/cms/fields";
+import {
+  DateTimeInput,
+  NumberInput,
+  MoneyInput,
+  SelectInput,
+  TextInput,
+  Toggle,
+} from "@/components/cms/fields";
 import { FormSection, FormTab } from "@/components/cms/form-page";
 import type { FormState } from "@/components/cms/form-state";
 import { Wizard } from "@/components/cms/wizard";
@@ -97,14 +104,7 @@ export function FlashSaleWizard({
       <FormTab id="pricing">
         <FormSection title={t("cms.flashWizard.steps.pricing")}>
           <MoneyInput field="flashSale.price" name="price" required />
-          <TextInput
-            field="flashSale.quota"
-            name="quota"
-            type="number"
-            inputMode="numeric"
-            defaultValue={10}
-            required
-          />
+          <NumberInput field="flashSale.quota" name="quota" defaultValue={10} required />
           <DateTimeInput
             field="flashSale.startsAt"
             name="startsAt"

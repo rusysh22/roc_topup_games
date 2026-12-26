@@ -7,6 +7,7 @@ import { CodeLabel } from "@/components/cms/code-label";
 import {
   BilingualInput,
   DateTimeInput,
+  NumberInput,
   MoneyInput,
   SelectInput,
   TextInput,
@@ -118,14 +119,7 @@ export function PromoForm({
             options={codeOptions("promoType", locale)}
             required
           />
-          <TextInput
-            field="promoCode.value"
-            name="value"
-            type="number"
-            inputMode="numeric"
-            defaultValue={v.value}
-            required
-          />
+          <NumberInput field="promoCode.value" name="value" defaultValue={v.value} required />
           <MoneyInput
             field="promoCode.maxDiscount"
             name="maxDiscount"
@@ -145,18 +139,10 @@ export function PromoForm({
         </FormSection>
 
         <FormSection title={t("cms.promoForm.sectionQuota")}>
-          <TextInput
-            field="promoCode.quotaTotal"
-            name="quotaTotal"
-            type="number"
-            inputMode="numeric"
-            defaultValue={v.quotaTotal}
-          />
-          <TextInput
+          <NumberInput field="promoCode.quotaTotal" name="quotaTotal" defaultValue={v.quotaTotal} />
+          <NumberInput
             field="promoCode.quotaPerUser"
             name="quotaPerUser"
-            type="number"
-            inputMode="numeric"
             defaultValue={v.quotaPerUser}
           />
           <Toggle field="promoCode.isPublic" name="isPublic" defaultChecked={v.isPublic} />

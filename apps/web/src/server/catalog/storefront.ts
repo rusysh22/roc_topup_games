@@ -78,7 +78,7 @@ export type HomeAnnouncement = {
   id: string;
   text: { id: string; en: string };
   href: string;
-  tone: "volt" | "peach" | "fog";
+  tone: "info" | "success" | "peach";
 };
 
 export async function getHomeData(now = new Date()): Promise<{
@@ -202,7 +202,7 @@ export async function getHomeData(now = new Date()): Promise<{
     id: a.id,
     text: { id: a.textId, en: a.textEn || a.textId },
     href: a.href,
-    tone: a.tone === "peach" || a.tone === "fog" ? a.tone : "volt",
+    tone: a.tone === "peach" || a.tone === "success" ? a.tone : "info",
   }));
 
   return {

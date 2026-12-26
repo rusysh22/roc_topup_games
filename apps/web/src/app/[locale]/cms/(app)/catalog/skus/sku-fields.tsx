@@ -7,6 +7,7 @@ import {
   BilingualInput,
   groupDigits,
   MoneyBox,
+  NumberInput,
   MoneyInput,
   SelectInput,
   TextInput,
@@ -107,20 +108,8 @@ export function SkuItemSection({
         mono
         maxLength={40}
       />
-      <TextInput
-        field="sku.baseQty"
-        name="baseQty"
-        type="number"
-        inputMode="numeric"
-        defaultValue={values.baseQty}
-      />
-      <TextInput
-        field="sku.bonusQty"
-        name="bonusQty"
-        type="number"
-        inputMode="numeric"
-        defaultValue={values.bonusQty}
-      />
+      <NumberInput field="sku.baseQty" name="baseQty" defaultValue={values.baseQty} />
+      <NumberInput field="sku.bonusQty" name="bonusQty" defaultValue={values.bonusQty} />
     </FormSection>
   );
 }

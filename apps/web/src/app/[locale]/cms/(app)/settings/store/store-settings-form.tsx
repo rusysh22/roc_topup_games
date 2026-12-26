@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { groupDigits } from "@/components/cms/fields";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
 import { createTranslator, type Locale } from "@/i18n";
@@ -28,6 +29,7 @@ export function StoreSettingsForm({
   action: (state: FormState, fd: FormData) => Promise<FormState>;
 }) {
   const t = createTranslator(locale);
+  const sep = locale === "id" ? "." : ",";
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
 
   return (
@@ -140,10 +142,12 @@ export function StoreSettingsForm({
           <input
             id="st-trust-min"
             name="homeTrustMinTransactions"
-            type="number"
-            min={1}
-            max={100000}
-            defaultValue={values.homeTrustMinTransactions}
+            inputMode="numeric"
+            autoComplete="off"
+            defaultValue={groupDigits(String(values.homeTrustMinTransactions), sep)}
+            onInput={(e) => {
+              e.currentTarget.value = groupDigits(e.currentTarget.value, sep);
+            }}
             className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
           />
         </div>

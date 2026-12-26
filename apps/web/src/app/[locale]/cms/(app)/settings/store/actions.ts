@@ -25,7 +25,9 @@ export async function saveStoreSettingsAction(
     /[.,\s]/g,
     "",
   );
-  const rawTrustMin = Number(fd.get("homeTrustMinTransactions") ?? "5");
+  const rawTrustMin = Number(
+    String(fd.get("homeTrustMinTransactions") ?? "5").replace(/[.,\s]/g, ""),
+  );
   const autoRefundFailed = fd.get("autoRefundFailed") === "on";
   const pointsEarnEnabled = fd.get("pointsEarnEnabled") === "on";
   const rawEffect = fd.get("storeEffect");

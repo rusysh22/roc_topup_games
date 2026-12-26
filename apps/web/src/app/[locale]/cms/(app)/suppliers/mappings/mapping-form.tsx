@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useActionState } from "react";
 
+import { groupDigits } from "@/components/cms/fields";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
@@ -21,6 +22,7 @@ export function SkuSupplierForm({
   action: (state: FormState, fd: FormData) => Promise<FormState>;
 }) {
   const t = createTranslator(locale);
+  const sep = locale === "id" ? "." : ",";
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
 
   return (
@@ -88,11 +90,14 @@ export function SkuSupplierForm({
           <input
             id="map-cost"
             name="costPrice"
-            type="number"
-            min={0}
+            inputMode="numeric"
+            autoComplete="off"
             required
-            defaultValue={20000}
-            className="num h-10 w-full border border-steel bg-graphite px-3 text-[13px] text-bone"
+            defaultValue={groupDigits("20000", sep)}
+            onInput={(e) => {
+              e.currentTarget.value = groupDigits(e.currentTarget.value, sep);
+            }}
+            className="num h-10 w-full border border-steel bg-graphite px-3 text-right text-[13px] text-bone"
           />
         </div>
         <div>
