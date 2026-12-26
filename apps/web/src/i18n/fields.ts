@@ -976,9 +976,9 @@ export const FIELDS = {
   ),
   "blacklist.value": f(
     "Nilai yang diblokir",
-    "Nomor HP dinormalisasi otomatis (mis. 0812…); ID game dicocokkan persis.",
+    "Nomor HP dinormalisasi otomatis (mis. +62 812…); ID game dicocokkan persis.",
     "Blocked value",
-    "Phone numbers normalize automatically (e.g. 0812…); game IDs match case-insensitively.",
+    "Phone numbers normalize automatically (e.g. +62 812…); game IDs match case-insensitively.",
   ),
   "blacklist.reason": f(
     "Alasan",

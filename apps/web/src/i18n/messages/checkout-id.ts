@@ -132,8 +132,8 @@ const checkoutId = {
   },
   contact: {
     whatsapp: "Nomor WhatsApp (opsional)",
-    whatsappPlaceholder: "08xxxxxxxxxx",
-    whatsappPlaceholderIntl: "Nomor tanpa kode negara",
+    whatsappPlaceholder: "812-3456-7890",
+    whatsappPlaceholderIntl: "Nomor tanpa 0 di depan",
     whatsappHint: "Opsional — untuk kabar status pesanan dan dihubungi CS bila ada kendala.",
     whatsappError: "Nomor WhatsApp tidak valid untuk kode negara ini",
     countryCode: "Kode negara",

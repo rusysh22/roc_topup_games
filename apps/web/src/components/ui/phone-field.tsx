@@ -2,7 +2,7 @@
 
 import { useState, type ComponentProps } from "react";
 
-import { groupPhone, smartPhoneInput } from "@/lib/phone-input";
+import { groupPhone, phoneExample, smartPhoneInput } from "@/lib/phone-input";
 
 import { CountryCodePicker } from "./country-code-picker";
 import { TextField } from "./text-field";
@@ -53,6 +53,7 @@ export function PhoneField({
       inputMode="tel"
       autoComplete="tel-national"
       {...field}
+      placeholder={phoneExample(withCountry ? cc : "62") ?? field.placeholder}
       value={local}
       onChange={(e) => {
         const r = smartPhoneInput(e.target.value, cc);

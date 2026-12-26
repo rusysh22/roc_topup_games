@@ -40,7 +40,7 @@ const authKo: AuthMessages = {
     email: "이메일",
     emailPlaceholder: "name@email.com",
     login: "이메일, 사용자 이름 또는 WhatsApp 번호",
-    loginPlaceholder: "이메일, @username 또는 0812…",
+    loginPlaceholder: "이메일, @username 또는 812…",
     phone: "WhatsApp 번호",
     phonePlaceholder: "812 3456 7890",
     phoneHint: "이메일 외에 로그인할 때도 사용할 수 있습니다.",

@@ -128,8 +128,8 @@ const checkoutEn = {
   },
   contact: {
     whatsapp: "WhatsApp number (optional)",
-    whatsappPlaceholder: "08xxxxxxxxxx",
-    whatsappPlaceholderIntl: "Number without country code",
+    whatsappPlaceholder: "812-3456-7890",
+    whatsappPlaceholderIntl: "Number without leading 0",
     whatsappHint: "Optional — for order status updates and so support can reach you.",
     whatsappError: "WhatsApp number is not valid for this country code",
     countryCode: "Country code",

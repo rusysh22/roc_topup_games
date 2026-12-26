@@ -40,7 +40,7 @@ const authEn: AuthMessages = {
     email: "Email",
     emailPlaceholder: "name@email.com",
     login: "Email, username or WhatsApp number",
-    loginPlaceholder: "Email, @username or 0812…",
+    loginPlaceholder: "Email, @username or 812…",
     phone: "WhatsApp number",
     phonePlaceholder: "812 3456 7890",
     phoneHint: "You can use it to sign in besides email.",

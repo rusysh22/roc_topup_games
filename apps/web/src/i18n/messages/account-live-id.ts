@@ -40,7 +40,7 @@ const accountLiveId = {
     edit: "Ubah profil",
     title: "Ubah profil",
     phone: "Nomor WhatsApp",
-    phonePlaceholder: "08xxxxxxxxxx",
+    phonePlaceholder: "812-3456-7890",
     phoneHint: "Dipakai untuk mengisi kontak di checkout. Opsional.",
     usernameEmpty: "Belum diatur",
     usernameTip: "Atur username agar bisa masuk memakai username.",

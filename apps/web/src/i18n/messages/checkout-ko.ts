@@ -128,8 +128,8 @@ const checkoutKo = {
   },
   contact: {
     whatsapp: "WhatsApp 번호 (선택)",
-    whatsappPlaceholder: "08xxxxxxxxxx",
-    whatsappPlaceholderIntl: "국가 번호를 제외한 번호",
+    whatsappPlaceholder: "812-3456-7890",
+    whatsappPlaceholderIntl: "앞자리 0 없이 입력",
     whatsappHint: "선택 사항 — 주문 상태 알림과 고객센터 연락에 사용됩니다.",
     whatsappError: "이 국가 번호에 맞지 않는 WhatsApp 번호입니다",
     countryCode: "국가 번호",

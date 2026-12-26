@@ -38,7 +38,7 @@ const accountLiveEn: AccountLiveMessages = {
     edit: "Edit profile",
     title: "Edit profile",
     phone: "WhatsApp number",
-    phonePlaceholder: "08xxxxxxxxxx",
+    phonePlaceholder: "812-3456-7890",
     phoneHint: "Used to fill your contact at checkout. Optional.",
     usernameEmpty: "Not set",
     usernameTip: "Set a username so you can sign in with it.",

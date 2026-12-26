@@ -39,7 +39,7 @@ const accountLiveKo: AccountLiveMessages = {
     edit: "프로필 편집",
     title: "프로필 편집",
     phone: "WhatsApp 번호",
-    phonePlaceholder: "08xxxxxxxxxx",
+    phonePlaceholder: "812-3456-7890",
     phoneHint: "결제 시 연락처를 자동으로 채우는 데 사용됩니다. 선택 사항.",
     usernameEmpty: "미설정",
     usernameTip: "사용자 이름을 설정하면 그 이름으로 로그인할 수 있습니다.",

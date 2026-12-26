@@ -24,6 +24,36 @@ export function groupPhone(local: string, countryCode: string): string {
   return parts.filter(Boolean).join("-");
 }
 
+/** Contoh nomor seluler per kode negara (tanpa 0 di depan) untuk placeholder field. */
+const EXAMPLE_DIGITS: Record<string, string> = {
+  "62": "81234567890",
+  "60": "123456789",
+  "65": "81234567",
+  "63": "9171234567",
+  "66": "812345678",
+  "84": "912345678",
+  "673": "7123456",
+  "670": "77212345",
+  "61": "412345678",
+  "81": "9012345678",
+  "82": "1012345678",
+  "852": "51234567",
+  "886": "912345678",
+  "966": "512345678",
+  "971": "501234567",
+  "44": "7400123456",
+  "1": "2015550123",
+};
+
+/**
+ * Placeholder nomor HP sesuai negara (R12): "812-3456-7890" untuk +62 — tanpa "08" karena 0
+ * di depan dibuang otomatis. Negara tanpa contoh → null (pakai teks bantuan bawaan field).
+ */
+export function phoneExample(countryCode: string): string | null {
+  const d = EXAMPLE_DIGITS[countryCode];
+  return d ? groupPhone(d, countryCode) : null;
+}
+
 export function smartPhoneInput(
   raw: string,
   countryCode: string,

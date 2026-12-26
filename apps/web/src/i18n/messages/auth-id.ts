@@ -41,7 +41,7 @@ const authId = {
     email: "Email",
     emailPlaceholder: "nama@email.com",
     login: "Email, username, atau nomor WhatsApp",
-    loginPlaceholder: "Email, @username, atau 0812…",
+    loginPlaceholder: "Email, @username, atau 812…",
     phone: "Nomor WhatsApp",
     phonePlaceholder: "812 3456 7890",
     phoneHint: "Bisa dipakai untuk masuk selain email.",
