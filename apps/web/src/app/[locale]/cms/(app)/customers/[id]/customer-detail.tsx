@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 
+import { Combobox } from "@/components/cms/combobox";
 import { CodeLabel } from "@/components/cms/code-label";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -202,18 +203,17 @@ export function CustomerDetail({
               <label htmlFor="ce-tier" className="mb-1 block text-[12px] text-fog">
                 {t("cms.customer.fieldTier")}
               </label>
-              <select
+              <Combobox
                 id="ce-tier"
                 name="tier"
+                required
+                compact
                 defaultValue={customer.tier}
-                className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
-              >
-                {codeOptions("priceTier", locale).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                options={codeOptions("priceTier", locale)}
+                placeholder={t("cms.combobox.search")}
+                emptyText={t("cms.combobox.empty")}
+                clearLabel={t("cms.combobox.clear")}
+              />
             </div>
             <div className="flex items-center gap-3 min-[721px]:col-span-2">
               <Button

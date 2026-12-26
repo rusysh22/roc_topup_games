@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { Combobox } from "@/components/cms/combobox";
 import { groupDigits } from "@/components/cms/fields";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
@@ -44,15 +45,20 @@ export function StoreSettingsForm({
           <label htmlFor="st-rsl-mode" className="mb-1.5 block text-[13px] font-medium text-fog">
             {t("cms.storeSettings.resellerMode")}
           </label>
-          <select
+          <Combobox
             id="st-rsl-mode"
             name="resellerMode"
+            required
+            compact
             defaultValue={values.resellerMode}
-            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
-          >
-            <option value="FEE">FEE</option>
-            <option value="MANUAL">MANUAL</option>
-          </select>
+            options={[
+              { value: "FEE", label: "FEE" },
+              { value: "MANUAL", label: "MANUAL" },
+            ]}
+            placeholder={t("cms.combobox.search")}
+            emptyText={t("cms.combobox.empty")}
+            clearLabel={t("cms.combobox.clear")}
+          />
         </div>
 
         <div>
@@ -160,19 +166,21 @@ export function StoreSettingsForm({
             <label htmlFor="st-effect" className="mb-1.5 block text-[13px] font-medium text-fog">
               {t("cms.storeSettings.effect")}
             </label>
-            <select
+            <Combobox
               id="st-effect"
               name="storeEffect"
+              required
+              compact
               defaultValue={values.storeEffect}
-              aria-describedby="st-effect-help"
-              className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
-            >
-              {STORE_EFFECTS.map((e) => (
-                <option key={e} value={e}>
-                  {t(`cms.storeSettings.effects.${e}`)}
-                </option>
-              ))}
-            </select>
+              describedBy="st-effect-help"
+              options={STORE_EFFECTS.map((e) => ({
+                value: e,
+                label: t(`cms.storeSettings.effects.${e}`),
+              }))}
+              placeholder={t("cms.combobox.search")}
+              emptyText={t("cms.combobox.empty")}
+              clearLabel={t("cms.combobox.clear")}
+            />
             <p id="st-effect-help" className="mt-1.5 text-[12px] text-fog">
               {t("cms.storeSettings.effectHelp")}
             </p>

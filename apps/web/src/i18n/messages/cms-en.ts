@@ -203,6 +203,7 @@ const cmsEn = {
   },
   combobox: {
     placeholder: "Select…",
+    search: "Type to search…",
     empty: "No matching option.",
     clear: "Clear selection",
     none: "None",

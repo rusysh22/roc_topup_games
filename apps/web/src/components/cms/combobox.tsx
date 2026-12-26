@@ -28,6 +28,7 @@ export function Combobox({
   describedBy,
   required,
   ariaLabel,
+  compact = false,
 }: {
   id: string;
   name: string;
@@ -45,6 +46,8 @@ export function Combobox({
   required?: boolean;
   /** Untuk combobox tanpa <label> (mis. sel line table). */
   ariaLabel?: string;
+  /** Tinggi 40px & teks 13px — untuk baris form padat (mis. pemetaan SKU-supplier). */
+  compact?: boolean;
 }) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -56,9 +59,13 @@ export function Combobox({
   const [active, setActive] = useState(0);
 
   const selected = options.find((o) => o.value === value);
-  const q = query.trim().toLowerCase();
-  const results = q
-    ? options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q))
+  // Cari per kata (urutan bebas): "arena 172" cocok dengan "AL-DM-172 · Arena Legends — 172 Diamond".
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const results = tokens.length
+    ? options.filter((o) => {
+        const hay = `${o.label} ${o.hint ?? ""}`.toLowerCase();
+        return tokens.every((tk) => hay.includes(tk));
+      })
     : options;
 
   function choose(next: string) {
@@ -95,10 +102,27 @@ export function Combobox({
 
   return (
     <div ref={rootRef} className="relative">
-      <input ref={hiddenRef} type="hidden" name={name} value={value} />
+      {required ? (
+        // Wajib: input teks tersembunyi (bukan type=hidden) supaya validasi bawaan browser
+        // menahan submit saat kosong; fokus dialihkan ke kolom pencarian.
+        <input
+          ref={hiddenRef}
+          name={name}
+          value={value}
+          required
+          onChange={() => {}}
+          tabIndex={-1}
+          aria-hidden="true"
+          onInvalid={() => document.getElementById(id)?.focus()}
+          className="pointer-events-none absolute bottom-0 left-3 h-px w-px opacity-0"
+        />
+      ) : (
+        <input ref={hiddenRef} type="hidden" name={name} value={value} />
+      )}
       <div
         className={cx(
-          "flex h-11 items-center rounded-xs border bg-graphite transition-colors duration-[140ms]",
+          "flex items-center rounded-xs border bg-graphite transition-colors duration-[140ms]",
+          compact ? "h-10" : "h-11",
           invalid ? "border-peach" : "border-steel focus-within:border-bone",
           disabled && "opacity-60",
         )}
@@ -116,6 +140,7 @@ export function Combobox({
           aria-describedby={describedBy}
           aria-required={required || undefined}
           aria-label={ariaLabel}
+          title={open ? undefined : selected?.label}
           disabled={disabled}
           autoComplete="off"
           placeholder={selected ? selected.label : placeholder}
@@ -148,7 +173,10 @@ export function Combobox({
               setQuery("");
             }
           }}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[14px] outline-none placeholder:text-ash disabled:cursor-not-allowed"
+          className={cx(
+            "h-full min-w-0 flex-1 truncate bg-transparent px-3 outline-none placeholder:text-ash disabled:cursor-not-allowed",
+            compact ? "text-[13px]" : "text-[14px]",
+          )}
         />
         {allowEmpty && value && !disabled ? (
           <button
@@ -171,7 +199,7 @@ export function Combobox({
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto border border-steel bg-carbon p-1"
+          className="absolute top-full left-0 z-30 mt-1 max-h-72 w-full overflow-y-auto border border-steel bg-carbon p-1"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2.5 text-[13px] text-fog">{emptyText}</li>

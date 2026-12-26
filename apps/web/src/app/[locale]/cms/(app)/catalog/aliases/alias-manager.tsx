@@ -3,6 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useActionState, useTransition } from "react";
 
+import { Combobox } from "@/components/cms/combobox";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
 import { createTranslator, type Locale } from "@/i18n";
@@ -40,17 +41,16 @@ export function AliasManager({
           <label htmlFor="al-game" className="mb-1.5 block text-[12px] font-medium text-fog">
             {fieldLabel("searchAlias.gameId", locale)}
           </label>
-          <select
+          <Combobox
             id="al-game"
             name="gameId"
-            className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
-          >
-            {games.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.nameId}
-              </option>
-            ))}
-          </select>
+            required
+            compact
+            options={games.map((g) => ({ value: g.id, label: g.nameId }))}
+            placeholder={t("cms.combobox.search")}
+            emptyText={t("cms.combobox.empty")}
+            clearLabel={t("cms.combobox.clear")}
+          />
         </div>
 
         <div className="min-w-[180px] flex-1">

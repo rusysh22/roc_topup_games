@@ -13,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 
+import { Combobox } from "@/components/cms/combobox";
 import { CodeLabel } from "@/components/cms/code-label";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -371,17 +372,20 @@ export function OrderDetail({
             <label htmlFor="switch-supplier-select" className="mb-1.5 block text-[12px] text-fog">
               {t("cms.order.actions.chooseSupplier")}
             </label>
-            <select
+            <Combobox
               id="switch-supplier-select"
               name="supplierId"
-              className="h-10 w-full border border-steel bg-carbon px-3 text-[14px] text-bone"
-            >
-              {order.availableSuppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  #{s.priority} · {s.code} ({s.name}) — {formatMoney(BigInt(s.costPrice), locale)}
-                </option>
-              ))}
-            </select>
+              required
+              compact
+              defaultValue={order.availableSuppliers[0]?.id ?? ""}
+              options={order.availableSuppliers.map((s) => ({
+                value: s.id,
+                label: `#${s.priority} · ${s.code} (${s.name}) — ${formatMoney(BigInt(s.costPrice), locale)}`,
+              }))}
+              placeholder={t("cms.combobox.search")}
+              emptyText={t("cms.combobox.empty")}
+              clearLabel={t("cms.combobox.clear")}
+            />
           </div>
           <Button
             type="submit"

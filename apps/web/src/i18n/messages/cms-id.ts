@@ -208,6 +208,7 @@ const cmsId = {
   },
   combobox: {
     placeholder: "Pilih…",
+    search: "Ketik untuk mencari…",
     empty: "Tidak ada pilihan yang cocok.",
     clear: "Kosongkan pilihan",
     none: "Tidak ada",

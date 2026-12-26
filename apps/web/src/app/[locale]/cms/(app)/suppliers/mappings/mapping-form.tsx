@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useActionState } from "react";
 
+import { Combobox } from "@/components/cms/combobox";
 import { groupDigits } from "@/components/cms/fields";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
@@ -40,35 +41,35 @@ export function SkuSupplierForm({
           <label htmlFor="map-sku" className="mb-1 block text-[12px] text-fog">
             {fieldLabel("skuSupplier.skuId", locale)}
           </label>
-          <select
+          <Combobox
             id="map-sku"
             name="skuId"
             required
-            className="h-10 w-full border border-steel bg-graphite px-2.5 text-[13px] text-bone"
-          >
-            {skus.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} · {s.game.nameId} — {s.nameId}
-              </option>
-            ))}
-          </select>
+            compact
+            options={skus.map((s) => ({
+              value: s.id,
+              label: `${s.code} · ${s.game.nameId} — ${s.nameId}`,
+            }))}
+            placeholder={t("cms.combobox.search")}
+            emptyText={t("cms.combobox.empty")}
+            clearLabel={t("cms.combobox.clear")}
+          />
         </div>
         <div>
           <label htmlFor="map-supplier" className="mb-1 block text-[12px] text-fog">
             {fieldLabel("skuSupplier.supplierId", locale)}
           </label>
-          <select
+          <Combobox
             id="map-supplier"
             name="supplierId"
             required
-            className="h-10 w-full border border-steel bg-graphite px-2.5 text-[13px] text-bone"
-          >
-            {suppliers.map((sp) => (
-              <option key={sp.id} value={sp.id}>
-                {sp.code} — {sp.name}
-              </option>
-            ))}
-          </select>
+            compact
+            defaultValue={suppliers.length === 1 ? suppliers[0]!.id : ""}
+            options={suppliers.map((sp) => ({ value: sp.id, label: `${sp.code} — ${sp.name}` }))}
+            placeholder={t("cms.combobox.search")}
+            emptyText={t("cms.combobox.empty")}
+            clearLabel={t("cms.combobox.clear")}
+          />
         </div>
         <div>
           <label htmlFor="map-code" className="mb-1 block text-[12px] text-fog">
