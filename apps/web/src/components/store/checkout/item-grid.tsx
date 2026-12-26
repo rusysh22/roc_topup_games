@@ -154,12 +154,9 @@ function ItemCard({
   return (
     // Feedback R11: tag status (Terlaris / Flash / tag CMS) jadi tab di tepi atas, DI LUAR kartu,
     // sehingga tidak pernah bertabrakan dengan pita bonus di pojok kiri dalam kartu.
-    // R12 rev: di HP kartu sempit → tab berdiri penuh DI ATAS tepi kartu (gaya tab map), jadi
-    // tidak menimpa pita bonus walau label panjang ("BEST SELLER").
-    <div
-      className="card-in relative pt-2 max-[600px]:pt-[18px]"
-      style={{ "--i": index } as CSSProperties}
-    >
+    // R12 rev 2: kartu sempit (< 200px, container query — HP) → status menyatu dengan pita bonus
+    // di pojok kiri: [+8 BONUS][api]. Tanpa pita bonus, status tampil lengkap di sana.
+    <div className="card-in @container relative pt-2" style={{ "--i": index } as CSSProperties}>
       {item.tag || status ? (
         <span
           aria-hidden="true"
@@ -177,7 +174,7 @@ function ItemCard({
             <span
               data-testid="item-status"
               className={cx(
-                "t-micro tag-shine inline-flex h-[18px] items-center gap-1 px-1.5",
+                "t-micro tag-shine hidden h-[18px] items-center gap-1 px-1.5 @[200px]:inline-flex",
                 item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
               )}
             >
@@ -222,14 +219,33 @@ function ItemCard({
           {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
           {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
           {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
-          {bonusRibbon ? (
-            <span className="absolute top-0 left-0 z-[1]">
-              <span
-                data-testid="item-bonus"
-                className="t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink"
-              >
-                {bonusRibbon}
-              </span>
+          {bonusRibbon || status ? (
+            <span className="absolute top-0 left-0 z-[1] flex">
+              {bonusRibbon ? (
+                <span
+                  data-testid="item-bonus"
+                  className="t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink"
+                >
+                  {bonusRibbon}
+                </span>
+              ) : null}
+              {status ? (
+                <span
+                  aria-hidden="true"
+                  data-testid="item-status-compact"
+                  className={cx(
+                    "t-micro tag-shine inline-flex items-center gap-1 px-1.5 py-[3px] @[200px]:hidden",
+                    item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
+                  )}
+                >
+                  {item.flashSale ? (
+                    <Zap size={11} strokeWidth={2.5} />
+                  ) : (
+                    <Flame size={11} strokeWidth={2.5} />
+                  )}
+                  {bonusRibbon ? null : status}
+                </span>
+              ) : null}
             </span>
           ) : null}
           {/* Ruang pita bonus + tab status agar tinggi kartu seragam; label untuk pembaca layar. */}
