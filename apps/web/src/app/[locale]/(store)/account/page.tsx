@@ -1,8 +1,8 @@
-import { Bell, ChevronRight, ReceiptText } from "lucide-react";
+import { Bell, ChevronRight, Coins, Crown, ReceiptText, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
+import { IconTile, OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
@@ -57,32 +57,55 @@ export default async function AccountOverviewPage({
     <div className="flex flex-col gap-6">
       <h1 className="t-h1">{t("account.hello", { name: firstName })}</h1>
 
-      <div className="grid gap-4 min-[721px]:grid-cols-3">
-        <Panel labelledBy="ov-balance" innerClassName="flex h-full flex-col">
-          <h2 id="ov-balance" className="text-[13px] leading-5 text-fog">
-            {t("account.overview.balance")}
-          </h2>
-          <p className="t-num-xl mt-1">{formatMoney(balance, locale)}</p>
+      <div className="grid grid-cols-2 gap-4 max-[600px]:gap-2.5 min-[721px]:grid-cols-3">
+        <Panel
+          labelledBy="ov-balance"
+          className="max-[720px]:col-span-2"
+          innerClassName="flex h-full flex-col"
+        >
+          <div className="flex items-center gap-2.5">
+            <IconTile tone="success" size="sm">
+              <Wallet size={18} strokeWidth={1.75} />
+            </IconTile>
+            <h2 id="ov-balance" className="text-[13px] leading-5 text-fog">
+              {t("account.overview.balance")}
+            </h2>
+          </div>
+          <p className="t-num-xl mt-2 max-[600px]:text-[28px]">{formatMoney(balance, locale)}</p>
           <div className="mt-auto pt-4">
             {seeAll("/account/balance", t("accountLive.balance.topupCta"))}
           </div>
         </Panel>
 
         <Panel labelledBy="ov-points" innerClassName="flex h-full flex-col">
-          <h2 id="ov-points" className="text-[13px] leading-5 text-fog">
-            {t("account.overview.points")}
-          </h2>
-          <p className="t-num-xl mt-1 text-gold">{formatInteger(points, locale)}</p>
+          <div className="flex items-center gap-2.5">
+            <IconTile tone="gold" size="sm">
+              <Coins size={18} strokeWidth={1.75} />
+            </IconTile>
+            <h2 id="ov-points" className="text-[13px] leading-5 text-fog">
+              {t("account.overview.points")}
+            </h2>
+          </div>
+          <p className="t-num-xl mt-2 text-gold max-[600px]:text-[24px]">
+            {formatInteger(points, locale)}
+          </p>
           <div className="mt-auto pt-4">
             {seeAll("/account/points", t("account.points.historyTitle"))}
           </div>
         </Panel>
 
         <Panel labelledBy="ov-tier" innerClassName="flex h-full flex-col">
-          <h2 id="ov-tier" className="text-[13px] leading-5 text-fog">
-            {t("account.tier.label")}
-          </h2>
-          <p className="t-num-xl mt-1 text-volt">{t(`account.tier.${tier}`)}</p>
+          <div className="flex items-center gap-2.5">
+            <IconTile tone="teal" size="sm">
+              <Crown size={18} strokeWidth={1.75} />
+            </IconTile>
+            <h2 id="ov-tier" className="text-[13px] leading-5 text-fog">
+              {t("account.tier.label")}
+            </h2>
+          </div>
+          <p className="t-num-xl mt-2 text-teal max-[600px]:text-[24px]">
+            {t(`account.tier.${tier}`)}
+          </p>
           <div className="mt-auto pt-4">
             {RESELLER_ENABLED
               ? seeAll(

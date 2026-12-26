@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -35,15 +36,28 @@ export const ACCOUNT_LINKS: ReadonlyArray<{ path: string; label: MessageKey; ico
 /**
  * Menu akun. Desktop: daftar vertikal, item aktif = latar graphite + garis kiri 2px volt
  * (pola HotProductRow 07 §7). Mobile: baris geser horizontal persegi dengan garis bawah volt
- * (pola SegmentedTabs) — bukan pill.
+ * (pola SegmentedTabs) — bukan pill. R12: tab aktif digeser ke tengah baris saat dibuka
+ * (dulu "Pesanan" terpotong jadi "rders"), tepi baris memudar sebagai tanda bisa digeser.
  */
 export function AccountNav({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   const pathname = usePathname();
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const ul = list.current;
+    const active = ul?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!ul || !active || ul.scrollWidth <= ul.clientWidth) return;
+    const target = active.offsetLeft - (ul.clientWidth - active.offsetWidth) / 2;
+    ul.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+  }, [pathname]);
 
   return (
     <nav aria-label={t("account.nav")}>
-      <ul className="flex overflow-x-auto border border-steel [scrollbar-width:none] min-[961px]:flex-col min-[961px]:overflow-visible min-[961px]:border-0">
+      <ul
+        ref={list}
+        className="tab-scroll-fade relative flex overflow-x-auto border border-steel [scrollbar-width:none] min-[961px]:flex-col min-[961px]:overflow-visible min-[961px]:border-0"
+      >
         {ACCOUNT_LINKS.map(({ path, label, icon: Icon }) => {
           const href = localePath(locale, path);
           const active = pathname === href;

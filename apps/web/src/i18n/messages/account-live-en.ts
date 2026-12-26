@@ -40,7 +40,8 @@ const accountLiveEn: AccountLiveMessages = {
     phone: "WhatsApp number",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "Used to fill your contact at checkout. Optional.",
-    usernameEmpty: "Not set — set one to sign in with a username.",
+    usernameEmpty: "Not set",
+    usernameTip: "Set a username so you can sign in with it.",
     phoneEmpty: "Not set",
     save: "Save",
     saved: "Profile updated",
@@ -101,7 +102,7 @@ const accountLiveEn: AccountLiveMessages = {
   balance: {
     topupTitle: "Top up wallet balance",
     rangeError: "Amount must be between {min} and {max}.",
-    rangeHint: "Minimum {min} · Maximum {max}",
+    rangeHint: "Minimum {min}, maximum {max}",
     topupCreated: "Top-up invoice created.",
     topupPaid: "Balance top-up confirmed.",
     verifyEmail: "Verify your email in Settings before topping up your balance.",

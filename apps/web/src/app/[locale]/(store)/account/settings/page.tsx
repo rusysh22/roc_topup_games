@@ -1,10 +1,12 @@
+import { Languages, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Panel, SectionHeader } from "@/components/account/parts";
+import { IconTile, Panel, SectionHeader } from "@/components/account/parts";
 import { ProfilePanel } from "@/components/account/profile-panel";
 import { SecurityPanel } from "@/components/account/security-panel";
-import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { LanguageCards } from "@/components/layout/language-switcher";
+import { InfoTip } from "@/components/ui/info-tip";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
@@ -83,9 +85,6 @@ export default async function AccountSettingsPage({
 
       <Panel labelledBy="set-security">
         <SectionHeader id="set-security" title={t("account.settings.security")} />
-        <p className="-mt-2 mb-3 text-[13px] leading-5 text-fog">
-          {t("account.settings.securityNote")}
-        </p>
         <SecurityPanel
           locale={locale}
           twoFactorEnabled={user.twoFactorEnabled}
@@ -96,23 +95,33 @@ export default async function AccountSettingsPage({
         />
       </Panel>
 
-      <Panel
-        labelledBy="set-language"
-        innerClassName="flex flex-wrap items-center justify-between gap-4"
-      >
-        <h2 id="set-language" className="t-h3">
-          {t("account.settings.language")}
-        </h2>
-        <LanguageSwitcher locale={locale} />
+      <Panel labelledBy="set-language">
+        <div className="mb-3 flex items-start gap-3">
+          <IconTile tone="info">
+            <Languages size={20} strokeWidth={1.75} />
+          </IconTile>
+          <h2 id="set-language" className="t-h3 flex items-center gap-1.5 self-center">
+            {t("account.settings.language")}
+            <InfoTip label={t("account.settings.language")}>
+              {t("account.settings.languageNote")}
+            </InfoTip>
+          </h2>
+        </div>
+        <LanguageCards locale={locale} />
       </Panel>
 
-      <Panel labelledBy="set-delete">
-        <h2 id="set-delete" className="t-h3">
-          {t("account.settings.deleteAccount")}
-        </h2>
-        <p className="text-[13px] leading-5 text-fog">
-          {t("account.settings.deleteNote")} {t("accountLive.deleteSoon")}
-        </p>
+      <Panel labelledBy="set-delete" innerClassName="flex items-start gap-3">
+        <IconTile tone="peach">
+          <Trash2 size={20} strokeWidth={1.75} />
+        </IconTile>
+        <div>
+          <h2 id="set-delete" className="t-h3">
+            {t("account.settings.deleteAccount")}
+          </h2>
+          <p className="text-[13px] leading-5 text-fog">
+            {t("account.settings.deleteNote")} {t("accountLive.deleteSoon")}
+          </p>
+        </div>
       </Panel>
     </div>
   );

@@ -82,7 +82,7 @@ export function BalancePanel({
   const router = useRouter();
   const toast = useToast();
 
-  const [amountInput, setAmountInput] = useState("50000");
+  const [amountInput, setAmountInput] = useState(() => groupThousands("50000", locale));
   const [methodCode, setMethodCode] = useState(methods[0]?.code ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -220,14 +220,15 @@ export function BalancePanel({
           </div>
         ) : (
           <form onSubmit={onCreateTopup} className="space-y-4">
-            <div className="flex flex-wrap gap-2">
+            {/* 4 kolom sejajar; HP sempit 2×2 — tombol tidak pernah terpotong/menumpuk (R12). */}
+            <div className="grid grid-cols-4 gap-2 max-[480px]:grid-cols-2">
               {QUICK_AMOUNTS.map((amt) => (
                 <button
                   key={amt.toString()}
                   type="button"
-                  onClick={() => setAmountInput(amt.toString())}
+                  onClick={() => setAmountInput(groupThousands(amt.toString(), locale))}
                   className={cx(
-                    "num border px-3 py-1.5 text-[13px] font-medium transition-colors",
+                    "num border px-2 py-2 text-center text-[13px] font-medium whitespace-nowrap transition-colors",
                     amountBig === amt
                       ? "border-volt bg-volt-tint text-volt"
                       : "border-steel text-fog hover:border-bone hover:text-bone",
@@ -243,7 +244,9 @@ export function BalancePanel({
                 label={t("accountLive.balance.amountLabel")}
                 value={amountInput}
                 inputMode="numeric"
-                onChange={(e) => setAmountInput(e.target.value)}
+                autoComplete="off"
+                className="text-right tabular-nums"
+                onChange={(e) => setAmountInput(groupThousands(e.target.value, locale))}
                 hint={t("accountLive.balance.rangeHint", {
                   min: formatMoney(BigInt(topupMin), locale),
                   max: formatMoney(BigInt(topupMax), locale),
@@ -421,4 +424,13 @@ export function BalancePanel({
       </Panel>
     </div>
   );
+}
+
+/** "50000" → "50.000" (id/ko) atau "50,000" (en) saat mengetik. */
+function groupThousands(raw: string, locale: string): string {
+  const sep = locale === "en" ? "," : ".";
+  return raw
+    .replace(/\D/g, "")
+    .replace(/^0+(?=\d)/, "")
+    .replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }

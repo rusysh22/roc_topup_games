@@ -42,7 +42,8 @@ const accountLiveId = {
     phone: "Nomor WhatsApp",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "Dipakai untuk mengisi kontak di checkout. Opsional.",
-    usernameEmpty: "Belum diatur — atur agar bisa masuk dengan username.",
+    usernameEmpty: "Belum diatur",
+    usernameTip: "Atur username agar bisa masuk memakai username.",
     phoneEmpty: "Belum diisi",
     save: "Simpan",
     saved: "Profil diperbarui",
@@ -103,7 +104,7 @@ const accountLiveId = {
   balance: {
     topupTitle: "Isi saldo dompet",
     rangeError: "Nominal harus antara {min} dan {max}.",
-    rangeHint: "Minimal {min} · Maksimal {max}",
+    rangeHint: "Minimal {min}, maksimal {max}",
     topupCreated: "Tagihan isi saldo dibuat.",
     topupPaid: "Isi saldo berhasil dikonfirmasi.",
     verifyEmail: "Verifikasi email terlebih dahulu di Pengaturan sebelum mengisi saldo.",

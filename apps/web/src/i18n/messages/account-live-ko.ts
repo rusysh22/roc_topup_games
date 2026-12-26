@@ -41,7 +41,8 @@ const accountLiveKo: AccountLiveMessages = {
     phone: "WhatsApp 번호",
     phonePlaceholder: "08xxxxxxxxxx",
     phoneHint: "결제 시 연락처를 자동으로 채우는 데 사용됩니다. 선택 사항.",
-    usernameEmpty: "미설정 — 설정하면 사용자 이름으로 로그인할 수 있습니다.",
+    usernameEmpty: "미설정",
+    usernameTip: "사용자 이름을 설정하면 그 이름으로 로그인할 수 있습니다.",
     phoneEmpty: "미설정",
     save: "저장",
     saved: "프로필이 업데이트되었습니다",
@@ -102,7 +103,7 @@ const accountLiveKo: AccountLiveMessages = {
   balance: {
     topupTitle: "지갑 잔액 충전",
     rangeError: "금액은 {min}에서 {max} 사이여야 합니다.",
-    rangeHint: "최소 {min} · 최대 {max}",
+    rangeHint: "최소 {min} ~ 최대 {max}",
     topupCreated: "충전 인보이스가 생성되었습니다.",
     topupPaid: "잔액 충전이 확인되었습니다.",
     verifyEmail: "잔액을 충전하기 전에 설정에서 이메일을 인증하세요.",

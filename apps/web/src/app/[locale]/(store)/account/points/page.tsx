@@ -2,6 +2,7 @@ import { AlertTriangle, Coins } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { Panel, SectionHeader } from "@/components/account/parts";
+import { MetaRow } from "@/components/ui/meta";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Tag } from "@/components/ui/tag";
@@ -103,14 +104,16 @@ export default async function AccountPointsPage({
                       </Tag>
                       <span className="font-medium">{e.note || e.refId}</span>
                     </div>
-                    <p className="mt-0.5 text-[12px] text-fog">
-                      {formatDateTimeShortWib(e.createdAt, locale)}
-                      {e.expiresAt
-                        ? ` · ${t("accountLive.points.expiresAt", {
+                    <MetaRow gap="sm" className="mt-0.5 text-[12px] text-fog">
+                      <span>{formatDateTimeShortWib(e.createdAt, locale)}</span>
+                      {e.expiresAt ? (
+                        <span className="text-orange">
+                          {t("accountLive.points.expiresAt", {
                             date: formatDateWib(e.expiresAt, locale),
-                          })}`
-                        : ""}
-                    </p>
+                          })}
+                        </span>
+                      ) : null}
+                    </MetaRow>
                   </div>
                   <p
                     className={cx(

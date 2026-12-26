@@ -1,4 +1,4 @@
-import { ReceiptText } from "lucide-react";
+import { ArrowRight, CalendarRange, ReceiptText, SlidersHorizontal } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import {
@@ -14,6 +14,9 @@ import { isLocale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
 import { listUserOrderGameOptions, listUserOrders } from "@/server/account/orders";
 import { requireUser } from "@/server/user-session";
+
+const field =
+  "h-9 border border-steel bg-void px-2.5 text-[13px] text-bone outline-none focus:border-volt";
 
 const STATUS_OPTIONS: AccountOrderStatus[] = [
   "success",
@@ -59,51 +62,53 @@ export default async function AccountOrdersPage({
     <div className="space-y-4">
       <SectionHeader as="h1" title={t("account.orders.title")} />
 
+      {/* Feedback R11: filter satu bilah ringkas (label hanya untuk pembaca layar, ikon sebagai
+          penanda); HP = 2 baris: status + game, lalu rentang tanggal + tombol. */}
       <form
         method="GET"
         action={`/${locale}/account/orders`}
-        className="grid gap-3 border border-steel bg-graphite p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="flex flex-wrap items-center gap-2 border border-steel bg-graphite p-2.5"
       >
-        <div>
-          <label htmlFor="flt-status" className="mb-1 block text-[12px] text-fog">
-            {t("accountLive.ordersFilter.statusLabel")}
-          </label>
-          <select
-            id="flt-status"
-            name="status"
-            defaultValue={statusParam ?? ""}
-            className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
-          >
-            <option value="">{t("accountLive.ordersFilter.allStatuses")}</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {t(`account.orders.status.${s}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="flt-game" className="mb-1 block text-[12px] text-fog">
-            {t("accountLive.ordersFilter.gameLabel")}
-          </label>
-          <select
-            id="flt-game"
-            name="game"
-            defaultValue={gameParam ?? ""}
-            className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
-          >
-            <option value="">{t("accountLive.ordersFilter.allGames")}</option>
-            {gameOptions.map((g) => (
-              <option key={g.slug} value={g.slug}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="flt-from" className="mb-1 block text-[12px] text-fog">
+        <label htmlFor="flt-status" className="sr-only">
+          {t("accountLive.ordersFilter.statusLabel")}
+        </label>
+        <select
+          id="flt-status"
+          name="status"
+          defaultValue={statusParam ?? ""}
+          className={`${field} min-w-[130px] flex-1`}
+        >
+          <option value="">{t("accountLive.ordersFilter.allStatuses")}</option>
+          {STATUS_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {t(`account.orders.status.${s}`)}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="flt-game" className="sr-only">
+          {t("accountLive.ordersFilter.gameLabel")}
+        </label>
+        <select
+          id="flt-game"
+          name="game"
+          defaultValue={gameParam ?? ""}
+          className={`${field} min-w-[130px] flex-1`}
+        >
+          <option value="">{t("accountLive.ordersFilter.allGames")}</option>
+          {gameOptions.map((g) => (
+            <option key={g.slug} value={g.slug}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+        <div className="flex h-9 min-w-[270px] flex-[2] items-center gap-1.5 border border-steel bg-void pl-2.5 focus-within:border-volt">
+          <CalendarRange
+            size={15}
+            strokeWidth={1.75}
+            className="shrink-0 text-fog"
+            aria-hidden="true"
+          />
+          <label htmlFor="flt-from" className="sr-only">
             {t("accountLive.ordersFilter.fromLabel")}
           </label>
           <input
@@ -111,12 +116,10 @@ export default async function AccountOrdersPage({
             name="from"
             type="date"
             defaultValue={fromParam ?? ""}
-            className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
+            className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-bone outline-none"
           />
-        </div>
-
-        <div>
-          <label htmlFor="flt-to" className="mb-1 block text-[12px] text-fog">
+          <ArrowRight size={13} className="shrink-0 text-ash" aria-hidden="true" />
+          <label htmlFor="flt-to" className="sr-only">
             {t("accountLive.ordersFilter.toLabel")}
           </label>
           <input
@@ -124,12 +127,12 @@ export default async function AccountOrdersPage({
             name="to"
             type="date"
             defaultValue={toParam ?? ""}
-            className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
+            className="h-full min-w-0 flex-1 bg-transparent pr-2 text-[13px] text-bone outline-none"
           />
         </div>
-
-        <div className="flex items-end gap-2">
-          <Button type="submit" size="sm" className="flex-1">
+        <div className="flex shrink-0 items-center gap-1.5 max-[600px]:w-full">
+          <Button type="submit" size="sm" className="max-[600px]:flex-1">
+            <SlidersHorizontal size={15} aria-hidden="true" />
             {t("accountLive.ordersFilter.apply")}
           </Button>
           {hasFilters ? (

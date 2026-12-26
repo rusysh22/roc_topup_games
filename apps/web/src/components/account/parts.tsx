@@ -61,7 +61,7 @@ export function Panel({
   labelledBy?: string;
 }) {
   return (
-    <section aria-labelledby={labelledBy} className={cx("cf", className)}>
+    <section aria-labelledby={labelledBy} data-fx-top className={cx("cf", className)}>
       <div className={cx("in p-5 max-[600px]:p-4", innerClassName)}>{children}</div>
     </section>
   );
@@ -178,3 +178,5 @@ export function SectionHeader({
     </div>
   );
 }
+
+export { IconTile, StateChip, type Tone } from "@/components/ui/icon-tile";

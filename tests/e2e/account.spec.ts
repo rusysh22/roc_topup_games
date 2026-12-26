@@ -112,7 +112,7 @@ test.describe("akun: data asli", () => {
     await expect(dialog.getByText("Masukkan nomor WhatsApp Indonesia yang valid.")).toBeVisible();
     await dialog.locator("input[name=phone]").fill("0812 3456 7890");
     await dialog.getByRole("button", { name: "Simpan" }).click();
-    await expect(page.getByText("+6281234567890")).toBeVisible();
+    await expect(page.getByText("+62 812-3456-7890")).toBeVisible();
 
     await page.getByRole("button", { name: "Ganti password" }).click();
     const pw = page.getByRole("dialog");

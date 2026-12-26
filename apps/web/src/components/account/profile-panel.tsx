@@ -1,14 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { AtSign, Mail, Pencil, Phone, UserRound } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { updateProfileAction } from "@/app/[locale]/(store)/account/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { InfoTip } from "@/components/ui/info-tip";
+import { PhoneField } from "@/components/ui/phone-field";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { groupPhone } from "@/lib/phone-input";
+
+import { IconTile, StateChip, type Tone } from "./parts";
 
 /** Profil: nama, email (tidak bisa diubah di MVP), WhatsApp untuk prefill checkout (CHK-16). */
 export function ProfilePanel({
@@ -33,47 +39,85 @@ export function ProfilePanel({
   const [error, setError] = useState<{ field?: string; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const rows = [
-    { label: t("account.settings.name"), value: name, extra: null },
+  const rows: {
+    label: string;
+    value: string;
+    empty?: boolean;
+    extra: ReactNode;
+    icon: ReactNode;
+    tone: Tone;
+  }[] = [
+    {
+      label: t("account.settings.name"),
+      value: name,
+      extra: null,
+      icon: <UserRound size={20} strokeWidth={1.75} />,
+      tone: "volt",
+    },
     {
       label: t("auth.fields.username"),
       value: username ? `@${username}` : t("accountLive.profile.usernameEmpty"),
-      extra: null,
+      empty: !username,
+      extra: username ? null : (
+        <InfoTip label={t("auth.fields.username")}>{t("accountLive.profile.usernameTip")}</InfoTip>
+      ),
+      icon: <AtSign size={20} strokeWidth={1.75} />,
+      tone: "teal",
     },
     {
       label: t("account.settings.email"),
       value: email,
       extra: emailVerified ? (
-        <span className="text-[13px] leading-5 text-volt">{t("account.settings.verified")}</span>
+        <StateChip tone="success">{t("account.settings.verified")}</StateChip>
       ) : (
-        <span className="text-[13px] leading-5 text-peach">
-          {t("accountLive.profile.unverified")}
-        </span>
+        <StateChip tone="peach">{t("accountLive.profile.unverified")}</StateChip>
       ),
+      icon: <Mail size={20} strokeWidth={1.75} />,
+      tone: "info",
     },
     {
       label: t("account.settings.whatsapp"),
-      value: phone ? `+${phone}` : t("accountLive.profile.phoneEmpty"),
+      value: phone
+        ? `+62 ${groupPhone(phone.slice(2), "62")}`
+        : t("accountLive.profile.phoneEmpty"),
+      empty: !phone,
       extra: null,
+      icon: <Phone size={20} strokeWidth={1.75} />,
+      tone: "success",
     },
   ];
 
   return (
     <>
+      {/* Feedback R11: cukup ikon pensil (nama aksesibel + tooltip tetap "Ubah profil"). */}
       <div className="-mt-12 mb-4 flex justify-end">
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-          {t("accountLive.profile.edit")}
-        </Button>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t("accountLive.profile.edit")}
+          title={t("accountLive.profile.edit")}
+          data-testid="profile-edit"
+          className="chamfer-btn grid size-10 place-items-center border border-volt/60 bg-volt-tint text-volt transition-colors hover:bg-volt hover:text-volt-ink focus-visible:bg-volt focus-visible:text-volt-ink"
+        >
+          <Pencil size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
       </div>
-      <dl className="border-t border-steel">
+      <dl className="grid grid-cols-2 gap-2.5 max-[720px]:grid-cols-1">
         {rows.map((row) => (
           <div
             key={row.label}
-            className="grid gap-1 border-b border-steel py-3 min-[601px]:grid-cols-[160px_1fr]"
+            className="relative min-h-[70px] min-w-0 border border-steel bg-graphite/40 py-3 pr-3 pl-[68px] max-[600px]:pl-[64px]"
           >
-            <dt className="text-[13px] leading-6 text-fog">{row.label}</dt>
-            <dd className="flex min-w-0 flex-wrap items-center gap-x-3 break-all">
-              {row.value}
+            <dt className="text-[12px] leading-5 text-fog">
+              <IconTile tone={row.tone} className="absolute top-3 left-3">
+                {row.icon}
+              </IconTile>
+              {row.label}
+            </dt>
+            <dd className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 [overflow-wrap:anywhere]">
+              <span className={row.empty ? "font-medium text-fog" : "font-semibold"}>
+                {row.value}
+              </span>
               {row.extra}
             </dd>
           </div>
@@ -127,16 +171,16 @@ export function ProfilePanel({
             leading={<span className="pl-3.5 text-[15px] font-semibold text-fog">@</span>}
             error={error?.field === "username" ? error.text : undefined}
           />
-          <TextField
+          <PhoneField
             label={t("accountLive.profile.phone")}
             name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
             placeholder={t("accountLive.profile.phonePlaceholder")}
-            defaultValue={phone ? `0${phone.slice(2)}` : ""}
+            defaultValue={phone ? phone.slice(2) : ""}
             hint={t("accountLive.profile.phoneHint")}
             error={error?.field === "phone" ? error.text : undefined}
+            withCountry={false}
+            ccLabel={t("checkout.contact.countryCode")}
+            locale={locale}
           />
           <div className="flex justify-end">
             <Button type="submit" loading={pending} loadingLabel={t("common.processing")}>

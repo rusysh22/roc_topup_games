@@ -18,6 +18,8 @@ import { PasswordField } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
 import { CodeBadge } from "@/components/ui/code-badge";
 import { Dialog } from "@/components/ui/dialog";
+import { InfoTip } from "@/components/ui/info-tip";
+import { MetaRow } from "@/components/ui/meta";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
@@ -25,6 +27,8 @@ import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatDateTimeShortWib } from "@/lib/format";
 import { describeUserAgent } from "@/lib/user-agent";
+
+import { IconTile, StateChip, type Tone } from "./parts";
 
 /**
  * Keamanan akun — ACC-07 dengan Better Auth: ganti password (perangkat lain keluar), 2FA TOTP
@@ -43,39 +47,74 @@ export type SessionRow = {
 function StatusText({ on, locale }: { on: boolean; locale: Locale }) {
   const t = createTranslator(locale);
   return (
-    <span className={cx("text-[13px] leading-5 font-medium", on ? "text-volt" : "text-fog")}>
+    <StateChip tone={on ? "success" : "orange"}>
       {on ? t("account.settings.on") : t("account.settings.off")}
-    </span>
+    </StateChip>
   );
 }
 
 function SecurityRow({
   icon,
+  tone,
   title,
   info,
   status,
   action,
 }: {
   icon: ReactNode;
+  tone: Tone;
   title: string;
   info: string;
   status?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <li className="flex items-start gap-3 border-b border-steel py-4 max-[600px]:flex-wrap">
-      <span className="grid size-10 shrink-0 place-items-center bg-graphite text-fog">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-3 font-medium">
-          {title}
-          {status}
-        </p>
-        <p className="text-[13px] leading-5 text-fog">{info}</p>
+    // Feedback R11: kolom tetap — ikon | judul + (i) | status rata kanan | tombol lebar seragam,
+    // sehingga chip On/Off dan tombol setiap baris lurus satu garis. HP: tombol turun penuh.
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-3 border border-steel bg-graphite/40 p-3.5 transition-colors duration-[140ms] hover:border-ash">
+      <IconTile tone={tone}>{icon}</IconTile>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <p className="min-w-0 leading-5 font-semibold">{title}</p>
+        <InfoTip label={title}>{info}</InfoTip>
       </div>
-      {action ? (
-        <div className="shrink-0 max-[600px]:w-full max-[600px]:pl-[52px]">{action}</div>
-      ) : null}
+      <div className="flex min-w-[56px] shrink-0 justify-end">{status}</div>
+      <div className="w-[176px] shrink-0 max-[600px]:w-full max-[600px]:pl-[54px] [&>*]:w-full">
+        {action}
+      </div>
     </li>
+  );
+}
+
+/** Ringkasan: 3 segmen (password, 2FA, PIN) — hijau bila aktif. */
+function SecurityMeter({ checks, locale }: { checks: boolean[]; locale: Locale }) {
+  const t = createTranslator(locale);
+  const on = checks.filter(Boolean).length;
+  const full = on === checks.length;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 border border-steel bg-graphite/40 p-3.5">
+      <IconTile tone={full ? "success" : "gold"}>
+        <ShieldCheck size={22} strokeWidth={1.75} />
+      </IconTile>
+      <div className="min-w-[180px] flex-1">
+        <p className="text-[12px] font-semibold tracking-wide text-fog uppercase">
+          {t("account.settings.securityLevel")}
+        </p>
+        <p className="font-semibold">
+          {t("account.settings.securityScore", { on, total: checks.length })}
+        </p>
+        <p className="text-[13px] leading-5 text-fog">
+          {full ? t("account.settings.securityStrong") : t("account.settings.securityWeak")}
+        </p>
+      </div>
+      <div className="flex w-[180px] gap-1.5 max-[600px]:w-full" aria-hidden="true">
+        {checks.map((c, i) => (
+          <span
+            key={i}
+            className={cx("h-2 flex-1", c ? (full ? "bg-success" : "bg-gold") : "bg-steel")}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -135,11 +174,14 @@ export function SecurityPanel({
 
   return (
     <div>
-      <ul className="border-t border-steel">
+      <SecurityMeter checks={[hasPassword, twoFactorEnabled, hasPin]} locale={locale} />
+      <ul className="flex flex-col gap-2.5">
         <SecurityRow
+          tone="teal"
           icon={<LockKeyhole size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.password")}
           info={hasPassword ? t("accountLive.password.info") : t("accountLive.password.noPassword")}
+          status={<StatusText on={hasPassword} locale={locale} />}
           action={
             hasPassword ? (
               <Button variant="secondary" size="sm" onClick={() => setPwOpen(true)}>
@@ -149,6 +191,7 @@ export function SecurityPanel({
           }
         />
         <SecurityRow
+          tone="success"
           icon={<ShieldCheck size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.twoFa")}
           info={
@@ -172,6 +215,7 @@ export function SecurityPanel({
           }
         />
         <SecurityRow
+          tone="gold"
           icon={<KeyRound size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.pin")}
           info={hasPassword ? t("accountLive.pin.info") : t("accountLive.pin.noPassword")}
@@ -215,20 +259,34 @@ export function SecurityPanel({
           </Button>
         ) : null}
       </div>
-      <ul className="mt-3 border-t border-steel">
+      <ul className="mt-3 flex flex-col gap-2">
         {sessions.map((session) => {
           const device = describeUserAgent(session.userAgent);
           const Icon = device.mobile ? Smartphone : Monitor;
           return (
-            <li key={session.id} className="flex items-center gap-3 border-b border-steel py-3">
-              <Icon size={20} strokeWidth={1.5} className="shrink-0 text-fog" aria-hidden="true" />
+            <li
+              key={session.id}
+              className={cx(
+                "flex items-center gap-3 border p-3",
+                session.current ? "border-success/40 bg-success-tint/40" : "border-steel",
+              )}
+            >
+              <IconTile tone={session.current ? "success" : device.mobile ? "pink" : "info"}>
+                <Icon size={20} strokeWidth={1.5} />
+              </IconTile>
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-3 font-medium">
-                  {device.label ?? t("accountLive.sessions.unknownDevice")}
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                  {device.label ? (
+                    <MetaRow gap="sm">
+                      {device.label.split(" · ").map((part) => (
+                        <span key={part}>{part}</span>
+                      ))}
+                    </MetaRow>
+                  ) : (
+                    t("accountLive.sessions.unknownDevice")
+                  )}
                   {session.current ? (
-                    <span className="text-[13px] leading-5 text-volt">
-                      {t("account.settings.thisDevice")}
-                    </span>
+                    <StateChip tone="success">{t("account.settings.thisDevice")}</StateChip>
                   ) : null}
                 </p>
                 <p className="text-[13px] leading-5 text-fog">
@@ -239,6 +297,7 @@ export function SecurityPanel({
               </div>
               {session.current ? null : (
                 <Button
+                  className="shrink-0"
                   variant="danger"
                   size="sm"
                   disabled={pending}
