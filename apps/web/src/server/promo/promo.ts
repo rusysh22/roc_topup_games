@@ -1,5 +1,6 @@
 import "server-only";
 
+import { phoneLookupHash } from "@/lib/pii/crypto";
 import { Prisma } from "@/generated/prisma/client";
 import type { PriceTier } from "@/generated/prisma/enums";
 import { computePromoDiscount } from "@/lib/checkout/totals";
@@ -73,7 +74,8 @@ export function readPromoScope(json: unknown): PromoScope {
 
 export function promoUserKey(userId?: string, phone?: string, email?: string): string | null {
   if (userId) return `user:${userId}`;
-  if (phone && phone.trim()) return `wa:${phone.trim()}`;
+  // R12: nomor HP tidak disimpan polos — kunci memakai sidik HMAC.
+  if (phone && phone.trim()) return `wa:${phoneLookupHash(phone)}`;
   // WhatsApp opsional untuk tamu → batas per pengguna memakai email.
   if (email && email.trim()) return `email:${email.trim().toLowerCase()}`;
   return null;
@@ -235,7 +237,8 @@ export async function reservePromoTx(
     return { ok: false, code: "QUOTA_EXHAUSTED" };
   }
 
-  const uKey = promoUserKey(input.userId, input.phone, input.email) ?? `wa:${input.phone}`;
+  const uKey =
+    promoUserKey(input.userId, input.phone, input.email) ?? `wa:${phoneLookupHash(input.phone)}`;
   await tx.promoRedemption.create({
     data: {
       promoId: check.promoId,

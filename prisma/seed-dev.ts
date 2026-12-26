@@ -21,6 +21,7 @@ import {
   DEV_CMS_TOTP_SECRET,
   devCredentials,
 } from "../apps/web/src/lib/auth/dev-credentials";
+import { withPiiEncryption } from "../apps/web/src/lib/pii/extension";
 import { resolveTierPrices, TIERS, type Tier } from "../apps/web/src/server/catalog/pricing";
 
 if (process.env.NODE_ENV === "production") {
@@ -33,9 +34,12 @@ if (!url) {
   process.exit(1);
 }
 const schema = process.env.DATABASE_SCHEMA;
-const db = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: url, max: 1 }, schema ? { schema } : undefined),
-});
+// R12: nomor HP order/pengguna demo ikut terenkripsi (sama dengan klien aplikasi).
+const db = withPiiEncryption(
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: url, max: 1 }, schema ? { schema } : undefined),
+  }),
+);
 
 /** Salin aset dari `static/img/` ke media storage `apps/web/.data/media` agar URL `/api/media/*` sah. */
 function seedMediaAsset(folder: "games" | "banners", sourceName: string): string | null {

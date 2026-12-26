@@ -3,6 +3,7 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
+import { withPiiEncryption } from "@/lib/pii/extension";
 
 /**
  * Prisma client tunggal (Prisma 7 + driver adapter pg).
@@ -21,14 +22,15 @@ export function createPrisma(url = process.env.DATABASE_URL, schema = process.en
     { connectionString: url, ...(Number.isInteger(max) && max > 0 && { max }) },
     schema ? { schema } : undefined,
   );
-  return new PrismaClient({ adapter });
+  return withPiiEncryption(new PrismaClient({ adapter }));
 }
 
-const globalForPrisma = globalThis as unknown as { rdPrisma?: PrismaClient };
+// Kunci global baru sejak R12 (klien ber-enkripsi PII) agar hot reload tidak memakai klien lama.
+const globalForPrisma = globalThis as unknown as { rdPrismaPii?: PrismaClient };
 
 function client(): PrismaClient {
-  if (!globalForPrisma.rdPrisma) globalForPrisma.rdPrisma = createPrisma();
-  return globalForPrisma.rdPrisma;
+  if (!globalForPrisma.rdPrismaPii) globalForPrisma.rdPrismaPii = createPrisma();
+  return globalForPrisma.rdPrismaPii;
 }
 
 export const db: PrismaClient = new Proxy({} as PrismaClient, {

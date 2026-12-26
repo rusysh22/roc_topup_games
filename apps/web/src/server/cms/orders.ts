@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizePhoneIntl } from "@/lib/checkout/account";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { maskPhone } from "@/lib/orders/rules";
@@ -54,7 +55,8 @@ export async function listCmsOrders(
     ...(q && {
       OR: [
         { invoice: { contains: q, mode: "insensitive" as const } },
-        ...(showFullPhone ? [{ phone: { contains: q, mode: "insensitive" as const } }] : []),
+        // R12: nomor HP terenkripsi → cari nomor lengkap (08… / 62… / +62…) lewat sidik.
+        ...(showFullPhone && searchPhone(q) ? [{ phone: searchPhone(q)! }] : []),
         {
           lines: {
             some: {
@@ -136,4 +138,14 @@ export async function getCmsOrder(actor: Actor, id: string) {
     ...row,
     phone: showFullPhone ? row.phone : maskPhone(row.phone),
   };
+}
+
+/** Kata kunci CMS yang berupa nomor HP lengkap → digit E.164 (untuk pencarian persis). */
+function searchPhone(q: string): string | null {
+  const digits = q.replace(/[^\d+]/g, "");
+  if (digits.replace(/\D/g, "").length < 8) return null;
+  return (
+    normalizePhoneIntl("62", digits) ??
+    normalizePhoneIntl(digits.replace(/^\+/, "").slice(0, 2), digits)
+  );
 }

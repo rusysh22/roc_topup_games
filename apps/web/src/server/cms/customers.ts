@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizePhoneIntl } from "@/lib/checkout/account";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PriceTier, ResellerAppStatus, WalletAdjustStatus } from "@/generated/prisma/enums";
 import { maskPhone } from "@/lib/orders/rules";
@@ -34,7 +35,8 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
       OR: [
         { name: { contains: q, mode: "insensitive" } },
         { email: { contains: q, mode: "insensitive" } },
-        ...(showFullPhone ? [{ phone: { contains: q, mode: "insensitive" as const } }] : []),
+        // R12: nomor HP terenkripsi → cari nomor lengkap (08… / 62… / +62…) lewat sidik.
+        ...(showFullPhone && searchPhone(q) ? [{ phone: searchPhone(q)! }] : []),
       ],
     }),
   };
@@ -347,4 +349,14 @@ export async function updateCmsCustomer(
     });
     return after;
   });
+}
+
+/** Kata kunci CMS yang berupa nomor HP lengkap → digit E.164 (untuk pencarian persis). */
+function searchPhone(q: string): string | null {
+  const digits = q.replace(/[^\d+]/g, "");
+  if (digits.replace(/\D/g, "").length < 8) return null;
+  return (
+    normalizePhoneIntl("62", digits) ??
+    normalizePhoneIntl(digits.replace(/^\+/, "").slice(0, 2), digits)
+  );
 }

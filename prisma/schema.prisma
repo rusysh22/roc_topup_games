@@ -453,7 +453,10 @@ model User {
   displayUsername      String?
   emailVerified        Boolean               @default(false)
   image                String?
+  /// Nomor HP terenkripsi AES-256-GCM (`enc:v1:…`, R12). Cari lewat `phoneHash`.
   phone                String                @default("")
+  /// Sidik HMAC-SHA256 nomor HP ternormalisasi (pencarian persis tanpa membuka enkripsi).
+  phoneHash            String                @default("")
   tier                 PriceTier             @default(PUBLIC)
   pointBalance         Int                   @default(0)
   locale               String                @default("id")
@@ -479,6 +482,8 @@ model User {
   notifications        NotificationLog[]
   reviews              Review[]
   resellerApiKey       ResellerApiKey?
+
+  @@index([phoneHash])
 }
 
 model Session {
@@ -586,7 +591,10 @@ model Order {
   publicTokenHash   String
   userId            String?
   user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Nomor HP terenkripsi AES-256-GCM (`enc:v1:…`, R12). Cari lewat `phoneHash`.
   phone             String
+  /// Sidik HMAC-SHA256 nomor HP ternormalisasi.
+  phoneHash         String            @default("")
   email             String            @default("")
   locale            String            @default("id")
   status            OrderStatus       @default(AWAITING_PAYMENT)
@@ -622,6 +630,7 @@ model Order {
   notifications     NotificationLog[]
 
   @@unique([userId, externalRef])
+  @@index([phoneHash])
   @@index([status, expiresAt])
   @@index([userId, createdAt])
   @@index([createdAt])
