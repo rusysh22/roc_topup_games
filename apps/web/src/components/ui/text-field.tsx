@@ -4,6 +4,8 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 
+import { InfoTip } from "./info-tip";
+
 /**
  * TextField — 07 §7: tinggi 48, latar graphite, border steel, label DI ATAS (bukan floating),
  * hint di bawah. Fokus: border bone. Error: border & hint peach + goyang (C5).
@@ -12,6 +14,11 @@ import { cx } from "@/lib/cx";
 type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
   label: string;
   hint?: ReactNode;
+  /**
+   * "tip" (default, feedback R9) = petunjuk di ikon ⓘ samping label; "inline" = teks di bawah.
+   * Pesan error selalu tampil di bawah.
+   */
+  hintMode?: "tip" | "inline";
   error?: ReactNode;
   /** Tandai salah tanpa pesan di field ini (mis. cek ID gagal, pesannya di luar field). */
   invalid?: boolean;
@@ -26,6 +33,7 @@ type TextFieldProps = Omit<ComponentProps<"input">, "size"> & {
 export function TextField({
   label,
   hint,
+  hintMode = "tip",
   error,
   invalid: invalidProp = false,
   checking = false,
@@ -41,7 +49,8 @@ export function TextField({
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
-  const message = error ?? hint;
+  const tip = !error && hint && hintMode === "tip";
+  const message = error ?? (tip ? null : hint);
   const invalid = Boolean(error) || invalidProp;
 
   return (
@@ -53,6 +62,11 @@ export function TextField({
             {" "}
             *
           </span>
+        ) : null}
+        {tip ? (
+          <InfoTip id={hintId} className="ml-1 -my-1">
+            {hint}
+          </InfoTip>
         ) : null}
       </label>
       <div
@@ -72,7 +86,7 @@ export function TextField({
           required={required}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          aria-describedby={message ? hintId : undefined}
+          aria-describedby={message || tip ? hintId : undefined}
           className={cx(
             "h-full min-w-0 flex-1 bg-transparent px-3.5 outline-none placeholder:text-ash disabled:cursor-not-allowed",
             className,

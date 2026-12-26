@@ -66,12 +66,15 @@ export function Dialog({
         if (event.target === event.currentTarget) onClose();
       }}
       className={cx(
+        // HP (≤600px): lembar bawah selebar layar, tinggi maks 100dvh dikurangi sedikit, tombol
+        // aksi selalu terlihat di bawah dan diberi jarak area aman (navbar Chrome/gesture bar).
         "rd-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(520px,calc(100vw-32px))] overflow-visible bg-transparent p-0 text-bone",
+        "max-[600px]:inset-x-0 max-[600px]:top-auto max-[600px]:bottom-0 max-[600px]:mb-0 max-[600px]:max-h-[calc(100dvh-12px)] max-[600px]:w-full max-[600px]:max-w-none",
         className,
       )}
     >
-      <div className="border border-steel bg-carbon">
-        <div className="flex items-start gap-4 px-6 pt-5">
+      <div className="flex max-h-[calc(100dvh-32px)] flex-col border border-steel bg-carbon max-[600px]:max-h-[calc(100dvh-12px)] max-[600px]:border-x-0 max-[600px]:border-b-0">
+        <div className="flex shrink-0 items-start gap-4 px-6 pt-5 max-[600px]:px-4">
           <h2 id={titleId} className="t-h2 flex-1">
             {title}
           </h2>
@@ -84,7 +87,12 @@ export function Dialog({
             <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
-        <div className="px-6 pt-2 pb-6">
+        <div
+          className={cx(
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-2 pb-6 max-[600px]:px-4",
+            !footer && "max-[600px]:pb-[calc(24px+env(safe-area-inset-bottom))]",
+          )}
+        >
           {description ? (
             <p id={descId} className="text-fog">
               {description}
@@ -93,7 +101,7 @@ export function Dialog({
           {children}
         </div>
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-3 border-t border-steel px-6 py-4">
+          <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-steel bg-carbon px-6 py-4 max-[600px]:px-4 max-[600px]:pb-[calc(16px+env(safe-area-inset-bottom))] max-[600px]:[&>*]:flex-1">
             {footer}
           </div>
         ) : null}

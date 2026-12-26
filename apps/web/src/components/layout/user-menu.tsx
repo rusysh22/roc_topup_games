@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
+import { MetaRow } from "@/components/ui/meta";
 import { useToast } from "@/components/ui/toast";
 import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -189,12 +190,12 @@ export function UserMenu({ locale }: { locale: Locale }) {
             </i>
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
-              <p className="text-[12px] text-fog">
-                {t(`account.tier.${tierKey}`)}
+              <MetaRow gap="sm" className="text-[12px] text-fog">
+                <span>{t(`account.tier.${tierKey}`)}</span>
                 {!user.emailVerified ? (
-                  <span className="text-peach"> · {t("auth.menu.unverified")}</span>
+                  <span className="text-peach">{t("auth.menu.unverified")}</span>
                 ) : null}
-              </p>
+              </MetaRow>
             </div>
           </div>
           <div className="py-1">
