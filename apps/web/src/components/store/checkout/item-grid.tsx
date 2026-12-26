@@ -154,7 +154,12 @@ function ItemCard({
   return (
     // Feedback R11: tag status (Terlaris / Flash / tag CMS) jadi tab di tepi atas, DI LUAR kartu,
     // sehingga tidak pernah bertabrakan dengan pita bonus di pojok kiri dalam kartu.
-    <div className="card-in relative pt-2" style={{ "--i": index } as CSSProperties}>
+    // R12 rev: di HP kartu sempit → tab berdiri penuh DI ATAS tepi kartu (gaya tab map), jadi
+    // tidak menimpa pita bonus walau label panjang ("BEST SELLER").
+    <div
+      className="card-in relative pt-2 max-[600px]:pt-[18px]"
+      style={{ "--i": index } as CSSProperties}
+    >
       {item.tag || status ? (
         <span
           aria-hidden="true"
@@ -163,7 +168,7 @@ function ItemCard({
           {item.tag ? (
             <span
               data-testid="item-tag"
-              className="t-micro tag-shine border border-gold/60 bg-carbon px-1.5 py-0.5 text-gold"
+              className="t-micro tag-shine flex h-[18px] items-center border border-gold/60 bg-carbon px-1.5 text-gold"
             >
               {item.tag[contentLocale(locale)]}
             </span>
@@ -172,7 +177,7 @@ function ItemCard({
             <span
               data-testid="item-status"
               className={cx(
-                "t-micro tag-shine inline-flex items-center gap-1 px-1.5 py-0.5",
+                "t-micro tag-shine inline-flex h-[18px] items-center gap-1 px-1.5",
                 item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
               )}
             >
