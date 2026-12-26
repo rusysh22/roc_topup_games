@@ -6,8 +6,8 @@ const checkoutId = {
   metaTitle: "Top up {game}",
   metaDescription: "Top up {game} cepat dan otomatis di Maple TopUp.",
   delivery: {
-    AUTO: "Otomatis · ±1 menit",
-    MANUAL: "Manual · diproses tim kami",
+    AUTO: "Otomatis ±1 menit",
+    MANUAL: "Manual oleh tim kami",
   },
   region: {
     label: "Pilih region",
@@ -18,6 +18,15 @@ const checkoutId = {
     refund: "Dana kembali bila gagal",
   },
   nextStep: "Langkah berikutnya",
+  advance: {
+    titleAccount: "Akun ditemukan",
+    titleAccountNoName: "Data akun lengkap",
+    titleItem: "Nominal dipilih",
+    titlePayment: "Metode dipilih",
+    titlePromo: "Promo terpasang",
+    now: "Lanjut",
+    stay: "Ubah",
+  },
   stepDone: "Lengkap",
   optional: "Opsional",
   steps: {
@@ -60,8 +69,9 @@ const checkoutId = {
   item: {
     chooseCategory: "Pilih kategori",
     chooseItem: "Pilih nominal",
-    groupMeta: "{count} nominal · mulai {from}",
+    groupFrom: "mulai {from}",
     groups: "Kelompok nominal",
+    bonusRibbon: "Bonus +{bonus}",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
     flash: "Promo",
@@ -133,6 +143,8 @@ const checkoutId = {
     emailError: "Masukkan email yang valid",
   },
   summary: {
+    youSave: "Hemat {amount}",
+    originalPrice: "Harga asli",
     title: "Ringkasan pesanan",
     noItem: "Belum pilih nominal",
     noAccount: "ID belum diisi",
@@ -158,7 +170,7 @@ const checkoutId = {
       email: "Email",
       whatsapp: "WhatsApp",
     },
-    checkId: "Pastikan data akun sudah benar. Item dikirim ke akun ini dan tidak bisa dipindahkan.",
+    checkId: "Item dikirim ke akun ini dan tidak bisa dipindah. Pastikan sudah benar.",
     terms: "Syarat & ketentuan produk",
     termsMore: "Lihat selengkapnya",
     agree: "Saya setuju dengan syarat & ketentuan produk ini",

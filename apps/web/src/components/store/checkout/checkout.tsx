@@ -1,11 +1,15 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { Coins, CreditCard, Mail, MessageCircle, TicketPercent, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { CountryCodePicker } from "@/components/ui/country-code-picker";
+import { IconTile } from "@/components/ui/icon-tile";
+import { InfoTip } from "@/components/ui/info-tip";
+import { PriceChip } from "@/components/ui/meta";
+import { PhoneField } from "@/components/ui/phone-field";
 import { TextField } from "@/components/ui/text-field";
+import { smartPhoneInput } from "@/lib/phone-input";
 import { Turnstile } from "@/components/ui/turnstile";
 import { createTranslator, type Locale } from "@/i18n";
 import {
@@ -29,13 +33,15 @@ import type { CheckoutItem, ProductDetail } from "@/server/catalog/product";
 import { AccountStep, needsManualConfirm, type IdCheck } from "./account-step";
 import { ConfirmDialog, type SubmitState } from "./confirm-dialog";
 import { SHOW_TERMS_EVENT } from "./info-tabs";
+import { ItemIcon } from "../item-icon";
+import { PayLogo } from "../pay-logo";
 import { ItemGrid } from "./item-grid";
 import { MobileBar } from "./mobile-bar";
 import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { NoticeQueue } from "./category-notice";
-import { Step } from "./step";
+import { AdvanceToast, Step, type AdvanceState } from "./step";
 import { contentLocale } from "@/i18n/config";
 
 export type PublicPromoChip = {
@@ -347,7 +353,8 @@ export function Checkout({
   const [wa, setWa] = useState(() => {
     const saved = (viewer?.whatsapp ?? "").replace(/\D/g, "");
     const cc = countryCodeOf(saved);
-    return saved.startsWith(cc) && cc !== "62" ? saved.slice(cc.length) : saved;
+    // Tampil berpemisah: "6281234567890" → "812-3456-7890".
+    return smartPhoneInput(saved ? `+${saved}` : "", cc).local;
   });
   const [waTouched, setWaTouched] = useState(false);
   const [email, setEmail] = useState(viewer?.email ?? "");
@@ -459,6 +466,13 @@ export function Checkout({
   // ---------------------------------------------------------------- ringkasan
   const fee = quote && netSubtotal !== null ? quote.fee : null;
   const total = quote && netSubtotal !== null ? quote.total : (netSubtotal ?? 0n);
+  // Feedback R12: harga asli sebelum potongan (harga coret SKU + promo + poin) untuk dicoret.
+  const skuSaving =
+    item?.compareAtPrice && item.compareAtPrice > item.price
+      ? item.compareAtPrice - item.price
+      : 0n;
+  const savings = item ? skuSaving + promoDiscount + pointsDiscount : 0n;
+  const originalTotal = savings > 0n ? total + savings : null;
   const missing: MissingStep[] = [];
   if (!accountDone) missing.push({ id: STEP.account, label: t("checkout.steps.account") });
   if (!item) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
@@ -474,7 +488,7 @@ export function Checkout({
       ? `${accountValues[0]}${accountValues.length > 1 ? ` (${accountValues.slice(1).join(" / ")})` : ""}`
       : null;
   const nickname = check.status === "FOUND" && check.nickname ? check.nickname : null;
-  const accountLabel = idText ? (nickname ? `${nickname} · ${idText}` : idText) : null;
+  const accountLabel = idText;
   const itemLabel = item ? item.name[contentLocale(locale)] : null;
   const methodName = methodObj ? methodObj.name[contentLocale(locale)] : null;
 
@@ -490,28 +504,87 @@ export function Checkout({
     highlightTimer.current = window.setTimeout(() => setHighlight(null), 600);
   }
 
-  // Gulir otomatis ke langkah berikutnya setelah pembeli MENYELESAIKAN satu langkah lewat
-  // pilihan (nominal, metode, atau ID ditemukan). Tidak saat mengetik agar fokus tidak lompat.
-  const progress = {
-    account: accountDone && check.status === "FOUND",
-    item: item !== null,
-    payment: paymentDone,
-  };
-  const prevProgress = useRef(progress);
+  // Gulir otomatis bertahap (feedback Maple R8): setelah satu langkah selesai lewat pilihan
+  // (ID ditemukan, nominal, metode, kode promo) tampil tanda berhasil + hitung mundur dulu,
+  // supaya pembeli sempat memastikan pilihannya (mis. nickname cocok). Pembeli bisa "Lanjut
+  // sekarang" atau "Tetap di sini". Mengubah langkah sebelumnya memicu jeda yang sama lalu
+  // membawa lagi ke langkah berikutnya. Tidak memicu saat mengetik.
+  const [advance, setAdvance] = useState<AdvanceState | null>(null);
+  const nextStepRef = useRef(nextStep);
   useEffect(() => {
-    const prev = prevProgress.current;
-    prevProgress.current = progress;
-    const advanced =
-      (!prev.item && progress.item) ||
-      (!prev.payment && progress.payment) ||
-      (!prev.account && progress.account);
-    if (!advanced) return;
-    // Semua wajib lengkap → bawa ke langkah 5 (promo & kontak terlihat); tombol beli disorot.
-    const target = nextStep ?? STEP.contact;
-    const timer = window.setTimeout(() => scrollToStep(target), 180);
+    nextStepRef.current = nextStep;
+  });
+  const advanceSeq = useRef(0);
+
+  /** Feedback R11: jeda singkat 1,5 detik sebelum gulir ke langkah berikutnya. */
+  const ADVANCE_MS = 1500;
+  function scheduleAdvance(from: string, title: string, detail: string | null, ms: number) {
+    advanceSeq.current += 1;
+    setAdvance({ from, title, detail, ms, key: advanceSeq.current });
+  }
+  function runAdvance() {
+    setAdvance(null);
+    goToStep(nextStepRef.current ?? STEP.contact);
+  }
+  useEffect(() => {
+    if (!advance) return;
+    const timer = window.setTimeout(runAdvance, advance.ms);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress.account, progress.item, progress.payment, nextStep]);
+  }, [advance?.key]);
+
+  const accountSig =
+    accountDone && check.status === "FOUND" ? `${accountKey}|${check.nickname}` : null;
+  const itemSig = item?.code ?? null;
+  const methodSig = paymentDone ? (methodObj?.code ?? null) : null;
+  const promoSig = appliedPromo?.code ?? null;
+  const prevSigs = useRef({ accountSig, itemSig, methodSig, promoSig });
+  useEffect(() => {
+    const prev = prevSigs.current;
+    prevSigs.current = { accountSig, itemSig, methodSig, promoSig };
+    if (promoSig && promoSig !== prev.promoSig) {
+      scheduleAdvance(STEP.promo, t("checkout.advance.titlePromo"), promoSig, ADVANCE_MS);
+    } else if (methodSig && methodSig !== prev.methodSig) {
+      scheduleAdvance(STEP.payment, t("checkout.advance.titlePayment"), methodName, ADVANCE_MS);
+    } else if (itemSig && itemSig !== prev.itemSig) {
+      scheduleAdvance(STEP.item, t("checkout.advance.titleItem"), itemLabel, ADVANCE_MS);
+    } else if (accountSig && accountSig !== prev.accountSig) {
+      scheduleAdvance(
+        STEP.account,
+        nickname ? t("checkout.advance.titleAccount") : t("checkout.advance.titleAccountNoName"),
+        nickname,
+        ADVANCE_MS,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountSig, itemSig, methodSig, promoSig]);
+
+  const advanceIcon = (from: string) => {
+    if (from === STEP.item && item)
+      return (
+        <span className="grid size-11 place-items-center bg-volt-tint">
+          <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
+        </span>
+      );
+    if (from === STEP.payment && methodObj)
+      return <PayLogo name={methodName ?? ""} logoUrl={methodObj.logoUrl} size="md" />;
+    const map = {
+      [STEP.account]: { tone: "teal", icon: <UserRound size={20} strokeWidth={1.75} /> },
+      [STEP.promo]: { tone: "success", icon: <TicketPercent size={20} strokeWidth={1.75} /> },
+    } as const;
+    const m = map[from as keyof typeof map] ?? map[STEP.account];
+    return <IconTile tone={m.tone}>{m.icon}</IconTile>;
+  };
+  const advanceToast = advance ? (
+    <AdvanceToast
+      state={advance}
+      icon={advanceIcon(advance.from)}
+      nextLabel={t("checkout.advance.now")}
+      stayLabel={t("checkout.advance.stay")}
+      onNext={runAdvance}
+      onStay={() => setAdvance(null)}
+    />
+  ) : null;
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -675,12 +748,14 @@ export function Checkout({
     product,
     itemLabel,
     accountLabel,
+    accountNick: nickname,
     methodName,
     subtotal,
     promoDiscount,
     pointsDiscount,
     fee,
     total,
+    originalTotal,
     missing,
     blinkMissing: blink,
     ready,
@@ -808,9 +883,11 @@ export function Checkout({
                     {t("checkout.points.available", {
                       points: formatInteger(viewer.availablePoints ?? 0, locale),
                     })}
-                    {maxPts > 0
-                      ? ` · -${formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}`
-                      : ""}
+                    {maxPts > 0 ? (
+                      <PriceChip size="xs" tone="gold" className="ml-2">
+                        -{formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}
+                      </PriceChip>
+                    ) : null}
                   </span>
                 </label>
               </div>
@@ -974,7 +1051,13 @@ export function Checkout({
       </div>
 
       {item ? (
-        <MobileBar total={total} ready={ready} locale={locale} onBuy={onBuy}>
+        <MobileBar
+          total={total}
+          originalTotal={originalTotal}
+          ready={ready}
+          locale={locale}
+          onBuy={onBuy}
+        >
           {(close) => (
             <OrderSummary
               {...summaryProps}
@@ -991,35 +1074,114 @@ export function Checkout({
         </MobileBar>
       ) : null}
 
+      {advanceToast}
+
       <ConfirmDialog
         open={confirmOpen}
+        hero={
+          <div className="flex items-center gap-3 border border-steel bg-graphite/50 p-3">
+            <span className="relative size-14 shrink-0 overflow-hidden">
+              {product.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- media CMS lokal
+                <img src={product.coverUrl} alt="" className="chamfer-btn size-full object-cover" />
+              ) : (
+                <span className="grid size-full place-items-center bg-carbon text-[13px] font-bold text-fog">
+                  {product.initials}
+                </span>
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] text-fog">{product.name[contentLocale(locale)]}</p>
+              {item ? (
+                <p className="mt-0.5 flex items-center gap-2 text-[18px] leading-6 font-bold">
+                  <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
+                  <span className="truncate">{itemLabel}</span>
+                </p>
+              ) : null}
+              {item && item.bonusQty > 0 ? (
+                <p className="num mt-0.5 text-[12px] font-semibold text-gold">
+                  {t("checkout.item.bonusRibbon", { bonus: formatInteger(item.bonusQty, locale) })}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        }
         rows={[
-          { label: t("checkout.confirm.rows.game"), value: product.name[contentLocale(locale)] },
-          { label: t("checkout.confirm.rows.item"), value: itemLabel ?? "–" },
-          ...(accountLabel
-            ? [{ label: t("checkout.confirm.rows.account"), value: accountLabel }]
+          ...(idText
+            ? [
+                {
+                  key: "account",
+                  label: t("checkout.confirm.rows.account"),
+                  value: nickname ?? idText,
+                  sub: nickname ? <span className="font-mono">{idText}</span> : undefined,
+                  icon: <UserRound size={16} strokeWidth={1.75} />,
+                  tone: "teal" as const,
+                },
+              ]
             : []),
-          { label: t("checkout.confirm.rows.method"), value: methodName ?? "–" },
+          {
+            key: "method",
+            label: t("checkout.confirm.rows.method"),
+            value: methodObj ? (
+              <>
+                <PayLogo name={methodName ?? ""} logoUrl={methodObj.logoUrl} />
+                <span className="truncate">{methodName}</span>
+              </>
+            ) : (
+              "–"
+            ),
+            icon: <CreditCard size={16} strokeWidth={1.75} />,
+            tone: "info" as const,
+          },
           ...(promoDiscount > 0n
             ? [
                 {
+                  key: "promo",
                   label: t("checkout.summary.promoDiscount"),
                   value: `-${formatMoney(promoDiscount, locale)}`,
+                  sub: appliedPromo ? (
+                    <span className="font-mono">{appliedPromo.code}</span>
+                  ) : undefined,
+                  icon: <TicketPercent size={16} strokeWidth={1.75} />,
+                  tone: "success" as const,
+                  positive: true,
                 },
               ]
             : []),
           ...(pointsDiscount > 0n
             ? [
                 {
+                  key: "points",
                   label: t("checkout.summary.pointsDiscount"),
                   value: `-${formatMoney(pointsDiscount, locale)}`,
+                  icon: <Coins size={16} strokeWidth={1.75} />,
+                  tone: "gold" as const,
+                  positive: true,
                 },
               ]
             : []),
-          { label: t("checkout.confirm.rows.email"), value: email.trim() },
-          { label: t("checkout.confirm.rows.whatsapp"), value: waNorm ? `+${waNorm}` : "–" },
+          {
+            key: "email",
+            label: t("checkout.confirm.rows.email"),
+            value: <span className="break-all">{email.trim()}</span>,
+            icon: <Mail size={16} strokeWidth={1.75} />,
+            tone: "pink" as const,
+          },
+          {
+            key: "wa",
+            label: t("checkout.confirm.rows.whatsapp"),
+            value: waNorm
+              ? (() => {
+                  const d = smartPhoneInput(`+${waNorm}`, waCc);
+                  return `+${d.countryCode} ${d.local.replace(/^0+/, "")}`;
+                })()
+              : "–",
+            icon: <MessageCircle size={16} strokeWidth={1.75} />,
+            tone: "success" as const,
+          },
         ]}
         total={total}
+        originalTotal={originalTotal}
         terms={product.terms[contentLocale(locale)]}
         needsAgreement
         agreed={agreed}
@@ -1082,9 +1244,9 @@ function PinFields({
     <div className="mt-4 border border-steel bg-graphite p-3.5">
       <p className="text-[14px] font-medium">
         {creating ? t("checkout.pin.createTitle") : t("checkout.pin.title")}
-      </p>
-      <p className="mt-0.5 text-[13px] leading-5 text-fog">
-        {creating ? t("checkout.pin.createInfo") : t("checkout.pin.info")}
+        <InfoTip className="ml-1 -my-1">
+          {creating ? t("checkout.pin.createInfo") : t("checkout.pin.info")}
+        </InfoTip>
       </p>
       <div className="mt-3 grid gap-3 min-[601px]:grid-cols-2">
         <TextField
@@ -1158,13 +1320,11 @@ function ContactFields({
         onChange={(e) => onEmail(e.target.value)}
         onBlur={onEmailBlur}
       />
-      <TextField
+      <PhoneField
         id="wa"
         label={t("checkout.contact.whatsapp")}
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel-national"
         value={wa}
+        countryCode={waCc}
         placeholder={
           waCc === "62"
             ? t("checkout.contact.whatsappPlaceholder")
@@ -1172,16 +1332,13 @@ function ContactFields({
         }
         hint={t("checkout.contact.whatsappHint")}
         error={waError ? t("checkout.contact.whatsappError") : undefined}
-        onChange={(e) => onWa(e.target.value)}
+        onChange={(next) => {
+          if (next.countryCode !== waCc) onWaCc(next.countryCode);
+          onWa(next.local);
+        }}
         onBlur={onWaBlur}
-        leading={
-          <CountryCodePicker
-            label={t("checkout.contact.countryCode")}
-            value={waCc}
-            onChange={onWaCc}
-            locale={locale}
-          />
-        }
+        ccLabel={t("checkout.contact.countryCode")}
+        locale={locale}
       />
     </div>
   );

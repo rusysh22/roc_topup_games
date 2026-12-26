@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import {
@@ -14,6 +14,7 @@ import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
 import { contentLocale } from "@/i18n/config";
 import { logoText, PayLogo } from "@/components/store/pay-logo";
+import { MetaRow, PriceChip } from "@/components/ui/meta";
 
 /**
  * Langkah 3 — metode pembayaran (02 CHK-11…13), mockup `.pg` / `.po`. Grup akordeon
@@ -54,7 +55,10 @@ export function PaymentGroups({
   return (
     <div>
       {!hasItem ? (
-        <p className="mb-3 text-[13px] leading-5 text-fog">{t("checkout.payment.pickItemFirst")}</p>
+        <p className="mb-3 flex items-center gap-1.5 text-[13px] leading-5 text-info">
+          <Info size={14} strokeWidth={2} aria-hidden="true" />
+          {t("checkout.payment.pickItemFirst")}
+        </p>
       ) : null}
       {PAYMENT_GROUPS.map((group) => {
         if (group === "BALANCE" && !walletInfo) return null;
@@ -76,9 +80,15 @@ export function PaymentGroups({
                 aria-hidden="true"
                 className="ml-auto truncate text-[11px] font-semibold text-fog max-[600px]:hidden"
               >
-                {group === "BALANCE" && walletInfo
-                  ? formatMoney(walletInfo.balance, locale)
-                  : list.map((m) => logoText(m.name[contentLocale(locale)])).join(" · ")}
+                {group === "BALANCE" && walletInfo ? (
+                  formatMoney(walletInfo.balance, locale)
+                ) : (
+                  <MetaRow gap="sm" className="flex-nowrap justify-end">
+                    {list.map((m) => (
+                      <span key={m.code}>{logoText(m.name[contentLocale(locale)])}</span>
+                    ))}
+                  </MetaRow>
+                )}
               </span>
               <ChevronDown
                 size={18}
@@ -191,16 +201,29 @@ function PayOption({
         ) : quote ? (
           <>
             {formatMoney(quote.total, locale)}
-            <span className={cx("t-micro block", cheapest ? "text-volt" : "text-fog")}>
+            <span className="mt-0.5 flex flex-wrap items-center justify-end gap-1">
+              {cheapest ? (
+                <PriceChip size="xs" tone="success">
+                  {t("checkout.payment.cheapest")}
+                </PriceChip>
+              ) : null}
               {(() => {
-                // Biaya nominal + aturan (mis. "Biaya Rp 165 · 0,7%") agar persentase terlihat.
+                // Biaya nominal + aturan (mis. "Biaya Rp 165" + chip "0,7%") agar persentase terlihat.
                 const rule = feeRuleText(method, locale);
-                const fee =
-                  quote.fee > 0n
-                    ? t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) }) +
-                      (rule && rule !== formatMoney(quote.fee, locale) ? ` · ${rule}` : "")
-                    : t("checkout.payment.noFee");
-                return cheapest ? `${t("checkout.payment.cheapest")} · ${fee}` : fee;
+                if (quote.fee <= 0n)
+                  return <span className="t-micro text-fog">{t("checkout.payment.noFee")}</span>;
+                return (
+                  <>
+                    <span className="t-micro text-fog">
+                      {t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })}
+                    </span>
+                    {rule && rule !== formatMoney(quote.fee, locale) ? (
+                      <PriceChip size="xs" tone="neutral">
+                        {rule}
+                      </PriceChip>
+                    ) : null}
+                  </>
+                );
               })()}
             </span>
           </>

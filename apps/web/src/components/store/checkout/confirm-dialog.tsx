@@ -1,10 +1,11 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { Info, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { IconTile, type Tone } from "@/components/ui/icon-tile";
 import { createTranslator, type Locale } from "@/i18n";
 import { contentLines } from "@/lib/checkout/content";
 import { formatMoney } from "@/lib/format";
@@ -29,10 +30,25 @@ export type SubmitState =
   | "pin"
   | "failed";
 
+/** Baris ringkasan: ikon berwarna | label | nilai rata kanan (feedback R9). */
+export type ConfirmRow = {
+  key: string;
+  label: string;
+  value: ReactNode;
+  /** Baris kecil di bawah nilai, mis. ID akun. */
+  sub?: ReactNode;
+  icon: ReactNode;
+  tone: Tone;
+  /** Nilai berwarna hijau (potongan). */
+  positive?: boolean;
+};
+
 export function ConfirmDialog({
   open,
+  hero,
   rows,
   total,
+  originalTotal = null,
   terms,
   needsAgreement,
   agreed,
@@ -48,8 +64,12 @@ export function ConfirmDialog({
   pinErrorText,
 }: {
   open: boolean;
-  rows: { label: string; value: string }[];
+  /** Kartu atas: sampul game + item yang dibeli. */
+  hero?: ReactNode;
+  rows: ConfirmRow[];
   total: bigint;
+  /** Total sebelum potongan (R12) — dicoret kecil di atas total. */
+  originalTotal?: bigint | null;
   /** Teks S&K produk dari CMS (baris = poin). */
   terms: string;
   needsAgreement: boolean;
@@ -126,20 +146,54 @@ export function ConfirmDialog({
         </>
       }
     >
-      <dl className="mt-1 divide-y divide-steel border-y border-steel">
+      {hero}
+
+      <dl className="mt-3 divide-y divide-steel border-y border-steel" data-testid="confirm-rows">
         {rows.map((r) => (
-          <div key={r.label} className="flex justify-between gap-4 py-2 text-[14px]">
+          <div
+            key={r.key}
+            className="grid grid-cols-[32px_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 py-2.5 text-[14px]"
+          >
+            <IconTile tone={r.tone} size="sm">
+              {r.icon}
+            </IconTile>
             <dt className="text-fog">{r.label}</dt>
-            <dd className="min-w-0 text-right font-medium break-words">{r.value}</dd>
+            <dd
+              className={
+                "min-w-0 text-right font-semibold break-words" + (r.positive ? " text-success" : "")
+              }
+            >
+              <span className="inline-flex max-w-full items-center justify-end gap-2">
+                {r.value}
+              </span>
+              {r.sub ? (
+                <span className="block text-[12px] leading-4 font-normal text-fog">{r.sub}</span>
+              ) : null}
+            </dd>
           </div>
         ))}
-        <div className="flex items-end justify-between gap-4 py-2.5">
-          <dt className="text-fog">{t("checkout.summary.total")}</dt>
-          <dd className="num text-[22px] leading-7 font-bold">{formatMoney(total, locale)}</dd>
-        </div>
       </dl>
+      <div className="mt-3 flex items-center justify-between gap-4 border border-volt/40 bg-volt-tint px-3.5 py-3">
+        <span className="text-[13px] font-semibold text-fog uppercase">
+          {t("checkout.summary.total")}
+        </span>
+        <span className="flex flex-col items-end">
+          {originalTotal !== null && originalTotal > total ? (
+            <s className="num text-[13px] leading-4 text-fog decoration-peach/80">
+              <span className="sr-only">{t("checkout.summary.originalPrice")} </span>
+              {formatMoney(originalTotal, locale)}
+            </s>
+          ) : null}
+          <span className="num text-[24px] leading-7 font-bold text-volt">
+            {formatMoney(total, locale)}
+          </span>
+        </span>
+      </div>
 
-      <p className="mt-4 text-[14px] leading-[22px]">{t("checkout.confirm.checkId")}</p>
+      <p className="mt-3 flex items-start gap-2 text-[13px] leading-5 text-warning">
+        <ShieldAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 flex-none" />
+        {t("checkout.confirm.checkId")}
+      </p>
 
       {points.length > 0 ? (
         <div className="mt-4">

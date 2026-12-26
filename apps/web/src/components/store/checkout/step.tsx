@@ -1,5 +1,8 @@
-import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+"use client";
+
+import { ArrowRight, Check } from "lucide-react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { cx } from "@/lib/cx";
 
@@ -18,6 +21,7 @@ export function Step({
   highlight = false,
   current = false,
   currentLabel,
+  notice,
   children,
 }: {
   id: string;
@@ -32,6 +36,8 @@ export function Step({
   current?: boolean;
   /** Label kecil "Langkah berikutnya" di sisi kanan judul saat `current`. */
   currentLabel?: string;
+  /** Tanda berhasil + hitung mundur sebelum gulir ke langkah berikutnya (R8). */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const headingId = `${id}-title`;
@@ -82,13 +88,113 @@ export function Step({
         ) : aside ? (
           <span className="ml-auto text-[13px] leading-5 text-fog">{aside}</span>
         ) : done ? (
-          <span className="ml-auto flex items-center gap-1.5 text-[13px] leading-5 text-volt animate-[pop-in_var(--dur-base)_var(--ease-snap)]">
-            <Check size={16} strokeWidth={2} aria-hidden="true" />
-            {doneLabel}
+          // Feedback R9: cukup centang hijau, teks "Selesai" hanya untuk pembaca layar.
+          <span
+            data-testid="step-done"
+            className="ml-auto grid size-7 place-items-center bg-success text-void animate-[pop-in_var(--dur-base)_var(--ease-snap)]"
+            title={doneLabel}
+          >
+            <Check size={17} strokeWidth={3} aria-hidden="true" />
+            <span className="sr-only">{doneLabel}</span>
           </span>
         ) : null}
       </div>
       {children}
+      {notice}
     </section>
+  );
+}
+
+const noop = () => () => {};
+
+export type AdvanceState = {
+  from: string;
+  title: string;
+  /** Nilai yang dipilih (nickname, nominal, metode, kode) — ditonjolkan. */
+  detail: string | null;
+  ms: number;
+  key: number;
+};
+
+/**
+ * Notifikasi pilihan berhasil (feedback R9): pop-up di atas layar yang meluncur turun, berisi
+ * ikon langkah + centang, judul singkat, nilai yang dipilih, dan bilah hitung mundur ke langkah
+ * berikutnya (R11: tanpa baris "Berikutnya", jeda 1,5 detik). "Lanjut" = gulir sekarang; "Ubah" = tetap di langkah ini.
+ */
+export function AdvanceToast({
+  state,
+  icon,
+  nextLabel,
+  stayLabel,
+  onNext,
+  onStay,
+}: {
+  state: AdvanceState;
+  icon: ReactNode;
+  nextLabel: string;
+  stayLabel: string;
+  onNext: () => void;
+  onStay: () => void;
+}) {
+  // Portal hanya di klien (document.body tidak ada saat SSR).
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  if (!mounted) return null;
+  return createPortal(
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[70] flex justify-center px-3 max-[600px]:top-2">
+      <div
+        key={state.key}
+        role="status"
+        aria-live="polite"
+        data-testid="advance-notice"
+        className="advance-toast pointer-events-auto relative w-full max-w-[520px] overflow-hidden border border-success/50 bg-carbon shadow-[0_18px_48px_rgb(0_0_0/0.45)]"
+      >
+        <div className="flex min-h-[64px] items-center gap-3 px-3 py-2.5">
+          <span className="relative shrink-0">
+            {icon}
+            <span
+              aria-hidden="true"
+              className="absolute -right-1.5 -bottom-1.5 grid size-5 place-items-center bg-success text-void ring-2 ring-carbon animate-[pop-in_var(--dur-base)_var(--ease-snap)_120ms_both]"
+            >
+              <Check size={13} strokeWidth={3.5} />
+            </span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] leading-4 font-semibold tracking-[0.04em] text-success uppercase">
+              {state.title}
+            </p>
+            {state.detail ? (
+              <p className="truncate text-[16px] leading-6 font-bold">{state.detail}</p>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onStay}
+              className="h-9 border border-steel px-3 text-[13px] font-medium text-fog transition-colors hover:border-bone hover:text-bone"
+            >
+              {stayLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onNext}
+              className="chamfer-btn inline-flex h-9 items-center gap-1 bg-success px-3.5 text-[13px] font-semibold text-void transition-opacity hover:opacity-90"
+            >
+              {nextLabel}
+              <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-[3px] w-full origin-left bg-success"
+          style={{ animation: `advance-bar ${state.ms}ms linear forwards` }}
+        />
+      </div>
+    </div>,
+    document.body,
   );
 }

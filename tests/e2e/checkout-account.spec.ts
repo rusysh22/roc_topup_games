@@ -17,7 +17,10 @@ async function setPhone(page: Page, phone: string) {
   await page.getByRole("button", { name: "Ubah profil" }).click();
   await page.getByRole("dialog").locator("input[name=phone]").fill(phone);
   await page.getByRole("dialog").getByRole("button", { name: "Simpan" }).click();
-  await expect(page.getByText(`+62${phone.replace(/^0/, "").replace(/\D/g, "")}`)).toBeVisible();
+  // Tampil berpemisah (R8): "081234567890" → "+62 812-3456-7890".
+  const local = phone.replace(/\D/g, "").replace(/^0/, "");
+  const grouped = [local.slice(0, 3), ...(local.slice(3).match(/.{1,4}/g) ?? [])].join("-");
+  await expect(page.getByText(`+62 ${grouped}`)).toBeVisible();
 }
 
 test("tamu: tanpa ID tersimpan, tanpa opsi simpan, kontak kosong", async ({ page }) => {
@@ -37,7 +40,8 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
   await setPhone(page, "081234567890");
 
   await page.goto("/id/topup/arena-legends");
-  await expect(page.locator("#wa")).toHaveValue("6281234567890");
+  // Isi otomatis pintar (R8): tampil tanpa kode negara, berpemisah strip.
+  await expect(page.locator("#wa")).toHaveValue("812-3456-7890");
   await expect(page.locator("#email")).toHaveValue(email);
   await expect(page.locator("#saved-id")).toHaveCount(0);
 

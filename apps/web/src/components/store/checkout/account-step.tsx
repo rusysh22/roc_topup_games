@@ -108,7 +108,7 @@ export function AccountStep({
     status = { text: t("checkout.account.unavailable"), tone: "fog" };
   else if (check.status === "RATE_LIMITED")
     status = { text: t("checkout.account.rateLimited"), tone: "fog" };
-  else if (!found) status = { text: t("checkout.account.hint"), tone: "fog" };
+  // Petunjuk "isi sesuai profil game" kini di ikon ⓘ label pertama (feedback R9).
 
   return (
     <div>
@@ -198,6 +198,7 @@ export function AccountStep({
                 f.placeholder ? t("checkout.account.example", { value: f.placeholder }) : undefined
               }
               error={error}
+              hint={index === 0 ? t("checkout.account.hint") : undefined}
               // Gagal cek ID ditandai di field pertama (C5); pesannya di bawah grid.
               invalid={notFound && f.key === firstKey}
               checking={checking && index === 0}

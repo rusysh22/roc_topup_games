@@ -1,6 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Flame, Zap } from "lucide-react";
+
+import { PriceChip } from "@/components/ui/meta";
 import type { CSSProperties } from "react";
 
 import { createTranslator, type Locale } from "@/i18n";
@@ -74,14 +76,19 @@ export function ItemGrid({
                   <span className="text-[15px] leading-5 font-semibold">
                     {g.name[contentLocale(locale)]}
                   </span>
-                  <span
-                    className={cx("num text-[12px] leading-4", active ? "opacity-80" : "text-fog")}
-                  >
-                    {t("checkout.item.groupMeta", {
-                      count: formatInteger(g.items.length, locale),
-                      from: from !== null ? formatMoney(from, locale) : "–",
-                    })}
-                  </span>
+                  {/* Feedback R11: tanpa jumlah item — langsung "mulai Rp …" di bawah nama. */}
+                  {from !== null ? (
+                    <PriceChip
+                      size="xs"
+                      tone={active ? "neutral" : "success"}
+                      className={cx(
+                        "mt-1",
+                        active && "border-volt-ink/30 bg-volt-ink/10 text-volt-ink",
+                      )}
+                    >
+                      {t("checkout.item.groupFrom", { from: formatMoney(from, locale) })}
+                    </PriceChip>
+                  ) : null}
                 </button>
               );
             })}
@@ -96,7 +103,7 @@ export function ItemGrid({
           key={group.id}
           role="group"
           aria-label={t("checkout.steps.item")}
-          className="grid grid-cols-3 gap-2.5 max-[600px]:grid-cols-2"
+          className="grid grid-cols-3 gap-x-2.5 gap-y-3.5 max-[600px]:grid-cols-2"
         >
           {group.items.map((item, i) => (
             <ItemCard
@@ -108,12 +115,9 @@ export function ItemGrid({
               onSelect={() => onSelect(item)}
               bestLabel={t("checkout.item.bestSeller")}
               flashLabel={t("checkout.item.flash")}
-              bonusLabel={
+              bonusRibbon={
                 item.bonusQty > 0
-                  ? t("checkout.item.bonus", {
-                      base: formatInteger(item.baseQty, locale),
-                      bonus: formatInteger(item.bonusQty, locale),
-                    })
+                  ? t("checkout.item.bonusRibbon", { bonus: formatInteger(item.bonusQty, locale) })
                   : null
               }
             />
@@ -131,9 +135,10 @@ function ItemCard({
   onSelect,
   bestLabel,
   flashLabel,
-  bonusLabel,
+  bonusRibbon = null,
   index = 0,
 }: {
+  bonusRibbon?: string | null;
   index?: number;
   item: CheckoutItem;
   selected: boolean;
@@ -141,101 +146,129 @@ function ItemCard({
   onSelect: () => void;
   bestLabel: string;
   flashLabel: string;
-  bonusLabel: string | null;
 }) {
   const qty = item.baseQty + item.bonusQty;
   const hasDiscount = Boolean(item.compareAtPrice && item.compareAtPrice > item.price);
   const pct = hasDiscount ? discountPercent(item.price, item.compareAtPrice!) : 0;
+  const status = item.flashSale ? flashLabel : item.bestSeller ? bestLabel : null;
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      data-sku={item.code}
-      onClick={onSelect}
-      style={{ "--i": index } as CSSProperties}
-      className={cx(
-        "cf is-pickable card-in relative block w-full text-left",
-        selected && "is-selected",
-      )}
-    >
-      {/* C7 — border menggambar diri mengelilingi kartu (stroke-dashoffset); kebalikannya saat
-          batal dipilih. Garis 2px dipotong separuh oleh tepi → tampil 1px seperti border. */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
-      >
-        <rect
-          width="100%"
-          height="100%"
-          pathLength={1}
-          fill="none"
-          stroke="var(--volt)"
-          strokeWidth={2}
-          strokeDasharray={1}
-          className="transition-[stroke-dashoffset] duration-[220ms] ease-[var(--ease-snap)]"
-          style={{ strokeDashoffset: selected ? 0 : 1 }}
-        />
-      </svg>
-      <span className="in relative flex min-h-32 flex-col gap-0.5 p-3.5">
-        {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
-        {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
-        {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
-        <span className="mb-1 flex min-h-[18px] flex-wrap justify-end gap-1 self-end">
+    // Feedback R11: tag status (Terlaris / Flash / tag CMS) jadi tab di tepi atas, DI LUAR kartu,
+    // sehingga tidak pernah bertabrakan dengan pita bonus di pojok kiri dalam kartu.
+    <div className="card-in relative pt-2" style={{ "--i": index } as CSSProperties}>
+      {item.tag || status ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-2 z-20 flex gap-1"
+        >
           {item.tag ? (
             <span
               data-testid="item-tag"
-              className="t-micro tag-shine border border-gold/50 bg-gold-tint px-1.5 py-0.5 text-gold"
+              className="t-micro tag-shine border border-gold/60 bg-carbon px-1.5 py-0.5 text-gold"
             >
               {item.tag[contentLocale(locale)]}
             </span>
           ) : null}
-          {item.flashSale || item.bestSeller ? (
+          {status ? (
             <span
+              data-testid="item-status"
               className={cx(
-                "t-micro tag-shine px-1.5 py-0.5",
+                "t-micro tag-shine inline-flex items-center gap-1 px-1.5 py-0.5",
                 item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
               )}
             >
-              {item.flashSale ? flashLabel : bestLabel}
+              {item.flashSale ? (
+                <Zap size={11} strokeWidth={2.5} />
+              ) : (
+                <Flame size={11} strokeWidth={2.5} />
+              )}
+              {status}
             </span>
           ) : null}
         </span>
-        <span className="flex items-center gap-2.5">
-          <ItemIcon spec={item.icon} many={qty > 300} />
-          <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
-            {qty > 1 ? formatInteger(qty, locale) : item.name[contentLocale(locale)]}
-          </span>
-        </span>
-        <span className="text-[12px] leading-4 text-fog">
-          {qty > 1 ? (bonusLabel ?? item.name[contentLocale(locale)]) : " "}
-        </span>
-        <span className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2.5">
-          <span className={cx("num font-semibold", hasDiscount && "text-peach")}>
-            {formatMoney(item.price, locale)}
-          </span>
-          {hasDiscount && item.compareAtPrice ? (
-            <>
-              <span className="num text-[12px] text-fog line-through">
-                {formatMoney(item.compareAtPrice, locale)}
-              </span>
-              {pct > 0 ? (
-                <span className="num border border-steel px-1 text-[11px] font-semibold text-peach">
-                  −{pct}%
-                </span>
-              ) : null}
-            </>
-          ) : null}
-        </span>
-        <span
+      ) : null}
+      <button
+        type="button"
+        aria-pressed={selected}
+        data-sku={item.code}
+        onClick={onSelect}
+        className={cx(
+          "cf is-pickable relative block h-full w-full text-left",
+          selected && "is-selected",
+          item.bonusQty > 0 && "has-bonus",
+        )}
+      >
+        <svg
           aria-hidden="true"
-          className={cx(
-            "absolute right-3.5 bottom-3.5 grid size-5 place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
-            selected ? "scale-100" : "scale-0",
-          )}
+          className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
         >
-          <Check size={14} strokeWidth={2.5} />
+          <rect
+            width="100%"
+            height="100%"
+            pathLength={1}
+            fill="none"
+            stroke="var(--volt)"
+            strokeWidth={2}
+            strokeDasharray={1}
+            className="transition-[stroke-dashoffset] duration-[220ms] ease-[var(--ease-snap)]"
+            style={{ strokeDashoffset: selected ? 0 : 1 }}
+          />
+        </svg>
+        <span className="in relative flex min-h-32 flex-col gap-0.5 p-3.5">
+          {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
+          {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
+          {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
+          {bonusRibbon ? (
+            <span className="absolute top-0 left-0 z-[1]">
+              <span
+                data-testid="item-bonus"
+                className="t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink"
+              >
+                {bonusRibbon}
+              </span>
+            </span>
+          ) : null}
+          {/* Ruang pita bonus + tab status agar tinggi kartu seragam; label untuk pembaca layar. */}
+          <span className="mb-1 block h-[18px]">
+            {item.tag ? <span className="sr-only">{item.tag[contentLocale(locale)]}</span> : null}
+            {status ? <span className="sr-only">{status}</span> : null}
+          </span>
+          <span className="flex items-center gap-2.5">
+            <ItemIcon spec={item.icon} many={qty > 300} />
+            <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
+              {qty > 1 ? formatInteger(qty, locale) : item.name[contentLocale(locale)]}
+            </span>
+          </span>
+          <span className="text-[12px] leading-4 text-fog">
+            {qty > 1 ? item.name[contentLocale(locale)] : " "}
+          </span>
+          <span className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2.5">
+            <span className={cx("num font-semibold", hasDiscount && "text-peach")}>
+              {formatMoney(item.price, locale)}
+            </span>
+            {hasDiscount && item.compareAtPrice ? (
+              <>
+                <span className="num text-[12px] text-fog line-through">
+                  {formatMoney(item.compareAtPrice, locale)}
+                </span>
+                {pct > 0 ? (
+                  <span className="num border border-steel px-1 text-[11px] font-semibold text-peach">
+                    −{pct}%
+                  </span>
+                ) : null}
+              </>
+            ) : null}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cx(
+              "absolute right-3.5 bottom-3.5 grid size-5 place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
+              selected ? "scale-100" : "scale-0",
+            )}
+          >
+            <Check size={14} strokeWidth={2.5} />
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }

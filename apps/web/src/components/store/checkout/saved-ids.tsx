@@ -3,6 +3,8 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 
+import { InfoTip } from "@/components/ui/info-tip";
+
 import { createTranslator, type Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
 
@@ -41,7 +43,7 @@ export function SavedIdPicker({
           <option value="">{t("checkout.account.saved.manual")}</option>
           {saved.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.label ? `${s.label} · ${s.summary}` : s.summary}
+              {s.label ? `${s.label} (${s.summary})` : s.summary}
             </option>
           ))}
         </select>
@@ -95,7 +97,7 @@ export function SaveIdOption({
       />
       <span>
         {t("checkout.account.saved.save")}
-        <span className="block text-[13px] text-fog">{t("checkout.account.saved.saveHint")}</span>
+        <InfoTip className="ml-1 -my-1">{t("checkout.account.saved.saveHint")}</InfoTip>
       </span>
     </label>
   );

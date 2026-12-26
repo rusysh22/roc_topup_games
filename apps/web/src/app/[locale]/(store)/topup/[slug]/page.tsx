@@ -183,7 +183,7 @@ export default async function TopupPage({
   };
 
   return (
-    <main className="pb-16 max-[960px]:pb-28">
+    <main className="pb-16 max-[960px]:pb-[calc(112px+env(safe-area-inset-bottom))]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

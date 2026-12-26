@@ -3,8 +3,8 @@ const checkoutEn = {
   metaTitle: "Top up {game}",
   metaDescription: "Fast, automatic {game} top up at Maple TopUp.",
   delivery: {
-    AUTO: "Automatic · ~1 minute",
-    MANUAL: "Manual · processed by our team",
+    AUTO: "Automatic in ~1 minute",
+    MANUAL: "Manual by our team",
   },
   region: {
     label: "Choose region",
@@ -15,6 +15,15 @@ const checkoutEn = {
     refund: "Refund if it fails",
   },
   nextStep: "Next step",
+  advance: {
+    titleAccount: "Account found",
+    titleAccountNoName: "Account details complete",
+    titleItem: "Amount selected",
+    titlePayment: "Method selected",
+    titlePromo: "Promo applied",
+    now: "Continue",
+    stay: "Change",
+  },
   stepDone: "Done",
   optional: "Optional",
   steps: {
@@ -57,8 +66,9 @@ const checkoutEn = {
   item: {
     chooseCategory: "Choose a category",
     chooseItem: "Choose an amount",
-    groupMeta: "{count} items · from {from}",
+    groupFrom: "from {from}",
     groups: "Item groups",
+    bonusRibbon: "+{bonus} bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
     flash: "Promo",
@@ -129,6 +139,8 @@ const checkoutEn = {
     emailError: "Enter a valid email",
   },
   summary: {
+    youSave: "You save {amount}",
+    originalPrice: "Original price",
     title: "Order summary",
     noItem: "No item chosen",
     noAccount: "ID not filled in",
@@ -154,8 +166,7 @@ const checkoutEn = {
       email: "Email",
       whatsapp: "WhatsApp",
     },
-    checkId:
-      "Make sure your account details are correct. Items go to this account and can't be moved.",
+    checkId: "Items go to this account and can't be moved. Double-check it.",
     terms: "Product terms & conditions",
     termsMore: "See all",
     agree: "I agree to this product's terms & conditions",

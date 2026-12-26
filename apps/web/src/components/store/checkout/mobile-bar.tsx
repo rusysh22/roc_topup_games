@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode }
 
 import { Button } from "@/components/ui/button";
 import { RollingNumber } from "@/components/ui/rolling-number";
+import { formatMoney } from "@/lib/format";
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
 
@@ -24,12 +25,15 @@ function reducedMotion() {
 
 export function MobileBar({
   total,
+  originalTotal = null,
   ready,
   locale,
   onBuy,
   children,
 }: {
   total: bigint;
+  /** Total sebelum potongan (R12): tampil kecil dicoret di samping total. */
+  originalTotal?: bigint | null;
   ready: boolean;
   locale: Locale;
   onBuy: () => void;
@@ -89,7 +93,7 @@ export function MobileBar({
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-0 z-40 hidden h-[72px] items-center gap-3 border-t border-steel bg-graphite px-4 animate-[bar-up_260ms_var(--ease-out)] max-[960px]:flex"
+        className="fixed inset-x-0 bottom-0 z-40 hidden h-[calc(72px+env(safe-area-inset-bottom))] items-center gap-3 border-t border-steel bg-graphite px-4 pb-[env(safe-area-inset-bottom)] animate-[bar-up_260ms_var(--ease-out)] max-[960px]:flex"
         data-testid="mobile-bar"
       >
         <button
@@ -107,9 +111,22 @@ export function MobileBar({
               {t("checkout.summary.open")}
               <ChevronUp size={14} strokeWidth={1.5} aria-hidden="true" />
             </span>
-            <b className="block text-[20px] leading-7 font-bold">
-              <RollingNumber value={total} locale={locale} format="money" />
-            </b>
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <b
+                className={cx(
+                  "block text-[20px] leading-7 font-bold",
+                  originalTotal !== null && originalTotal > total && "text-success",
+                )}
+              >
+                <RollingNumber value={total} locale={locale} format="money" />
+              </b>
+              {originalTotal !== null && originalTotal > total ? (
+                <s className="num text-[12px] leading-4 text-fog decoration-peach/80">
+                  <span className="sr-only">{t("checkout.summary.originalPrice")} </span>
+                  {formatMoney(originalTotal, locale)}
+                </s>
+              ) : null}
+            </span>
           </span>
         </button>
         <Button
@@ -167,7 +184,7 @@ export function MobileBar({
             </button>
           </div>
           {/* Isi hanya dirender saat terbuka: tidak ada ringkasan ganda di DOM. */}
-          <div className="overflow-y-auto px-4 pb-6">
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
             {open ? children(() => setOpen(false)) : null}
           </div>
         </div>

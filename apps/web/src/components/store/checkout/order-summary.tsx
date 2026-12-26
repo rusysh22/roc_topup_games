@@ -1,6 +1,9 @@
 "use client";
 
+import { Gem, UserRound } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { MetaRow } from "@/components/ui/meta";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -24,12 +27,14 @@ export function OrderSummary({
   product,
   itemLabel,
   accountLabel,
+  accountNick = null,
   methodName,
   subtotal,
   promoDiscount = 0n,
   pointsDiscount = 0n,
   fee,
   total,
+  originalTotal = null,
   missing,
   blinkMissing,
   ready,
@@ -41,12 +46,16 @@ export function OrderSummary({
   product: ProductDetail;
   itemLabel: string | null;
   accountLabel: string | null;
+  /** Nickname hasil cek ID — tampil tebal, ID di sebelahnya dipisah garis tipis. */
+  accountNick?: string | null;
   methodName: string | null;
   subtotal: bigint | null;
   promoDiscount?: bigint;
   pointsDiscount?: bigint;
   fee: bigint | null;
   total: bigint;
+  /** Total sebelum potongan (R12) — ditampilkan dicoret di atas total bila ada potongan. */
+  originalTotal?: bigint | null;
   missing: MissingStep[];
   blinkMissing: number;
   ready: boolean;
@@ -70,11 +79,33 @@ export function OrderSummary({
         />
         <div className="min-w-0">
           <b className="block font-semibold">{product.name[contentLocale(locale)]}</b>
-          <div className="truncate text-[13px] leading-5 text-fog" data-testid="sum-item">
-            {itemLabel ?? t("checkout.summary.noItem")}
+          <div
+            className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-fog"
+            data-testid="sum-item"
+          >
+            <Gem size={13} strokeWidth={2} className="shrink-0 text-volt" aria-hidden="true" />
+            <span className={cx("truncate", itemLabel && "font-medium text-bone")}>
+              {itemLabel ?? t("checkout.summary.noItem")}
+            </span>
           </div>
-          <div className="truncate text-[13px] leading-5 text-fog" data-testid="sum-account">
-            {accountLabel ?? t("checkout.summary.noAccount")}
+          <div
+            className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-fog"
+            data-testid="sum-account"
+          >
+            <UserRound
+              size={13}
+              strokeWidth={2}
+              className="shrink-0 text-teal"
+              aria-hidden="true"
+            />
+            {accountNick ? (
+              <MetaRow gap="sm" className="min-w-0 flex-nowrap">
+                <span className="truncate font-medium text-bone">{accountNick}</span>
+                <span className="truncate">{accountLabel}</span>
+              </MetaRow>
+            ) : (
+              <span className="truncate">{accountLabel ?? t("checkout.summary.noAccount")}</span>
+            )}
           </div>
         </div>
       </div>
@@ -125,11 +156,41 @@ export function OrderSummary({
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-end justify-between border-t border-dashed border-steel pt-3.5 pb-1.5">
-        <span className="text-fog">{t("checkout.summary.total")}</span>
-        <b className="text-[26px] leading-8 font-bold tracking-[-0.01em]" data-testid="sum-total">
-          <RollingNumber value={total} locale={locale} format="money" />
-        </b>
+      <div className="mt-2.5 flex items-end justify-between gap-3 border-t border-dashed border-steel pt-3.5 pb-1.5">
+        <span className="flex flex-col gap-1 text-fog">
+          {t("checkout.summary.total")}
+          {originalTotal !== null && originalTotal > total ? (
+            <span
+              data-testid="sum-savings"
+              className="w-fit border border-success/50 bg-success-tint px-1.5 py-0.5 text-[11px] leading-4 font-semibold text-success"
+            >
+              {t("checkout.summary.youSave", {
+                amount: formatMoney(originalTotal - total, locale),
+              })}
+            </span>
+          ) : null}
+        </span>
+        <span className="flex flex-col items-end">
+          {/* Feedback R12: harga asli kecil dicoret, harga setelah potongan disorot. */}
+          {originalTotal !== null && originalTotal > total ? (
+            <s
+              className="num text-[13px] leading-4 text-fog decoration-peach/80"
+              data-testid="sum-original"
+            >
+              <span className="sr-only">{t("checkout.summary.originalPrice")} </span>
+              {formatMoney(originalTotal, locale)}
+            </s>
+          ) : null}
+          <b
+            className={cx(
+              "text-[26px] leading-8 font-bold tracking-[-0.01em]",
+              originalTotal !== null && originalTotal > total && "text-success",
+            )}
+            data-testid="sum-total"
+          >
+            <RollingNumber value={total} locale={locale} format="money" />
+          </b>
+        </span>
       </div>
 
       {missing.length > 0 ? (

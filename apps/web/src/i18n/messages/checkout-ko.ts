@@ -3,8 +3,8 @@ const checkoutKo = {
   metaTitle: "{game} 충전",
   metaDescription: "Maple TopUp에서 {game}을(를) 빠르고 자동으로 충전하세요.",
   delivery: {
-    AUTO: "자동 · 약 1분",
-    MANUAL: "수동 · 담당 팀이 처리",
+    AUTO: "약 1분 내 자동",
+    MANUAL: "담당 팀이 수동 처리",
   },
   region: {
     label: "지역 선택",
@@ -15,6 +15,15 @@ const checkoutKo = {
     refund: "실패 시 환불",
   },
   nextStep: "다음 단계",
+  advance: {
+    titleAccount: "계정 확인됨",
+    titleAccountNoName: "계정 정보 입력 완료",
+    titleItem: "금액 선택됨",
+    titlePayment: "결제 수단 선택됨",
+    titlePromo: "프로모 적용됨",
+    now: "계속",
+    stay: "변경",
+  },
   stepDone: "완료",
   optional: "선택",
   steps: {
@@ -57,8 +66,9 @@ const checkoutKo = {
   item: {
     chooseCategory: "카테고리 선택",
     chooseItem: "금액 선택",
-    groupMeta: "{count}개 · {from}부터",
+    groupFrom: "{from}부터",
     groups: "상품 그룹",
+    bonusRibbon: "+{bonus} 보너스",
     bonus: "{base} + 보너스 {bonus}",
     bestSeller: "베스트셀러",
     flash: "프로모션",
@@ -129,6 +139,8 @@ const checkoutKo = {
     emailError: "올바른 이메일을 입력하세요",
   },
   summary: {
+    youSave: "{amount} 절약",
+    originalPrice: "정가",
     title: "주문 요약",
     noItem: "선택한 상품 없음",
     noAccount: "ID 미입력",
@@ -154,7 +166,7 @@ const checkoutKo = {
       email: "이메일",
       whatsapp: "WhatsApp",
     },
-    checkId: "계정 정보가 정확한지 확인하세요. 상품은 이 계정으로 지급되며 옮길 수 없습니다.",
+    checkId: "아이템은 이 계정으로 전송되며 이동할 수 없습니다. 다시 확인하세요.",
     terms: "상품 이용 약관",
     termsMore: "전체 보기",
     agree: "이 상품의 이용 약관에 동의합니다",

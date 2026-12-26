@@ -39,7 +39,7 @@ test.describe("halaman produk", () => {
     await page.goto("/id/topup/arena-legends");
     await expect(page).toHaveTitle(/Top up Arena Legends/);
     await expect(page.getByRole("heading", { level: 1, name: "Arena Legends" })).toBeVisible();
-    await expect(page.getByText("Otomatis · ±1 menit")).toBeVisible();
+    await expect(page.getByText("Otomatis ±1 menit")).toBeVisible();
     for (const name of [
       "Data akun",
       "Pilih nominal",
@@ -47,7 +47,7 @@ test.describe("halaman produk", () => {
       "Kode promo",
       "Kontak",
     ]) {
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("heading", { name: "Top up game lainnya" })).toBeVisible();
     // Tanpa angka karangan: tidak ada rating/terjual di header.
@@ -69,6 +69,24 @@ test.describe("halaman produk", () => {
     await fillArenaAccount(page);
     await page.locator('[data-sku="AL-DM-2195"]').click();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("gulir otomatis bertahap (R8)", () => {
+  test("pilih nominal → pop-up berhasil di atas + jeda; Ubah membatalkan, Lanjut menggulir", async ({
+    page,
+  }) => {
+    await page.goto("/id/topup/arena-legends");
+    await page.locator("#step-item [data-sku]").first().click();
+    const notice = page.getByTestId("advance-notice");
+    await expect(notice).toBeVisible();
+    await notice.getByRole("button", { name: "Ubah", exact: true }).click();
+    await expect(notice).toHaveCount(0);
+
+    await page.locator("#step-item [data-sku]").nth(1).click();
+    await expect(notice).toBeVisible();
+    await notice.getByRole("button", { name: "Lanjut", exact: true }).click();
+    await expect(notice).toHaveCount(0);
   });
 });
 
@@ -110,7 +128,7 @@ test.describe("alur checkout", () => {
     await (await buyButton(page)).click();
     const dialog = page.getByRole("dialog", { name: "Konfirmasi pesanan" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("+6281234567890"); // WA dinormalisasi ke 62 (CHK-16)
+    await expect(dialog).toContainText("+62 812-3456-7890"); // WA dinormalisasi ke 62 (CHK-16), tampil berpemisah
     await dialog.getByTestId("pay").click();
 
     await expect(page).toHaveURL(/\/id\/order\/INV-[A-Z0-9]+\?t=[0-9a-f]{64}/);
@@ -198,8 +216,12 @@ test.describe("tanpa cek ID & batas metode", () => {
     await page.fill("#email", "e2e-buyer@example.test");
     await (await buyButton(page)).click();
     const pay = page.getByRole("dialog").getByTestId("pay");
+    // Feedback klien R5: centang S&K sudah terisi saat dialog dibuka; dilepas → Bayar terkunci.
+    const agree = page.getByText("Saya setuju dengan syarat & ketentuan produk ini");
+    await expect(pay).toBeEnabled();
+    await agree.click();
     await expect(pay).toBeDisabled();
-    await page.getByText("Saya setuju dengan syarat & ketentuan produk ini").click();
+    await agree.click();
     await expect(pay).toBeEnabled();
   });
 });

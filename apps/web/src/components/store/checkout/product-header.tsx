@@ -1,5 +1,6 @@
-import { Clock, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
+import { Building2, Clock, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
 import Link from "next/link";
+import { MetaItem, MetaRow } from "@/components/ui/meta";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -21,7 +22,35 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
   const auto = product.delivery === "AUTO";
 
   return (
-    <section className="mt-6 flex items-end gap-5 border-b border-steel pb-6">
+    // Feedback R11: sampul per game — art game diburamkan sebagai latar, memudar ke warna latar
+    // tema (terang/gelap) sehingga tiap game punya nuansa warnanya sendiri, tidak hitam polos.
+    <section
+      data-fx-top
+      data-testid="product-hero"
+      className="relative isolate mt-4 flex items-end gap-5 overflow-hidden border border-steel px-5 pt-20 pb-5 max-[600px]:gap-4 max-[600px]:px-4 max-[600px]:pt-14 max-[600px]:pb-4"
+    >
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-carbon">
+        {product.coverUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- media CMS lokal, dekoratif */}
+            <img
+              src={product.coverUrl}
+              alt=""
+              className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl saturate-150"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element -- media CMS lokal, dekoratif */}
+            <img
+              src={product.coverUrl}
+              alt=""
+              className="absolute inset-y-0 right-0 h-full w-3/5 object-cover opacity-45 game-hero-mask max-[600px]:w-full max-[600px]:opacity-30"
+            />
+          </>
+        ) : (
+          <div className="game-hero-empty absolute inset-0" />
+        )}
+        <div className="game-hero-fade absolute inset-0" />
+        <div className="grid-texture absolute inset-0 opacity-40" />
+      </div>
       <div className="w-24 flex-none animate-[reveal-x_var(--dur-slow)_var(--ease-out)] max-[600px]:w-20">
         <GameCover
           product={product}
@@ -33,26 +62,38 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
         <h1 className="text-[28px] leading-9 font-bold tracking-[-0.015em] max-[600px]:text-[22px] max-[600px]:leading-[30px]">
           {product.name[contentLocale(locale)]}
         </h1>
-        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-5 text-fog">
-          {product.publisher ? <span>{product.publisher}</span> : null}
-          <span className={cx("flex items-center gap-1.5", auto ? "text-volt" : "text-bone")}>
-            {auto ? (
-              <Zap size={14} strokeWidth={1.5} aria-hidden="true" />
-            ) : (
-              <Clock size={14} strokeWidth={1.5} aria-hidden="true" />
+        {/* HP: penerbit satu baris penuh (dipotong "…"), lalu pengiriman + rating sebaris dengan
+            pemisah — tidak ada garis pemisah yang menggantung di awal baris (R12). */}
+        <MetaRow className="mt-1.5 text-[13px] leading-5 text-fog">
+          {product.publisher ? (
+            <MetaItem
+              className="max-[600px]:w-full"
+              icon={<Building2 size={14} strokeWidth={1.75} />}
+            >
+              <span className="truncate">{product.publisher}</span>
+            </MetaItem>
+          ) : null}
+          <MetaItem
+            className={cx(
+              auto ? "text-info" : "text-bone",
+              product.publisher && "max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!",
             )}
+            icon={
+              auto ? <Zap size={14} strokeWidth={1.75} /> : <Clock size={14} strokeWidth={1.75} />
+            }
+          >
             {t(`checkout.delivery.${product.delivery}`)}
-          </span>
+          </MetaItem>
           {product.rating.count > 0 ? (
-            <span className="flex items-center gap-1 text-bone" data-testid="product-rating">
-              <Star size={14} className="fill-volt text-volt" aria-hidden="true" />
-              <span className="font-semibold">
+            <span className="inline-flex items-center gap-1 text-bone" data-testid="product-rating">
+              <Star size={14} className="fill-gold text-gold" aria-hidden="true" />
+              <span className="font-semibold text-gold">
                 {formatScaled(product.rating.averageX10, 1, locale)}
               </span>
               <span className="text-fog">({formatInteger(product.rating.count, locale)})</span>
             </span>
           ) : null}
-        </div>
+        </MetaRow>
         {product.regions.length > 1 ? (
           <nav aria-label={t("checkout.region.label")} className="mt-3" data-testid="region-switch">
             <span className="mb-1.5 block text-[12px] text-fog">{t("checkout.region.label")}</span>
@@ -80,14 +121,14 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
       </div>
       <ul
         aria-label={t("checkout.guarantee.label")}
-        className="ml-auto flex gap-5 text-[13px] leading-5 text-fog max-[960px]:hidden"
+        className="ml-auto flex text-[13px] leading-5 text-fog max-[960px]:hidden [&>li+li]:ml-4 [&>li+li]:border-l [&>li+li]:border-steel [&>li+li]:pl-4"
       >
         <li className="flex items-center gap-1.5">
-          <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+          <ShieldCheck size={16} strokeWidth={1.75} className="text-success" aria-hidden="true" />
           {t("checkout.guarantee.secure")}
         </li>
         <li className="flex items-center gap-1.5">
-          <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
+          <RotateCcw size={16} strokeWidth={1.75} className="text-info" aria-hidden="true" />
           {t("checkout.guarantee.refund")}
         </li>
       </ul>
