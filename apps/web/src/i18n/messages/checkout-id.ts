@@ -183,7 +183,7 @@ const checkoutId = {
     rateLimited: "Terlalu banyak percobaan membuat pesanan. Tunggu sebentar lalu coba lagi.",
     blocked: "Pesanan tidak dapat diproses karena data tercantum dalam daftar blokir.",
     gatewayDown: "Metode pembayaran ini sedang gangguan. Pilih metode lain.",
-    failed: "Gagal menghubungi server. Coba lagi.",
+    failed: "Koneksi terputus. Coba lagi sebentar.",
   },
   pin: {
     title: "Masukkan PIN transaksi",

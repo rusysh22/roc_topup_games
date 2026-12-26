@@ -179,7 +179,7 @@ const checkoutEn = {
     rateLimited: "Too many order attempts. Wait a moment and try again.",
     blocked: "Your order could not be processed because the details are blocked.",
     gatewayDown: "This payment method is currently unavailable. Choose another method.",
-    failed: "Could not reach the server. Please try again.",
+    failed: "Connection lost. Please try again in a moment.",
   },
   pin: {
     title: "Enter your transaction PIN",

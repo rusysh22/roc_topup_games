@@ -1,13 +1,4 @@
-import {
-  ArrowRight,
-  Clock,
-  Coins,
-  ShieldCheck,
-  Sparkles,
-  UserPlus,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Clock, Coins, ShieldCheck, UserPlus, Users, Wallet } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -168,7 +159,6 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
           href={href}
           className={buttonClasses({ variant: "primary", size: "sm", className: "mt-auto w-full" })}
         >
-          <Sparkles size={15} aria-hidden="true" />
           {t("promoPage.useNow")}
           <ArrowRight size={15} aria-hidden="true" />
         </Link>

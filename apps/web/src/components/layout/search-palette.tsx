@@ -8,9 +8,9 @@ import {
   ListChecks,
   ReceiptText,
   Search,
-  Sparkles,
   TicketPercent,
   X,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -320,7 +320,7 @@ function Palette({ locale, onClose }: { locale: Locale; onClose: () => void }) {
                               {hit.publisher || cat(hit)}
                             </span>
                             <span className="mt-1 inline-flex items-center gap-1 text-[11px] leading-4 font-semibold text-success">
-                              <Sparkles size={11} aria-hidden="true" />
+                              <Zap size={11} aria-hidden="true" />
                               {t("header.searchTopupCta")}
                             </span>
                           </span>
@@ -417,11 +417,6 @@ function Palette({ locale, onClose }: { locale: Locale; onClose: () => void }) {
             </div>
           )}
         </div>
-
-        <p className="flex shrink-0 items-center justify-between border-t border-steel px-4 py-2 text-[11.5px] text-ash max-[600px]:hidden">
-          <span>{t("header.searchKbdHint")}</span>
-          <span>{t("header.searchHotNote")}</span>
-        </p>
       </div>
     </div>
   );
