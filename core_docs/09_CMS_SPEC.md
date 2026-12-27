@@ -147,7 +147,7 @@ Semua pengguna CMS wajib 2FA. Aksi uang (refund, penyesuaian saldo, tandai sukse
 | orderStatus | `CANCELLED` | Dibatalkan | Cancelled | abu |
 | deliveryType | `AUTO` | Otomatis | Instant | hijau |
 | deliveryType | `MANUAL` | Manual | Manual | putih |
-| priceTier | `PUBLIC` / `MEMBER` / `RESELLER` | Publik / Member / Reseller | Public / Member / Reseller | abu |
+| priceTier | `PUBLIC` / `MEMBER` / `SILVER` / `GOLD` / `PRO` | Publik / Member / Silver / Gold / Pro | Public / Member / Silver / Gold / Pro | abu |
 
 Setiap entri juga punya teks bantuan ID/EN; nama teknis hanya muncul di tooltip.
 

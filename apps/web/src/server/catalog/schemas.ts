@@ -180,7 +180,7 @@ export const skuInput = z.object({
   supplierId: optionalId,
   supplierCode: text(60).default(""),
   costPrice: z.preprocess((v) => (v === "" || v === undefined ? null : v), money.nullable()),
-  tiers: z.array(tierInput).length(3, "tiers"),
+  tiers: z.array(tierInput).length(TIERS.length, "tiers"),
 });
 export type SkuInput = z.infer<typeof skuInput>;
 

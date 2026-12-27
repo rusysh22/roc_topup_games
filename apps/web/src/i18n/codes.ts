@@ -68,7 +68,15 @@ export const CODES = {
   priceTier: {
     PUBLIC: c("Publik", "Public", "fog", "Pengunjung tanpa akun.", "Visitors without an account."),
     MEMBER: c("Member", "Member", "info", "Pengguna terdaftar.", "Registered users."),
-    RESELLER: c("Reseller", "Reseller", "volt", "Reseller terverifikasi.", "Verified resellers."),
+    SILVER: c("Silver", "Silver", "bone", "Level Silver.", "Silver level."),
+    GOLD: c("Gold", "Gold", "gold", "Level Gold.", "Gold level."),
+    PRO: c(
+      "Pro",
+      "Pro",
+      "volt",
+      "Level tertinggi, boleh memakai API.",
+      "Highest level, may use the API.",
+    ),
   },
   pricingMode: {
     MANUAL: c("Manual", "Manual", "bone", "Harga diisi sendiri.", "Prices entered by hand."),

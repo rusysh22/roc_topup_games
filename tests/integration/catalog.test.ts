@@ -29,7 +29,16 @@ let categoryId = "";
 let supplierId = "";
 
 const tiers = (p: [string, string, string], bp: [number, number, number] = [0, 0, 0]) =>
-  (["PUBLIC", "MEMBER", "RESELLER"] as const).map((tier, i) => ({
+  // SILVER & GOLD mengikuti MEMBER.
+  (
+    [
+      ["PUBLIC", 0],
+      ["MEMBER", 1],
+      ["SILVER", 1],
+      ["GOLD", 1],
+      ["PRO", 2],
+    ] as const
+  ).map(([tier, i]) => ({
     tier,
     price: p[i],
     markupBp: bp[i],
@@ -200,7 +209,13 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     const prices = await db.skuPrice.findMany({ where: { skuId: res.id } });
     const by = Object.fromEntries(prices.map((p) => [p.tier, p.price]));
     // 21.900 × 8% = 1.752 → 23.652 → 23.700 ; ×6% = 1.314 → 23.214 → 23.300 ; ×3% = 657 → 22.557 → 22.600
-    expect(by).toEqual({ PUBLIC: 23_700n, MEMBER: 23_300n, RESELLER: 22_600n });
+    expect(by).toEqual({
+      PUBLIC: 23_700n,
+      MEMBER: 23_300n,
+      SILVER: 23_300n,
+      GOLD: 23_300n,
+      PRO: 22_600n,
+    });
     const link = await db.skuSupplier.findFirstOrThrow({ where: { skuId: res.id } });
     expect(link.costPrice).toBe(21_900n);
     expect(link.priority).toBe(1);
@@ -213,7 +228,7 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
       tiers: tiers(["25.000", "24.000", "21.000"]),
     });
     const res = await saveSku(owner, null, input);
-    expect(res).toEqual({ ok: false, errors: { "tiers.2.price": "belowCost" } });
+    expect(res).toEqual({ ok: false, errors: { "tiers.4.price": "belowCost" } });
     expect(await db.sku.count({ where: { code: input.code } })).toBe(0);
   });
 

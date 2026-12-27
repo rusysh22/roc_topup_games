@@ -13,7 +13,8 @@
 ## Aturan bisnis permanen
 
 - Uang = `BigInt` Rupiah, persen = basis poin. Harga dikunci di `OrderLine` saat order dibuat.
-- Tier harga: PUBLIC, MEMBER, RESELLER.
+- Tier harga: PUBLIC, MEMBER, SILVER, GOLD, PRO (D-049, mengikuti sistem lama). Harga tidak boleh naik saat tier naik. API reseller hanya untuk PRO.
+- Password akun hasil migrasi (bcrypt lama) diterima saat masuk lalu di-hash ulang (D-051). PIN boleh dilewati saat masuk, wajib saat bayar pakai saldo (D-052).
 - Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
 - Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
 - Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
@@ -28,6 +29,8 @@
 - 2026-12-19 (npm, terpasang Batch 05): pg-boss 12.43.0 di `@rd/worker`.
 - 2026-12-16 (terpasang Batch 04): better-auth 1.7.30, nodemailer 10.6.7, qrcode 1.5.4.
 - 2026-12-11 (fontTools, file woff2): Lexend tidak punya `tnum` → D-013.
+- 2026-12-27: Vitest "failed to find the runner" / "reading 'config'" muncul bila folder kerja shell memakai huruf drive kecil (`c:`). Jalankan dari jalur `C:`.
+- 2026-12-27 (terpasang): bcryptjs 3.0.3 di `@rd/web`.
 - (Isi di sini hanya hal yang sudah dicek dari sumber resmi. Sertakan tanggal & sumber.)
 
 ## Status saat ini

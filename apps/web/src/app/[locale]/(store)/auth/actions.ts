@@ -19,6 +19,7 @@ import { normalizeUsername, usernameCandidates, usernameProblem } from "@/lib/au
 import { safeNext } from "@/lib/auth/safe-next";
 import { normalizePhoneIntl } from "@/lib/checkout/account";
 import { localePath, toRoute } from "@/lib/routes";
+import { afterSignIn, dismissSecurityPrompt } from "@/server/account/security-prompt";
 import { auth, googleConfigured } from "@/server/auth";
 import {
   apiErrorCode,
@@ -29,6 +30,7 @@ import {
   type AuthFormState,
 } from "@/server/auth-actions";
 import { db } from "@/server/db";
+import { currentUser } from "@/server/user-session";
 
 /**
  * Server action halaman `/auth/*` (PRD ACC-01). Pola: Zod → rate limit → `auth.api.*`
@@ -69,12 +71,14 @@ export async function signInPasswordAction(
 
   const email = await resolveLoginEmail(id);
   let twoFactor = false;
+  let userId: string | undefined;
   try {
     const res = await auth.api.signInEmail({
       body: { email, password: parsed.data.password },
       headers: await authHeaders(locale),
     });
     twoFactor = "twoFactorRedirect" in res && Boolean(res.twoFactorRedirect);
+    if ("user" in res) userId = res.user?.id;
   } catch (error) {
     if (apiErrorCode(error) === "EMAIL_NOT_VERIFIED") {
       // `sendOnSignIn` sudah mengirim OTP baru → lanjut ke halaman verifikasi.
@@ -84,7 +88,7 @@ export async function signInPasswordAction(
   }
   const target = safeNext(next, home(locale));
   if (twoFactor) redirect(withQuery(localePath(locale, "/auth/two-factor"), { next: target }));
-  redirect(toRoute(target));
+  redirect(toRoute(await afterSignIn(userId, locale, target)));
 }
 
 /**
@@ -146,18 +150,20 @@ export async function signInOtpAction(
   if (limited) return { ...limited, values, step: "otp" };
 
   let twoFactor = false;
+  let userId: string | undefined;
   try {
     const res = await auth.api.signInEmailOTP({
       body: { email: parsed.data.email, otp: parsed.data.otp },
       headers: await authHeaders(locale),
     });
     twoFactor = "twoFactorRedirect" in res && Boolean(res.twoFactorRedirect);
+    if ("user" in res) userId = res.user?.id;
   } catch (error) {
     return { ...authFailure(error, values), step: "otp" };
   }
   const target = safeNext(next, home(locale));
   if (twoFactor) redirect(withQuery(localePath(locale, "/auth/two-factor"), { next: target }));
-  redirect(toRoute(target));
+  redirect(toRoute(await afterSignIn(userId, locale, target)));
 }
 
 export async function signUpAction(
@@ -396,6 +402,13 @@ export async function googleSignInAction(locale: Locale, next: string): Promise<
   });
   if (res.url) redirect(toRoute(res.url));
   redirect(localePath(locale, "/auth/sign-in"));
+}
+
+/** Lewati / selesai dari halaman saran PIN & 2FA → tidak ditampilkan lagi, lanjut ke tujuan. */
+export async function leaveSecurityPromptAction(locale: Locale, next: string): Promise<void> {
+  const user = await currentUser();
+  if (user) await dismissSecurityPrompt(user.id);
+  redirect(toRoute(safeNext(next, home(locale))));
 }
 
 export async function signOutAction(locale: Locale): Promise<void> {

@@ -13,6 +13,7 @@ import {
   searchTerm,
   type ListQuery,
 } from "../catalog/common";
+import { TIERS } from "../catalog/pricing";
 import { money } from "../catalog/schemas";
 import { db } from "../db";
 import { assertCan } from "../policy";
@@ -61,7 +62,7 @@ export const promoCodeInput = z
     scopeCategoryIds: z.array(z.string()).default([]),
     scopeGameIds: z.array(z.string()).default([]),
     scopeMethodCodes: z.array(z.string()).default([]),
-    scopeTiers: z.array(z.enum(["PUBLIC", "MEMBER", "RESELLER"])).default([]),
+    scopeTiers: z.array(z.enum(TIERS)).default([]),
   })
   .refine((p) => p.type !== "PERCENT" || (p.value >= 1n && p.value <= 10000n), {
     path: ["value"],

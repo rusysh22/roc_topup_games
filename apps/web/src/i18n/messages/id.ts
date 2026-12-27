@@ -190,7 +190,9 @@ const id = {
       label: "Tier",
       PUBLIC: "Umum",
       MEMBER: "Member",
-      RESELLER: "Reseller",
+      SILVER: "Silver",
+      GOLD: "Gold",
+      PRO: "Pro",
       memberHint: "Harga member berlaku otomatis di semua halaman saat kamu masuk.",
       upgrade: "Ajukan reseller",
     },
@@ -414,7 +416,7 @@ const id = {
     note: "Harga dapat berubah mengikuti harga supplier. Harga final dikunci saat pesanan dibuat. Harga promo tampil di halaman top up.",
     emptyTitle: "Belum ada daftar harga",
     emptyMessage: "Produk sedang disiapkan. Coba lagi nanti.",
-    tiers: { PUBLIC: "Umum", MEMBER: "Member", RESELLER: "Reseller" },
+    tiers: { PUBLIC: "Umum", MEMBER: "Member", SILVER: "Silver", GOLD: "Gold", PRO: "Pro" },
   },
   articles: {
     title: "Berita & event",
@@ -463,7 +465,7 @@ const id = {
     revokeIntro:
       "Semua request dengan kunci ini akan ditolak. Kamu bisa membuat kunci baru kapan saja.",
     errors: {
-      NOT_RESELLER: "API hanya untuk akun Reseller.",
+      NOT_RESELLER: "API hanya untuk akun Pro.",
       EMAIL_NOT_VERIFIED: "Verifikasi email dulu sebelum membuat kunci API.",
       IP_INVALID: "Format IP tidak valid (maks 20 IP).",
       URL_INVALID: "URL callback harus diawali https://.",
@@ -473,7 +475,7 @@ const id = {
       title: "Dokumentasi singkat",
       auth: "Base URL {base}. Kirim header Authorization: Bearer <kunci API>. Semua nominal dalam Rupiah (string angka).",
       balance: "Saldo dompet",
-      products: "Daftar game, SKU, harga Reseller, dan field akun wajib",
+      products: "Daftar game, SKU, harga Pro, dan field akun wajib",
       createOrder: "Buat pesanan, dibayar otomatis dari saldo",
       orderStatus: "Status pesanan per ref_id atau invoice",
       idempotent:

@@ -106,7 +106,9 @@ test.describe("katalog (Owner)", () => {
     await pick(page, "Mode harga", "Manual");
     await page.getByLabel("Harga jual PUBLIC", { exact: true }).fill("1000");
     await page.getByLabel("Harga jual MEMBER", { exact: true }).fill("1000");
-    await page.getByLabel("Harga jual RESELLER", { exact: true }).fill("1000");
+    await page.getByLabel("Harga jual SILVER", { exact: true }).fill("1000");
+    await page.getByLabel("Harga jual GOLD", { exact: true }).fill("1000");
+    await page.getByLabel("Harga jual PRO", { exact: true }).fill("1000");
     await page.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByText("Periksa kembali isian yang ditandai.")).toBeVisible();
     await expect(page.getByText("Harga di bawah modal. Toko akan rugi.").first()).toBeVisible();

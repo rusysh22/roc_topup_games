@@ -195,7 +195,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "25000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "24500", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "24000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "24500", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "24500", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "24000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
     supplierCode: `SP-${skuAutoCode}`,
@@ -230,7 +232,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "11000", markupBp: 500, markupFlat: "500" },
       { tier: "MEMBER", price: "10700", markupBp: 400, markupFlat: "300" },
-      { tier: "RESELLER", price: "10300", markupBp: 200, markupFlat: "100" },
+      { tier: "SILVER", price: "10700", markupBp: 400, markupFlat: "300" },
+      { tier: "GOLD", price: "10700", markupBp: 400, markupFlat: "300" },
+      { tier: "PRO", price: "10300", markupBp: 200, markupFlat: "100" },
     ],
     supplierId: primarySpId,
     supplierCode: `SP-${skuMarkupCode}`,
@@ -253,7 +257,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "29000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "29000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "29000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "28000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
     supplierCode: `MAN-${skuManualCode}`,

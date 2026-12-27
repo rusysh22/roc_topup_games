@@ -3,7 +3,7 @@ import { db } from "@/server/db";
 import { apiJson, withApiCaller } from "@/server/reseller/api-http";
 
 /**
- * GET /api/v1/reseller/products[?game=slug] — katalog harga tier RESELLER + field akun wajib.
+ * GET /api/v1/reseller/products[?game=slug] — katalog harga tier PRO + field akun wajib.
  */
 export async function GET(req: Request) {
   const auth = await withApiCaller(req);
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
       status: "ACTIVE",
       category: { active: true },
       ...(game && { slug: game }),
-      skus: { some: { active: true, prices: { some: { tier: "RESELLER" } } } },
+      skus: { some: { active: true, prices: { some: { tier: "PRO" } } } },
     },
     orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
     select: {
@@ -24,14 +24,14 @@ export async function GET(req: Request) {
       nameEn: true,
       accountSchema: { select: { fields: true } },
       skus: {
-        where: { active: true, prices: { some: { tier: "RESELLER" } } },
+        where: { active: true, prices: { some: { tier: "PRO" } } },
         orderBy: [{ sortOrder: "asc" }, { baseQty: "asc" }],
         select: {
           code: true,
           nameId: true,
           nameEn: true,
           deliveryType: true,
-          prices: { where: { tier: "RESELLER" }, select: { price: true } },
+          prices: { where: { tier: "PRO" }, select: { price: true } },
         },
       },
     },

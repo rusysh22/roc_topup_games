@@ -221,7 +221,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "1200000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "1150000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "1200000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "1200000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "1150000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes.ok) throw new Error(`failed sku: ${JSON.stringify(skuRes.errors)}`);

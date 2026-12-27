@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-27 — Persiapan migrasi MapleCGG: tier & password lama
+
+- Tier harga menjadi Publik, Member, Silver, Gold, Pro (D-049): DB, harga SKU, CMS, promo, halaman harga, API reseller. Migrasi `20261227120000_legacy_tiers` + `20261227120100_legacy_tiers_backfill` (RESELLER → PRO; harga awal Silver/Gold = Member).
+- Password lama (bcrypt) bisa dipakai masuk, lalu di-hash ulang otomatis (D-051). Importer menerima kolom opsional `password_hash`.
+- Layar saran `/auth/secure` setelah masuk: pasang 2FA dan PIN, bisa dilewati (D-052).
+- Tes E2E akun disesuaikan: nomor WA unik per akun, status 2FA dibaca dari barisnya, batas waktu lebih longgar.
+- Hasil tes: unit 230/230; integrasi 64/66 (2 kegagalan lama: trigger append-only, KPI dashboard); E2E auth/akun/checkout/CMS 55/60 setelah tes yang gagal diulang dengan 2 worker. Lima sisanya masalah lama: kontras & label kotak pencarian header, marquee panel login, status username tertutup pesan error saat daftar.
+
 ## 2026-12-26 — Feedback klien R11–R12
 
 - Keamanan data: nomor telepon terenkripsi di database (D-039), migrasi `20261227090000_pii_encryption` + `npm run db:encrypt-pii`.

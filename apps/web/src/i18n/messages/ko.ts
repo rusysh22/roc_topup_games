@@ -187,7 +187,9 @@ const ko = {
       label: "등급",
       PUBLIC: "일반",
       MEMBER: "회원",
-      RESELLER: "리셀러",
+      SILVER: "실버",
+      GOLD: "골드",
+      PRO: "프로",
       memberHint: "로그인하면 모든 페이지에서 회원 가격이 자동으로 적용됩니다.",
       upgrade: "리셀러 신청",
     },
@@ -411,7 +413,7 @@ const ko = {
     note: "가격은 공급사 가격에 따라 변경될 수 있습니다. 최종 가격은 주문 생성 시 확정됩니다. 플래시 세일 가격은 충전 페이지에 표시됩니다.",
     emptyTitle: "아직 가격표가 없습니다",
     emptyMessage: "상품을 준비하고 있습니다. 나중에 다시 확인해 주세요.",
-    tiers: { PUBLIC: "일반", MEMBER: "회원", RESELLER: "리셀러" },
+    tiers: { PUBLIC: "일반", MEMBER: "회원", SILVER: "실버", GOLD: "골드", PRO: "프로" },
   },
   articles: {
     title: "뉴스 & 이벤트",
@@ -457,7 +459,7 @@ const ko = {
     revokeTitle: "API 키를 폐기할까요?",
     revokeIntro: "이 키를 사용하는 모든 요청이 거부됩니다. 언제든지 새 키를 만들 수 있습니다.",
     errors: {
-      NOT_RESELLER: "API는 리셀러 계정 전용입니다.",
+      NOT_RESELLER: "API는 프로 계정 전용입니다.",
       EMAIL_NOT_VERIFIED: "API 키를 만들기 전에 이메일을 인증하세요.",
       IP_INVALID: "IP 형식이 올바르지 않습니다 (최대 20개).",
       URL_INVALID: "콜백 URL은 https://로 시작해야 합니다.",

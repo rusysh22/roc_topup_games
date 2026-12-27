@@ -1,6 +1,6 @@
 # Progres Proyek — Rusydani Diamond
 
-Terakhir diperbarui: 2026-12-20
+Terakhir diperbarui: 2026-12-27
 
 Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Selesai` · `🔁 Perlu revisi`
 
@@ -21,6 +21,7 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 10 | Dashboard, laporan, rekonsiliasi | ✅ | 2026-12-20 | [10](batch_reports/10_BATCH_REPORT.md) | Unit 138/138, integrasi 61/61, E2E Batch 10 4/4 + axe; Dashboard 30h, 5 laporan + CSV, wizard rekonsiliasi, audit detail, blacklist/fraud, HOME-07 |
 | 11 | Hardening & launch readiness | ✅ | 2026-12-20 | [11](batch_reports/11_BATCH_REPORT.md) | Unit 140/140, integrasi 61/61, E2E hardening 8/8; CSP/header, rate limit §7.8, sitemap/robots/OG/hreflang, skip link WCAG, `db:verify-backup`, load test 524/mnt, runbook (`15_LAUNCH_AND_RUNBOOK.md`) |
 | 12A | Feedback klien tahap 1 | ✅ | 2026-12-20 | [12A](batch_reports/12A_BATCH_REPORT.md) | Unit 144/144, integrasi 59/61 (2 gagal sudah ada sebelumnya); biaya metode, Email wajib + WA opsional berkode negara, menu profil ringkas, setup 2FA CMS (QR/kunci langsung), toolbar daftar CMS |
+| 13 | Fitur paket 360X + persiapan migrasi MapleCGG | 🟨 | – | – | Tier lama & password lama selesai (D-049, D-051, D-052); skrip migrasi katalog, pengguna, dan riwayat pesanan belum |
 
 ## Berikutnya
 

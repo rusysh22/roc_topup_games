@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, type Locale } from "@/i18n/con
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/auth/schemas";
 import { resolveAuthSecret } from "@/lib/auth/secret";
 
+import { verifyAnyPassword } from "./auth-password";
 import { db } from "./db";
 import { otpMail } from "./mail/templates";
 import { deliverMail } from "./mail/transport";
@@ -71,6 +72,8 @@ export const auth = betterAuth({
     minPasswordLength: PASSWORD_MIN,
     maxPasswordLength: PASSWORD_MAX,
     revokeSessionsOnPasswordReset: true,
+    // Menerima juga hash bcrypt situs lama (D-051); hash baru tetap scrypt bawaan.
+    password: { verify: verifyAnyPassword },
   },
   emailVerification: {
     sendOnSignUp: true,

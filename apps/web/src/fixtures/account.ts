@@ -7,7 +7,8 @@
  * Uang = bigint Rupiah (04 DON'T #1).
  */
 
-export type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
+export type { Tier } from "@/server/catalog/pricing";
+import type { Tier } from "@/server/catalog/pricing";
 export type OrderStatus = "success" | "processing" | "pending" | "failed";
 
 export type DemoUser = {

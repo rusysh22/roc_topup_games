@@ -6,8 +6,22 @@
  *  Guard rugi: harga tier mana pun < modal → tidak boleh dijual (SKU nonaktif + alert).
  */
 
-export const TIERS = ["PUBLIC", "MEMBER", "RESELLER"] as const;
+/** Urut dari termahal ke termurah (D-049, mengikuti level sistem lama MapleCGG). */
+export const TIERS = ["PUBLIC", "MEMBER", "SILVER", "GOLD", "PRO"] as const;
 export type Tier = (typeof TIERS)[number];
+
+export function isTier(value: unknown): value is Tier {
+  return (TIERS as readonly unknown[]).includes(value);
+}
+
+/** Markup bawaan (basis poin) saat SKU baru dibuat. */
+export const DEFAULT_MARKUP_BP: Record<Tier, number> = {
+  PUBLIC: 800,
+  MEMBER: 600,
+  SILVER: 500,
+  GOLD: 400,
+  PRO: 300,
+};
 export type Mode = "MANUAL" | "MARKUP";
 
 export const ROUND_OPTIONS = [1, 100, 500, 1000] as const;
@@ -79,7 +93,7 @@ export class PricingError extends Error {
  * Validasi harga sebelum disimpan:
  *  - semua harga > 0
  *  - guard rugi: harga ≥ modal (bila modal diketahui)
- *  - urutan wajar: Reseller ≤ Member ≤ Publik (tier lebih tinggi tidak boleh lebih mahal)
+ *  - urutan wajar: Pro ≤ Gold ≤ Silver ≤ Member ≤ Publik (tier lebih tinggi tidak boleh lebih mahal)
  * Mengembalikan daftar masalah (kosong = valid).
  */
 export function validatePrices(prices: Record<Tier, bigint>, cost: bigint | null): PricingError[] {
@@ -89,8 +103,10 @@ export function validatePrices(prices: Record<Tier, bigint>, cost: bigint | null
     else if (cost !== null && prices[tier] < cost)
       issues.push(new PricingError("BELOW_COST", tier));
   }
-  if (prices.MEMBER > prices.PUBLIC) issues.push(new PricingError("TIER_ORDER", "MEMBER"));
-  if (prices.RESELLER > prices.MEMBER) issues.push(new PricingError("TIER_ORDER", "RESELLER"));
+  TIERS.forEach((tier, i) => {
+    const above = TIERS[i - 1];
+    if (above && prices[tier] > prices[above]) issues.push(new PricingError("TIER_ORDER", tier));
+  });
   return issues;
 }
 

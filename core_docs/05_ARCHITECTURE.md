@@ -67,7 +67,7 @@ roc_topup_games/
 ## 3. Model data inti (ringkas)
 
 ```
-User(id, email, phone, name, tier[PUBLIC|MEMBER|RESELLER], locale, twoFactor, createdAt)
+User(id, email, phone, name, tier[PUBLIC|MEMBER|SILVER|GOLD|PRO], locale, twoFactor, createdAt)
 CmsUser → User + CmsRole(OWNER|OPS|CS|FINANCE|CONTENT)
 
 Game(id, slug, nameId, nameEn, publisher, coverUrl, iconUrl, categoryId, deliveryType, accountSchemaId,

@@ -65,7 +65,7 @@ export default async function AccountResellerPage({
       locale={locale}
       tier={tier}
       apiPanel={
-        tier === "RESELLER" ? (
+        tier === "PRO" ? (
           <ResellerApiPanel
             locale={locale}
             baseUrl={siteBaseUrl()}

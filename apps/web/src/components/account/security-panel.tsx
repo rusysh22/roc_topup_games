@@ -60,6 +60,7 @@ function SecurityRow({
   info,
   status,
   action,
+  stacked = false,
 }: {
   icon: ReactNode;
   tone: Tone;
@@ -67,6 +68,8 @@ function SecurityRow({
   info: string;
   status?: ReactNode;
   action?: ReactNode;
+  /** Tombol selalu turun penuh di bawah judul (kolom sempit). */
+  stacked?: boolean;
 }) {
   return (
     // Feedback R11: kolom tetap — ikon | judul + (i) | status rata kanan | tombol lebar seragam,
@@ -78,7 +81,12 @@ function SecurityRow({
         <InfoTip label={title}>{info}</InfoTip>
       </div>
       <div className="flex min-w-[56px] shrink-0 justify-end">{status}</div>
-      <div className="w-[176px] shrink-0 max-[600px]:w-full max-[600px]:pl-[54px] [&>*]:w-full">
+      <div
+        className={cx(
+          "shrink-0 [&>*]:w-full",
+          stacked ? "w-full pl-[54px]" : "w-[176px] max-[600px]:w-full max-[600px]:pl-[54px]",
+        )}
+      >
         {action}
       </div>
     </li>
@@ -136,6 +144,7 @@ export function SecurityPanel({
   hasPin = false,
   isCms,
   sessions,
+  compact = false,
 }: {
   locale: Locale;
   twoFactorEnabled: boolean;
@@ -143,6 +152,8 @@ export function SecurityPanel({
   hasPin?: boolean;
   isCms: boolean;
   sessions: SessionRow[];
+  /** Hanya baris 2FA & PIN (halaman saran setelah masuk, D-051). */
+  compact?: boolean;
 }) {
   const t = createTranslator(locale);
   const toast = useToast();
@@ -174,23 +185,30 @@ export function SecurityPanel({
 
   return (
     <div>
-      <SecurityMeter checks={[hasPassword, twoFactorEnabled, hasPin]} locale={locale} />
+      {compact ? null : (
+        <SecurityMeter checks={[hasPassword, twoFactorEnabled, hasPin]} locale={locale} />
+      )}
       <ul className="flex flex-col gap-2.5">
+        {compact ? null : (
+          <SecurityRow
+            tone="teal"
+            icon={<LockKeyhole size={20} strokeWidth={1.5} aria-hidden="true" />}
+            title={t("account.settings.password")}
+            info={
+              hasPassword ? t("accountLive.password.info") : t("accountLive.password.noPassword")
+            }
+            status={<StatusText on={hasPassword} locale={locale} />}
+            action={
+              hasPassword ? (
+                <Button variant="secondary" size="sm" onClick={() => setPwOpen(true)}>
+                  {t("account.settings.changePassword")}
+                </Button>
+              ) : null
+            }
+          />
+        )}
         <SecurityRow
-          tone="teal"
-          icon={<LockKeyhole size={20} strokeWidth={1.5} aria-hidden="true" />}
-          title={t("account.settings.password")}
-          info={hasPassword ? t("accountLive.password.info") : t("accountLive.password.noPassword")}
-          status={<StatusText on={hasPassword} locale={locale} />}
-          action={
-            hasPassword ? (
-              <Button variant="secondary" size="sm" onClick={() => setPwOpen(true)}>
-                {t("account.settings.changePassword")}
-              </Button>
-            ) : null
-          }
-        />
-        <SecurityRow
+          stacked={compact}
           tone="success"
           icon={<ShieldCheck size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.twoFa")}
@@ -215,6 +233,7 @@ export function SecurityPanel({
           }
         />
         <SecurityRow
+          stacked={compact}
           tone="gold"
           icon={<KeyRound size={20} strokeWidth={1.5} aria-hidden="true" />}
           title={t("account.settings.pin")}
@@ -234,94 +253,98 @@ export function SecurityPanel({
         />
       </ul>
 
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="t-h3">{t("account.settings.sessions")}</h3>
-          <p className="text-[13px] leading-5 text-fog">{t("account.settings.sessionsNote")}</p>
-        </div>
-        {others.length > 0 ? (
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                const res = await revokeOtherSessionsAction(locale);
-                toast(
-                  res.ok
-                    ? { tone: "success", title: t("accountLive.sessions.revokedOthers") }
-                    : { tone: "error", title: tr(res) },
-                );
-              })
-            }
-          >
-            {t("accountLive.sessions.revokeOthers")}
-          </Button>
-        ) : null}
-      </div>
-      <ul className="mt-3 flex flex-col gap-2">
-        {sessions.map((session) => {
-          const device = describeUserAgent(session.userAgent);
-          const Icon = device.mobile ? Smartphone : Monitor;
-          return (
-            <li
-              key={session.id}
-              className={cx(
-                "flex items-center gap-3 border p-3",
-                session.current ? "border-success/40 bg-success-tint/40" : "border-steel",
-              )}
-            >
-              <IconTile tone={session.current ? "success" : device.mobile ? "pink" : "info"}>
-                <Icon size={20} strokeWidth={1.5} />
-              </IconTile>
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-                  {device.label ? (
-                    <MetaRow gap="sm">
-                      {device.label.split(" · ").map((part) => (
-                        <span key={part}>{part}</span>
-                      ))}
-                    </MetaRow>
-                  ) : (
-                    t("accountLive.sessions.unknownDevice")
+      {compact ? null : (
+        <>
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="t-h3">{t("account.settings.sessions")}</h3>
+              <p className="text-[13px] leading-5 text-fog">{t("account.settings.sessionsNote")}</p>
+            </div>
+            {others.length > 0 ? (
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const res = await revokeOtherSessionsAction(locale);
+                    toast(
+                      res.ok
+                        ? { tone: "success", title: t("accountLive.sessions.revokedOthers") }
+                        : { tone: "error", title: tr(res) },
+                    );
+                  })
+                }
+              >
+                {t("accountLive.sessions.revokeOthers")}
+              </Button>
+            ) : null}
+          </div>
+          <ul className="mt-3 flex flex-col gap-2">
+            {sessions.map((session) => {
+              const device = describeUserAgent(session.userAgent);
+              const Icon = device.mobile ? Smartphone : Monitor;
+              return (
+                <li
+                  key={session.id}
+                  className={cx(
+                    "flex items-center gap-3 border p-3",
+                    session.current ? "border-success/40 bg-success-tint/40" : "border-steel",
                   )}
-                  {session.current ? (
-                    <StateChip tone="success">{t("account.settings.thisDevice")}</StateChip>
-                  ) : null}
-                </p>
-                <p className="text-[13px] leading-5 text-fog">
-                  {t("account.settings.lastActive", {
-                    when: formatDateTimeShortWib(session.updatedAt, locale),
-                  })}
-                </p>
-              </div>
-              {session.current ? null : (
-                <Button
-                  className="shrink-0"
-                  variant="danger"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = await revokeSessionAction(locale, session.id);
-                      toast(
-                        res.ok
-                          ? { tone: "success", title: t("account.settings.revoked") }
-                          : { tone: "error", title: tr(res) },
-                      );
-                    })
-                  }
                 >
-                  {t("account.settings.revoke")}
-                </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {others.length === 0 ? (
-        <p className="mt-3 text-[13px] leading-5 text-fog">{t("accountLive.sessions.none")}</p>
-      ) : null}
+                  <IconTile tone={session.current ? "success" : device.mobile ? "pink" : "info"}>
+                    <Icon size={20} strokeWidth={1.5} />
+                  </IconTile>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                      {device.label ? (
+                        <MetaRow gap="sm">
+                          {device.label.split(" · ").map((part) => (
+                            <span key={part}>{part}</span>
+                          ))}
+                        </MetaRow>
+                      ) : (
+                        t("accountLive.sessions.unknownDevice")
+                      )}
+                      {session.current ? (
+                        <StateChip tone="success">{t("account.settings.thisDevice")}</StateChip>
+                      ) : null}
+                    </p>
+                    <p className="text-[13px] leading-5 text-fog">
+                      {t("account.settings.lastActive", {
+                        when: formatDateTimeShortWib(session.updatedAt, locale),
+                      })}
+                    </p>
+                  </div>
+                  {session.current ? null : (
+                    <Button
+                      className="shrink-0"
+                      variant="danger"
+                      size="sm"
+                      disabled={pending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await revokeSessionAction(locale, session.id);
+                          toast(
+                            res.ok
+                              ? { tone: "success", title: t("account.settings.revoked") }
+                              : { tone: "error", title: tr(res) },
+                          );
+                        })
+                      }
+                    >
+                      {t("account.settings.revoke")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {others.length === 0 ? (
+            <p className="mt-3 text-[13px] leading-5 text-fog">{t("accountLive.sessions.none")}</p>
+          ) : null}
+        </>
+      )}
 
       {/* ----- Ganti password */}
       <Dialog

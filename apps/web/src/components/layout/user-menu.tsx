@@ -22,6 +22,7 @@ import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath, toRoute } from "@/lib/routes";
+import { isTier } from "@/server/catalog/pricing";
 
 import { signOutAction } from "@/app/[locale]/(store)/auth/actions";
 
@@ -139,7 +140,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
   }
 
   const initial = user.name.trim().charAt(0).toUpperCase() || "?";
-  const tierKey = user.tier === "MEMBER" || user.tier === "RESELLER" ? user.tier : "PUBLIC";
+  const tierKey = isTier(user.tier) ? user.tier : "PUBLIC";
 
   return (
     <div ref={rootRef} className="relative" onKeyDown={onMenuKey}>

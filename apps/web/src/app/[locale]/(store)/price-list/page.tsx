@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { localizedAlternates } from "@/lib/seo";
 import { getGamePriceList, listPriceListGames } from "@/server/catalog/price-list";
+import { TIERS, type Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/user-session";
 import { contentLocale } from "@/i18n/config";
@@ -20,10 +21,15 @@ import { RESELLER_ENABLED } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
-// Kolom Reseller disembunyikan selama fitur reseller belum aktif (D-045).
-const TIERS = RESELLER_ENABLED
-  ? (["PUBLIC", "MEMBER", "RESELLER"] as const)
-  : (["PUBLIC", "MEMBER"] as const);
+/**
+ * Kolom Silver/Gold/Pro disembunyikan selama fitur reseller belum aktif (D-045), kecuali tier
+ * milik pengunjung sendiri (pelanggan pindahan sistem lama harus melihat harganya, D-049).
+ */
+function visibleTiers(viewerTier: Tier): Tier[] {
+  return TIERS.filter(
+    (tier) => RESELLER_ENABLED || tier === "PUBLIC" || tier === "MEMBER" || tier === viewerTier,
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -43,7 +49,7 @@ export async function generateMetadata({
   };
 }
 
-/** Feedback R12: harga tier (member/reseller) yang lebih murah dari harga umum → mahkota emas. */
+/** Feedback R12: harga tier yang lebih murah dari harga umum → mahkota emas. */
 function cheaper(prices: Partial<Record<string, bigint>>, tier: string): boolean {
   const base = prices.PUBLIC;
   const price = prices[tier];
@@ -69,10 +75,11 @@ export default async function PriceListPage({
     activeSlug ? getGamePriceList(activeSlug) : null,
     currentUser(),
   ]);
-  const viewerTier = viewer
+  const viewerTier: Tier = viewer
     ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { tier: true } }))?.tier ??
       "PUBLIC")
     : "PUBLIC";
+  const tiers = visibleTiers(viewerTier);
 
   return (
     <main className="py-10">
@@ -111,7 +118,7 @@ export default async function PriceListPage({
               <ul className="min-[601px]:hidden" data-testid="price-list-mobile">
                 {list.rows.map((r) => {
                   const mine = r.prices[viewerTier];
-                  const others = TIERS.filter(
+                  const others = tiers.filter(
                     (tier) => tier !== viewerTier && r.prices[tier] !== undefined,
                   );
                   return (
@@ -166,7 +173,7 @@ export default async function PriceListPage({
                       <th scope="col" className="px-4 py-2.5 font-medium">
                         {t("priceList.item")}
                       </th>
-                      {TIERS.map((tier) => (
+                      {tiers.map((tier) => (
                         <th
                           key={tier}
                           scope="col"
@@ -196,7 +203,7 @@ export default async function PriceListPage({
                             </span>
                           ) : null}
                         </th>
-                        {TIERS.map((tier) => {
+                        {tiers.map((tier) => {
                           const price = r.prices[tier];
                           return (
                             <td

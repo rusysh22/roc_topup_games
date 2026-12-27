@@ -19,6 +19,7 @@ import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { fieldLabel } from "@/i18n/fields";
+import { TIERS, type Tier } from "@/server/catalog/pricing";
 
 export type PromoValues = {
   code: string;
@@ -39,7 +40,7 @@ export type PromoValues = {
   scopeCategoryIds: string[];
   scopeGameIds: string[];
   scopeMethodCodes: string[];
-  scopeTiers: ("PUBLIC" | "MEMBER" | "RESELLER")[];
+  scopeTiers: Tier[];
 };
 
 export type PromoScopeChoices = {
@@ -169,7 +170,7 @@ export function PromoForm({
                 {fieldLabel("promoCode.scopeTiers", locale)}
               </div>
               <div className="flex flex-wrap gap-3">
-                {(["PUBLIC", "MEMBER", "RESELLER"] as const).map((tier) => (
+                {TIERS.map((tier) => (
                   <label key={tier} className="inline-flex items-center gap-2 text-[13px]">
                     <input
                       type="checkbox"
@@ -178,7 +179,7 @@ export function PromoForm({
                       defaultChecked={v.scopeTiers.includes(tier)}
                       className="size-4 accent-volt"
                     />
-                    <span>{tier}</span>
+                    <CodeLabel domain="priceTier" code={tier} locale={locale} />
                   </label>
                 ))}
               </div>

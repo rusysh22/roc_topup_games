@@ -218,7 +218,7 @@ Langkah:
 ### 6.7 Reseller
 
 - **RSL-01** Daftar reseller: dari akun terverifikasi, biaya aktivasi (nominal dari CMS, dibayar via gateway/saldo) atau persetujuan manual (pilihan di CMS).
-- **RSL-02** Harga tier Reseller berlaku otomatis di semua halaman saat login.
+- **RSL-02** Harga tier Pro (reseller) berlaku otomatis di semua halaman saat login.
 - **RSL-03** Metode "Saldo" tanpa biaya admin.
 - **RSL-04** Fase 2: API key, endpoint order & cek status, webhook, IP whitelist.
 
@@ -276,7 +276,7 @@ Contoh microcopy inti:
 
 ### 7.1 Harga
 
-- Setiap SKU punya **harga modal** (dari supplier, sinkron berkala) dan **harga jual per tier** (Publik, Member, Reseller).
+- Setiap SKU punya **harga modal** (dari supplier, sinkron berkala) dan **harga jual per tier** (Publik, Member, Silver, Gold, Pro — D-049).
 - Mode harga jual per SKU: `manual` (angka tetap) atau `markup` (modal + persen/nominal, dibulatkan ke atas kelipatan Rp 1/100/500 sesuai pengaturan).
 - Guard rugi: bila harga modal baru > harga jual, SKU otomatis nonaktif dan admin mendapat alert.
 - Harga yang tampil = harga tier pengguna. Harga dikunci di `order.lines` saat order dibuat.

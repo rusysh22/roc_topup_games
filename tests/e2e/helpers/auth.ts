@@ -100,6 +100,12 @@ export async function signInPassword(page: Page, login: string, password = PASSW
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
 
+/** Saran PIN & 2FA setelah masuk pertama kali (D-051): lewati. */
+export async function skipSecurityPrompt(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/auth\/secure\?next=/);
+  await page.getByRole("button", { name: "Lewati dulu" }).click();
+}
+
 // ------------------------------------------------------------ TOTP (RFC 6238)
 
 function base32Decode(input: string): Buffer {

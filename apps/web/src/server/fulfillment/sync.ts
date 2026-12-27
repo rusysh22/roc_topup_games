@@ -126,7 +126,11 @@ export async function syncAllSupplierPrices(
 
         let finalPrices = currentPrices;
 
-        if (isPrimary && link.sku.pricingMode === "MARKUP" && link.sku.prices.length === 3) {
+        if (
+          isPrimary &&
+          link.sku.pricingMode === "MARKUP" &&
+          link.sku.prices.length === TIERS.length
+        ) {
           const updated = resolveTierPrices({
             mode: "MARKUP",
             cost: remote.costPrice,
@@ -151,7 +155,7 @@ export async function syncAllSupplierPrices(
         }
 
         const loss =
-          isPrimary && Object.keys(finalPrices).length === 3
+          isPrimary && Object.keys(finalPrices).length === TIERS.length
             ? lossTiers(finalPrices, remote.costPrice)
             : [];
         const lossTriggered = loss.length > 0 && link.sku.active;

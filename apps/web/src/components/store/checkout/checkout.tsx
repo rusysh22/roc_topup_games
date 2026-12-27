@@ -43,6 +43,7 @@ import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { NoticeQueue } from "./category-notice";
 import { AdvanceToast, Step, type AdvanceState } from "./step";
 import { contentLocale } from "@/i18n/config";
+import type { Tier } from "@/server/catalog/pricing";
 
 export type PublicPromoChip = {
   code: string;
@@ -55,7 +56,7 @@ export type CheckoutViewer = {
   whatsapp: string;
   email: string;
   emailVerified?: boolean;
-  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
+  tier?: Tier;
   balance?: string;
   availablePoints?: number;
   /** Sudah punya PIN transaksi (bayar saldo wajib PIN, D-039). */

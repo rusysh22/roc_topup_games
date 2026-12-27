@@ -12,6 +12,7 @@ import { saveCmsPaymentMethod } from "@/server/cms/payment-methods";
 import { createFlashSale, savePromoCode } from "@/server/cms/promos";
 import { saveCmsSupplier } from "@/server/cms/suppliers";
 import { updateStoreContentConfig } from "@/server/content/service";
+import type { Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { setSandboxSupplierProducts } from "@/server/fulfillment/sandbox-fake";
 import { createOrder } from "@/server/orders/create";
@@ -50,11 +51,7 @@ const createdFlashIds: string[] = [];
 const createdPageIds: string[] = [];
 const createdFaqIds: string[] = [];
 
-async function makeUser(opts: {
-  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
-  balance?: bigint;
-  points?: number;
-}) {
+async function makeUser(opts: { tier?: Tier; balance?: bigint; points?: number }) {
   const id = `u-${uid()}`;
   const email = `${id}@example.test`;
   await db.user.create({
@@ -230,7 +227,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "28000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "25000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "25000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes.ok) throw new Error("gagal sku");

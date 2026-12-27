@@ -110,7 +110,7 @@ export default async function AccountOverviewPage({
             {RESELLER_ENABLED
               ? seeAll(
                   "/account/reseller",
-                  tier === "RESELLER"
+                  tier === "PRO"
                     ? t("accountLive.reseller.activeTitle")
                     : t("accountLive.reseller.upgradeTitle"),
                 )

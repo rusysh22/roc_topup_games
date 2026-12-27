@@ -193,7 +193,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "22000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "21000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "20000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "21000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "21000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "20000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes.ok) throw new Error(`gagal sku: ${JSON.stringify(skuRes.errors)}`);

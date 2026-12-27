@@ -10,6 +10,7 @@ const authId = {
     forgot: "Lupa password",
     reset: "Buat password baru",
     twoFactor: "Verifikasi dua langkah",
+    secure: "Amankan akun",
   },
   showcase: {
     tag: "Akun Maple TopUp",
@@ -104,6 +105,15 @@ const authId = {
     title: "Buat password baru",
     intro: "Masukkan kode & password baru.",
     submit: "Simpan password",
+  },
+  secure: {
+    title: "Amankan akunmu",
+    intro:
+      "Pasang verifikasi 2 langkah dan PIN transaksi agar saldo dan pesananmu lebih aman. Boleh dilewati, dan bisa dipasang kapan saja di Pengaturan.",
+    pinNote:
+      "PIN 6 digit tetap diminta saat kamu membayar pakai saldo. Kalau belum punya, kamu membuatnya saat itu.",
+    skip: "Lewati dulu",
+    continue: "Lanjut",
   },
   twoFactor: {
     title: "Verifikasi dua langkah",

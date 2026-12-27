@@ -9,6 +9,7 @@ import { getGameReviewsAndRating } from "../reviews/service";
 import { mediaUrl } from "../storage";
 
 import { readFields } from "./account-schemas";
+import type { Tier } from "./pricing";
 import { artFor } from "./storefront";
 
 /**
@@ -106,8 +107,6 @@ export type ProductDetail = {
     createdAt: string;
   }[];
 };
-
-type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
 
 const l10n = (id: string, en: string): L10n => ({ id, en: en || id });
 

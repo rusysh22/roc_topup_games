@@ -65,7 +65,7 @@ export async function applyForReseller(input: {
   if (!user || !user.emailVerified) {
     return { ok: false, httpStatus: 403, code: "EMAIL_NOT_VERIFIED" };
   }
-  if (user.tier === "RESELLER") {
+  if (user.tier === "PRO") {
     return { ok: false, httpStatus: 409, code: "ALREADY_RESELLER" };
   }
 
@@ -118,7 +118,7 @@ export async function applyForReseller(input: {
           refId: app.id,
           note: "Biaya aktivasi Reseller",
         });
-        await tx.user.update({ where: { id: user.id }, data: { tier: "RESELLER" } });
+        await tx.user.update({ where: { id: user.id }, data: { tier: "PRO" } });
         return app;
       });
       return { ok: true, id: created.id, status: "APPROVED", upgraded: true };
@@ -228,7 +228,7 @@ export async function applyResellerWebhookTx(
       where: { id: app.id },
       data: { status: "APPROVED", reviewedAt: now },
     });
-    await tx.user.update({ where: { id: app.userId }, data: { tier: "RESELLER" } });
+    await tx.user.update({ where: { id: app.userId }, data: { tier: "PRO" } });
     return { result: "RESELLER_APPROVED" };
   }
 
@@ -260,7 +260,7 @@ export async function reviewResellerApplication(
       },
     });
     if (input.decision === "APPROVED") {
-      await tx.user.update({ where: { id: app.userId }, data: { tier: "RESELLER" } });
+      await tx.user.update({ where: { id: app.userId }, data: { tier: "PRO" } });
     }
     await writeAudit(tx, actor, {
       action: input.decision === "APPROVED" ? "reseller_approve" : "reseller_reject",

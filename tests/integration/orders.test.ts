@@ -101,7 +101,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "46600", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "45000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "44000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "45000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "45000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "44000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!sku.ok) throw new Error(JSON.stringify(sku.errors));

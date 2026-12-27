@@ -9,6 +9,7 @@ import { getProduct } from "@/server/catalog/product";
 import { saveSku } from "@/server/catalog/skus";
 import { saveCmsPaymentMethod } from "@/server/cms/payment-methods";
 import { saveCmsSupplier } from "@/server/cms/suppliers";
+import type { Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { fulfillOrder } from "@/server/fulfillment/engine";
 import { setSandboxSupplierProducts } from "@/server/fulfillment/sandbox-fake";
@@ -65,7 +66,7 @@ async function orderIdOf(invoice: string): Promise<string> {
 }
 
 async function makeUser(opts: {
-  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
+  tier?: Tier;
   verified?: boolean;
   balance?: bigint;
   points?: number;
@@ -255,7 +256,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "28000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "25000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "25000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes1.ok) throw new Error(`gagal buat sku 30k: ${JSON.stringify(skuRes1.errors)}`);
@@ -281,7 +284,9 @@ beforeAll(async () => {
     tiers: [
       { tier: "PUBLIC", price: "150000", markupBp: 0, markupFlat: "0" },
       { tier: "MEMBER", price: "150000", markupBp: 0, markupFlat: "0" },
-      { tier: "RESELLER", price: "140000", markupBp: 0, markupFlat: "0" },
+      { tier: "SILVER", price: "150000", markupBp: 0, markupFlat: "0" },
+      { tier: "GOLD", price: "150000", markupBp: 0, markupFlat: "0" },
+      { tier: "PRO", price: "140000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes2.ok) throw new Error(`gagal buat sku 150k: ${JSON.stringify(skuRes2.errors)}`);
@@ -732,7 +737,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     expect(await getAvailablePoints(fifoUser.id)).toBe(300); // tepat batch baru yang tersisa
   });
 
-  it("tier harga MEMBER vs RESELLER & pengajuan Reseller mode FEE (saldo) dan MANUAL (review CMS)", async () => {
+  it("tier harga MEMBER vs PRO & pengajuan Reseller mode FEE (saldo) dan MANUAL (review CMS)", async () => {
     const uFee = await makeUser({ tier: "MEMBER", balance: 60_000n });
     const pubBefore = await getProduct(gameSlug, "PUBLIC");
     const memBefore = await getProduct(gameSlug, "MEMBER");
@@ -746,7 +751,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     if (upg.ok) expect(upg.upgraded).toBe(true);
 
     const dbFeeUser = await db.user.findUniqueOrThrow({ where: { id: uFee.id } });
-    expect(dbFeeUser.tier).toBe("RESELLER");
+    expect(dbFeeUser.tier).toBe("PRO");
     expect(await getWalletBalance(uFee.id)).toBe(10_000n);
 
     const rslProd = await getProduct(gameSlug, dbFeeUser.tier);
@@ -761,12 +766,12 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     expect(manRes.status).toBe("PENDING");
     expect(manRes.upgraded).toBe(false);
 
-    // Setujui di CMS -> tier langsung RESELLER
+    // Setujui di CMS -> tier langsung PRO
     await reviewResellerApplication(owner, manRes.id, {
       decision: "APPROVED",
       reviewNote: "Terverifikasi",
     });
     const dbManUser = await db.user.findUniqueOrThrow({ where: { id: uMan.id } });
-    expect(dbManUser.tier).toBe("RESELLER");
+    expect(dbManUser.tier).toBe("PRO");
   });
 });
