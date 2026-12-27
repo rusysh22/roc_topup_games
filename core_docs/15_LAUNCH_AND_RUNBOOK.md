@@ -107,3 +107,20 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 | **OI-14** | **P1** | Keputusan implementasi PIN transaksi saldo (opsional fase 2 / sebelum rilis dompet besar) | Validasi UI/UX sudah siap jika diaktifkan. |
 | **OI-09 / OI-12** | **P2** | Domain, hosting, Cloud Storage S3/R2/MinIO (`STORAGE_DIR`), & reverse proxy HTTPS | Sesuai arsitektur `05_ARCHITECTURE.md`. |
 | **OI-16** | **P2** | Penyimpanan replay TOTP 30 detik (opsional penguatan 2FA lanjutan) | Rate limit 10/menit pada endpoint 2FA sudah aktif. |
+
+## Migrasi data MapleCGG
+
+Skrip: `npm run migrate:maplecgg -- --dump <file.sql> [--exclude 5,20] [--apply]`. Tanpa `--apply` skrip hanya membaca dump. Dump berisi data pribadi: simpan di luar repo.
+
+1. Tutup pemesanan di situs lama, tunggu pesanan berjalan selesai, lalu ekspor dump baru.
+2. Jalankan tanpa `--apply`. Bandingkan jumlah akun, saldo, poin, dan pesanan dengan situs lama.
+3. Cadangkan DB baru (`npm run db:verify-backup`), lalu jalankan dengan `--apply`. Hasil akhir harus `COCOK` untuk pengguna dan pesanan.
+4. Tinjau game berstatus draf di CMS: harga, sampul, panduan, dan supplier. Terbitkan satu per satu.
+
+Aturan yang dipakai skrip:
+
+- Aman diulang. Data yang sudah ada tidak ditimpa, termasuk perubahan admin. Saldo pengguna juga hanya dikreditkan sekali, jadi impor pengguna untuk produksi harus memakai dump terakhir.
+- Akun yang ditahan (OI-23) beserta pesanannya dilewati. Setelah klien memutuskan, jalankan ulang dengan `--exclude ""` atau ID yang tersisa. Baris pesanan akan cocok bila memakai dump yang sama.
+- Pesanan belum selesai, isi saldo, tukar poin, dan upgrade tidak masuk sebagai pesanan.
+- Kategori "Login" masuk sebagai arsip. Data akun game hanya disimpan bila pasti bukan kata sandi.
+- Supplier lama dicatat nonaktif: hanya membawa harga modal.

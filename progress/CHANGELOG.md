@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-28 — Skrip migrasi MapleCGG
+
+- `npm run migrate:maplecgg`: katalog, pengguna + saldo + poin, dan riwayat pesanan langsung dari dump SQL (D-050). Bawaan hanya membaca; `--apply` untuk menulis; aman diulang.
+- Akun lama 5 dan 20 beserta pesanannya dikecualikan (OI-23).
+- Riwayat akun menampilkan nama game dan produk saat dibeli, bukan nama terkini.
+- Gladi penuh di skema terpisah: 1.985 akun dan 80.888 pesanan cocok dengan dump, pengulangan tidak menggandakan.
+- Tes: unit 243/243; integrasi 68/70 (2 kegagalan lama yang sama). E2E tidak dijalankan ulang.
+
 ## 2026-12-27 — Persiapan migrasi MapleCGG: tier & password lama
 
 - Tier harga menjadi Publik, Member, Silver, Gold, Pro (D-049): DB, harga SKU, CMS, promo, halaman harga, API reseller. Migrasi `20261227120000_legacy_tiers` + `20261227120100_legacy_tiers_backfill` (RESELLER → PRO; harga awal Silver/Gold = Member).

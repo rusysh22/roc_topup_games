@@ -82,9 +82,8 @@ export async function listUserOrders(
         take: 1,
         include: {
           game: {
-            select: { slug: true, initials: true, nameId: true, nameEn: true, coverKey: true },
+            select: { slug: true, initials: true, coverKey: true },
           },
-          sku: { select: { nameId: true, nameEn: true } },
         },
       },
       payments: {
@@ -99,14 +98,15 @@ export async function listUserOrders(
     const line = o.lines[0];
     const pay = o.payments[0];
     const gameName = line
-      ? locale !== "id" && line.game.nameEn
-        ? line.game.nameEn
-        : line.game.nameId
+      ? locale !== "id" && line.gameNameEn
+        ? line.gameNameEn
+        : line.gameNameId
       : "–";
+    // Nama saat dibeli (terkunci di OrderLine): produk bisa berganti nama atau diarsipkan.
     const skuName = line
-      ? locale !== "id" && line.sku.nameEn
-        ? line.sku.nameEn
-        : line.sku.nameId
+      ? locale !== "id" && line.skuNameEn
+        ? line.skuNameEn
+        : line.skuNameId
       : "–";
     const methodLabel = pay
       ? pay.method.code === "BALANCE"

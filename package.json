@@ -32,7 +32,8 @@
     "db:encrypt-pii": "node --env-file-if-exists=.env --import tsx scripts/encrypt-pii.ts",
     "db:verify-backup": "node scripts/db-backup-restore.mjs",
     "test:load": "node scripts/load-test-orders.mjs",
-    "migrate:legacy": "cd apps/web && node --conditions=react-server --env-file-if-exists=../../.env --import tsx ../../scripts/migrate-legacy.ts"
+    "migrate:legacy": "cd apps/web && node --conditions=react-server --env-file-if-exists=../../.env --import tsx ../../scripts/migrate-legacy.ts",
+    "migrate:maplecgg": "cd apps/web && node --conditions=react-server --env-file-if-exists=../../.env --import tsx ../../scripts/migrate-maplecgg.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

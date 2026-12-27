@@ -87,6 +87,7 @@ export async function importLegacyUsers(
             emailVerified: true,
             phone: row.phone,
             tier: row.tier,
+            ...(row.createdAt && { createdAt: row.createdAt }),
           },
           select: { id: true, tier: true, phone: true },
         });

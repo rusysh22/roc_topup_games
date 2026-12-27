@@ -28,6 +28,8 @@ export type LegacyUserRow = {
   tier: LegacyTier;
   /** `null` = tanpa password (masuk lewat OTP email / lupa kata sandi). */
   passwordHash: string | null;
+  /** Tanggal daftar di situs lama (hanya dari dump). */
+  createdAt?: Date;
 };
 
 export type LegacyRowError = { line: number; field: string; message: string };
