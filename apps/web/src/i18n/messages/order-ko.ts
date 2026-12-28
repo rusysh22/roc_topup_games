@@ -43,6 +43,14 @@ const orderKo = {
     title: "결제 완료",
     message: "결제가 확인되어 지급 대기열에 등록되었습니다.",
   },
+  gameLogin: {
+    title: "관리자에게 로그인 정보 보내기",
+    message:
+      "이 주문은 게임 계정 로그인이 필요합니다. 처리할 수 있도록 주문 번호와 함께 WhatsApp으로 로그인 정보를 보내 주세요. 다른 번호로는 보내지 마세요.",
+    button: "WhatsApp으로 보내기",
+    noNumber: "관리자 WhatsApp 번호가 아직 없습니다. 페이지 하단의 연락처로 문의해 주세요.",
+    waText: "안녕하세요, 주문 {invoice} ({item})의 로그인 정보를 보내려고 합니다.",
+  },
   manualQueue: {
     title: "담당 팀이 처리 중",
     message: "결제가 확인되었습니다. 담당 팀이 대기 순서대로 이 상품을 직접 처리합니다.",

@@ -109,19 +109,24 @@ describe("produk", () => {
   it("harga publik = member; harga bermasalah dinonaktifkan", () => {
     const ok = sku("1000", "990", "980", "970", "900");
     expect(ok).toMatchObject({ active: true, problem: "" });
-    expect(ok.prices).toEqual({
-      PUBLIC: 1000n,
-      MEMBER: 1000n,
-      SILVER: 990n,
-      GOLD: 980n,
-      PRO: 970n,
-    });
-    expect(sku("1000", "990", "960", "970", "900")).toMatchObject({
+    expect(ok.prices).toEqual({ COMMON: 1000n, RESELLER: 970n });
+    // Harga Silver & Gold lama tidak dipakai lagi, jadi urutannya tidak berpengaruh.
+    expect(sku("1000", "990", "960", "970", "900").problem).toBe("");
+    expect(sku("1000", "990", "980", "1010", "900")).toMatchObject({
       active: false,
       problem: "TIER_ORDER",
     });
     expect(sku("1000", "1000", "1000", "890", "900").problem).toBe("BELOW_COST");
     expect(sku("0", "0", "0", "0", "900").problem).toBe("PRICE");
+  });
+  it("promo 1157 tetap aktif di bawah modal dengan batas mingguan (D-056)", () => {
+    const row = { harga: "29292", harga_pro: "29292", harga_asli: "30682", status: "1" };
+    expect(mapSku({ ...row, id: "1157" })).toMatchObject({
+      active: true,
+      problem: "",
+      weeklyLimit: 1,
+    });
+    expect(mapSku({ ...row, id: "1158" })).toMatchObject({ active: false, weeklyLimit: 0 });
   });
 });
 
@@ -136,9 +141,47 @@ describe("pengguna & pesanan", () => {
       ],
       new Set(["5"]),
     );
-    expect(res.rows.map((r) => [r.legacyId, r.phone, r.tier])).toEqual([["7", "", "GOLD"]]);
+    expect(res.rows.map((r) => [r.legacyId, r.phone, r.tier])).toEqual([["7", "", "RESELLER"]]);
     expect(res.phonesCleared).toBe(1);
     expect(res.errors).toEqual([{ legacyId: "8", field: "email duplikat" }]);
+  });
+  it("level lama: member/admin/silver → Common, gold/pro → Reseller", () => {
+    const levels = ["member", "admin", "silver", "gold", "pro"];
+    const res = mapUsers(
+      levels.map((level, i) => ({ ...user, id: `10${i}`, email: `u${i}@x.test`, level })),
+      new Set(),
+    );
+    expect(res.rows.map((r) => r.tier)).toEqual([
+      "COMMON",
+      "COMMON",
+      "COMMON",
+      "RESELLER",
+      "RESELLER",
+    ]);
+  });
+  it("akun internal ikut dengan saldo & poin 0 (D-054)", () => {
+    const res = mapUsers(
+      [{ ...user, id: "20", level: "pro", saldo: "900000", poin: "50" }],
+      new Set(),
+    );
+    expect(res.rows[0]).toMatchObject({ internal: true, balance: 0n, points: 0 });
+  });
+  it("akun internal tanpa email sah tetap ikut dengan alamat pengganti, akun lain ditolak", () => {
+    const password = `$2y$10$${"a".repeat(53)}`;
+    const res = mapUsers(
+      [
+        { ...user, id: "20", level: "member", email: "BOT TOKO", password },
+        { ...user, id: "21", level: "member", email: "BOT TOKO", password },
+      ],
+      new Set(),
+    );
+    expect(res.rows).toHaveLength(1);
+    expect(res.rows[0]).toMatchObject({
+      legacyId: "20",
+      email: "internal-20@legacy.invalid",
+      passwordHash: null,
+    });
+    expect(res.errors).toEqual([{ legacyId: "21", field: "email" }]);
   });
 
   const order = {
@@ -170,6 +213,9 @@ describe("pengguna & pesanan", () => {
     );
     expect(mapOrder({ ...order, status: "processing" }, ctx)).toBe("IN_PROGRESS");
     expect(mapOrder({ ...order, status: "success", id_user: "5" }, ctx)).toBe("EXCLUDED_USER");
+    expect(
+      mapOrder({ ...order, status: "success", id_user: "20" }, { ...ctx, excluded: new Set() }),
+    ).toMatchObject({ legacyUserId: "20", internal: true });
     expect(mapOrder({ ...order, status: "success", id_kategori: "0" }, ctx)).toBe("NOT_PRODUCT");
     expect(mapOrder({ ...order, status: "aneh" }, ctx)).toBe("INVALID");
   });

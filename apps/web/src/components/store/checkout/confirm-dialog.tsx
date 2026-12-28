@@ -26,6 +26,8 @@ export type SubmitState =
   | "promoInvalid"
   | "rateLimited"
   | "blocked"
+  | "weeklyLimit"
+  | "loginRequired"
   | "gatewayDown"
   | "pin"
   | "failed";
@@ -97,6 +99,8 @@ export function ConfirmDialog({
     submit === "promoInvalid" ||
     submit === "rateLimited" ||
     submit === "blocked" ||
+    submit === "weeklyLimit" ||
+    submit === "loginRequired" ||
     submit === "gatewayDown" ||
     submit === "pin" ||
     submit === "failed";
@@ -113,13 +117,15 @@ export function ConfirmDialog({
             ? t("checkout.confirm.rateLimited")
             : submit === "blocked"
               ? t("checkout.confirm.blocked")
-              : submit === "pin"
-                ? (pinErrorText ?? t("checkout.confirm.failed"))
-                : submit === "gatewayDown"
-                  ? t("checkout.confirm.gatewayDown")
-                  : submit === "failed"
-                    ? t("checkout.confirm.failed")
-                    : t("checkout.confirm.notReady");
+              : submit === "weeklyLimit" || submit === "loginRequired"
+                ? t(`checkout.confirm.${submit}`)
+                : submit === "pin"
+                  ? (pinErrorText ?? t("checkout.confirm.failed"))
+                  : submit === "gatewayDown"
+                    ? t("checkout.confirm.gatewayDown")
+                    : submit === "failed"
+                      ? t("checkout.confirm.failed")
+                      : t("checkout.confirm.notReady");
 
   return (
     <Dialog

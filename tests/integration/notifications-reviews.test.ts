@@ -89,7 +89,7 @@ beforeAll(async () => {
       email: `${userId}@example.test`,
       emailVerified: true,
       phone: "6281299997890",
-      tier: "MEMBER",
+      tier: "COMMON",
     },
   });
   await db.$transaction((tx) =>
@@ -191,11 +191,8 @@ beforeAll(async () => {
     supplierCode: `${skuCode}-SP`,
     costPrice: "18000",
     tiers: [
-      { tier: "PUBLIC", price: "22000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "21000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "21000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "21000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "20000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "21000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "20000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes.ok) throw new Error(`gagal sku: ${JSON.stringify(skuRes.errors)}`);
@@ -432,7 +429,7 @@ describe("Batch 09 — Notifications, payment reminders, reviews & account filte
       }),
     ).rejects.toMatchObject({ code: "ALREADY_REVIEWED" });
 
-    const prodWithRev = await getProduct(gameSlug, "PUBLIC");
+    const prodWithRev = await getProduct(gameSlug, "COMMON");
     expect(prodWithRev?.rating).toEqual({ count: 1, averageX10: 50 });
     expect(prodWithRev?.reviews[0]?.authorMask).toBe("Bi***a");
 

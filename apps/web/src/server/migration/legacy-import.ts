@@ -87,13 +87,15 @@ export async function importLegacyUsers(
             emailVerified: true,
             phone: row.phone,
             tier: row.tier,
+            internal: row.internal ?? false,
             ...(row.createdAt && { createdAt: row.createdAt }),
           },
           select: { id: true, tier: true, phone: true },
         });
         created = true;
       } else {
-        const data: { tier?: LegacyUserRow["tier"]; phone?: string } = {};
+        const data: { tier?: LegacyUserRow["tier"]; phone?: string; internal?: true } = {};
+        if (row.internal) data.internal = true;
         if (TIERS.indexOf(row.tier) > TIERS.indexOf(user.tier)) data.tier = row.tier;
         if (!user.phone && row.phone) data.phone = row.phone;
         if (Object.keys(data).length > 0) await tx.user.update({ where: { id: user.id }, data });

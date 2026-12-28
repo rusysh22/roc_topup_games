@@ -72,6 +72,7 @@ export function ListPage<R>({
   groupBy = [],
   bulkActions = [],
   exportHref,
+  summary,
 }: {
   locale: Locale;
   title: string;
@@ -88,6 +89,8 @@ export function ListPage<R>({
   groupBy?: readonly GroupBy<R>[];
   bulkActions?: readonly BulkAction[];
   exportHref?: string;
+  /** Angka ringkasan seluruh hasil (bukan hanya halaman ini), di bawah intro. */
+  summary?: ReactNode;
 }) {
   const t = createTranslator(locale);
   const { rows, total, page, pageCount } = result;
@@ -181,6 +184,7 @@ export function ListPage<R>({
         <div className="min-w-0 flex-1">
           <h1 className="t-h1">{title}</h1>
           {intro ? <p className="mt-1 max-w-[70ch] text-[14px] text-fog">{intro}</p> : null}
+          {summary ? <div className="mt-2">{summary}</div> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {exportHref ? (

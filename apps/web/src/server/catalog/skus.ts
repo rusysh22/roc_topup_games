@@ -146,7 +146,7 @@ export function saveSku(actor: Actor, id: string | null, raw: unknown) {
           if (error instanceof PricingError) throw new FieldError({ costPrice: "noCost" });
           throw error;
         }
-        const issues = validatePrices(prices, input.costPrice);
+        const issues = validatePrices(prices, input.allowBelowCost ? null : input.costPrice);
         if (issues.length > 0) throw new FieldError(pricingErrors(issues));
 
         const { tiers, supplierId, supplierCode, costPrice, ...skuData } = input;
@@ -221,6 +221,7 @@ export async function setSkusActive(actor: Actor, ids: string[], active: boolean
           bigint
         >;
         if (
+          !before.allowBelowCost &&
           cost !== undefined &&
           before.prices.length === TIERS.length &&
           lossTiers(prices, cost).length > 0
@@ -273,7 +274,10 @@ export async function applyCostChange(
     Tier,
     bigint
   >;
-  const loss = isPrimary && sku.prices.length === TIERS.length ? lossTiers(prices, newCost) : [];
+  const loss =
+    isPrimary && !sku.allowBelowCost && sku.prices.length === TIERS.length
+      ? lossTiers(prices, newCost)
+      : [];
   await writeAudit(tx, actor, {
     action: "costChange",
     entity: "Sku",

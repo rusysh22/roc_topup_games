@@ -17,6 +17,14 @@ mkdirSync(SCREENSHOT_DIR, { recursive: true });
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
 
+/** Bayar pakai saldo wajib PIN; akun baru membuatnya di dialog konfirmasi (D-039). */
+async function payWithNewPin(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Konfirmasi pesanan" });
+  await dialog.locator("#pin").fill("482915");
+  await dialog.locator("#pin-confirm").fill("482915");
+  await dialog.getByTestId("pay").click();
+}
+
 async function checkA11yAndOverflow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -101,7 +109,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await page.fill("#wa", "081234567890");
     await page.fill("#email", "e2e-buyer@example.test");
     await buy(page).click();
-    await page.getByRole("dialog", { name: "Konfirmasi pesanan" }).getByTestId("pay").click();
+    await payWithNewPin(page);
 
     await expect(page).toHaveURL(/\/id\/order\/INV-/, { timeout: 15_000 });
     await expect(page.getByTestId("order-status-title")).toContainText("Berhasil", {
@@ -150,7 +158,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await page.fill("#wa", "081234567890");
     await page.fill("#email", "e2e-buyer@example.test");
     await buy(page).click();
-    await page.getByRole("dialog", { name: "Konfirmasi pesanan" }).getByTestId("pay").click();
+    await payWithNewPin(page);
     await expect(page).toHaveURL(/\/id\/order\/INV-/, { timeout: 15_000 });
     await expect(page.getByTestId("order-status-title")).toContainText("Dana dikembalikan", {
       timeout: 20_000,

@@ -36,7 +36,8 @@ export async function getSalesReport(
   assertCan(actor.role, "reports.view");
   const range = resolveReportRange(opts.from, opts.to, now);
   const orders = await db.order.findMany({
-    where: { createdAt: { gte: range.from, lte: range.to } },
+    // Akun internal toko tidak dihitung omzet (D-054).
+    where: { internal: false, createdAt: { gte: range.from, lte: range.to } },
     select: {
       createdAt: true,
       status: true,
@@ -110,7 +111,11 @@ export async function getProfitReport(
   const range = resolveReportRange(opts.from, opts.to, now);
   const lines = await db.orderLine.findMany({
     where: {
-      order: { status: "SUCCESS", completedAt: { gte: range.from, lte: range.to } },
+      order: {
+        internal: false,
+        status: "SUCCESS",
+        completedAt: { gte: range.from, lte: range.to },
+      },
     },
     select: {
       skuId: true,
@@ -186,7 +191,7 @@ export async function getMethodReport(
   assertCan(actor.role, "reports.view");
   const range = resolveReportRange(opts.from, opts.to, now);
   const payments = await db.payment.findMany({
-    where: { createdAt: { gte: range.from, lte: range.to } },
+    where: { order: { internal: false }, createdAt: { gte: range.from, lte: range.to } },
     select: {
       methodCode: true,
       status: true,

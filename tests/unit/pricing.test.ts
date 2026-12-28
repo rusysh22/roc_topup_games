@@ -9,15 +9,9 @@ import {
   type TierPriceInput,
 } from "../../apps/web/src/server/catalog/pricing";
 
-const tiers = (
-  p: [bigint, bigint, bigint],
-  bp: [number, number, number] = [0, 0, 0],
-): TierPriceInput[] => [
-  { tier: "PUBLIC", price: p[0], markupBp: bp[0], markupFlat: 0n },
-  { tier: "MEMBER", price: p[1], markupBp: bp[1], markupFlat: 0n },
-  { tier: "SILVER", price: p[1], markupBp: bp[1], markupFlat: 0n },
-  { tier: "GOLD", price: p[1], markupBp: bp[1], markupFlat: 0n },
-  { tier: "PRO", price: p[2], markupBp: bp[2], markupFlat: 0n },
+const tiers = (p: [bigint, bigint], bp: [number, number] = [0, 0]): TierPriceInput[] => [
+  { tier: "COMMON", price: p[0], markupBp: bp[0], markupFlat: 0n },
+  { tier: "RESELLER", price: p[1], markupBp: bp[1], markupFlat: 0n },
 ];
 
 describe("roundUp", () => {
@@ -62,9 +56,9 @@ describe("resolveTierPrices", () => {
         mode: "MANUAL",
         cost: null,
         roundTo: 100,
-        tiers: tiers([25_000n, 24_000n, 23_000n]),
+        tiers: tiers([25_000n, 23_000n]),
       }),
-    ).toEqual({ PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 24_000n, GOLD: 24_000n, PRO: 23_000n });
+    ).toEqual({ COMMON: 25_000n, RESELLER: 23_000n });
   });
 
   it("MARKUP menghitung per tier dari modal", () => {
@@ -73,9 +67,9 @@ describe("resolveTierPrices", () => {
         mode: "MARKUP",
         cost: 20_000n,
         roundTo: 100,
-        tiers: tiers([0n, 0n, 0n], [1000, 600, 300]),
+        tiers: tiers([0n, 0n], [1000, 300]),
       }),
-    ).toEqual({ PUBLIC: 22_000n, MEMBER: 21_200n, SILVER: 21_200n, GOLD: 21_200n, PRO: 20_600n });
+    ).toEqual({ COMMON: 22_000n, RESELLER: 20_600n });
   });
 
   it("MARKUP tanpa modal ditolak", () => {
@@ -84,68 +78,37 @@ describe("resolveTierPrices", () => {
         mode: "MARKUP",
         cost: null,
         roundTo: 100,
-        tiers: tiers([0n, 0n, 0n], [1000, 0, 0]),
+        tiers: tiers([0n, 0n], [1000, 0]),
       }),
     ).toThrow(/NO_COST/);
   });
 });
 
 describe("validatePrices — guard rugi & urutan tier", () => {
-  it("valid bila semua ≥ modal dan Pro ≤ Gold ≤ Silver ≤ Member ≤ Publik", () => {
-    expect(
-      validatePrices(
-        { PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 24_000n, GOLD: 24_000n, PRO: 23_000n },
-        22_000n,
-      ),
-    ).toEqual([]);
+  it("valid bila semua ≥ modal dan Reseller ≤ Common", () => {
+    expect(validatePrices({ COMMON: 25_000n, RESELLER: 23_000n }, 22_000n)).toEqual([]);
   });
 
   it("harga di bawah modal ditolak per tier", () => {
-    const issues = validatePrices(
-      { PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 24_000n, GOLD: 24_000n, PRO: 21_000n },
-      22_000n,
-    );
-    expect(issues.map((i) => `${i.code}:${i.tier}`)).toEqual(["BELOW_COST:PRO"]);
+    const issues = validatePrices({ COMMON: 25_000n, RESELLER: 21_000n }, 22_000n);
+    expect(issues.map((i) => `${i.code}:${i.tier}`)).toEqual(["BELOW_COST:RESELLER"]);
   });
 
   it("tier lebih tinggi lebih mahal ditolak", () => {
-    const issues = validatePrices(
-      { PUBLIC: 25_000n, MEMBER: 26_000n, SILVER: 26_000n, GOLD: 26_000n, PRO: 23_000n },
-      null,
-    );
-    expect(issues.map((i) => `${i.code}:${i.tier}`)).toEqual(["TIER_ORDER:MEMBER"]);
-  });
-
-  it("Silver & Gold ikut urutan tier", () => {
-    const issues = validatePrices(
-      { PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 23_500n, GOLD: 23_800n, PRO: 23_000n },
-      null,
-    );
-    expect(issues.map((i) => `${i.code}:${i.tier}`)).toEqual(["TIER_ORDER:GOLD"]);
+    const issues = validatePrices({ COMMON: 25_000n, RESELLER: 26_000n }, null);
+    expect(issues.map((i) => `${i.code}:${i.tier}`)).toEqual(["TIER_ORDER:RESELLER"]);
   });
 
   it("harga nol ditolak", () => {
-    expect(
-      validatePrices({ PUBLIC: 0n, MEMBER: 0n, SILVER: 0n, GOLD: 0n, PRO: 0n }, null).map(
-        (i) => i.code,
-      ),
-    ).toContain("NON_POSITIVE");
+    expect(validatePrices({ COMMON: 0n, RESELLER: 0n }, null).map((i) => i.code)).toContain(
+      "NON_POSITIVE",
+    );
   });
 });
 
 describe("lossTiers", () => {
   it("mendeteksi tier yang rugi saat modal naik", () => {
-    expect(
-      lossTiers(
-        { PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 24_000n, GOLD: 24_000n, PRO: 23_000n },
-        23_500n,
-      ),
-    ).toEqual(["PRO"]);
-    expect(
-      lossTiers(
-        { PUBLIC: 25_000n, MEMBER: 24_000n, SILVER: 24_000n, GOLD: 24_000n, PRO: 23_000n },
-        20_000n,
-      ),
-    ).toEqual([]);
+    expect(lossTiers({ COMMON: 25_000n, RESELLER: 23_000n }, 23_500n)).toEqual(["RESELLER"]);
+    expect(lossTiers({ COMMON: 25_000n, RESELLER: 23_000n }, 20_000n)).toEqual([]);
   });
 });

@@ -21,8 +21,9 @@ import { db } from "../db";
  * Migrasi katalog MapleCGG (D-049, D-050). ID deterministik (`legacy_game_3`) → menjalankan ulang
  * hanya menambah yang belum ada dan tidak menimpa perubahan admin di CMS.
  *
- * - Kategori aktif masuk sebagai DRAF agar ditinjau dulu; yang nonaktif & "Login" (butuh kata
- *   sandi akun game) masuk sebagai ARSIP, hanya untuk riwayat pesanan.
+ * - Kategori aktif masuk sebagai DRAF agar ditinjau dulu; yang nonaktif masuk sebagai ARSIP,
+ *   hanya untuk riwayat pesanan.
+ * - Game login tetap dijual: tanpa isian akun, antrean manual, data login lewat WhatsApp (D-055).
  * - Supplier lama dicatat nonaktif: harga modal terbawa, tetapi tidak ada order yang dikirim ke sana.
  */
 export const gameKey = (id: string) => `legacy_game_${id}`;
@@ -72,7 +73,7 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
       id: `legacy_cat_${id}`,
       slug: slugify(cleanName(r.nama)) || `kategori-${id}`,
       nameId: cleanName(r.nama).slice(0, 60),
-      active: text(r.status) === "1" && id !== LOGIN_JENIS,
+      active: text(r.status) === "1",
       sortOrder: Number(id) * 10,
     })),
     schemas: [],
@@ -89,6 +90,7 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
   };
 
   const usedForms = new Set<string>();
+  const loginGames = new Set<string>();
   const slugs = new Set<string>();
   const addGame = (id: string, name: string, row: LegacyRow | null) => {
     const jenisId = row ? text(row.id_jenis) : "";
@@ -101,7 +103,9 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
     let slug = slugify(name) || `game-${id}`;
     if (slugs.has(slug)) slug = `${slug}-${id}`;
     slugs.add(slug);
-    const manual = /manual/i.test(text(row?.sub_nama));
+    const viaWhatsapp = login || Boolean(form?.credential);
+    if (viaWhatsapp) loginGames.add(id);
+    const manual = viaWhatsapp || /manual/i.test(text(row?.sub_nama));
     plan.games.push({
       id: gameKey(id),
       slug,
@@ -109,6 +113,7 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
       legacyJenis: jenis.has(jenisId) ? jenisId : "1",
       accountSchemaId: usable ? `legacy_schema_${formId}` : null,
       deliveryType: manual ? "MANUAL" : "AUTO",
+      loginViaWhatsapp: viaWhatsapp,
       initials: name
         .split(" ")
         .map((w) => w[0] ?? "")
@@ -116,7 +121,7 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
         .slice(0, 2)
         .toUpperCase(),
       howToId: htmlToText(row?.detail).slice(0, 5000),
-      status: text(row?.status) === "1" && !login && !form?.credential ? "DRAFT" : "ARCHIVED",
+      status: text(row?.status) === "1" ? "DRAFT" : "ARCHIVED",
       sortOrder: Number(id) * 10,
     });
     plan.skus.push({
@@ -169,8 +174,10 @@ export function planCatalog(t: LegacyTables): CatalogPlan {
         gameId: gameKey(gameId),
         groupId,
         nameId: cleanName(r.nama).slice(0, 120) || `Produk ${id}`,
-        deliveryType: providerId === "1" ? "MANUAL" : "AUTO",
+        deliveryType: providerId === "1" || loginGames.has(gameId) ? "MANUAL" : "AUTO",
         active: mapped.active,
+        weeklyLimit: mapped.weeklyLimit,
+        allowBelowCost: mapped.weeklyLimit > 0,
         inactiveReason: mapped.problem === "BELOW_COST" ? "LOSS_GUARD" : "",
         pricingMode: "MANUAL",
         roundTo: 1,

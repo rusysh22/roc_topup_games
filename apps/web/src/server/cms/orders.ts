@@ -104,7 +104,7 @@ export async function getCmsOrder(actor: Actor, id: string) {
     include: {
       lines: {
         include: {
-          game: { select: { slug: true } },
+          game: { select: { slug: true, loginViaWhatsapp: true } },
           sku: {
             select: {
               code: true,

@@ -1,9 +1,12 @@
 "use client";
 
 import { Coins, CreditCard, Mail, MessageCircle, TicketPercent, UserRound } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { buttonClasses } from "@/components/ui/button";
 import { IconTile } from "@/components/ui/icon-tile";
 import { InfoTip } from "@/components/ui/info-tip";
 import { PriceChip } from "@/components/ui/meta";
@@ -28,6 +31,7 @@ import {
 } from "@/lib/checkout/totals";
 import { cx } from "@/lib/cx";
 import { formatInteger, formatMoney } from "@/lib/format";
+import { localePath } from "@/lib/routes";
 import type { CheckoutItem, ProductDetail } from "@/server/catalog/product";
 
 import { AccountStep, needsManualConfirm, type IdCheck } from "./account-step";
@@ -221,6 +225,9 @@ export function Checkout({
     return null;
   }, [product.groups, itemId]);
   const subtotal = item ? item.price : null;
+  // Batas beli mingguan dihitung per akun (D-056): tamu harus masuk dulu.
+  const itemNeedsSignIn = item !== null && item.weeklyLimit > 0 && viewer === null;
+  const itemDone = item !== null && !itemNeedsSignIn;
 
   // ---------------------------------------------------------------- langkah 4: promo
   const [promo, setPromo] = useState(() =>
@@ -476,7 +483,7 @@ export function Checkout({
   const originalTotal = savings > 0n ? total + savings : null;
   const missing: MissingStep[] = [];
   if (!accountDone) missing.push({ id: STEP.account, label: t("checkout.steps.account") });
-  if (!item) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
+  if (!itemDone) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
   if (!paymentDone) missing.push({ id: STEP.payment, label: t("checkout.steps.payment") });
   if (!contactDone) missing.push({ id: STEP.contact, label: t("checkout.steps.contact") });
   const ready = missing.length === 0;
@@ -536,7 +543,7 @@ export function Checkout({
 
   const accountSig =
     accountDone && check.status === "FOUND" ? `${accountKey}|${check.nickname}` : null;
-  const itemSig = item?.code ?? null;
+  const itemSig = itemDone ? (item?.code ?? null) : null;
   const methodSig = paymentDone ? (methodObj?.code ?? null) : null;
   const promoSig = appliedPromo?.code ?? null;
   const prevSigs = useRef({ accountSig, itemSig, methodSig, promoSig });
@@ -731,6 +738,10 @@ export function Checkout({
         setSubmit("blocked");
         return;
       }
+      if (data?.status === "WEEKLY_LIMIT" || data?.status === "LOGIN_REQUIRED") {
+        setSubmit(data.status === "WEEKLY_LIMIT" ? "weeklyLimit" : "loginRequired");
+        return;
+      }
       if (res.status === 429) {
         setSubmit("rateLimited");
         return;
@@ -795,6 +806,7 @@ export function Checkout({
               errors={validation.errors}
               touched={touched}
               idCheckSupported={product.idCheck}
+              loginViaWhatsapp={product.loginViaWhatsapp}
               check={check}
               manualConfirm={manualConfirm}
               locale={locale}
@@ -817,7 +829,7 @@ export function Checkout({
             id={STEP.item}
             n={2}
             title={t("checkout.steps.item")}
-            done={item !== null}
+            done={itemDone}
             doneLabel={t("checkout.stepDone")}
             highlight={highlight === STEP.item}
             current={nextStep === STEP.item}
@@ -836,6 +848,32 @@ export function Checkout({
                 }
               }}
             />
+            {item && item.weeklyLimit > 0 ? (
+              <div
+                role="status"
+                data-testid="weekly-limit-note"
+                className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-gold/40 bg-gold-tint px-4 py-3 text-[14px]"
+              >
+                <div>
+                  <p>{t("checkout.weeklyLimit.note", { count: item.weeklyLimit })}</p>
+                  {itemNeedsSignIn ? (
+                    <p className="mt-0.5 text-[13px] text-fog">
+                      {t("checkout.weeklyLimit.signInNote")}
+                    </p>
+                  ) : null}
+                </div>
+                {itemNeedsSignIn ? (
+                  <Link
+                    href={
+                      `${localePath(locale, "/auth/sign-in")}?next=${encodeURIComponent(`/${locale}/topup/${product.slug}`)}` as Route
+                    }
+                    className={buttonClasses({ variant: "secondary", size: "sm" })}
+                  >
+                    {t("checkout.weeklyLimit.signIn")}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
           </Step>
 
           <Step

@@ -80,7 +80,7 @@ async function makeUser(opts: {
       email,
       emailVerified: opts.verified ?? true,
       phone: "6281234567890",
-      tier: opts.tier ?? "MEMBER",
+      tier: opts.tier ?? "COMMON",
       pointBalance: 0,
     },
   });
@@ -254,11 +254,8 @@ beforeAll(async () => {
     supplierCode: `${sku30kCode}-SP`,
     costPrice: "20000",
     tiers: [
-      { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "28000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "28000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "28000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "25000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "25000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes1.ok) throw new Error(`gagal buat sku 30k: ${JSON.stringify(skuRes1.errors)}`);
@@ -282,11 +279,8 @@ beforeAll(async () => {
     supplierCode: `${sku150kCode}-SP`,
     costPrice: "120000",
     tiers: [
-      { tier: "PUBLIC", price: "150000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "150000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "150000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "150000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "140000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "150000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "140000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes2.ok) throw new Error(`gagal buat sku 150k: ${JSON.stringify(skuRes2.errors)}`);
@@ -361,8 +355,8 @@ afterAll(async () => {
 });
 
 describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
-  it("konkurensi saldo: 10 checkout paralel dari saldo Rp 50.000 (harga Rp 30.000 PUBLIK / Rp 28.000 MEMBER) → tepat 1 sukses, 9 gagal", async () => {
-    const user = await makeUser({ tier: "MEMBER", balance: 50_000n });
+  it("konkurensi saldo: 10 checkout paralel dari saldo Rp 50.000 (harga Common Rp 28.000) → tepat 1 sukses, 9 gagal", async () => {
+    const user = await makeUser({ tier: "COMMON", balance: 50_000n });
 
     // 10 permintaan paralel dengan kunci idempotensi berbeda pada SKU Rp 28.000 (member)
     const results = await Promise.all(
@@ -451,7 +445,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
   });
 
   it("auto-refund FAILED ke saldo untuk user login, tidak untuk tamu, dan refund manual unik per order", async () => {
-    const user = await makeUser({ tier: "MEMBER", balance: 40_000n });
+    const user = await makeUser({ tier: "COMMON", balance: 40_000n });
     const ordRes = await createOrder({
       // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
       pin: TEST_PIN,
@@ -536,7 +530,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
   });
 
   it("RBAC ambang batas CS refund & penyesuaian saldo 2 langkah (request vs approve)", async () => {
-    const user = await makeUser({ tier: "MEMBER", balance: 0n });
+    const user = await makeUser({ tier: "COMMON", balance: 0n });
 
     // Buat order FAILED Rp 150.000 (melebihi batas CS 100.000) dengan autoRefund dimatikan sementara
     await updateBatch07Settings(owner, { autoRefundFailed: false });
@@ -618,7 +612,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
   });
 
   it("siklus poin: earn saat SUCCESS, tolak >50% subtotal, release saat expired, dan kedaluwarsa FIFO", async () => {
-    const user = await makeUser({ tier: "MEMBER", balance: 100_000n, points: 20_000 });
+    const user = await makeUser({ tier: "COMMON", balance: 100_000n, points: 20_000 });
 
     // Tukar melebihi 50% subtotal (28.000 * 50% = 14.000) -> ditolak POINTS_EXCEED_LIMIT
     const overRes = await createOrder({
@@ -737,12 +731,10 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     expect(await getAvailablePoints(fifoUser.id)).toBe(300); // tepat batch baru yang tersisa
   });
 
-  it("tier harga MEMBER vs PRO & pengajuan Reseller mode FEE (saldo) dan MANUAL (review CMS)", async () => {
-    const uFee = await makeUser({ tier: "MEMBER", balance: 60_000n });
-    const pubBefore = await getProduct(gameSlug, "PUBLIC");
-    const memBefore = await getProduct(gameSlug, "MEMBER");
-    expect(pubBefore?.groups[0]?.items[0]?.price).toBe(30_000n);
-    expect(memBefore?.groups[0]?.items[0]?.price).toBe(28_000n);
+  it("level harga Common vs Reseller & pengajuan Reseller mode FEE (saldo) dan MANUAL (review CMS)", async () => {
+    const uFee = await makeUser({ tier: "COMMON", balance: 60_000n });
+    const before = await getProduct(gameSlug, "COMMON");
+    expect(before?.groups[0]?.items[0]?.price).toBe(28_000n);
 
     // Upgrade FEE via saldo 50.000
     await updateBatch07Settings(owner, { resellerMode: "FEE", resellerActivationFee: 50_000n });
@@ -751,7 +743,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     if (upg.ok) expect(upg.upgraded).toBe(true);
 
     const dbFeeUser = await db.user.findUniqueOrThrow({ where: { id: uFee.id } });
-    expect(dbFeeUser.tier).toBe("PRO");
+    expect(dbFeeUser.tier).toBe("RESELLER");
     expect(await getWalletBalance(uFee.id)).toBe(10_000n);
 
     const rslProd = await getProduct(gameSlug, dbFeeUser.tier);
@@ -759,19 +751,19 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
 
     // Mode MANUAL
     await updateBatch07Settings(owner, { resellerMode: "MANUAL" });
-    const uMan = await makeUser({ tier: "MEMBER" });
+    const uMan = await makeUser({ tier: "COMMON" });
     const manRes = await applyForReseller({ userId: uMan.id, note: "Toko warnet" });
     expect(manRes.ok).toBe(true);
     if (!manRes.ok) return;
     expect(manRes.status).toBe("PENDING");
     expect(manRes.upgraded).toBe(false);
 
-    // Setujui di CMS -> tier langsung PRO
+    // Setujui di CMS -> level langsung Reseller
     await reviewResellerApplication(owner, manRes.id, {
       decision: "APPROVED",
       reviewNote: "Terverifikasi",
     });
     const dbManUser = await db.user.findUniqueOrThrow({ where: { id: uMan.id } });
-    expect(dbManUser.tier).toBe("PRO");
+    expect(dbManUser.tier).toBe("RESELLER");
   });
 });

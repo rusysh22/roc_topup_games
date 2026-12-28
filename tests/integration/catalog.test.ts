@@ -28,15 +28,11 @@ const uid = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
 let categoryId = "";
 let supplierId = "";
 
-const tiers = (p: [string, string, string], bp: [number, number, number] = [0, 0, 0]) =>
-  // SILVER & GOLD mengikuti MEMBER.
+const tiers = (p: [string, string], bp: [number, number] = [0, 0]) =>
   (
     [
-      ["PUBLIC", 0],
-      ["MEMBER", 1],
-      ["SILVER", 1],
-      ["GOLD", 1],
-      ["PRO", 2],
+      ["COMMON", 0],
+      ["RESELLER", 1],
     ] as const
   ).map(([tier, i]) => ({
     tier,
@@ -70,7 +66,7 @@ function skuInput(gameId: string, over: Record<string, unknown> = {}) {
     supplierId,
     supplierCode: "x-86",
     costPrice: "21.900",
-    tiers: tiers(["0", "0", "0"], [800, 600, 300]),
+    tiers: tiers(["0", "0"], [800, 300]),
     ...over,
   };
 }
@@ -203,32 +199,53 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     const res = await saveSku(
       owner,
       null,
-      skuInput(game.id, { tiers: tiers(["1", "1", "1"], [800, 600, 300]) }),
+      skuInput(game.id, { tiers: tiers(["1", "1"], [800, 300]) }),
     );
     if (!res.ok) throw new Error(JSON.stringify(res.errors));
     const prices = await db.skuPrice.findMany({ where: { skuId: res.id } });
     const by = Object.fromEntries(prices.map((p) => [p.tier, p.price]));
-    // 21.900 × 8% = 1.752 → 23.652 → 23.700 ; ×6% = 1.314 → 23.214 → 23.300 ; ×3% = 657 → 22.557 → 22.600
+    // 21.900 × 8% = 1.752 → 23.652 → 23.700 ; ×3% = 657 → 22.557 → 22.600
     expect(by).toEqual({
-      PUBLIC: 23_700n,
-      MEMBER: 23_300n,
-      SILVER: 23_300n,
-      GOLD: 23_300n,
-      PRO: 22_600n,
+      COMMON: 23_700n,
+      RESELLER: 22_600n,
     });
     const link = await db.skuSupplier.findFirstOrThrow({ where: { skuId: res.id } });
     expect(link.costPrice).toBe(21_900n);
     expect(link.priority).toBe(1);
   });
 
+  it("promo yang diizinkan di bawah modal tersimpan dan lolos guard saat modal naik (D-056)", async () => {
+    const game = await makeGame();
+    const res = await saveSku(
+      owner,
+      null,
+      skuInput(game.id, {
+        pricingMode: "MANUAL",
+        allowBelowCost: "on",
+        weeklyLimit: "1",
+        tiers: tiers(["20000", "20000"]),
+      }),
+    );
+    if (!res.ok) throw new Error(JSON.stringify(res.errors));
+    const off = await db.$transaction((tx) =>
+      applyCostChange(tx, owner, res.id, supplierId, 30_000n),
+    );
+    expect(off).toBe(false);
+    expect(await db.sku.findUniqueOrThrow({ where: { id: res.id } })).toMatchObject({
+      active: true,
+      weeklyLimit: 1,
+      allowBelowCost: true,
+    });
+  });
+
   it("MANUAL di bawah modal ditolak per tier dan tidak tersimpan", async () => {
     const game = await makeGame();
     const input = skuInput(game.id, {
       pricingMode: "MANUAL",
-      tiers: tiers(["25.000", "24.000", "21.000"]),
+      tiers: tiers(["25.000", "21.000"]),
     });
     const res = await saveSku(owner, null, input);
-    expect(res).toEqual({ ok: false, errors: { "tiers.4.price": "belowCost" } });
+    expect(res).toEqual({ ok: false, errors: { "tiers.1.price": "belowCost" } });
     expect(await db.sku.count({ where: { code: input.code } })).toBe(0);
   });
 
@@ -237,7 +254,7 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     const res = await saveSku(
       owner,
       null,
-      skuInput(game.id, { pricingMode: "MANUAL", tiers: tiers(["25.000", "26.000", "23.000"]) }),
+      skuInput(game.id, { pricingMode: "MANUAL", tiers: tiers(["25.000", "26.000"]) }),
     );
     expect(res).toEqual({ ok: false, errors: { "tiers.1.price": "tierOrder" } });
   });

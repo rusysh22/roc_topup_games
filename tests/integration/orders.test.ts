@@ -8,6 +8,7 @@ import { saveSku } from "@/server/catalog/skus";
 import { listCmsOrders } from "@/server/cms/orders";
 import { saveCmsPaymentMethod } from "@/server/cms/payment-methods";
 import { db } from "@/server/db";
+import { fulfillOrder } from "@/server/fulfillment/engine";
 import { createOrder } from "@/server/orders/create";
 import { expireDueOrders, reconcilePendingPayments } from "@/server/orders/jobs";
 import { getPublicOrderByInvoiceAndToken } from "@/server/orders/queries";
@@ -99,11 +100,8 @@ beforeAll(async () => {
     supplierCode: "x-172",
     costPrice: "40000",
     tiers: [
-      { tier: "PUBLIC", price: "46600", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "45000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "45000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "45000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "44000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "46600", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "44000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!sku.ok) throw new Error(JSON.stringify(sku.errors));
@@ -383,5 +381,106 @@ describe("CMS izin metode bayar & masking WA pesanan", () => {
 
     const opsOrders = await listCmsOrders(ops);
     expect(opsOrders.rows[0]!.phone).not.toContain("•••");
+  });
+});
+
+describe("batas beli mingguan & game login (D-055, D-056)", () => {
+  const makeUser = (over: { internal?: boolean } = {}) =>
+    db.user.create({
+      data: {
+        id: `u-lim-${uid()}`,
+        name: "Pembeli Promo",
+        email: `lim-${uid()}@example.test`,
+        emailVerified: true,
+        tier: "COMMON",
+        ...over,
+      },
+    });
+  const buy = (userId: string | undefined, gameId: string, zoneId = "2345", key?: string) =>
+    createOrder({
+      gameSlug,
+      skuCode,
+      methodCode: qrisCode,
+      account: { userId: gameId, zoneId },
+      whatsapp: "6281234567890",
+      locale: "id",
+      idempotencyKey: key ?? `limit-${uid()}-0123456789`,
+      ip: "127.0.0.1",
+      userId,
+    });
+
+  beforeAll(async () => {
+    await db.sku.update({ where: { code: skuCode }, data: { weeklyLimit: 1 } });
+  });
+  afterAll(async () => {
+    await db.sku.update({ where: { code: skuCode }, data: { weeklyLimit: 0 } });
+  });
+
+  it("tamu wajib masuk; satu akun dan satu ID game hanya sekali seminggu", async () => {
+    expect(await buy(undefined, "70000001")).toMatchObject({ ok: false, code: "LOGIN_REQUIRED" });
+    const [a, b] = [await makeUser(), await makeUser()];
+    const first = await buy(a.id, "70000001");
+    expect(first.ok).toBe(true);
+    // Akun sama, ID game lain.
+    expect(await buy(a.id, "70000002")).toMatchObject({ ok: false, code: "WEEKLY_LIMIT" });
+    // Akun baru, ID game sama (zona diganti & nol di depan tidak mengakali).
+    expect(await buy(b.id, "70000001")).toMatchObject({ ok: false, code: "WEEKLY_LIMIT" });
+    expect(await buy(b.id, "070000001", "9999")).toMatchObject({ code: "WEEKLY_LIMIT" });
+    expect((await buy(b.id, "70000003")).ok).toBe(true);
+  });
+
+  it("order kedaluwarsa atau minggu lalu tidak memakai jatah", async () => {
+    const user = await makeUser();
+    const first = await buy(user.id, "70000011");
+    if (!first.ok) throw new Error("unexpected");
+    await db.$transaction(async (tx) => {
+      const o = await tx.order.findUniqueOrThrow({ where: { invoice: first.invoice } });
+      await transitionOrder(tx, o.id, "EXPIRED", "test");
+    });
+    const second = await buy(user.id, "70000011");
+    if (!second.ok) throw new Error("unexpected");
+    expect(await buy(user.id, "70000011")).toMatchObject({ code: "WEEKLY_LIMIT" });
+    await db.order.update({
+      where: { invoice: second.invoice },
+      data: { createdAt: new Date(Date.now() - 8 * 86_400_000) },
+    });
+    expect((await buy(user.id, "70000011")).ok).toBe(true);
+  });
+
+  it("8 permintaan bersamaan: tepat satu order; kunci idempoten sama tetap satu jawaban", async () => {
+    const user = await makeUser();
+    const results = await Promise.all(Array.from({ length: 8 }, () => buy(user.id, "70000021")));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    const other = await makeUser();
+    const key = `limit-same-${uid()}-0123456789`;
+    const same = await Promise.all(
+      Array.from({ length: 5 }, () => buy(other.id, "70000022", "2345", key)),
+    );
+    expect(same.every((r) => r.ok)).toBe(true);
+    expect(new Set(same.map((r) => (r.ok ? r.invoice : ""))).size).toBe(1);
+  });
+
+  it("order akun internal ditandai, dan game login masuk antrean manual dengan nomor WA admin", async () => {
+    const user = await makeUser({ internal: true });
+    const res = await buy(user.id, "70000031");
+    if (!res.ok) throw new Error("unexpected");
+    const order = await db.order.findUniqueOrThrow({ where: { invoice: res.invoice } });
+    expect(order.internal).toBe(true);
+
+    expect(
+      (await getPublicOrderByInvoiceAndToken(res.invoice, res.token))?.loginWhatsapp,
+    ).toBeNull();
+    await db.game.update({ where: { slug: gameSlug }, data: { loginViaWhatsapp: true } });
+    try {
+      expect(
+        typeof (await getPublicOrderByInvoiceAndToken(res.invoice, res.token))?.loginWhatsapp,
+      ).toBe("string");
+      await db.$transaction((tx) => transitionOrder(tx, order.id, "PAID", "test"));
+      // SKU-nya AUTO, tetapi game login tidak pernah dikirim ke supplier.
+      expect((await fulfillOrder(order.id)).status).toBe("MANUAL_QUEUE");
+      expect(await db.fulfillment.count({ where: { orderLine: { orderId: order.id } } })).toBe(0);
+    } finally {
+      await db.game.update({ where: { slug: gameSlug }, data: { loginViaWhatsapp: false } });
+    }
   });
 });

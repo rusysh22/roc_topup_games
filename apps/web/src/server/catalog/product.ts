@@ -14,7 +14,7 @@ import { artFor } from "./storefront";
 
 /**
  * Data halaman produk/checkout (02 §6.3) dari DB. Hanya data publik: game ACTIVE di kategori
- * aktif, SKU aktif yang punya harga untuk tier pembeli. Tanpa login (Batch 04) tier = PUBLIC.
+ * aktif, SKU aktif yang punya harga untuk tier pembeli. Tanpa login level = COMMON.
  *
  * Sengaja TIDAK ada di sini (belum ada sumber data, bukan dikarang):
  * - harga coret / persen diskon → flash sale & promo (Batch 08)
@@ -53,6 +53,8 @@ export type CheckoutItem = {
   };
   delivery: DeliveryType;
   bestSeller: boolean;
+  /** Maks beli per akun & per ID game tiap minggu (D-056); 0 = tanpa batas. */
+  weeklyLimit: number;
   /** Tag kustom dari CMS (D-046), mis. "Hemat". */
   tag?: L10n;
   /** Ikon nominal: preset kategori atau PNG unggahan (D-046). */
@@ -92,6 +94,8 @@ export type ProductDetail = {
   delivery: DeliveryType;
   /** Game mendukung cek nickname lewat supplier (CHK-03). */
   idCheck: boolean;
+  /** Data login dikirim lewat WhatsApp admin setelah bayar (D-055). */
+  loginViaWhatsapp: boolean;
   fields: CheckoutField[];
   groups: CheckoutGroup[];
   howTo: L10n;
@@ -115,7 +119,7 @@ const MAX_BEST_SELLER = 2;
 
 export async function getProduct(
   slug: string,
-  tier: Tier = "PUBLIC",
+  tier: Tier = "COMMON",
 ): Promise<ProductDetail | null> {
   const game = await db.game.findFirst({
     where: { slug, status: "ACTIVE", category: { active: true } },
@@ -184,6 +188,7 @@ export async function getProduct(
       }),
       delivery: s.deliveryType,
       bestSeller: isBest,
+      weeklyLimit: s.weeklyLimit,
       ...(s.tagId.trim() && { tag: l10n(s.tagId.trim(), s.tagEn.trim()) }),
       icon,
     };
@@ -273,6 +278,7 @@ export async function getProduct(
       }),
     delivery: game.deliveryType,
     idCheck: game.supportsIdCheck,
+    loginViaWhatsapp: game.loginViaWhatsapp,
     fields,
     groups,
     howTo: l10n(game.howToId, game.howToEn),

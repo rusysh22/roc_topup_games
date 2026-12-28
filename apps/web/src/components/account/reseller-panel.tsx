@@ -19,11 +19,8 @@ import { Panel, SectionHeader } from "./parts";
 import { contentLocale } from "@/i18n/config";
 
 const PROGRESS_SCALE: Record<Tier, string> = {
-  PUBLIC: "scale-x-0",
-  MEMBER: "scale-x-25",
-  SILVER: "scale-x-50",
-  GOLD: "scale-x-75",
-  PRO: "scale-x-100",
+  COMMON: "scale-x-0",
+  RESELLER: "scale-x-100",
 };
 
 export type ResellerAppView = {
@@ -153,7 +150,7 @@ export function ResellerPanel({
               {t(`account.tier.${tier}`)}
             </p>
           </div>
-          <Tag tone={tier === "PRO" ? "volt" : "fog"}>
+          <Tag tone={tier === "RESELLER" ? "volt" : "fog"}>
             <ShieldCheck size={14} aria-hidden="true" />
             <span>{t(`account.tier.${tier}`)}</span>
           </Tag>
@@ -170,11 +167,8 @@ export function ResellerPanel({
             />
           </div>
           <div className="mt-2 flex justify-between text-[12px] text-fog">
-            <span>{t("account.tier.PUBLIC")}</span>
-            <span>{t("account.tier.MEMBER")}</span>
-            <span>{t("account.tier.SILVER")}</span>
-            <span>{t("account.tier.GOLD")}</span>
-            <span className="text-volt">{t("account.tier.PRO")}</span>
+            <span>{t("account.tier.COMMON")}</span>
+            <span className="text-volt">{t("account.tier.RESELLER")}</span>
           </div>
         </div>
         <p className="mt-4 text-[14px] text-fog">{t("accountLive.reseller.benefit")}</p>
@@ -183,7 +177,7 @@ export function ResellerPanel({
       <Panel labelledBy="rsl-action">
         <SectionHeader id="rsl-action" title={t("accountLive.reseller.upgradeTitle")} />
 
-        {tier === "PRO" ? (
+        {tier === "RESELLER" ? (
           <div className="flex items-start gap-3 border border-volt/40 bg-volt-tint p-4 text-[14px]">
             <BadgeCheck size={18} className="mt-0.5 shrink-0 text-volt" aria-hidden="true" />
             <div>

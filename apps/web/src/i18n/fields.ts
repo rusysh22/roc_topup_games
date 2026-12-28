@@ -90,6 +90,12 @@ export const FIELDS = {
     "ID check",
     "Show a nickname check button before payment.",
   ),
+  "game.loginViaWhatsapp": f(
+    "Data login lewat WhatsApp",
+    "Untuk game yang butuh login akun. Setelah bayar, pembeli diarahkan mengirim data login ke WhatsApp CS. Pesanan selalu masuk antrean manual.",
+    "Login details via WhatsApp",
+    "For games that need an account login. After payment, buyers are sent to the support WhatsApp to share login details. Orders always go to the manual queue.",
+  ),
   "game.region": f(
     "Region",
     "Kode negara 2 huruf (ID, MY, SG, PH, …) agar tampil dengan bendera, atau Global.",
@@ -205,6 +211,18 @@ export const FIELDS = {
     "SKU nonaktif tidak bisa dibeli.",
     "Active",
     "Inactive SKUs cannot be bought.",
+  ),
+  "sku.weeklyLimit": f(
+    "Batas beli per minggu",
+    "Maks pembelian per akun dan per ID game. Reset Minggu 00.00 WIB, pembeli wajib masuk. 0 = tanpa batas.",
+    "Weekly purchase limit",
+    "Max purchases per account and per game ID. Resets Sunday 00:00 WIB, sign-in required. 0 = no limit.",
+  ),
+  "sku.allowBelowCost": f(
+    "Boleh di bawah modal",
+    "Untuk promo yang sengaja rugi. Guard rugi tidak menolak harga atau menonaktifkan SKU ini.",
+    "Allow below cost",
+    "For intentional loss-leading promos. The loss guard will not reject the price or deactivate this SKU.",
   ),
   "sku.pricingMode": f(
     "Mode harga",

@@ -33,9 +33,16 @@ const checkoutKo = {
     promo: "프로모션 코드",
     contact: "연락처",
   },
+  weeklyLimit: {
+    note: "계정 및 게임 ID당 주 {count}회까지 구매할 수 있습니다. 매주 일요일 00:00(WIB)에 초기화됩니다.",
+    signInNote: "로그인한 구매자만 이용할 수 있는 프로모션입니다.",
+    signIn: "로그인하고 구매하기",
+  },
   account: {
     hint: "게임 내 프로필에 표시된 정보를 입력하세요.",
     noFields: "이 상품은 계정 정보가 필요하지 않습니다.",
+    loginViaWhatsapp:
+      "여기에는 계정 정보를 입력하지 않아도 됩니다. 결제가 확인되면 WhatsApp으로 관리자에게 게임 로그인 정보를 보내 주세요. 버튼은 주문 페이지에 표시됩니다.",
     example: "예: {value}",
     selectPlaceholder: "{label} 선택",
     checking: "ID 확인 중…",
@@ -179,6 +186,9 @@ const checkoutKo = {
     insufficientBalance: "지갑 잔액이 이 주문에 부족합니다.",
     rateLimited: "주문 시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
     blocked: "차단된 정보가 포함되어 주문을 처리할 수 없습니다.",
+    weeklyLimit:
+      "이 계정 또는 게임 ID의 이번 주 구매 한도에 도달했습니다(미결제 주문 포함). 일요일 00:00(WIB) 이후 다시 시도하세요.",
+    loginRequired: "이 상품을 구매하려면 먼저 로그인하세요.",
     gatewayDown: "지금은 이 결제 수단을 사용할 수 없습니다. 다른 수단을 선택하세요.",
     failed: "연결이 끊겼습니다. 잠시 후 다시 시도하세요.",
   },

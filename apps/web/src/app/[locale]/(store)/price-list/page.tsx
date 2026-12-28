@@ -22,13 +22,11 @@ import { RESELLER_ENABLED } from "@/lib/features";
 export const dynamic = "force-dynamic";
 
 /**
- * Kolom Silver/Gold/Pro disembunyikan selama fitur reseller belum aktif (D-045), kecuali tier
- * milik pengunjung sendiri (pelanggan pindahan sistem lama harus melihat harganya, D-049).
+ * Kolom Reseller disembunyikan selama fitur reseller belum aktif (D-045), kecuali untuk
+ * pengunjung yang memang Reseller (D-053).
  */
 function visibleTiers(viewerTier: Tier): Tier[] {
-  return TIERS.filter(
-    (tier) => RESELLER_ENABLED || tier === "PUBLIC" || tier === "MEMBER" || tier === viewerTier,
-  );
+  return TIERS.filter((tier) => RESELLER_ENABLED || tier === "COMMON" || tier === viewerTier);
 }
 
 export async function generateMetadata({
@@ -53,7 +51,7 @@ export async function generateMetadata({
 function cheaper(prices: Partial<Record<string, bigint>>, tier: string): boolean {
   const base = prices.PUBLIC;
   const price = prices[tier];
-  return tier !== "PUBLIC" && base !== undefined && price !== undefined && price < base;
+  return tier !== "COMMON" && base !== undefined && price !== undefined && price < base;
 }
 
 /** Daftar harga publik per game & tier (feedback klien, OI-18). */
@@ -77,8 +75,8 @@ export default async function PriceListPage({
   ]);
   const viewerTier: Tier = viewer
     ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { tier: true } }))?.tier ??
-      "PUBLIC")
-    : "PUBLIC";
+      "COMMON")
+    : "COMMON";
   const tiers = visibleTiers(viewerTier);
 
   return (
@@ -183,7 +181,7 @@ export default async function PriceListPage({
                           )}
                         >
                           <span className="inline-flex items-center gap-1">
-                            {tier !== "PUBLIC" ? (
+                            {tier !== "COMMON" ? (
                               <Crown size={13} className="text-gold" aria-hidden="true" />
                             ) : null}
                             {t(`priceList.tiers.${tier}`)}

@@ -32,7 +32,7 @@ export type CurrentSession = {
 };
 
 function tierOf(value: unknown): SessionUser["tier"] {
-  return isTier(value) ? value : "PUBLIC";
+  return isTier(value) ? value : "COMMON";
 }
 
 export const currentSession = cache(async (): Promise<CurrentSession | null> => {

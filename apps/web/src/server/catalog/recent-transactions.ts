@@ -15,11 +15,11 @@ export async function listRecentTransactions(
   now = new Date(),
 ): Promise<RecentTransaction[]> {
   const settings = await getStoreSettings();
-  const total = await db.order.count({ where: { status: "SUCCESS" } });
+  const total = await db.order.count({ where: { internal: false, status: "SUCCESS" } });
   if (total < settings.homeTrustMinTransactions) return [];
 
   const rows = await db.order.findMany({
-    where: { status: "SUCCESS", completedAt: { not: null } },
+    where: { internal: false, status: "SUCCESS", completedAt: { not: null } },
     orderBy: { completedAt: "desc" },
     take: limit,
     select: {

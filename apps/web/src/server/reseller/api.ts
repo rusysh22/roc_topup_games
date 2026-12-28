@@ -32,7 +32,7 @@ export async function issueApiKey(
     where: { id: userId },
     select: { tier: true, emailVerified: true },
   });
-  if (!user || user.tier !== "PRO") return { ok: false, error: "NOT_RESELLER" };
+  if (!user || user.tier !== "RESELLER") return { ok: false, error: "NOT_RESELLER" };
   if (!user.emailVerified) return { ok: false, error: "EMAIL_NOT_VERIFIED" };
   const key = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
   const callbackSecret = randomBytes(24).toString("base64url");
@@ -99,7 +99,7 @@ export async function authenticateApi(headers: Headers, ip: string): Promise<Api
   if (!row || !timingSafeEqual(Buffer.from(row.keyHash), Buffer.from(hash))) {
     return { ok: false, status: 401, code: "UNAUTHORIZED" };
   }
-  if (row.user.tier !== "PRO") return { ok: false, status: 403, code: "NOT_RESELLER" };
+  if (row.user.tier !== "RESELLER") return { ok: false, status: 403, code: "NOT_RESELLER" };
   if (row.ipWhitelist.length > 0 && !row.ipWhitelist.includes(ip)) {
     return { ok: false, status: 403, code: "IP_NOT_ALLOWED" };
   }

@@ -5,18 +5,13 @@ import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
 import type { PayMethod } from "@/lib/checkout/totals";
 import { localePath } from "@/lib/routes";
+import { waLink } from "@/lib/wa";
 import { listPaymentMethods } from "@/server/checkout/payment-methods";
 import { getStoreContentConfig } from "@/server/content/service";
 
 import { Container } from "./container";
 import { PayLogo } from "@/components/store/pay-logo";
 import { Marquee } from "@/components/ui/marquee";
-
-/** Nomor WA CMS (62…/08…) → tautan wa.me; kosong bila tidak valid. */
-function waLink(raw: string): string {
-  const digits = raw.replace(/\D/g, "").replace(/^0/, "62");
-  return digits.length >= 9 ? `https://wa.me/${digits}` : "";
-}
 
 /** Satu ubin kanal bayar: logo CMS bila ada, jika tidak nama metode. */
 function PayTile({ method, locale }: { method: PayMethod; locale: Locale }) {

@@ -110,17 +110,20 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 
 ## Migrasi data MapleCGG
 
-Skrip: `npm run migrate:maplecgg -- --dump <file.sql> [--exclude 5,20] [--apply]`. Tanpa `--apply` skrip hanya membaca dump. Dump berisi data pribadi: simpan di luar repo.
+Skrip: `npm run migrate:maplecgg -- --dump <file.sql> [--exclude <id,id>] [--apply]`. Tanpa `--apply` skrip hanya membaca dump. Dump berisi data pribadi: simpan di luar repo.
 
-1. Tutup pemesanan di situs lama, tunggu pesanan berjalan selesai, lalu ekspor dump baru.
+1. Tutup pemesanan di situs lama, tunggu pesanan berjalan selesai, matikan cron lama (`order_combo.php`, `service_combo.php`), lalu ekspor dump baru. Saldo BOT COMBO di situs lama jangan dinolkan sebelum langkah ini.
 2. Jalankan tanpa `--apply`. Bandingkan jumlah akun, saldo, poin, dan pesanan dengan situs lama.
 3. Cadangkan DB baru (`npm run db:verify-backup`), lalu jalankan dengan `--apply`. Hasil akhir harus `COCOK` untuk pengguna dan pesanan.
 4. Tinjau game berstatus draf di CMS: harga, sampul, panduan, dan supplier. Terbitkan satu per satu.
+5. Isi nomor WhatsApp CS di Pengaturan toko. Tanpa nomor itu, pembeli game login tidak mendapat tombol WhatsApp.
+6. Klien meninjau harga Reseller sebelum situs dibuka.
 
 Aturan yang dipakai skrip:
 
 - Aman diulang. Data yang sudah ada tidak ditimpa, termasuk perubahan admin. Saldo pengguna juga hanya dikreditkan sekali, jadi impor pengguna untuk produksi harus memakai dump terakhir.
-- Akun yang ditahan (OI-23) beserta pesanannya dilewati. Setelah klien memutuskan, jalankan ulang dengan `--exclude ""` atau ID yang tersisa. Baris pesanan akan cocok bila memakai dump yang sama.
+- Bila impor terhenti di tengah, jalankan ulang perintah yang sama dengan dump yang sama. Impor melanjutkan sisanya tanpa menggandakan.
+- Akun internal (ID lama 5 dan 20) masuk dengan saldo dan poin 0; pesanannya ditandai internal (D-054). `--exclude` hanya untuk menahan akun lain bila perlu.
 - Pesanan belum selesai, isi saldo, tukar poin, dan upgrade tidak masuk sebagai pesanan.
-- Kategori "Login" masuk sebagai arsip. Data akun game hanya disimpan bila pasti bukan kata sandi.
+- Kategori "Login" yang aktif masuk sebagai draf dan dikerjakan manual (D-055). Data akun game hanya disimpan bila pasti bukan kata sandi.
 - Supplier lama dicatat nonaktif: hanya membawa harga modal.

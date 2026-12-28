@@ -36,6 +36,8 @@ export type OrderPlan = {
   orders: PlannedOrder[];
   skipped: Record<OrderSkip, number>;
   byStatus: Record<MappedOrder["status"], { count: number; total: bigint }>;
+  /** Milik akun internal (D-054): bagian dari `byStatus`, tetapi bukan omzet. */
+  internal: { count: number; successTotal: bigint };
   accountDataKept: number;
   withoutPhone: number;
 };
@@ -57,6 +59,7 @@ export function planOrders(
       REFUNDED: { count: 0, total: 0n },
       CANCELLED: { count: 0, total: 0n },
     },
+    internal: { count: 0, successTotal: 0n },
     accountDataKept: 0,
     withoutPhone: 0,
   };
@@ -76,6 +79,10 @@ export function planOrders(
     });
     plan.byStatus[o.status].count++;
     plan.byStatus[o.status].total += o.total;
+    if (o.internal) {
+      plan.internal.count++;
+      if (o.status === "SUCCESS") plan.internal.successTotal += o.total;
+    }
     if (Object.keys(accountData).length > 0) plan.accountDataKept++;
     if (!o.phone) plan.withoutPhone++;
   }
@@ -117,6 +124,9 @@ async function ensureMethods(t: LegacyTables, orders: readonly PlannedOrder[]) {
   return methods;
 }
 
+/** Kecil + batas waktu longgar: DB yang sedang sibuk tidak menghentikan impor di tengah. */
+const BATCH = 250;
+
 export async function importOrders(
   t: LegacyTables,
   plan: OrderPlan,
@@ -127,7 +137,7 @@ export async function importOrders(
   const methods = await ensureMethods(t, plan.orders);
   let created = 0;
   let seen = 0;
-  await chunked(plan.orders, 500, async (part) => {
+  await chunked(plan.orders, BATCH, async (part) => {
     const present = new Set(
       (
         await db.order.findMany({
@@ -141,75 +151,79 @@ export async function importOrders(
       const paid = (o: PlannedOrder) => o.status !== "CANCELLED";
       const id = (o: PlannedOrder) => `legacy_order_${o.legacyId}`;
       // Satu transaksi per kelompok: pesanan tidak pernah tersimpan tanpa baris & pembayarannya.
-      await db.$transaction([
-        db.order.createMany({
-          data: fresh.map((o) => {
-            const user = o.legacyUserId ? users.get(o.legacyUserId) : undefined;
-            const idempotencyKey = `legacy:${o.invoice}`;
-            return {
-              id: id(o),
-              invoice: o.invoice,
-              publicTokenHash: hashOrderToken(deriveOrderToken(idempotencyKey)),
-              idempotencyKey,
-              userId: user?.id ?? null,
-              email: user?.email ?? "",
-              phone: o.phone,
-              status: o.status,
-              tier: "PUBLIC" as const,
-              subtotal: o.total,
-              fee: 0n,
-              total: o.total,
-              channel: LEGACY_CHANNEL,
-              expiresAt: o.createdAt,
-              completedAt: o.status === "SUCCESS" ? o.createdAt : null,
-              createdAt: o.createdAt,
-              updatedAt: o.createdAt,
-            };
-          }),
-        }),
-        db.orderLine.createMany({
-          data: fresh.map((o) => ({
-            id: `legacy_line_${o.legacyId}`,
-            orderId: id(o),
-            skuId: o.skuId,
-            gameId: gameKey(o.legacyGameId),
-            unitPrice: o.total,
-            costPrice: o.cost,
-            accountData: o.accountData,
-            skuNameId: o.skuName,
-            gameNameId: o.gameName,
-            createdAt: o.createdAt,
-          })),
-        }),
-        db.payment.createMany({
-          data: fresh.map((o) => {
-            const m = methods.get(o.methodId)!;
-            return {
-              id: `legacy_pay_${o.legacyId}`,
+      await db.$transaction(
+        async (tx) => {
+          await tx.order.createMany({
+            data: fresh.map((o) => {
+              const user = o.legacyUserId ? users.get(o.legacyUserId) : undefined;
+              const idempotencyKey = `legacy:${o.invoice}`;
+              return {
+                id: id(o),
+                invoice: o.invoice,
+                publicTokenHash: hashOrderToken(deriveOrderToken(idempotencyKey)),
+                idempotencyKey,
+                userId: user?.id ?? null,
+                email: user?.email ?? "",
+                phone: o.phone,
+                status: o.status,
+                tier: "COMMON" as const,
+                internal: o.internal,
+                subtotal: o.total,
+                fee: 0n,
+                total: o.total,
+                channel: LEGACY_CHANNEL,
+                expiresAt: o.createdAt,
+                completedAt: o.status === "SUCCESS" ? o.createdAt : null,
+                createdAt: o.createdAt,
+                updatedAt: o.createdAt,
+              };
+            }),
+          });
+          await tx.orderLine.createMany({
+            data: fresh.map((o) => ({
+              id: `legacy_line_${o.legacyId}`,
               orderId: id(o),
-              methodId: m.id,
-              methodCode: m.code,
-              methodGroup: m.group,
-              gateway: "LEGACY",
-              amount: o.total,
-              status: paid(o) ? ("PAID" as const) : ("EXPIRED" as const),
-              expiresAt: o.createdAt,
+              skuId: o.skuId,
+              gameId: gameKey(o.legacyGameId),
+              unitPrice: o.total,
+              costPrice: o.cost,
+              accountData: o.accountData,
+              skuNameId: o.skuName,
+              gameNameId: o.gameName,
               createdAt: o.createdAt,
-              updatedAt: o.createdAt,
-            };
-          }),
-        }),
-        db.orderEvent.createMany({
-          data: fresh.map((o) => ({
-            id: `legacy_event_${o.legacyId}`,
-            orderId: id(o),
-            type: "LEGACY_IMPORTED",
-            toStatus: o.status,
-            actor: "job:legacy-import",
-            createdAt: o.createdAt,
-          })),
-        }),
-      ]);
+            })),
+          });
+          await tx.payment.createMany({
+            data: fresh.map((o) => {
+              const m = methods.get(o.methodId)!;
+              return {
+                id: `legacy_pay_${o.legacyId}`,
+                orderId: id(o),
+                methodId: m.id,
+                methodCode: m.code,
+                methodGroup: m.group,
+                gateway: "LEGACY",
+                amount: o.total,
+                status: paid(o) ? ("PAID" as const) : ("EXPIRED" as const),
+                expiresAt: o.createdAt,
+                createdAt: o.createdAt,
+                updatedAt: o.createdAt,
+              };
+            }),
+          });
+          await tx.orderEvent.createMany({
+            data: fresh.map((o) => ({
+              id: `legacy_event_${o.legacyId}`,
+              orderId: id(o),
+              type: "LEGACY_IMPORTED",
+              toStatus: o.status,
+              actor: "job:legacy-import",
+              createdAt: o.createdAt,
+            })),
+          });
+        },
+        { maxWait: 30_000, timeout: 60_000 },
+      );
       created += fresh.length;
     }
     seen += part.length;
@@ -240,7 +254,7 @@ export async function reconcileOrders(plan: OrderPlan) {
   };
 }
 
-/** Total saldo akun yang ditahan, untuk laporan. */
+/** Total saldo lama sekelompok akun (internal / ditahan), untuk laporan. */
 export const sumBalances = (t: LegacyTables, ids: ReadonlySet<string>): bigint =>
   t
     .users!.filter((u) => ids.has(text(u.id)))

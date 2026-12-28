@@ -3,7 +3,9 @@
  *
  *   npm run migrate:maplecgg -- --dump <file.sql>            # uji coba: hanya membaca dump
  *   npm run migrate:maplecgg -- --dump <file.sql> --apply    # tulis ke DB (aman diulang)
- *   --exclude 5,20   ID pengguna lama yang ditahan (bawaan: OI-23). Kosongkan ("") bila sudah jelas.
+ *   --exclude 7,8    ID pengguna lama yang ditahan beserta pesanannya (bawaan: tidak ada).
+ *
+ * Akun internal (ID 5 & 20, D-054) ikut dengan saldo & poin 0; pesanannya bukan omzet.
  *
  * Dump berisi data pribadi: simpan di luar repo. Keluaran layar hanya angka ringkasan.
  */
@@ -12,7 +14,7 @@ import path from "node:path";
 import { formatMoney } from "@/lib/format";
 import { sumLegacy } from "@/lib/migration/legacy-csv";
 import { readLegacyDump } from "@/lib/migration/legacy-dump";
-import { DEFAULT_EXCLUDED_USERS, mapUsers } from "@/lib/migration/legacy-map";
+import { INTERNAL_USERS, mapUsers } from "@/lib/migration/legacy-map";
 import { db } from "@/server/db";
 import { importCatalog, planCatalog } from "@/server/migration/legacy-catalog";
 import { importLegacyUsers } from "@/server/migration/legacy-import";
@@ -45,13 +47,11 @@ async function main() {
   const file = arg("--dump");
   const apply = process.argv.includes("--apply");
   if (!file) {
-    console.error(
-      "Pakai: npm run migrate:maplecgg -- --dump <file.sql> [--exclude 5,20] [--apply]",
-    );
+    console.error("Pakai: npm run migrate:maplecgg -- --dump <file.sql> [--exclude 7,8] [--apply]");
     process.exit(2);
   }
   const excluded = new Set(
-    (arg("--exclude") ?? DEFAULT_EXCLUDED_USERS.join(","))
+    (arg("--exclude") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
@@ -74,6 +74,7 @@ async function main() {
     `\nPENGGUNA\n  ${totals.users} akun, saldo ${rp(totals.balance)}, poin ${totals.points}` +
       `\n  Dengan password lama: ${users.rows.filter((u) => u.passwordHash).length}` +
       `\n  Nomor HP tidak sah (dikosongkan): ${users.phonesCleared}` +
+      `\n  Internal: ID ${[...INTERNAL_USERS].join(", ")}, saldo lama ${rp(sumBalances(tables, INTERNAL_USERS))} tidak dibawa` +
       `\n  Ditahan: ID ${[...excluded].join(", ") || "–"}, saldo ${rp(sumBalances(tables, excluded))}` +
       `\n  Bermasalah: ${users.errors.map((e) => `ID ${e.legacyId} (${e.field})`).join(", ") || "–"}`,
   );
@@ -83,6 +84,7 @@ async function main() {
       Object.entries(orders.byStatus)
         .map(([k, v]) => `\n  ${k.padEnd(10)}${v.count} pesanan, ${rp(v.total)}`)
         .join("") +
+      `\n  Akun internal (bukan omzet): ${orders.internal.count} pesanan, sukses ${rp(orders.internal.successTotal)}` +
       `\n  Milik akun terdaftar: ${orders.orders.filter((o) => o.legacyUserId).length}` +
       `\n  Produk sudah dihapus (pakai SKU arsip): ${orders.orders.filter((o) => !o.skuKnown).length}` +
       `\n  Data akun game disimpan: ${orders.accountDataKept}` +

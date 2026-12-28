@@ -43,20 +43,20 @@ describe("password situs lama", () => {
 describe("CSV migrasi: tier & password_hash", () => {
   const head = "legacy_id,name,email,phone,balance,points,tier,password_hash\n";
 
-  it("menerima tier sistem lama dan hash bcrypt", () => {
+  it("menerima level baru dan hash bcrypt", () => {
     const { rows, errors } = validateLegacyCsv(
-      `${head}1,Ani,ani@x.test,0812345678,1000,5,gold,${PHP_HASH}\n2,Budi,budi@x.test,,0,0,pro,\n`,
+      `${head}1,Ani,ani@x.test,0812345678,1000,5,common,${PHP_HASH}\n2,Budi,budi@x.test,,0,0,reseller,\n`,
     );
     expect(errors).toEqual([]);
     expect(rows.map((r) => [r.tier, r.passwordHash])).toEqual([
-      ["GOLD", PHP_HASH],
-      ["PRO", null],
+      ["COMMON", PHP_HASH],
+      ["RESELLER", null],
     ]);
   });
 
   it("menolak tier tak dikenal dan hash yang bukan bcrypt", () => {
     const { rows, errors } = validateLegacyCsv(
-      `${head}1,Ani,ani@x.test,,0,0,RESELLER,\n2,Budi,budi@x.test,,0,0,,polos123\n`,
+      `${head}1,Ani,ani@x.test,,0,0,GOLD,\n2,Budi,budi@x.test,,0,0,,polos123\n`,
     );
     expect(rows).toEqual([]);
     expect(errors.map((e) => e.field)).toEqual(["tier", "password_hash"]);
@@ -65,6 +65,6 @@ describe("CSV migrasi: tier & password_hash", () => {
   it("CSV lama tanpa kolom password_hash tetap sah", () => {
     const { rows, errors } = validateLegacyCsv("legacy_id,email\n1,ani@x.test\n");
     expect(errors).toEqual([]);
-    expect(rows[0]).toMatchObject({ tier: "MEMBER", passwordHash: null });
+    expect(rows[0]).toMatchObject({ tier: "COMMON", passwordHash: null });
   });
 });

@@ -17,6 +17,8 @@ export type SkuValues = {
   tagId: string;
   tagEn: string;
   active: boolean;
+  weeklyLimit: number;
+  allowBelowCost: boolean;
   pricingMode: "MANUAL" | "MARKUP";
   roundTo: number;
   sortOrder: number;
@@ -46,6 +48,8 @@ export function emptySku(gameId = ""): SkuValues {
     tagId: "",
     tagEn: "",
     active: true,
+    weeklyLimit: 0,
+    allowBelowCost: false,
     pricingMode: "MARKUP",
     roundTo: 100,
     sortOrder: 0,

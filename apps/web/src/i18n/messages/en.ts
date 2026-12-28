@@ -186,12 +186,10 @@ const en = {
     memberSince: "Member since {date}",
     tier: {
       label: "Tier",
-      PUBLIC: "Public",
-      MEMBER: "Member",
-      SILVER: "Silver",
-      GOLD: "Gold",
-      PRO: "Pro",
-      memberHint: "Member prices apply automatically on every page while you are signed in.",
+      COMMON: "Common",
+      RESELLER: "Reseller",
+      memberHint:
+        "Prices for your level apply automatically on every page while you are signed in.",
       upgrade: "Apply as reseller",
     },
     menu: {
@@ -404,7 +402,7 @@ const en = {
     cheaperHint: "Cheaper than the regular price",
     title: "Price list",
     subtitle:
-      "Prices for every denomination per game for regular buyers, members, and resellers. Prices include tax; payment method fees are shown at checkout.",
+      "Prices for every denomination per game for regular buyers and resellers. Prices include tax; payment method fees are shown at checkout.",
     pickGame: "Choose a game",
     searchGame: "Search games",
     noGame: "No game found.",
@@ -414,7 +412,7 @@ const en = {
     note: "Prices may change with supplier prices. The final price is locked when the order is created. Promo prices appear on the top up page.",
     emptyTitle: "No price list yet",
     emptyMessage: "Products are being prepared. Please check back later.",
-    tiers: { PUBLIC: "Regular", MEMBER: "Member", SILVER: "Silver", GOLD: "Gold", PRO: "Pro" },
+    tiers: { COMMON: "Common", RESELLER: "Reseller" },
   },
   articles: {
     title: "News & events",
@@ -462,7 +460,7 @@ const en = {
     revokeTitle: "Revoke the API key?",
     revokeIntro: "Every request with this key will be rejected. You can create a new key any time.",
     errors: {
-      NOT_RESELLER: "The API is for Pro accounts only.",
+      NOT_RESELLER: "The API is for Reseller accounts only.",
       EMAIL_NOT_VERIFIED: "Verify your email before creating an API key.",
       IP_INVALID: "Invalid IP format (max 20 IPs).",
       URL_INVALID: "The callback URL must start with https://.",
@@ -472,7 +470,7 @@ const en = {
       title: "Quick reference",
       auth: "Base URL {base}. Send the header Authorization: Bearer <API key>. All amounts are in Rupiah (numeric strings).",
       balance: "Wallet balance",
-      products: "Games, SKUs, Pro prices, and required account fields",
+      products: "Games, SKUs, Reseller prices, and required account fields",
       createOrder: "Create an order, paid automatically from balance",
       orderStatus: "Order status by ref_id or invoice",
       idempotent:

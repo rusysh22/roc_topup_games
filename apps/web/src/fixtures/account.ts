@@ -78,7 +78,7 @@ export const DEMO_USER: DemoUser = {
   name: "Raka Pratama",
   email: "raka.demo@contoh.id",
   whatsappMasked: "0812 •••• 4821",
-  tier: "MEMBER",
+  tier: "COMMON",
   memberSince: at("2026-03-14T03:00:00Z"),
   passwordChangedAt: at("2026-10-02T12:10:00Z"),
 };

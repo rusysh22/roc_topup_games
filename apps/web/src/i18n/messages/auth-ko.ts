@@ -25,7 +25,7 @@ const authKo: AuthMessages = {
     hook2: "원하던 스킨까지 한 걸음.",
     hook3: "새 이벤트, 보상 받으세요.",
     hook4: "1분 충전, 더 즐겁게.",
-    hook5: "회원가로 더 저렴하게.",
+    hook5: "ID 저장하고 더 빠르게.",
     hook6: "QRIS 결제, 바로 전송.",
   },
   fields: {

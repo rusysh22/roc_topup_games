@@ -111,6 +111,8 @@ export const gameInput = z.object({
   accountSchemaId: optionalId,
   deliveryType,
   supportsIdCheck: bool,
+  /** Data login dikirim lewat WhatsApp admin (D-055); password tidak pernah disimpan. */
+  loginViaWhatsapp: bool,
   region: text(20),
   regionGroup: z
     .string()
@@ -171,6 +173,10 @@ export const skuInput = z.object({
   tagId: text(20).default(""),
   tagEn: text(20).default(""),
   active: bool,
+  /** Maks beli per akun & per ID game tiap minggu; 0 = tanpa batas (D-056). */
+  weeklyLimit: int(0, 99).default(0),
+  /** Promo yang sengaja di bawah modal: guard rugi dilewati. */
+  allowBelowCost: bool,
   pricingMode: z.enum(["MANUAL", "MARKUP"]),
   roundTo: z.coerce
     .number()

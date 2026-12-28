@@ -107,10 +107,10 @@ export default async function AccountOverviewPage({
             {t(`account.tier.${tier}`)}
           </p>
           <div className="mt-auto pt-4">
-            {RESELLER_ENABLED
+            {RESELLER_ENABLED || tier === "RESELLER"
               ? seeAll(
                   "/account/reseller",
-                  tier === "PRO"
+                  tier === "RESELLER"
                     ? t("accountLive.reseller.activeTitle")
                     : t("accountLive.reseller.upgradeTitle"),
                 )

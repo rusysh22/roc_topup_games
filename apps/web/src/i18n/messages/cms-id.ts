@@ -111,7 +111,8 @@ const cmsId = {
       "Template notifikasi WhatsApp, Email, dan In-App beserta uji kirim langsung.",
     contentSettings: "Teks SEO beranda, catatan kaki footer, dan kontak CS resmi.",
     reviewsList: "Kelola visibilitas ulasan pembeli dan kirim balasan resmi di halaman game.",
-    reportsSales: "Ringkasan omzet dan jumlah pesanan harian dalam rentang tanggal terpilih.",
+    reportsSales:
+      "Ringkasan omzet dan jumlah pesanan harian dalam rentang tanggal terpilih. Akun internal tidak dihitung.",
     reportsProfit: "Total penjualan, modal beli supplier, dan margin laba per SKU.",
     reportsMethods: "Perbandingan jumlah transaksi, nominal terbayar, dan biaya per metode bayar.",
     reportsSuppliers:
@@ -234,10 +235,10 @@ const cmsId = {
     forbidden: "Peranmu tidak punya izin untuk tindakan ini.",
     notFound: "Data tidak ditemukan. Mungkin sudah dihapus.",
     belowCost: "Harga di bawah modal. Toko akan rugi.",
-    tierOrder: "Harga tier ini tidak boleh lebih mahal dari tier di atasnya.",
+    tierOrder: "Harga Reseller tidak boleh lebih mahal dari harga Common.",
     noCost: "Mode markup butuh modal supplier.",
     groupGame: "Grup ini milik game lain.",
-    tiers: "Isi harga ketiga tier.",
+    tiers: "Isi harga kedua level.",
     invalid: "Isian tidak valid.",
     imageTooLarge: "Gambar lebih dari 2 MB.",
     imageType: "Format gambar harus PNG, JPG, atau WebP.",
@@ -448,6 +449,9 @@ const cmsId = {
     newCost: "Modal baru",
   },
   customer: {
+    totalPoints: "Total poin pelanggan",
+    internal: "Internal",
+    gameLoginNote: "Data login dikirim lewat WhatsApp",
     memberSince: "Member sejak {date}",
     edit: "Edit profil",
     editTitle: "Edit profil pelanggan",

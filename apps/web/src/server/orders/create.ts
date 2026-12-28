@@ -43,6 +43,7 @@ import { InsufficientBalanceError, postWalletEntry } from "../wallet/ledger";
 
 import { transitionOrder } from "./state-machine";
 import { deriveOrderToken, hashOrderToken } from "./tokens";
+import { assertWeeklyLimitTx, WeeklyLimitError } from "./weekly-limit";
 
 class FlashSaleSoldOutError extends Error {}
 class PromoReserveError extends Error {
@@ -95,6 +96,8 @@ export type CreateOrderResult =
         | "SKU_NOT_FOUND"
         | "INVALID_ACCOUNT"
         | "BLOCKED"
+        | "LOGIN_REQUIRED"
+        | "WEEKLY_LIMIT"
         | "METHOD_NOT_FOUND"
         | "BALANCE_REQUIRES_VERIFIED"
         | "PIN_REQUIRED"
@@ -182,18 +185,20 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   }
 
   // 3. Muat pengguna (jika login), produk, SKU, harga tier, & metode bayar.
-  let tier: PriceTier = "PUBLIC";
+  let tier: PriceTier = "COMMON";
   let userVerified = false;
+  let internal = false;
   let availablePoints = 0;
 
   if (input.userId) {
     const userRow = await db.user.findUnique({
       where: { id: input.userId },
-      select: { id: true, tier: true, emailVerified: true },
+      select: { id: true, tier: true, emailVerified: true, internal: true },
     });
     if (userRow) {
       tier = userRow.tier;
       userVerified = userRow.emailVerified;
+      internal = userRow.internal;
     }
   }
 
@@ -227,6 +232,10 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   const tierPrice = sku?.prices[0]?.price;
   if (!sku || tierPrice === undefined) {
     return { ok: false, httpStatus: 400, code: "SKU_NOT_FOUND" };
+  }
+  // Batas beli mingguan (D-056) dihitung per akun, jadi pembeli wajib masuk.
+  if (sku.weeklyLimit > 0 && !input.userId) {
+    return { ok: false, httpStatus: 403, code: "LOGIN_REQUIRED" };
   }
 
   const now = new Date();
@@ -355,6 +364,17 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   };
   try {
     created = await db.$transaction(async (tx) => {
+      if (sku.weeklyLimit > 0 && input.userId) {
+        await assertWeeklyLimitTx(tx, {
+          skuId: sku.id,
+          limit: sku.weeklyLimit,
+          userId: input.userId,
+          account: accCheck.values,
+          idKey: rules[0]?.key,
+          now,
+        });
+      }
+
       const reservedFs = hasFlashSale ? await reserveFlashSaleTx(tx, sku.id, 1, now) : null;
       if (hasFlashSale && !reservedFs) {
         throw new FlashSaleSoldOutError();
@@ -370,6 +390,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           locale: input.locale,
           status: isWalletMethod ? "PAID" : "AWAITING_PAYMENT",
           tier,
+          internal,
           subtotal: unitPrice,
           fee: quote.fee,
           promoDiscount,
@@ -589,7 +610,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     if (err instanceof InsufficientPointsError) {
       return { ok: false, httpStatus: 409, code: "INSUFFICIENT_POINTS" };
     }
-    if (isUniqueViolation(err)) {
+    // Permintaan kembar bisa kalah di batas mingguan sebelum menyentuh kunci idempoten.
+    if (isUniqueViolation(err) || err instanceof WeeklyLimitError) {
       const winner = await db.order.findUnique({
         where: { idempotencyKey: input.idempotencyKey },
         select: { invoice: true, status: true, total: true, expiresAt: true },
@@ -605,6 +627,9 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           expiresAt: winner.expiresAt.toISOString(),
         };
       }
+    }
+    if (err instanceof WeeklyLimitError) {
+      return { ok: false, httpStatus: 409, code: "WEEKLY_LIMIT" };
     }
     throw err;
   }

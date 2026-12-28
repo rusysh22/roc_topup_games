@@ -33,9 +33,16 @@ const checkoutEn = {
     promo: "Promo code",
     contact: "Contact",
   },
+  weeklyLimit: {
+    note: "Max {count}x per week for each account and game ID. Resets every Sunday 00:00 WIB.",
+    signInNote: "This promo is only for signed-in buyers.",
+    signIn: "Sign in to buy",
+  },
   account: {
     hint: "Enter the details shown on your in-game profile.",
     noFields: "This product needs no account details.",
+    loginViaWhatsapp:
+      "No account details needed here. Once your payment is received, send your game login details to our admin on WhatsApp. The button appears on the order page.",
     example: "Example: {value}",
     selectPlaceholder: "Choose {label}",
     checking: "Checking ID…",
@@ -179,6 +186,9 @@ const checkoutEn = {
     insufficientBalance: "Your wallet balance is not enough for this order.",
     rateLimited: "Too many order attempts. Wait a moment and try again.",
     blocked: "Your order could not be processed because the details are blocked.",
+    weeklyLimit:
+      "The weekly purchase limit has been reached for this account or game ID, including unpaid orders. Try again after Sunday 00:00 WIB.",
+    loginRequired: "Sign in to your account to buy this product.",
     gatewayDown: "This payment method is currently unavailable. Choose another method.",
     failed: "Connection lost. Please try again in a moment.",
   },

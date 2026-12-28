@@ -11,7 +11,7 @@ import { isTier, TIERS, type Tier } from "../../server/catalog/pricing";
  * - balance    Rupiah bulat, angka saja (mis. 150000). Kosong = 0.
  * - points     bilangan bulat. Kosong = 0.
  * - phone      opsional, digit (62…/08…); disimpan digit E.164 tanpa "+".
- * - tier       opsional: PUBLIC | MEMBER | SILVER | GOLD | PRO (D-049). Kosong = MEMBER (D-031).
+ * - tier       opsional: COMMON | RESELLER (D-053). Kosong = COMMON.
  * - password_hash opsional: bcrypt situs lama (`$2y$…`) agar password lama tetap berlaku (D-051).
  * Uang tidak pernah lewat float: dibaca sebagai string digit → BigInt.
  */
@@ -26,6 +26,8 @@ export type LegacyUserRow = {
   balance: bigint;
   points: number;
   tier: LegacyTier;
+  /** Akun internal toko: pesanannya tidak dihitung omzet (D-054). */
+  internal?: boolean;
   /** `null` = tanpa password (masuk lewat OTP email / lupa kata sandi). */
   passwordHash: string | null;
   /** Tanggal daftar di situs lama (hanya dari dump). */
@@ -147,7 +149,7 @@ export function validateLegacyCsv(text: string): {
     const rawPoints = get("points") || "0";
     if (!/^\d{1,9}$/.test(rawPoints)) fail("points", "Poin harus bilangan bulat ≥ 0");
 
-    const rawTier = (get("tier") || "MEMBER").toUpperCase();
+    const rawTier = (get("tier") || "COMMON").toUpperCase();
     if (!isTier(rawTier)) fail("tier", `Tier harus salah satu dari ${TIERS.join(", ")}`);
 
     const passwordHash = get("password_hash") || null;

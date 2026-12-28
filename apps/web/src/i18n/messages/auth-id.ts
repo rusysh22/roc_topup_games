@@ -26,7 +26,7 @@ const authId = {
     hook2: "Skin incaran tinggal selangkah.",
     hook3: "Event baru, klaim hadiahnya.",
     hook4: "Top up 1 menit, mabar makin seru.",
-    hook5: "Harga member lebih hemat.",
+    hook5: "Simpan ID, top up lebih cepat.",
     hook6: "Bayar QRIS, langsung masuk.",
   },
   fields: {

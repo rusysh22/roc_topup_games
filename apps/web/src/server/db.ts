@@ -25,12 +25,12 @@ export function createPrisma(url = process.env.DATABASE_URL, schema = process.en
   return withPiiEncryption(new PrismaClient({ adapter }));
 }
 
-// Kunci global baru sejak D-049 (enum tier baru) agar hot reload tidak memakai klien lama.
-const globalForPrisma = globalThis as unknown as { rdPrismaTiers?: PrismaClient };
+// Kunci global baru sejak D-053 (enum level baru) agar hot reload tidak memakai klien lama.
+const globalForPrisma = globalThis as unknown as { rdPrismaLevels?: PrismaClient };
 
 function client(): PrismaClient {
-  if (!globalForPrisma.rdPrismaTiers) globalForPrisma.rdPrismaTiers = createPrisma();
-  return globalForPrisma.rdPrismaTiers;
+  if (!globalForPrisma.rdPrismaLevels) globalForPrisma.rdPrismaLevels = createPrisma();
+  return globalForPrisma.rdPrismaLevels;
 }
 
 export const db: PrismaClient = new Proxy({} as PrismaClient, {

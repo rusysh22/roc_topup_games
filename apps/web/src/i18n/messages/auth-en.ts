@@ -24,7 +24,7 @@ const authEn: AuthMessages = {
     hook2: "That skin is one step away.",
     hook3: "New event live. Grab rewards.",
     hook4: "One-minute top up, more fun.",
-    hook5: "Member prices save you more.",
+    hook5: "Save your ID, top up faster.",
     hook6: "Pay by QRIS, lands instantly.",
   },
   fields: {

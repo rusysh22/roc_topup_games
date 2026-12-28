@@ -106,7 +106,8 @@ const cmsEn = {
     contentNotifications: "WhatsApp, Email, and In-App notification templates with live test send.",
     contentSettings: "Home SEO text, footer disclaimer note, and customer support contact details.",
     reviewsList: "Moderate buyer review visibility and post official replies on product pages.",
-    reportsSales: "Daily sales revenue and order count breakdown over the chosen date range.",
+    reportsSales:
+      "Daily sales revenue and order count breakdown over the chosen date range. Internal accounts are not counted.",
     reportsProfit: "Sales revenue, supplier buy cost, and gross profit margin per SKU.",
     reportsMethods: "Comparison of transaction count, paid volume, and fee per payment method.",
     reportsSuppliers:
@@ -229,10 +230,10 @@ const cmsEn = {
     forbidden: "Your role is not allowed to do this.",
     notFound: "Record not found. It may have been removed.",
     belowCost: "Price is below cost. The store would lose money.",
-    tierOrder: "This tier cannot cost more than the tier above it.",
+    tierOrder: "The Reseller price cannot be higher than the Common price.",
     noCost: "Markup mode needs a supplier cost.",
     groupGame: "This group belongs to another game.",
-    tiers: "Fill in all three tier prices.",
+    tiers: "Fill in both level prices.",
     invalid: "Invalid value.",
     imageTooLarge: "Image is larger than 2 MB.",
     imageType: "Image must be PNG, JPG, or WebP.",
@@ -441,6 +442,9 @@ const cmsEn = {
     newCost: "New cost",
   },
   customer: {
+    totalPoints: "Total customer points",
+    internal: "Internal",
+    gameLoginNote: "Login details sent via WhatsApp",
     memberSince: "Member since {date}",
     edit: "Edit profile",
     editTitle: "Edit customer profile",

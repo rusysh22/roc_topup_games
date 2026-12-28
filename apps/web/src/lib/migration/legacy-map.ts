@@ -6,9 +6,14 @@ import { isLegacyHash } from "../auth/legacy-password";
  * Pemetaan murni data MapleCGG lama → bentuk sistem baru (D-049, D-050). Tanpa akses DB.
  */
 
-/** OI-23: dua akun bersaldo tidak wajar menunggu konfirmasi klien; pesanannya ikut ditahan. */
-export const DEFAULT_EXCLUDED_USERS = ["5", "20"] as const;
-/** `jenis.id` kategori "Login": butuh kata sandi akun game → tidak dijual (02 PRD, 04 DON'T). */
+/** D-054: Maple.CGG (5) & BOT COMBO (20). Saldo & poin mulai dari 0, riwayat ikut, bukan omzet. */
+export const INTERNAL_USERS: ReadonlySet<string> = new Set(["5", "20"]);
+/**
+ * D-056: promo yang sengaja di bawah modal, dibatasi per akun & per ID game tiap minggu
+ * (pengganti `filter_layanan` + tabel `block` di situs lama).
+ */
+export const PROMO_WEEKLY_LIMIT: ReadonlyMap<string, number> = new Map([["1157", 1]]);
+/** `jenis.id` kategori "Login": data login dikirim lewat WhatsApp, tidak disimpan (D-055). */
 export const LOGIN_JENIS = "3";
 
 export const text = (v: string | null | undefined): string => (v ?? "").trim();
@@ -163,35 +168,39 @@ export function safeAccountData(
 
 // ------------------------------------------------------------ Produk
 
-export type LegacyPrices = Record<"PUBLIC" | "MEMBER" | "SILVER" | "GOLD" | "PRO", bigint>;
+export type LegacyPrices = Record<"COMMON" | "RESELLER", bigint>;
 
 export type MappedSku = {
   prices: LegacyPrices;
   cost: bigint;
   active: boolean;
+  /** > 0 = promo dengan batas beli mingguan, boleh di bawah modal. */
+  weeklyLimit: number;
   /** Kosong bila sehat. */
   problem: "" | "PRICE" | "TIER_ORDER" | "BELOW_COST";
 };
 
+/** Harga Silver & Gold lama tidak dipakai lagi: tinggal member → Common, pro → Reseller (D-053). */
 export function mapSku(row: LegacyRow): MappedSku {
-  const money = [row.harga, row.harga_silver, row.harga_gold, row.harga_pro].map(toRupiah);
-  const cost = toRupiah(row.harga_asli) ?? 0n;
-  const [member, silver, gold, pro] = money.map((m) => (m !== null && m > 0n ? m : 0n)) as [
-    bigint,
-    bigint,
-    bigint,
-    bigint,
-  ];
+  const price = (raw: string | null | undefined) => {
+    const m = toRupiah(raw);
+    return m !== null && m > 0n ? m : 0n;
+  };
+  const cost = price(row.harga_asli);
+  const common = price(row.harga);
+  const reseller = price(row.harga_pro);
+  const weeklyLimit = PROMO_WEEKLY_LIMIT.get(text(row.id)) ?? 0;
   const problem =
-    [member, silver, gold, pro].includes(0n) || cost <= 0n
+    common === 0n || reseller === 0n || cost === 0n
       ? "PRICE"
-      : member < silver || silver < gold || gold < pro
+      : common < reseller
         ? "TIER_ORDER"
-        : pro < cost
+        : reseller < cost && weeklyLimit === 0
           ? "BELOW_COST"
           : "";
   return {
-    prices: { PUBLIC: member, MEMBER: member, SILVER: silver, GOLD: gold, PRO: pro },
+    prices: { COMMON: common, RESELLER: reseller },
+    weeklyLimit,
     cost,
     active: text(row.status) === "1" && problem === "",
     problem,
@@ -201,11 +210,11 @@ export function mapSku(row: LegacyRow): MappedSku {
 // ------------------------------------------------------------ Pengguna
 
 const LEVEL_TIER = {
-  member: "MEMBER",
-  admin: "MEMBER",
-  silver: "SILVER",
-  gold: "GOLD",
-  pro: "PRO",
+  member: "COMMON",
+  admin: "COMMON",
+  silver: "COMMON",
+  gold: "RESELLER",
+  pro: "RESELLER",
 };
 
 export type MappedUsers = {
@@ -215,6 +224,8 @@ export type MappedUsers = {
   phonesCleared: number;
 };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function mapUsers(users: readonly LegacyRow[], excluded: ReadonlySet<string>): MappedUsers {
   const rows: LegacyUserRow[] = [];
   const errors: MappedUsers["errors"] = [];
@@ -223,11 +234,16 @@ export function mapUsers(users: readonly LegacyRow[], excluded: ReadonlySet<stri
   for (const [i, u] of users.entries()) {
     const legacyId = text(u.id);
     if (excluded.has(legacyId)) continue;
-    const email = text(u.email).toLowerCase();
+    const internal = INTERNAL_USERS.has(legacyId);
+    const oldEmail = text(u.email).toLowerCase();
+    // BOT COMBO tidak punya email di situs lama. Akun internal tetap harus ikut (riwayatnya
+    // menempel di sana), jadi diberi alamat `.invalid` (tidak pernah terkirim) & tanpa password.
+    const placeholder = internal && !EMAIL_RE.test(oldEmail);
+    const email = placeholder ? `internal-${legacyId}@legacy.invalid` : oldEmail;
     const balance = toRupiah(u.saldo);
     const points = toRupiah(u.poin);
     const tier = LEVEL_TIER[text(u.level).toLowerCase() as keyof typeof LEVEL_TIER];
-    const bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    const bad = !EMAIL_RE.test(email)
       ? "email"
       : emails.has(email)
         ? "email duplikat"
@@ -252,10 +268,11 @@ export function mapUsers(users: readonly LegacyRow[], excluded: ReadonlySet<stri
       name: cleanName(u.nama).slice(0, 100) || email.split("@")[0]!,
       email,
       phone: phone ?? "",
-      balance: balance!,
-      points: Number(points),
+      balance: internal ? 0n : balance!,
+      points: internal ? 0 : Number(points),
+      internal,
       tier: tier as LegacyUserRow["tier"],
-      passwordHash: isLegacyHash(hash) ? hash : null,
+      passwordHash: !placeholder && isLegacyHash(hash) ? hash : null,
       createdAt: parseWib(u.tanggal) ?? undefined,
     });
   }
@@ -277,6 +294,8 @@ export type MappedOrder = {
   invoice: string;
   /** `null` = tamu. */
   legacyUserId: string | null;
+  /** Milik akun internal toko: masuk riwayat, bukan omzet. */
+  internal: boolean;
   legacyGameId: string;
   legacySkuId: string;
   gameName: string;
@@ -322,6 +341,7 @@ export function mapOrder(
     legacyId: text(row.id),
     invoice,
     legacyUserId: legacyUserId === "0" || legacyUserId === "" ? null : legacyUserId,
+    internal: INTERNAL_USERS.has(legacyUserId),
     legacyGameId: text(row.id_kategori),
     legacySkuId: text(row.id_layanan),
     gameName: cleanName(row.nama_kategori).slice(0, 120) || "–",

@@ -241,7 +241,7 @@ export async function listFlashSales(actor: Actor, query: ListQuery = {}) {
             code: true,
             nameId: true,
             game: { select: { slug: true, nameId: true } },
-            prices: { where: { tier: "PUBLIC" }, take: 1, select: { price: true } },
+            prices: { where: { tier: "COMMON" }, take: 1, select: { price: true } },
           },
         },
       },
@@ -258,7 +258,7 @@ export async function listSkusForFlashSaleWizard(actor: Actor) {
     orderBy: [{ game: { sortOrder: "asc" } }, { sortOrder: "asc" }],
     include: {
       game: { select: { nameId: true, slug: true } },
-      prices: { where: { tier: "PUBLIC" }, take: 1, select: { price: true } },
+      prices: { where: { tier: "COMMON" }, take: 1, select: { price: true } },
     },
     take: 250,
   });

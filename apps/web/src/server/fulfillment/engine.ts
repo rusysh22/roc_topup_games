@@ -176,6 +176,7 @@ export async function fulfillOrder(
             },
           },
         },
+        game: { select: { loginViaWhatsapp: true } },
         manualTask: true,
         fulfillments: { orderBy: { attempt: "desc" } },
       },
@@ -196,7 +197,8 @@ export async function fulfillOrder(
     });
 
     // Jalur MANUAL: buat ManualTask + pindahkan ke MANUAL_QUEUE.
-    if (line.sku.deliveryType === "MANUAL") {
+    // Game login (D-055) selalu manual: supplier tidak punya data akunnya.
+    if (line.sku.deliveryType === "MANUAL" || line.game.loginViaWhatsapp) {
       const slaDueAt = new Date(now.getTime() + Math.max(15, line.sku.manualSlaMinutes) * 60_000);
       if (!line.manualTask) {
         await tx.manualTask.create({

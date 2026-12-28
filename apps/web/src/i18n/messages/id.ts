@@ -188,12 +188,9 @@ const id = {
     memberSince: "Member sejak {date}",
     tier: {
       label: "Tier",
-      PUBLIC: "Umum",
-      MEMBER: "Member",
-      SILVER: "Silver",
-      GOLD: "Gold",
-      PRO: "Pro",
-      memberHint: "Harga member berlaku otomatis di semua halaman saat kamu masuk.",
+      COMMON: "Common",
+      RESELLER: "Reseller",
+      memberHint: "Harga sesuai levelmu berlaku otomatis di semua halaman saat kamu masuk.",
       upgrade: "Ajukan reseller",
     },
     menu: {
@@ -406,7 +403,7 @@ const id = {
     cheaperHint: "Lebih hemat dari harga umum",
     title: "Daftar harga",
     subtitle:
-      "Harga semua nominal per game untuk pembeli umum, member, dan reseller. Harga sudah termasuk pajak; biaya metode pembayaran ditampilkan saat checkout.",
+      "Harga semua nominal per game untuk pembeli umum dan reseller. Harga sudah termasuk pajak; biaya metode pembayaran ditampilkan saat checkout.",
     pickGame: "Pilih game",
     searchGame: "Cari game",
     noGame: "Game tidak ditemukan.",
@@ -416,7 +413,7 @@ const id = {
     note: "Harga dapat berubah mengikuti harga supplier. Harga final dikunci saat pesanan dibuat. Harga promo tampil di halaman top up.",
     emptyTitle: "Belum ada daftar harga",
     emptyMessage: "Produk sedang disiapkan. Coba lagi nanti.",
-    tiers: { PUBLIC: "Umum", MEMBER: "Member", SILVER: "Silver", GOLD: "Gold", PRO: "Pro" },
+    tiers: { COMMON: "Common", RESELLER: "Reseller" },
   },
   articles: {
     title: "Berita & event",
@@ -465,7 +462,7 @@ const id = {
     revokeIntro:
       "Semua request dengan kunci ini akan ditolak. Kamu bisa membuat kunci baru kapan saja.",
     errors: {
-      NOT_RESELLER: "API hanya untuk akun Pro.",
+      NOT_RESELLER: "API hanya untuk akun Reseller.",
       EMAIL_NOT_VERIFIED: "Verifikasi email dulu sebelum membuat kunci API.",
       IP_INVALID: "Format IP tidak valid (maks 20 IP).",
       URL_INVALID: "URL callback harus diawali https://.",
@@ -475,7 +472,7 @@ const id = {
       title: "Dokumentasi singkat",
       auth: "Base URL {base}. Kirim header Authorization: Bearer <kunci API>. Semua nominal dalam Rupiah (string angka).",
       balance: "Saldo dompet",
-      products: "Daftar game, SKU, harga Pro, dan field akun wajib",
+      products: "Daftar game, SKU, harga Reseller, dan field akun wajib",
       createOrder: "Buat pesanan, dibayar otomatis dari saldo",
       orderStatus: "Status pesanan per ref_id atau invoice",
       idempotent:

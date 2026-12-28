@@ -193,11 +193,8 @@ beforeAll(async () => {
     pricingMode: "MANUAL",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "25000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "24500", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "24500", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "24500", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "24000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "25000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "24000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
     supplierCode: `SP-${skuAutoCode}`,
@@ -230,11 +227,8 @@ beforeAll(async () => {
     pricingMode: "MARKUP",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "11000", markupBp: 500, markupFlat: "500" },
-      { tier: "MEMBER", price: "10700", markupBp: 400, markupFlat: "300" },
-      { tier: "SILVER", price: "10700", markupBp: 400, markupFlat: "300" },
-      { tier: "GOLD", price: "10700", markupBp: 400, markupFlat: "300" },
-      { tier: "PRO", price: "10300", markupBp: 200, markupFlat: "100" },
+      { tier: "COMMON", price: "11000", markupBp: 500, markupFlat: "500" },
+      { tier: "RESELLER", price: "10300", markupBp: 200, markupFlat: "100" },
     ],
     supplierId: primarySpId,
     supplierCode: `SP-${skuMarkupCode}`,
@@ -255,11 +249,8 @@ beforeAll(async () => {
     pricingMode: "MANUAL",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "29000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "29000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "29000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "30000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "28000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
     supplierCode: `MAN-${skuManualCode}`,
@@ -479,7 +470,7 @@ describe("sinkronisasi harga, LOSS_GUARD, & low balance alert", () => {
       include: { prices: true },
     });
     expect(mkpSku.active).toBe(true);
-    const pubPrice = mkpSku.prices.find((p) => p.tier === "PUBLIC")?.price;
+    const pubPrice = mkpSku.prices.find((p) => p.tier === "COMMON")?.price;
     expect(pubPrice).toBeGreaterThan(12_000n);
 
     const logs = await db.costChangeLog.findMany({ where: { skuId: skuAutoId } });

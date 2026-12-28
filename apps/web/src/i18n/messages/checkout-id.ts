@@ -36,9 +36,16 @@ const checkoutId = {
     promo: "Kode promo",
     contact: "Kontak",
   },
+  weeklyLimit: {
+    note: "Maks {count}x per minggu untuk tiap akun dan ID game. Reset setiap Minggu 00.00 WIB.",
+    signInNote: "Promo ini hanya untuk pembeli yang sudah masuk.",
+    signIn: "Masuk untuk membeli",
+  },
   account: {
     hint: "Isi sesuai data yang tertera di profil akun game.",
     noFields: "Produk ini tidak membutuhkan data akun.",
+    loginViaWhatsapp:
+      "Tidak perlu mengisi data akun di sini. Setelah pembayaran diterima, kirim data login akun game ke admin lewat WhatsApp. Tombolnya muncul di halaman pesanan.",
     example: "Contoh: {value}",
     selectPlaceholder: "Pilih {label}",
     checking: "Mengecek ID…",
@@ -183,6 +190,9 @@ const checkoutId = {
     insufficientBalance: "Saldo akunmu tidak mencukupi untuk pesanan ini.",
     rateLimited: "Terlalu banyak percobaan membuat pesanan. Tunggu sebentar lalu coba lagi.",
     blocked: "Pesanan tidak dapat diproses karena data tercantum dalam daftar blokir.",
+    weeklyLimit:
+      "Batas beli minggu ini sudah tercapai untuk akun atau ID game ini, termasuk pesanan yang belum dibayar. Coba lagi setelah Minggu 00.00 WIB.",
+    loginRequired: "Masuk ke akunmu dulu untuk membeli produk ini.",
     gatewayDown: "Metode pembayaran ini sedang gangguan. Pilih metode lain.",
     failed: "Koneksi terputus. Coba lagi sebentar.",
   },

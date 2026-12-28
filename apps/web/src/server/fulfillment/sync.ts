@@ -155,7 +155,7 @@ export async function syncAllSupplierPrices(
         }
 
         const loss =
-          isPrimary && Object.keys(finalPrices).length === TIERS.length
+          isPrimary && !link.sku.allowBelowCost && Object.keys(finalPrices).length === TIERS.length
             ? lossTiers(finalPrices, remote.costPrice)
             : [];
         const lossTriggered = loss.length > 0 && link.sku.active;

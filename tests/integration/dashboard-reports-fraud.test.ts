@@ -108,7 +108,7 @@ beforeAll(async () => {
         email: `${buyerNewId}@example.test`,
         emailVerified: true,
         phone: "6281377770001",
-        tier: "MEMBER",
+        tier: "COMMON",
       },
       {
         id: buyerBalanceId,
@@ -116,7 +116,7 @@ beforeAll(async () => {
         email: `${buyerBalanceId}@example.test`,
         emailVerified: true,
         phone: "6281377770002",
-        tier: "MEMBER",
+        tier: "COMMON",
       },
     ],
   });
@@ -219,11 +219,8 @@ beforeAll(async () => {
     supplierCode: `${skuBigCode}-SP`,
     costPrice: "1000000",
     tiers: [
-      { tier: "PUBLIC", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "SILVER", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "GOLD", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "PRO", price: "1150000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "1200000", markupBp: 0, markupFlat: "0" },
+      { tier: "RESELLER", price: "1150000", markupBp: 0, markupFlat: "0" },
     ],
   });
   if (!skuRes.ok) throw new Error(`failed sku: ${JSON.stringify(skuRes.errors)}`);
@@ -521,10 +518,19 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
       expect(detail?.after).toBeTruthy();
     }
 
-    // HOME-07 live trust block hides when min > actual
+    // HOME-07: tampil bila jumlah sukses >= ambang, tanpa pesanan akun internal (D-054)
+    const publicSuccess = await db.order.count({ where: { status: "SUCCESS", internal: false } });
+    expect(publicSuccess).toBeGreaterThanOrEqual(1);
+    await updateBatch07Settings(owner, { homeTrustMinTransactions: publicSuccess });
     const homeShown = await getHomeData();
-    expect(homeShown.trust).not.toBeNull();
-    expect(homeShown.trust!.transactions).toBeGreaterThanOrEqual(6);
+    expect(homeShown.trust?.transactions).toBe(publicSuccess);
+
+    const paidOrder = await db.order.findFirstOrThrow({
+      where: { id: { in: createdOrderIds }, status: "SUCCESS" },
+    });
+    await db.order.update({ where: { id: paidOrder.id }, data: { internal: true } });
+    expect((await getHomeData()).trust).toBeNull();
+    await db.order.update({ where: { id: paidOrder.id }, data: { internal: false } });
 
     await updateBatch07Settings(owner, { homeTrustMinTransactions: 99_999 });
     const homeHidden = await getHomeData();

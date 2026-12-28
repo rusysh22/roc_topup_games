@@ -42,6 +42,15 @@ const orderEn = {
     title: "Payment received",
     message: "Your payment has been received and queued for delivery.",
   },
+  gameLogin: {
+    title: "Send your login details to our admin",
+    message:
+      "This order needs access to your game account. Send the login details on WhatsApp with your order number so we can process it. Do not share them with any other number.",
+    button: "Send via WhatsApp",
+    noNumber:
+      "The admin WhatsApp number is not available yet. Please use the contact at the bottom of the page.",
+    waText: "Hello admin, I want to send the login details for order {invoice} ({item}).",
+  },
   manualQueue: {
     title: "Being processed by our team",
     message: "Payment received. Our team is fulfilling this item manually in queue order.",

@@ -35,12 +35,10 @@ enum PublishStatus {
   ARCHIVED
 }
 
+/// D-053: COMMON = tamu & pengguna terdaftar, RESELLER = harga Pro lama.
 enum PriceTier {
-  PUBLIC
-  MEMBER
-  SILVER
-  GOLD
-  PRO
+  COMMON
+  RESELLER
 }
 
 enum PricingMode {
@@ -204,41 +202,43 @@ model AccountSchema {
 }
 
 model Game {
-  id              String         @id @default(cuid())
-  slug            String         @unique
-  nameId          String
-  nameEn          String         @default("")
-  publisher       String         @default("")
-  categoryId      String
-  category        Category       @relation(fields: [categoryId], references: [id])
-  accountSchemaId String?
-  accountSchema   AccountSchema? @relation(fields: [accountSchemaId], references: [id])
-  deliveryType    DeliveryType   @default(AUTO)
-  supportsIdCheck Boolean        @default(false)
-  region          String         @default("")
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  nameId           String
+  nameEn           String         @default("")
+  publisher        String         @default("")
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  accountSchemaId  String?
+  accountSchema    AccountSchema? @relation(fields: [accountSchemaId], references: [id])
+  deliveryType     DeliveryType   @default(AUTO)
+  supportsIdCheck  Boolean        @default(false)
+  /// Data login dikirim lewat WhatsApp admin setelah bayar (D-055); password tidak pernah disimpan.
+  loginViaWhatsapp Boolean        @default(false)
+  region           String         @default("")
   /// Kunci keluarga region (D-047): game dengan kunci sama = varian region satu sama lain
   /// (mis. "mlbb" untuk MLBB Indonesia & MLBB Malaysia). Kosong = tanpa pemilih region.
-  regionGroup     String         @default("")
+  regionGroup      String         @default("")
   /// Kunci objek di storage (bukan URL penuh); URL dibentuk saat render.
-  coverKey        String?
-  iconKey         String?
+  coverKey         String?
+  iconKey          String?
   /// Inisial pada sampul placeholder bila belum ada cover (07 §6, OI-05).
-  initials        String         @default("")
-  termsId         String         @default("")
-  termsEn         String         @default("")
-  howToId         String         @default("")
-  howToEn         String         @default("")
-  status          PublishStatus  @default(DRAFT)
-  sortOrder       Int            @default(0)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  groups          SkuGroup[]
-  skus            Sku[]
-  savedIds        SavedGameId[]
-  orderLines      OrderLine[]
-  searchAliases   SearchAlias[]
-  reviews         Review[]
-  articles        Article[]
+  initials         String         @default("")
+  termsId          String         @default("")
+  termsEn          String         @default("")
+  howToId          String         @default("")
+  howToEn          String         @default("")
+  status           PublishStatus  @default(DRAFT)
+  sortOrder        Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  groups           SkuGroup[]
+  skus             Sku[]
+  savedIds         SavedGameId[]
+  orderLines       OrderLine[]
+  searchAliases    SearchAlias[]
+  reviews          Review[]
+  articles         Article[]
 
   @@index([categoryId, status, sortOrder])
   @@index([regionGroup])
@@ -290,6 +290,10 @@ model Sku {
   pricingMode      PricingMode     @default(MANUAL)
   /// Pembulatan ke atas ke kelipatan Rupiah (1 / 100 / 500 / 1000) untuk mode MARKUP.
   roundTo          Int             @default(100)
+  /// Maks pembelian per akun & per ID game tiap minggu (reset Minggu 00.00 WIB). 0 = tanpa batas.
+  weeklyLimit      Int             @default(0)
+  /// Promo yang sengaja dijual di bawah modal: guard rugi dilewati (D-056).
+  allowBelowCost   Boolean         @default(false)
   /// SLA antrean manual (menit), dipakai saat `deliveryType = MANUAL`.
   manualSlaMinutes Int             @default(120)
   /// Alasan nonaktif otomatis (mis. guard rugi), kosong bila nonaktif manual.
@@ -459,7 +463,9 @@ model User {
   phone                String                @default("")
   /// Sidik HMAC-SHA256 nomor HP ternormalisasi (pencarian persis tanpa membuka enkripsi).
   phoneHash            String                @default("")
-  tier                 PriceTier             @default(PUBLIC)
+  tier                 PriceTier             @default(COMMON)
+  /// Akun internal toko (D-054): pesanannya tidak dihitung omzet.
+  internal             Boolean               @default(false)
   pointBalance         Int                   @default(0)
   locale               String                @default("id")
   twoFactorEnabled     Boolean               @default(false)
@@ -602,7 +608,7 @@ model Order {
   email             String            @default("")
   locale            String            @default("id")
   status            OrderStatus       @default(AWAITING_PAYMENT)
-  tier              PriceTier         @default(PUBLIC)
+  tier              PriceTier         @default(COMMON)
   subtotal          BigInt
   fee               BigInt
   promoDiscount     BigInt            @default(0)
@@ -616,6 +622,8 @@ model Order {
   total             BigInt
   pointsEarned      Int               @default(0)
   idempotencyKey    String            @unique
+  /// Dikunci dari `User.internal` saat order dibuat; tidak dihitung di laporan (D-054).
+  internal          Boolean           @default(false)
   /// "WEB" (toko) atau "API" (API reseller, Batch 12B).
   channel           String            @default("WEB")
   /// Referensi order dari sistem reseller (unik per pengguna).

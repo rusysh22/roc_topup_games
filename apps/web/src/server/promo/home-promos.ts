@@ -42,7 +42,7 @@ export async function listHomePromos(now = new Date()): Promise<HomePromo[]> {
   const rows = (await listPublicPromos(now)).filter((p) => {
     // Promo khusus reseller tidak dipajang ke publik.
     const tiers = readPromoScope(p.scope).tiers;
-    return !tiers?.length || tiers.includes("PUBLIC") || tiers.includes("MEMBER");
+    return !tiers?.length || tiers.includes("COMMON");
   });
   if (rows.length === 0) return [];
   const promos = rows.slice(0, MAX_PROMOS);

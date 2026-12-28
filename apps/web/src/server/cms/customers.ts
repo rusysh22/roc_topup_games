@@ -40,7 +40,7 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
     }),
   };
 
-  const [rows, total] = await Promise.all([
+  const [rows, total, sums] = await Promise.all([
     db.user.findMany({
       where,
       orderBy: [{ createdAt: "desc" }],
@@ -52,9 +52,10 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
       },
     }),
     db.user.count({ where }),
+    db.user.aggregate({ where, _sum: { pointBalance: true } }),
   ]);
 
-  return listResult(
+  const list = listResult(
     rows.map((u) => ({
       id: u.id,
       name: u.name,
@@ -62,6 +63,7 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
       emailVerified: u.emailVerified,
       phone: showFullPhone ? u.phone : maskPhone(u.phone),
       tier: u.tier,
+      internal: u.internal,
       balance: u.wallet?.balance ?? 0n,
       pointBalance: u.pointBalance,
       orderCount: u._count.orders,
@@ -70,6 +72,8 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
     total,
     page,
   );
+  /** Jumlah poin semua pelanggan yang cocok dengan pencarian & filter (bukan hanya halaman ini). */
+  return { ...list, totalPoints: sums._sum.pointBalance ?? 0 };
 }
 
 export async function getCmsCustomer(actor: Actor, userId: string) {

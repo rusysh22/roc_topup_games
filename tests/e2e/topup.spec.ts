@@ -6,8 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
  * Data dari `npm run db:seed:dev` (DEMO). Cek ID memakai adapter SANDBOX_FAKE:
  * ID diawali "000" → tidak ditemukan. Belum ada order: Bayar → 501 NOT_IMPLEMENTED.
  *
- * Harga DEMO arena-legends "172 Diamond": modal 43.100 + markup 8% → 46.548 → dibulatkan
- * ke 100 = Rp 46.600; QRIS 0,7% = ceil(326,2) = Rp 327 → total Rp 46.927.
+ * Harga DEMO arena-legends "172 Diamond": modal 43.100 + markup 6% → 45.686 → dibulatkan
+ * ke 100 = Rp 45.700; QRIS 0,7% = ceil(319,9) = Rp 320 → total Rp 46.020.
  */
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -106,7 +106,7 @@ test.describe("alur checkout", () => {
 
     // CHK-12: total akhir per metode + "Termurah".
     const qris = page.locator('[data-method="QRIS"]');
-    await expect(qris).toContainText("Rp 46.927");
+    await expect(qris).toContainText("Rp 46.020");
     await expect(qris).toContainText("Termurah");
     await qris.click();
 
@@ -116,10 +116,10 @@ test.describe("alur checkout", () => {
     await page.locator("#wa").blur();
 
     if (!isMobile()) {
-      await expect(page.getByTestId("sum-total").locator(".sr-only")).toHaveText("Rp 46.927");
+      await expect(page.getByTestId("sum-total").locator(".sr-only")).toHaveText("Rp 46.020");
       await expect(page.getByTestId("sum-account")).toContainText("12345678 (2345)");
     } else {
-      await expect(page.getByTestId("mobile-bar")).toContainText("Rp 46.927");
+      await expect(page.getByTestId("mobile-bar")).toContainText("Rp 46.020");
     }
 
     const orders: number[] = [];
@@ -133,7 +133,7 @@ test.describe("alur checkout", () => {
 
     await expect(page).toHaveURL(/\/id\/order\/INV-[A-Z0-9]+\?t=[0-9a-f]{64}/);
     expect(orders).toEqual([201]);
-    await expect(page.getByTestId("order-total")).toContainText("Rp 46.927");
+    await expect(page.getByTestId("order-total")).toContainText("Rp 46.020");
   });
 
   test("ID tidak ditemukan → pesan peach, langkah 1 belum lengkap", async ({ page }) => {

@@ -28,7 +28,7 @@ function row(over: Partial<LegacyUserRow> = {}): LegacyUserRow {
     phone: "",
     balance: 15_000n,
     points: 20,
-    tier: "GOLD",
+    tier: "RESELLER",
     passwordHash: PHP_HASH,
     ...over,
   };
@@ -49,7 +49,7 @@ describe("importLegacyUsers", () => {
       where: { email: r.email },
       include: { wallet: true, accounts: true },
     });
-    expect(user.tier).toBe("GOLD");
+    expect(user.tier).toBe("RESELLER");
     expect(user.wallet?.balance).toBe(15_000n);
     expect(user.pointBalance).toBe(20);
     expect(user.accounts).toHaveLength(1);

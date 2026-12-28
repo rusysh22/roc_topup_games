@@ -24,6 +24,7 @@ import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatDateTimeWib, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
+import { waLink } from "@/lib/wa";
 import type { PublicOrderView } from "@/server/orders/queries";
 
 import { CountUpInt, SuccessBurst } from "./success-burst";
@@ -252,6 +253,13 @@ export function OrderView({
   const feeBig = BigInt(order.fee);
   const discBig = BigInt(order.promoDiscount);
   const pointsDiscBig = BigInt(order.pointsDiscount);
+  const loginWaHref = waLink(
+    order.loginWhatsapp ?? "",
+    t("order.gameLogin.waText", {
+      invoice: order.invoice,
+      item: `${order.gameName[contentLocale(locale)]} - ${order.skuName[contentLocale(locale)]}`,
+    }),
+  );
 
   return (
     <div className="py-7">
@@ -334,6 +342,32 @@ export function OrderView({
       <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-6 max-[960px]:grid-cols-1">
         {/* Panel kiri: instruksi pembayaran atau status */}
         <div className="space-y-4">
+          {order.loginWhatsapp !== null &&
+          ["PAID", "PROCESSING", "MANUAL_QUEUE", "ON_HOLD"].includes(order.status) ? (
+            <section
+              data-testid="game-login-card"
+              className="border border-gold/40 bg-gold-tint p-5"
+              aria-labelledby="game-login-title"
+            >
+              <h2 id="game-login-title" className="t-h3">
+                {t("order.gameLogin.title")}
+              </h2>
+              <p className="mt-2 text-[14px] text-fog">{t("order.gameLogin.message")}</p>
+              {loginWaHref ? (
+                <a
+                  href={loginWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cx(buttonClasses({ variant: "primary", size: "sm" }), "mt-4")}
+                >
+                  <MessageSquare size={16} aria-hidden="true" />
+                  {t("order.gameLogin.button")}
+                </a>
+              ) : (
+                <p className="mt-3 text-[14px]">{t("order.gameLogin.noNumber")}</p>
+              )}
+            </section>
+          ) : null}
           {order.status === "AWAITING_PAYMENT" && pay ? (
             <section className="cf" aria-label={pay.methodName[contentLocale(locale)]}>
               <div className="in p-7 max-[600px]:p-5">

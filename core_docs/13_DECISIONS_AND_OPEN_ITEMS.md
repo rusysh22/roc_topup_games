@@ -51,6 +51,10 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-050 — Migrasi seluruh riwayat pesanan lama** (2026-12-27, pemilik: "semua saja sekalian"). Semua status ikut, agar pelanggan tetap melihat riwayatnya. Kredensial akun game pada pesanan kategori login tidak ikut disimpan (04 DON'T). Diterapkan 2026-12-27: `npm run migrate:maplecgg` (langkah di 15_LAUNCH_AND_RUNBOOK).
 - **D-051 — Password lama tetap berlaku setelah migrasi** (2026-12-27, pemilik). Hash bcrypt lama harus bisa diverifikasi saat masuk; sesudahnya pengguna disarankan (opsional) memasang PIN dan 2FA. Diterapkan 2026-12-27 (`server/auth-password.ts`, `/auth/secure`). Aturan PIN: D-052.
 - **D-052 — PIN boleh dilewati saat masuk, wajib saat bayar pakai saldo** (2026-12-27, pemilik setuju). Saran memasang PIN dan 2FA setelah masuk bisa dilewati; `checkTransactionPin` tetap mewajibkan PIN untuk pembayaran saldo, termasuk pengguna hasil migrasi (dibuat saat pertama kali bayar pakai saldo).
+- **D-053 — Level jadi Common & Reseller** (2026-12-28, klien; menggantikan D-049). Common = tamu dan pengguna terdaftar, memakai harga member lama. Reseller memakai harga Pro lama; akun Gold dan Pro lama menjadi Reseller. Harga Reseller perlu dilihat klien sekali sebelum rilis. Role Affiliator dibahas terpisah: aturan komisi belum ada (OI-24).
+- **D-054 — Dua akun internal MapleCGG** (2026-12-28, klien; menutup OI-23). BOT COMBO (ID lama 20) dan Maple.CGG (ID lama 5) masuk dengan saldo & poin Rp0. Riwayatnya ikut, tetapi tidak dihitung omzet (order BOT COMBO adalah pecahan pesanan pelanggan). Bot combo tidak dibuat di sistem baru. Saldo di situs lama jangan dinolkan sebelum pindah; cron lama dimatikan di hari pindah.
+- **D-055 — Game login tetap dijual, data login lewat WhatsApp** (2026-12-28, klien + pemilik; mengubah batas MVP di 02_PRD). Pelanggan membayar di web, lalu mengirim data login ke admin lewat WhatsApp. Password akun game tetap tidak pernah diminta atau disimpan di web (04 DON'T). Form khusus terenkripsi bisa menyusul.
+- **D-056 — Batas beli produk promo** (2026-12-28, klien + pemilik). Produk tertentu (awalnya ID lama 1157) hanya bisa dibeli 1x per akun website dan per ID game, wajib masuk, reset Minggu 00.00 WIB. Produk itu memang boleh dijual di bawah modal.
 
 ## Open items
 
@@ -78,7 +82,8 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 | OI-20 | P1 | Captcha ("verif robot") di daftar/masuk/lupa password: Cloudflare Turnstile (sudah dipakai checkout bila `TURNSTILE_SECRET` diisi) — setuju? | Batch 12B |
 | OI-21 | P2 | **API reseller** (kunci API, IP whitelist, endpoint cek harga/order/status, webhook) — butuh spesifikasi & tarif reseller | Batch 13 |
 | OI-22 | P2 | 2FA pembeli & PIN transaksi: usul 2FA **opsional** untuk pembeli (wajib untuk CMS), PIN **wajib** hanya saat bayar pakai saldo (lanjutan OI-14) | Batch 12B |
-| OI-23 | P0 | Migrasi MapleCGG: dua akun lama bersaldo tidak wajar (ID lama 20 dan 5) — akun internal atau bukan, dan apakah saldonya dibawa? Menunggu konfirmasi klien. Sementara keduanya dikecualikan beserta 35.093 pesanannya (pemilik, 2026-12-27) | Migrasi saldo & riwayat dua akun itu |
+| OI-23 | – | ~~Dua akun lama bersaldo tidak wajar~~ — ditutup oleh D-054 | – |
+| OI-24 | P1 | Role **Affiliator** (konten kreator): komisi, aturan, dan pencairan belum ditentukan klien | Fitur affiliator |
 
 ## Ide nanti (bukan scope sekarang)
 

@@ -140,7 +140,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
   }
 
   const initial = user.name.trim().charAt(0).toUpperCase() || "?";
-  const tierKey = isTier(user.tier) ? user.tier : "PUBLIC";
+  const tierKey = isTier(user.tier) ? user.tier : "COMMON";
 
   return (
     <div ref={rootRef} className="relative" onKeyDown={onMenuKey}>

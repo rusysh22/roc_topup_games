@@ -34,9 +34,14 @@ export const TRUST_SETTING = "home.trust";
 
 async function computeHomeTrust(minTransactions: number): Promise<TrustData | null> {
   const [txCount, timingRows, revAgg, pmCount] = await Promise.all([
-    db.order.count({ where: { status: "SUCCESS" } }),
+    db.order.count({ where: { internal: false, status: "SUCCESS" } }),
     db.order.findMany({
-      where: { status: "SUCCESS", paidAt: { not: null }, completedAt: { not: null } },
+      where: {
+        internal: false,
+        status: "SUCCESS",
+        paidAt: { not: null },
+        completedAt: { not: null },
+      },
       select: { paidAt: true, completedAt: true },
       orderBy: [{ completedAt: "desc" }],
       take: 200,

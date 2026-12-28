@@ -39,7 +39,7 @@ export async function listCmsManualTasks(actor: Actor, now = new Date()) {
               completedAt: true,
             },
           },
-          game: { select: { slug: true, nameId: true, nameEn: true } },
+          game: { select: { slug: true, nameId: true, nameEn: true, loginViaWhatsapp: true } },
           sku: { select: { code: true, nameId: true, nameEn: true, manualSlaMinutes: true } },
         },
       },
@@ -78,6 +78,7 @@ export async function listCmsManualTasks(actor: Actor, now = new Date()) {
       skuCode: t.orderLine.sku.code,
       qty: t.orderLine.qty,
       accountData: t.orderLine.accountData,
+      loginViaWhatsapp: t.orderLine.game.loginViaWhatsapp,
       nickname: t.orderLine.nickname,
     };
   });

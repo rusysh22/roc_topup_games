@@ -34,7 +34,7 @@ const loadProduct = cache((slug: string, tier: Tier) => getProduct(slug, tier));
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
-  const product = await loadProduct(slug, "PUBLIC");
+  const product = await loadProduct(slug, "COMMON");
   if (!product) return {};
   const t = createTranslator(locale);
   const game = product.name[contentLocale(locale)];
@@ -122,7 +122,7 @@ export default async function TopupPage({
           select: { tier: true },
         })
       )?.tier ?? sessionUser.tier)
-    : "PUBLIC";
+    : "COMMON";
 
   const product = await loadProduct(slug, dbTier);
   if (!product) notFound();

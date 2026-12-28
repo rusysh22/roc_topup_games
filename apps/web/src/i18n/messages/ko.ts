@@ -185,12 +185,9 @@ const ko = {
     memberSince: "{date}부터 회원",
     tier: {
       label: "등급",
-      PUBLIC: "일반",
-      MEMBER: "회원",
-      SILVER: "실버",
-      GOLD: "골드",
-      PRO: "프로",
-      memberHint: "로그인하면 모든 페이지에서 회원 가격이 자동으로 적용됩니다.",
+      COMMON: "일반",
+      RESELLER: "리셀러",
+      memberHint: "로그인하면 모든 페이지에서 등급별 가격이 자동으로 적용됩니다.",
       upgrade: "리셀러 신청",
     },
     menu: {
@@ -403,7 +400,7 @@ const ko = {
     cheaperHint: "일반 가격보다 저렴",
     title: "가격표",
     subtitle:
-      "일반 구매자, 회원, 리셀러를 위한 게임별 모든 상품의 가격입니다. 가격에는 세금이 포함되어 있으며 결제 수단 수수료는 결제 시 표시됩니다.",
+      "일반 구매자와 리셀러를 위한 게임별 모든 상품의 가격입니다. 가격에는 세금이 포함되어 있으며 결제 수단 수수료는 결제 시 표시됩니다.",
     pickGame: "게임 선택",
     searchGame: "게임 검색",
     noGame: "게임을 찾을 수 없습니다.",
@@ -413,7 +410,7 @@ const ko = {
     note: "가격은 공급사 가격에 따라 변경될 수 있습니다. 최종 가격은 주문 생성 시 확정됩니다. 플래시 세일 가격은 충전 페이지에 표시됩니다.",
     emptyTitle: "아직 가격표가 없습니다",
     emptyMessage: "상품을 준비하고 있습니다. 나중에 다시 확인해 주세요.",
-    tiers: { PUBLIC: "일반", MEMBER: "회원", SILVER: "실버", GOLD: "골드", PRO: "프로" },
+    tiers: { COMMON: "일반", RESELLER: "리셀러" },
   },
   articles: {
     title: "뉴스 & 이벤트",
@@ -459,7 +456,7 @@ const ko = {
     revokeTitle: "API 키를 폐기할까요?",
     revokeIntro: "이 키를 사용하는 모든 요청이 거부됩니다. 언제든지 새 키를 만들 수 있습니다.",
     errors: {
-      NOT_RESELLER: "API는 프로 계정 전용입니다.",
+      NOT_RESELLER: "API는 리셀러 계정 전용입니다.",
       EMAIL_NOT_VERIFIED: "API 키를 만들기 전에 이메일을 인증하세요.",
       IP_INVALID: "IP 형식이 올바르지 않습니다 (최대 20개).",
       URL_INVALID: "콜백 URL은 https://로 시작해야 합니다.",

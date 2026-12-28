@@ -1150,7 +1150,7 @@ async function main() {
         orderBy: { sortOrder: "asc" },
         take: 1,
         include: {
-          prices: { where: { tier: "PUBLIC" }, take: 1 },
+          prices: { where: { tier: "COMMON" }, take: 1 },
           suppliers: { where: { active: true }, orderBy: { priority: "asc" }, take: 1 },
         },
       },
@@ -1192,7 +1192,7 @@ async function main() {
       data: {
         invoice,
         status: "SUCCESS",
-        tier: "PUBLIC",
+        tier: "COMMON",
         phone: `62812000000${10 + i}`,
         email: `demo-buyer-${i + 1}@rusydani.demo`,
         locale: "id",

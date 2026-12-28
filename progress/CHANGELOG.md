@@ -2,6 +2,17 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-28 — Keputusan klien: level, akun internal, game login, batas beli
+
+- Level harga menjadi Common dan Reseller (D-053). Migrasi `20261228090000_common_reseller` + `20261228090100_client_decisions`. Setelah migrasi, server dev harus dinyalakan ulang.
+- Akun internal tidak dihitung omzet, laba, dashboard, dan beranda (D-054).
+- Game login: pembeli mendapat tombol WhatsApp setelah membayar, pesanan masuk antrean manual (D-055).
+- Batas beli mingguan per SKU, per akun dan per ID game; SKU promo boleh dijual di bawah modal (D-056).
+- CMS Pengguna menampilkan total poin seluruh pengguna.
+- Impor pesanan memakai kelompok lebih kecil dan batas waktu 60 detik; impor yang terhenti bisa dilanjutkan. Akun internal tanpa email mendapat alamat pengganti.
+- Gladi penuh: 1.987 akun dan 115.976 pesanan cocok dengan dump, 35.088 di antaranya internal.
+- Tes KPI dashboard kini mandiri (sebelumnya bergantung pada data contoh dev). Unit lulus semua; integrasi 75/76 (sisa 1 kegagalan lama: trigger append-only). E2E desktop: tes harga dan PIN saldo diperbarui dan lulus; sisa kegagalan terbanyak adalah kontras dan label kotak pencarian header, ditambah tiga tes dengan teks halaman yang sudah usang (`/about`, `/promo`, produk versi Inggris).
+
 ## 2026-12-28 — Skrip migrasi MapleCGG
 
 - `npm run migrate:maplecgg`: katalog, pengguna + saldo + poin, dan riwayat pesanan langsung dari dump SQL (D-050). Bawaan hanya membaca; `--apply` untuk menulis; aman diulang.
