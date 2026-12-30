@@ -24,6 +24,8 @@ function reducedMotion() {
 }
 
 export function MobileBar({
+  open,
+  onOpenChange: setOpen,
   total,
   originalTotal = null,
   ready,
@@ -31,6 +33,9 @@ export function MobileBar({
   onBuy,
   children,
 }: {
+  /** Sheet ringkasan; induk juga membukanya sendiri saat semua langkah lengkap. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   total: bigint;
   /** Total sebelum potongan (R12): tampil kecil dicoret di samping total. */
   originalTotal?: bigint | null;
@@ -41,7 +46,6 @@ export function MobileBar({
   children: (close: () => void) => ReactNode;
 }) {
   const t = createTranslator(locale);
-  const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
   const barStart = useRef<number | null>(null);
@@ -61,7 +65,7 @@ export function MobileBar({
     const onChange = () => mq.matches && setOpen(false);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, []);
+  }, [setOpen]);
 
   function onSheetDown(e: PointerEvent<HTMLDivElement>) {
     if (reducedMotion()) return;
@@ -129,15 +133,16 @@ export function MobileBar({
             </span>
           </span>
         </button>
-        <Button
-          ready={ready}
-          className={ready ? "buy-cue" : undefined}
-          aria-disabled={!ready || undefined}
-          onClick={onBuy}
-          data-testid="mobile-buy"
-        >
-          {t("checkout.summary.buy")}
-        </Button>
+        <span className={cx("flex-none", ready && "buy-cue")}>
+          <Button
+            ready={ready}
+            aria-disabled={!ready || undefined}
+            onClick={onBuy}
+            data-testid="mobile-buy"
+          >
+            {t("checkout.summary.buy")}
+          </Button>
+        </span>
       </div>
 
       <dialog

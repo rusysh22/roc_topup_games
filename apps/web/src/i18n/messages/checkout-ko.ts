@@ -14,7 +14,8 @@ const checkoutKo = {
     secure: "안전한 결제",
     refund: "실패 시 환불",
   },
-  nextStep: "다음 단계",
+  stepCurrent: "진행 중",
+  stepTodo: "미완료",
   stepDone: "완료",
   optional: "선택",
   steps: {
@@ -100,6 +101,7 @@ const checkoutKo = {
   points: {
     use: "포인트로 할인받기",
     available: "사용 가능 포인트 {points}",
+    partial: "{points}포인트 중 {used} 사용 가능",
   },
   promo: {
     label: "프로모션 코드",
@@ -139,6 +141,7 @@ const checkoutKo = {
     emailError: "올바른 이메일을 입력하세요",
   },
   summary: {
+    readyNote: "모두 입력했습니다. 이제 구매하세요.",
     youSave: "{amount} 절약",
     originalPrice: "정가",
     title: "주문 요약",

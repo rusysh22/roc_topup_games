@@ -17,7 +17,8 @@ const checkoutId = {
     secure: "Pembayaran aman",
     refund: "Dana kembali bila gagal",
   },
-  nextStep: "Langkah berikutnya",
+  stepCurrent: "Sedang diisi",
+  stepTodo: "Belum lengkap",
   stepDone: "Lengkap",
   optional: "Opsional",
   steps: {
@@ -103,6 +104,7 @@ const checkoutId = {
   points: {
     use: "Pakai poin untuk potongan harga",
     available: "{points} poin tersedia",
+    partial: "Bisa dipakai {used} dari {points} poin",
   },
   promo: {
     label: "Kode promo",
@@ -143,6 +145,7 @@ const checkoutId = {
     emailError: "Masukkan email yang valid",
   },
   summary: {
+    readyNote: "Semua sudah lengkap. Silakan beli.",
     youSave: "Hemat {amount}",
     originalPrice: "Harga asli",
     title: "Ringkasan pesanan",

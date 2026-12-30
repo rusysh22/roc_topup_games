@@ -19,8 +19,13 @@ export type PickerOption<V extends string> = {
 /**
  * Pemilih ringkas satu tombol (feedback klien Maple): tombol hanya menampilkan pilihan aktif,
  * daftar opsi muncul saat HOVER di desktop (pointer halus) atau saat diklik/ditap & keyboard.
+ * Hover hanya mengintip: menu menutup lagi saat kursor pergi. Klik pertama MENGUNCI menu tetap
+ * terbuka (bukan menutup menu yang baru muncul karena hover); klik kedua menutup.
  * Pola WAI-ARIA menu button + `menuitemradio`; Esc/klik di luar menutup, fokus kembali ke tombol.
  */
+/** Hanya satu pemilih terbuka: yang baru dibuka memberi tahu yang lain untuk menutup. */
+const OPEN_EVENT = "rd:picker-open";
+
 export function PickerMenu<V extends string>({
   label,
   value,
@@ -37,26 +42,53 @@ export function PickerMenu<V extends string>({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const pinned = useRef(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const items = useRef<Array<HTMLButtonElement | null>>([]);
   const hoverTimer = useRef<number | undefined>(undefined);
   const current = options.find((o) => o.value === value) ?? options[0];
 
+  function show(pin: boolean) {
+    window.clearTimeout(hoverTimer.current);
+    if (pin) pinned.current = true;
+    setOpen(true);
+  }
+
+  function close() {
+    window.clearTimeout(hoverTimer.current);
+    pinned.current = false;
+    setOpen(false);
+  }
+
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    const dismiss = () => {
+      window.clearTimeout(hoverTimer.current);
+      pinned.current = false;
+      setOpen(false);
     };
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) dismiss();
+    };
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) dismiss();
+    };
+    document.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
     document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [open]);
+    document.addEventListener(OPEN_EVENT, onOther);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener(OPEN_EVENT, onOther);
+    };
+  }, [open, id]);
 
   const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   function hover(next: boolean) {
     if (!finePointer()) return;
     window.clearTimeout(hoverTimer.current);
+    if (pinned.current) return;
     hoverTimer.current = window.setTimeout(() => setOpen(next), next ? 60 : 180);
   }
 
@@ -68,7 +100,7 @@ export function PickerMenu<V extends string>({
   function onButtonKey(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      setOpen(true);
+      show(true);
       const active = Math.max(
         0,
         options.findIndex((o) => o.value === value),
@@ -92,7 +124,7 @@ export function PickerMenu<V extends string>({
       e.preventDefault();
       focusItem(options.length - 1);
     } else if (e.key === "Escape" || e.key === "Tab") {
-      setOpen(false);
+      close();
       if (e.key === "Escape") button.current?.focus();
     }
   }
@@ -112,8 +144,8 @@ export function PickerMenu<V extends string>({
         aria-expanded={open}
         aria-controls={`${id}-menu`}
         aria-label={`${current?.shortText ? `${current.shortText} — ` : ""}${label}: ${current?.label ?? ""}`}
-        title={label}
-        onClick={() => setOpen((o) => !o)}
+        title={open ? undefined : label}
+        onClick={() => (pinned.current ? close() : show(true))}
         onKeyDown={onButtonKey}
         className={cx(
           "flex h-9 items-center gap-1.5 border px-2.5 text-[13px] font-semibold transition-colors duration-[140ms]",
@@ -151,7 +183,7 @@ export function PickerMenu<V extends string>({
                   lang={o.lang}
                   tabIndex={-1}
                   onClick={() => {
-                    setOpen(false);
+                    close();
                     button.current?.focus();
                     onChange(o.value);
                   }}

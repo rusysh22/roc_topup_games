@@ -161,6 +161,16 @@ const cmsEn = {
     done: "{count} records updated.",
     none: "Select at least one row.",
   },
+  imageGuide: {
+    size: "Best size",
+    sizeValue: "{width} × {height} px ({ratio} ratio)",
+    bestSize: "Best at {width} × {height} px ({ratio})",
+    shown: "Shown on",
+    position: "Placement",
+    tips: "Tips",
+    subjectArea: "Main subject",
+    coveredArea: "Avoid, covered by text",
+  },
   form: {
     edit: "Edit",
     save: "Save",

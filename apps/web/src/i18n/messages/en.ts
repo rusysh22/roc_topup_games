@@ -105,7 +105,7 @@ const en = {
       dialogTitle: "Save {value} with this code",
       copy: "Copy",
       copied: "Copied",
-      use: "Use",
+      use: "Use promo",
       termsTitle: "Terms & conditions",
       chooseGame: "Choose a game to use this code",
       ctaOne: "Top up {game} now",

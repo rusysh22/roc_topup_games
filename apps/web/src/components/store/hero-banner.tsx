@@ -72,18 +72,21 @@ export function HeroBanner({ banners, locale }: { banners: readonly Banner[]; lo
                   }
                 />
                 {banner.imageUrl ? (
-                  <div aria-hidden="true" className="absolute inset-0 bg-[var(--overlay)]" />
+                  <div aria-hidden="true" className="hero-shade absolute inset-0" />
                 ) : null}
                 <div aria-hidden="true" className="grid-texture absolute inset-0" />
                 <div
                   aria-hidden="true"
-                  className="text-outline-steel absolute right-10 bottom-6 text-[120px] leading-none font-bold tracking-[-0.04em] max-[600px]:right-4 max-[600px]:text-[72px]"
+                  className={cx(
+                    "text-outline-steel absolute right-10 bottom-6 text-[120px] leading-none font-bold tracking-[-0.04em] max-[600px]:right-4 max-[600px]:text-[72px]",
+                    banner.imageUrl && "opacity-30",
+                  )}
                 >
                   {banner.big}
                 </div>
                 <div className="absolute top-1/2 left-10 max-w-[56%] -translate-y-1/2 max-[600px]:left-5 max-[600px]:max-w-[80%]">
                   <Tag tone="peach">{banner.tag[contentLocale(locale)]}</Tag>
-                  <h2 className="t-display mt-2.5 mb-3">
+                  <h2 className="t-display mt-2.5 mb-3 [text-shadow:0_1px_14px_rgb(0_0_0/0.65)]">
                     {before}
                     <em className="text-volt not-italic">{accent}</em>
                     {after}

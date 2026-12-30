@@ -26,7 +26,8 @@ function topupHref(locale: Locale, slug: string, code: string): Route {
 
 /**
  * Kode promo beranda (feedback klien Maple, D-043) — menggantikan blok flash sale di beranda.
- * Kartu = tiket mini dari halaman promo: gambar + gradasi ungu, nilai merah, sisa stok (D-065).
+ * Kartu: detail di kiri (30%), gambar di kanan (70%) memudar ke warna kartu; di bawah
+ * garis sobekan: sisa stok + "Pakai promo" (D-065).
  * Kartu → pop up S&K → tombol top up yang membawa kode ke checkout (terpasang otomatis setelah
  * nominal dipilih). Satu game = satu tombol langsung; banyak game = daftar pilih game.
  */
@@ -86,7 +87,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
         minItems={8}
         secondsPerItem={4.5}
         label={t("home.promo.title")}
-        itemClassName="mr-2.5 w-[290px] max-[600px]:w-[248px]"
+        itemClassName="mr-2.5 w-[340px] max-[600px]:w-[300px]"
         testId="promo-marquee"
         items={promos.map((p) => ({
           key: p.code,
@@ -96,43 +97,53 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
               onClick={() => setOpen(p.code)}
               data-testid={`home-promo-${p.code}`}
               aria-haspopup="dialog"
-              className="group flex h-full w-full flex-col border border-steel bg-carbon text-left transition-colors duration-[140ms] hover:border-volt"
+              className="ticket group flex h-full w-full text-left"
             >
-              <PromoArt promo={p} className="h-[88px] w-full shrink-0">
-                <span className="flex h-full flex-col items-start justify-center gap-1 px-3">
-                  <span className="text-[11px] leading-4 font-semibold text-white uppercase">
-                    {t("home.promo.off")}
-                  </span>
-                  <span className="promo-hook num px-2 text-[24px] leading-8 font-bold tracking-[-0.02em]">
-                    {promoValue(p, locale)}
-                  </span>
-                  {p.type === "PERCENT" && p.maxDiscount > 0n ? (
-                    <span className="text-[11px] leading-4 font-semibold text-white">
-                      {t("promoPage.ticketUpTo", { amount: formatMoney(p.maxDiscount, locale) })}
+              <span className="ticket-in flex min-w-0 flex-1 flex-col bg-carbon">
+                <PromoArt promo={p} covers={1} className="h-[132px] w-full shrink-0">
+                  <span className="promo-legible flex h-full w-[62%] flex-col items-start justify-between p-3">
+                    <span className="block">
+                      <span className="block text-[11px] leading-4 font-semibold uppercase">
+                        {t("home.promo.off")}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap">
+                        <span className="promo-hook num px-2 text-[22px] leading-8 font-bold tracking-[-0.02em]">
+                          {promoValue(p, locale)}
+                        </span>
+                        {p.type === "PERCENT" && p.maxDiscount > 0n ? (
+                          <span className="text-[11px] leading-4 font-semibold">
+                            {t("promoPage.ticketUpTo", {
+                              amount: formatMoney(p.maxDiscount, locale),
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
-                  ) : null}
-                </span>
-              </PromoArt>
-              <span aria-hidden="true" className="ticket-notch block" />
-              <span className="flex w-full flex-1 flex-col gap-2 px-3 pt-2.5 pb-3">
-                <span className="block truncate text-[13px] leading-[18px] font-medium">
-                  {promoNote(p, locale) ||
-                    (p.minSubtotal > 0n
-                      ? t("promoPage.minTx", { amount: formatMoney(p.minSubtotal, locale) })
-                      : p.scoped && p.games.length
-                        ? p.games.map((g) => g.name[lang]).join(", ")
-                        : t("home.promo.allGames"))}
-                </span>
-                <span className="mt-auto flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate border border-dashed border-volt bg-volt-tint px-2 font-mono text-[13px] leading-6 font-bold text-volt">
-                    {p.code}
+                    <span className="block w-full truncate text-[12.5px] leading-[18px] font-medium">
+                      {promoNote(p, locale) ||
+                        (p.minSubtotal > 0n
+                          ? t("promoPage.minTx", { amount: formatMoney(p.minSubtotal, locale) })
+                          : p.scoped && p.games.length
+                            ? p.games.map((g) => g.name[lang]).join(", ")
+                            : t("home.promo.allGames"))}
+                    </span>
+                    <span className="block max-w-full truncate border border-dashed border-volt bg-volt-tint px-2 font-mono text-[12.5px] leading-[22px] font-bold text-volt [text-shadow:none]">
+                      {p.code}
+                    </span>
                   </span>
-                  <span className="flex shrink-0 items-center text-[12px] font-semibold text-fog transition-colors group-hover:text-volt">
+                </PromoArt>
+                <span aria-hidden="true" className="ticket-tear block" />
+                <span className="flex w-full flex-1 items-center justify-between gap-3 px-3 py-2.5">
+                  <PromoStock promo={p} locale={locale} inline />
+                  <span className="ml-auto flex shrink-0 items-center gap-1 text-[12.5px] leading-[18px] font-semibold text-volt">
                     {t("home.promo.use")}
-                    <ChevronRight size={14} aria-hidden="true" />
+                    <ArrowRight
+                      size={14}
+                      aria-hidden="true"
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
                   </span>
                 </span>
-                <PromoStock promo={p} locale={locale} />
               </span>
             </button>
           ),

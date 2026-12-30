@@ -2,10 +2,20 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Panduan gambar CMS, tanda langkah, menu header
+
+- Tombol "i" pada unggahan gambar CMS berisi ukuran terbaik, tempat tampil, posisi objek, dan sketsa area aman; ukuran terbaik juga tertulis di bawah tombol pilih file. Bantuan beberapa field lain dilengkapi (D-066).
+- Langkah checkout memakai satu tanda centang: hijau = lengkap, ungu = sedang diisi, abu = belum.
+- Di HP ringkasan pesanan terbuka sendiri (sekali) bila semua isian terisi termasuk kode promo dan WhatsApp. Langkah wajib lengkap: tombol Beli menyala dengan keterangan "Semua sudah lengkap".
+- Kartu "Pakai poin" cukup satu angka; tanda minus pada potongan poin dikembalikan (salah paham feedback sebelumnya).
+- Menu bahasa dan tema: hover mengintip, klik pertama mengunci tetap terbuka, klik kedua menutup.
+- Bintang rating dan ulasan berwarna emas di semua halaman; angka item dan poin di halaman pesanan selesai sejajar.
+
 ## 2026-12-30 — Kartu promo bergambar
 
-- Kartu promo di beranda menjadi tiket mini: gambar, gradasi ungu, nilai merah, sisa stok (D-065).
+- Kartu promo di beranda berisi detail di kiri dan gambar 70% di kanan yang memudar ke warna kartu, nilai merah, sisa stok (D-065).
 - CMS promo: unggah/hapus gambar kartu dan pilihan "Tampilkan sisa stok" (default ya), "Tampilkan hitung mundur" (default tidak). Perlu migrasi `20261230090000_promo_card` dan `20261230100000_promo_countdown`.
+- Gambar banner beranda lebih terang (gelap hanya di sisi teks); garis segitiga lebih tipis.
 - Terlaris bulan ini tidak berjalan lagi: 4 game, 2 baris di HP.
 
 ## 2026-12-30 — Gambar nominal per game

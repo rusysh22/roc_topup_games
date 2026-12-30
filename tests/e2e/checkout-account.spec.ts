@@ -1,13 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signUpVerified, uniquePhone } from "./helpers/auth";
+import { closeAutoSummary, signUpVerified, uniquePhone } from "./helpers/auth";
 
 /**
  * Batch 04 — checkout untuk pengguna masuk (02 CHK-04/16): kontak dari profil, "ID tersimpan"
  * per game, "Simpan ID ini" tersimpan saat konfirmasi, tautan Top up dari Akun › ID game.
  * Tamu tidak berubah.
  */
+
+test.beforeEach(async ({ page }) => closeAutoSummary(page));
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
@@ -88,6 +90,7 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
   // Akun › ID game → Top up membawa ?id= → field langsung terisi.
   await page.goto("/id/account/game-ids");
   await page
+    .locator("main")
     .getByRole("link", { name: /Top up/ })
     .first()
     .click();

@@ -154,7 +154,7 @@ export function PromoForm({
             field="promoCode.image"
             name="image"
             currentUrl={imageUrl}
-            aspect="aspect-[5/2]"
+            aspect="aspect-video"
           />
           {imageUrl ? <Toggle field="promoCode.removeImage" name="removeImage" /> : null}
         </FormSection>

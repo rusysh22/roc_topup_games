@@ -105,7 +105,7 @@ const ko = {
       dialogTitle: "이 코드로 {value} 할인",
       copy: "복사",
       copied: "복사됨",
-      use: "사용",
+      use: "프로모션 사용",
       termsTitle: "이용 약관",
       chooseGame: "이 코드를 사용할 게임 선택",
       ctaOne: "지금 {game} 충전하기",

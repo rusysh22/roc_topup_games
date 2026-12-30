@@ -4,7 +4,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signInCms, signUpVerified } from "./helpers/auth";
+import { closeAutoSummary, signInCms, signUpVerified } from "./helpers/auth";
 
 /**
  * Batch 07 — Aset static/img, isi saldo, checkout Saldo Maple + poin, auto-refund,
@@ -13,6 +13,8 @@ import { signInCms, signUpVerified } from "./helpers/auth";
 
 const SCREENSHOT_DIR = path.resolve("design/screenshots");
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+test.beforeEach(async ({ page }) => closeAutoSummary(page));
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
@@ -68,6 +70,8 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     });
     expect(brokenCount).toBe(0);
     expect(imgErrors).toEqual([]);
+    // Salinan kartu berjalan dikeluarkan dari urutan fokus setelah halaman aktif (hydration).
+    await expect(page.locator('[data-marquee-copy] button:not([tabindex="-1"])')).toHaveCount(0);
     await checkA11yAndOverflow(page);
     await shot(page, "home-assets");
   });
@@ -116,6 +120,19 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
       timeout: 20_000,
     });
     await expect(page.getByTestId("order-points-earned")).toBeVisible();
+    // Angka item & poin harus sejajar walau tinggi gambarnya berbeda.
+    const [itemValue, pointValue] = await page
+      .locator("dl", { has: page.getByTestId("order-points-earned") })
+      .locator("dd")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.querySelector("span")!.getBoundingClientRect();
+          return { mid: r.top + r.height / 2, box: el.getBoundingClientRect().top };
+        }),
+      );
+    if (itemValue && pointValue && itemValue.box === pointValue.box) {
+      expect(Math.abs(itemValue.mid - pointValue.mid)).toBeLessThanOrEqual(1);
+    }
 
     // 3. Cek halaman Poin + Checkout ke-2 memakai "Pakai poin"
     await page.goto("/id/account/points");

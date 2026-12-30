@@ -8,7 +8,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
-import { PriceChip } from "@/components/ui/meta";
 import { PhoneField } from "@/components/ui/phone-field";
 import { TextField } from "@/components/ui/text-field";
 import { smartPhoneInput } from "@/lib/phone-input";
@@ -92,6 +91,16 @@ function newKey(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/** Lebar tempat ringkasan berupa bar + sheet (sama dengan `max-[960px]` di bawah). */
+function isCompactCheckout() {
+  return window.matchMedia("(max-width: 960px)").matches;
+}
+
+function isTyping() {
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement && !["radio", "checkbox", "button"].includes(el.type);
 }
 
 function scrollToStep(id: string) {
@@ -488,8 +497,15 @@ export function Checkout({
   if (!paymentDone) missing.push({ id: STEP.payment, label: t("checkout.steps.payment") });
   if (!contactDone) missing.push({ id: STEP.contact, label: t("checkout.steps.contact") });
   const ready = missing.length === 0;
+  /** Benar-benar semua terisi, termasuk yang opsional (kode promo & WhatsApp). */
+  const allFilled = ready && appliedPromo !== null && waNorm !== null;
   /** Langkah wajib pertama yang belum lengkap → disorot solid & tujuan gulir otomatis. */
   const nextStep = missing[0]?.id ?? null;
+  const stepLabels = {
+    done: t("checkout.stepDone"),
+    current: t("checkout.stepCurrent"),
+    todo: t("checkout.stepTodo"),
+  };
 
   const accountValues = product.fields.map((f) => validation.values[f.key]).filter(Boolean);
   const idText =
@@ -518,10 +534,14 @@ export function Checkout({
   // jeda singkat supaya tanda terpilih sempat terlihat, dan batal bila pembeli menggulir,
   // mengetuk, atau mengetik sendiri. Tidak memicu saat mengetik.
   const nextStepRef = useRef(nextStep);
+  const allFilledRef = useRef(allFilled);
   useEffect(() => {
     nextStepRef.current = nextStep;
+    allFilledRef.current = allFilled;
   });
   const cancelAdvance = useRef<() => void>(() => {});
+  /** Sheet ringkasan HP sudah pernah terbuka sendiri untuk form yang lengkap ini. */
+  const sheetShown = useRef(false);
   useEffect(() => () => cancelAdvance.current(), []);
   function scheduleAdvance(ms: number) {
     cancelAdvance.current();
@@ -532,6 +552,8 @@ export function Checkout({
     };
     const timer = window.setTimeout(() => {
       stop();
+      // HP & semua terisi: sheet ringkasan yang akan muncul, halaman tidak perlu digulir.
+      if (allFilledRef.current && !sheetShown.current && isCompactCheckout()) return;
       goToStep(nextStepRef.current ?? STEP.contact);
     }, ms);
     events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
@@ -561,6 +583,31 @@ export function Checkout({
   }, [accountSig, itemSig, methodSig, promoSig]);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  // HP: begitu semua terisi termasuk promo & WhatsApp, ringkasan terbuka sendiri — sekali saja,
+  // sampai form sempat tidak lengkap lagi. Saat masih mengetik ditunggu sampai berhenti, dan mengantre bila
+  // ada dialog lain yang terbuka.
+  useEffect(() => {
+    if (!allFilled) {
+      sheetShown.current = false;
+      return;
+    }
+    if (sheetShown.current || !isCompactCheckout()) return;
+    let timer = 0;
+    const tryOpen = () => {
+      if (sheetShown.current) return;
+      if (document.querySelector("dialog[open]")) {
+        timer = window.setTimeout(tryOpen, 600);
+        return;
+      }
+      sheetShown.current = true;
+      if (isTyping()) (document.activeElement as HTMLElement).blur();
+      setSheetOpen(true);
+    };
+    timer = window.setTimeout(tryOpen, isTyping() ? 1600 : 700);
+    return () => window.clearTimeout(timer);
+  }, [allFilled, accountKey, item?.code, methodObj?.code, wa, email]);
   const [agreed, setAgreed] = useState(false);
   const [submit, setSubmit] = useState<SubmitState>("idle");
   const [updatedTotal, setUpdatedTotal] = useState<bigint | null>(null);
@@ -584,6 +631,7 @@ export function Checkout({
       if (missing[0]) goToStep(missing[0].id);
       return;
     }
+    sheetShown.current = true;
     idemKey.current = newKey();
     setAgreed(true);
     setUpdatedTotal(null);
@@ -753,10 +801,9 @@ export function Checkout({
             n={1}
             title={t("checkout.steps.account")}
             done={accountDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.account}
             current={nextStep === STEP.account}
-            currentLabel={t("checkout.nextStep")}
           >
             {viewer && viewer.saved.length > 0 && product.fields.length > 0 ? (
               <SavedIdPicker
@@ -796,10 +843,9 @@ export function Checkout({
             n={2}
             title={t("checkout.steps.item")}
             done={itemDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.item}
             current={nextStep === STEP.item}
-            currentLabel={t("checkout.nextStep")}
           >
             <ItemGrid
               groups={product.groups}
@@ -847,10 +893,9 @@ export function Checkout({
             n={3}
             title={t("checkout.steps.payment")}
             done={paymentDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.payment}
             current={nextStep === STEP.payment}
-            currentLabel={t("checkout.nextStep")}
           >
             <PaymentGroups
               methods={methods}
@@ -895,16 +940,17 @@ export function Checkout({
                       {t("checkout.points.use")}
                     </span>
                     <span className="num block text-[12px] leading-4 text-gold">
-                      {t("checkout.points.available", {
-                        points: formatInteger(viewer.availablePoints ?? 0, locale),
-                      })}
+                      {/* Satu angka saja; "x dari y" hanya bila tidak semua poin bisa dipakai. */}
+                      {maxPts > 0 && maxPts < (viewer.availablePoints ?? 0)
+                        ? t("checkout.points.partial", {
+                            used: formatInteger(maxPts, locale),
+                            points: formatInteger(viewer.availablePoints ?? 0, locale),
+                          })
+                        : t("checkout.points.available", {
+                            points: formatInteger(viewer.availablePoints ?? 0, locale),
+                          })}
                     </span>
                   </span>
-                  {maxPts > 0 ? (
-                    <PriceChip size="sm" tone="gold" className="shrink-0">
-                      {formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}
-                    </PriceChip>
-                  ) : null}
                 </label>
               </div>
             ) : null}
@@ -915,7 +961,7 @@ export function Checkout({
             n={4}
             title={t("checkout.steps.promo")}
             done={appliedPromo !== null}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             aside={t("checkout.optional")}
           >
             {appliedPromo ? (
@@ -1036,10 +1082,9 @@ export function Checkout({
             n={5}
             title={t("checkout.steps.contact")}
             done={contactDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.contact}
             current={nextStep === STEP.contact}
-            currentLabel={t("checkout.nextStep")}
           >
             <ContactFields
               wa={wa}
@@ -1068,6 +1113,8 @@ export function Checkout({
 
       {item ? (
         <MobileBar
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
           total={total}
           originalTotal={originalTotal}
           ready={ready}
@@ -1164,7 +1211,7 @@ export function Checkout({
                 {
                   key: "points",
                   label: t("checkout.summary.pointsDiscount"),
-                  value: formatMoney(pointsDiscount, locale),
+                  value: `-${formatMoney(pointsDiscount, locale)}`,
                   icon: <Coins size={16} strokeWidth={1.75} />,
                   tone: "gold" as const,
                   positive: true,

@@ -108,7 +108,7 @@ const id = {
       dialogTitle: "Hemat {value} dengan kode ini",
       copy: "Salin",
       copied: "Tersalin",
-      use: "Pakai",
+      use: "Pakai promo",
       termsTitle: "Syarat & ketentuan",
       chooseGame: "Pilih game untuk pakai kode ini",
       ctaOne: "Top up {game} sekarang",

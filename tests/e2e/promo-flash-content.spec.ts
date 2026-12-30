@@ -4,7 +4,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signInCms } from "./helpers/auth";
+import { closeAutoSummary, signInCms } from "./helpers/auth";
 
 /**
  * Batch 08 — Instant Search, Games directory, Konten statis & FAQ, Promo & Flash Sale Wizard.
@@ -12,6 +12,8 @@ import { signInCms } from "./helpers/auth";
 
 const SCREENSHOT_DIR = path.resolve("design/screenshots");
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+test.beforeEach(async ({ page }) => closeAutoSummary(page));
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");

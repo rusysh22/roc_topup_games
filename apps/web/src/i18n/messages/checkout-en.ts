@@ -14,7 +14,8 @@ const checkoutEn = {
     secure: "Secure payment",
     refund: "Refund if it fails",
   },
-  nextStep: "Next step",
+  stepCurrent: "In progress",
+  stepTodo: "Not done yet",
   stepDone: "Done",
   optional: "Optional",
   steps: {
@@ -100,6 +101,7 @@ const checkoutEn = {
   points: {
     use: "Use points for a discount",
     available: "{points} points available",
+    partial: "{used} of {points} points can be used",
   },
   promo: {
     label: "Promo code",
@@ -139,6 +141,7 @@ const checkoutEn = {
     emailError: "Enter a valid email",
   },
   summary: {
+    readyNote: "All set. You can buy now.",
     youSave: "You save {amount}",
     originalPrice: "Original price",
     title: "Order summary",

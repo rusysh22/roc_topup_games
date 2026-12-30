@@ -65,7 +65,7 @@ export default async function ReviewsListPage({
           field: "review.rating",
           cell: (r) => (
             <span className="inline-flex items-center gap-1 font-semibold">
-              <Star size={14} className="fill-volt text-volt" aria-hidden="true" />
+              <Star size={14} className="fill-gold text-gold" aria-hidden="true" />
               {r.rating}/5
             </span>
           ),

@@ -148,7 +148,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          aria-label={t("header.searchToggle")}
           aria-haspopup="dialog"
           aria-expanded={searchOpen}
           data-testid="search-trigger"
@@ -160,7 +159,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             className="shrink-0 text-fog transition-colors group-hover:text-volt"
             aria-hidden="true"
           />
-          <span className="min-w-0 flex-1 truncate text-ash">{placeholder}</span>
+          {/* Contoh kata kunci berganti terus, jadi pembaca layar memakai label tetap. */}
+          <span className="sr-only">{t("header.searchToggle")}</span>
+          <span aria-hidden="true" className="min-w-0 flex-1 truncate text-fog">
+            {placeholder}
+          </span>
           <kbd className="shrink-0 border border-steel px-1.5 font-mono text-[11px] leading-5 text-fog max-[900px]:hidden">
             Ctrl K
           </kbd>

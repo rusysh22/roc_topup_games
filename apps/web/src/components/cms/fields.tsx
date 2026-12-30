@@ -5,10 +5,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { createTranslator } from "@/i18n";
 import { fieldHelp, fieldLabel, type FieldKey } from "@/i18n/fields";
+import { IMAGE_GUIDES } from "@/i18n/image-guide";
 import { cx } from "@/lib/cx";
 
 import { Combobox, type ComboOption } from "./combobox";
 import { errorText, useFormCtx } from "./form-page";
+import { ImageGuidePanel } from "./image-guide";
 
 /**
  * Field CMS — 09 §2.5. Setiap field lewat `FormField` dengan kunci `fields.ts`:
@@ -38,6 +40,7 @@ export function FormField({
   const label = fieldLabel(field, locale);
   const helpId = `${htmlFor}-help`;
   const errId = `${htmlFor}-err`;
+  const guide = IMAGE_GUIDES[field];
   return (
     <div className={cx("min-w-0", wide && "col-span-full")}>
       <div className="mb-1.5 flex items-center gap-1.5">
@@ -62,15 +65,16 @@ export function FormField({
         {extra ? <span className="ml-auto">{extra}</span> : null}
       </div>
       {helpOpen ? (
-        <p
+        <div
           id={helpId}
           className="mb-2 border-l-2 border-steel bg-graphite px-3 py-2 text-[12px] leading-5 text-fog"
         >
           {fieldHelp(field, locale)}
+          {guide ? <ImageGuidePanel guide={guide} locale={locale} /> : null}
           <span className="mt-0.5 block text-ash">
             {t("cms.form.technicalName", { name: field })}
           </span>
-        </p>
+        </div>
       ) : null}
       {children}
       {error ? (
@@ -540,6 +544,7 @@ export function ImageInput({
   const [preview, setPreview] = useState<string | undefined>(undefined);
   const [tooBig, setTooBig] = useState(false);
   const shown = preview ?? currentUrl;
+  const guide = IMAGE_GUIDES[field];
 
   useEffect(
     () => () => {
@@ -559,7 +564,11 @@ export function ImageInput({
         >
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / media CMS
-            <img src={shown} alt={t("cms.form.currentImage")} className="size-full object-cover" />
+            <img
+              src={shown}
+              alt={t("cms.form.currentImage")}
+              className={cx("size-full", guide?.uncropped ? "object-contain" : "object-cover")}
+            />
           ) : (
             <span className="px-2 text-center text-[12px] text-ash">{t("cms.form.noImage")}</span>
           )}
@@ -578,7 +587,18 @@ export function ImageInput({
             }}
             className="block w-full text-[13px] text-fog file:mr-3 file:h-9 file:cursor-pointer file:border file:border-steel file:bg-transparent file:px-3 file:font-semibold file:text-bone hover:file:border-bone"
           />
-          <p className="mt-1.5 text-[12px] text-fog">{t("cms.form.uploadHint")}</p>
+          <p className="mt-1.5 text-[12px] text-fog">
+            {guide ? (
+              <span className="block font-semibold text-bone">
+                {t("cms.imageGuide.bestSize", {
+                  width: guide.width,
+                  height: guide.height,
+                  ratio: guide.ratio,
+                })}
+              </span>
+            ) : null}
+            {t("cms.form.uploadHint")}
+          </p>
         </div>
       </div>
     </FormField>

@@ -113,6 +113,36 @@ test.describe("tema (D-039)", () => {
   });
 });
 
+test("menu tema: hover mengintip, klik pertama mengunci, klik kedua menutup", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1440) <= 600, "menu ringkas hanya di desktop");
+  await page.goto("/id");
+  const theme = page.getByTestId("theme-menu");
+  const button = theme.getByRole("button").first();
+  const menu = theme.getByRole("menu");
+
+  await button.hover();
+  await expect(menu).toBeVisible();
+  await page.mouse.move(400, 600);
+  await expect(menu).toBeHidden();
+
+  // Klik saat menu sudah muncul karena hover: tetap terbuka, juga setelah kursor pergi.
+  await button.hover();
+  await expect(menu).toBeVisible();
+  await button.click();
+  await page.mouse.move(400, 600);
+  await page.waitForTimeout(400);
+  await expect(menu).toBeVisible();
+
+  // Membuka menu bahasa menutup menu tema.
+  await page.getByTestId("language-menu").getByRole("button").first().hover();
+  await expect(menu).toBeHidden();
+
+  await button.click();
+  await expect(menu).toBeVisible();
+  await button.click();
+  await expect(menu).toBeHidden();
+});
+
 test("halaman tidak dikenal memberi 404", async ({ page }) => {
   const res = await page.goto("/id/halaman-tidak-ada");
   expect(res?.status()).toBe(404);

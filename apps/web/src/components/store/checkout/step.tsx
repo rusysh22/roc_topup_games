@@ -5,21 +5,22 @@ import { type ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 
+export type StepState = "done" | "current" | "todo";
+
 /**
  * Satu langkah checkout — mockup `.step`. Saat lengkap garis kiri volt mengisi dari atas ke
- * bawah (C2, 220ms ease-snap); nomor 28px jadi kotak volt; ikon centang + "Lengkap" muncul scale 0.6→1.
- * `aside` = teks kanan pengganti tanda lengkap (mis. "Opsional" pada promo).
+ * bawah (C2, 220ms ease-snap); nomor 28px jadi kotak volt; tanda centang hijau muncul scale 0.6→1.
+ * `aside` = teks kecil di kiri tanda centang (mis. "Opsional" pada promo).
  */
 export function Step({
   id,
   n,
   title,
   done,
-  doneLabel,
+  stateLabels,
   aside,
   highlight = false,
   current = false,
-  currentLabel,
   notice,
   children,
 }: {
@@ -27,19 +28,19 @@ export function Step({
   n: number;
   title: string;
   done: boolean;
-  doneLabel: string;
+  /** Arti tanda centang untuk pembaca layar & tooltip. */
+  stateLabels: Record<StepState, string>;
   aside?: ReactNode;
   /** Kedip sekali saat dituju dari daftar "Lengkapi dulu" (C13). */
   highlight?: boolean;
   /** Langkah berikutnya yang harus dilengkapi: latar solid + garis & nomor volt (feedback Maple). */
   current?: boolean;
-  /** Label kecil "Langkah berikutnya" di sisi kanan judul saat `current`. */
-  currentLabel?: string;
   /** Tanda berhasil + hitung mundur sebelum gulir ke langkah berikutnya (R8). */
   notice?: ReactNode;
   children: ReactNode;
 }) {
   const headingId = `${id}-title`;
+  const state: StepState = done ? "done" : current ? "current" : "todo";
   return (
     <section
       id={id}
@@ -80,23 +81,24 @@ export function Step({
         >
           {title}
         </h2>
-        {current && !done && currentLabel ? (
-          <span className="ml-auto bg-volt px-2 py-0.5 text-[12px] leading-5 font-semibold text-volt-ink">
-            {currentLabel}
-          </span>
-        ) : aside ? (
-          <span className="ml-auto text-[13px] leading-5 text-fog">{aside}</span>
-        ) : done ? (
-          // Feedback R9: cukup centang hijau, teks "Selesai" hanya untuk pembaca layar.
+        {/* Satu tanda di semua langkah: hijau = lengkap, ungu = sedang dikerjakan, abu = belum. */}
+        <span className="ml-auto flex flex-none items-center gap-2.5">
+          {aside ? <span className="text-[13px] leading-5 text-fog">{aside}</span> : null}
           <span
-            data-testid="step-done"
-            className="ml-auto grid size-7 place-items-center bg-success text-void animate-[pop-in_var(--dur-base)_var(--ease-snap)]"
-            title={doneLabel}
+            data-testid={`step-${state}`}
+            title={stateLabels[state]}
+            className={cx(
+              "grid size-7 place-items-center transition-colors duration-[220ms]",
+              state === "done" &&
+                "bg-success text-void animate-[pop-in_var(--dur-base)_var(--ease-snap)]",
+              state === "current" && "bg-volt text-volt-ink",
+              state === "todo" && "bg-steel text-ash",
+            )}
           >
             <Check size={17} strokeWidth={3} aria-hidden="true" />
-            <span className="sr-only">{doneLabel}</span>
+            <span className="sr-only">{stateLabels[state]}</span>
           </span>
-        ) : null}
+        </span>
       </div>
       {children}
       {notice}

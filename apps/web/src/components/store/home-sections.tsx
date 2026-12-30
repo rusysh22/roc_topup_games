@@ -280,7 +280,12 @@ export function TrustBar({ data, locale }: { data: TrustData | null; locale: Loc
             <b className={`${big} flex items-center gap-1.5`}>
               {formatScaled(data.ratingX10, 1, locale)}
               <span className="text-fog">/ 5</span>
-              <Star size={18} strokeWidth={1.5} className="text-fog" aria-hidden="true" />
+              <Star
+                size={18}
+                strokeWidth={1.5}
+                className="fill-gold text-gold"
+                aria-hidden="true"
+              />
             </b>
             <span className={caption}>
               {t("home.trustRating", { count: formatInteger(data.reviews, locale) })}

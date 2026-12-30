@@ -4,7 +4,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signInCms, signUpVerified } from "./helpers/auth";
+import { closeAutoSummary, signInCms, signUpVerified } from "./helpers/auth";
 
 /**
  * Batch 09 — Lacak pesanan (/track), Notifikasi multi-kanal & CMS uji kirim,
@@ -37,6 +37,7 @@ async function shot(page: Page, name: string) {
 }
 
 test.beforeEach(async ({ page }, info) => {
+  await closeAutoSummary(page);
   const n = (info.workerIndex * 71 + info.repeatEachIndex * 19 + Date.now()) % 250;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.9.${n}.${(info.retry + 1) * 7}` });
 });

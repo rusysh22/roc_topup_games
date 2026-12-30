@@ -62,7 +62,7 @@ export function ReviewForm({
               <Star
                 key={star}
                 size={15}
-                className={star <= values.rating ? "fill-volt text-volt" : "text-steel"}
+                className={star <= values.rating ? "fill-gold text-gold" : "text-steel"}
                 aria-hidden="true"
               />
             ))}

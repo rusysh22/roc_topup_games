@@ -166,6 +166,16 @@ const cmsId = {
     done: "{count} data diperbarui.",
     none: "Pilih minimal satu baris.",
   },
+  imageGuide: {
+    size: "Ukuran terbaik",
+    sizeValue: "{width} × {height} px (rasio {ratio})",
+    bestSize: "Terbaik {width} × {height} px ({ratio})",
+    shown: "Tampil di",
+    position: "Posisi",
+    tips: "Saran",
+    subjectArea: "Objek utama",
+    coveredArea: "Hindari, tertutup tulisan",
+  },
   form: {
     edit: "Edit",
     save: "Simpan",

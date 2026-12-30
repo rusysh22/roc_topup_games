@@ -538,48 +538,72 @@ body {
 }
 
 /* Kartu kode promo bergaya tiket (feedback R12). */
-/* Gradasi merek di atas gambar promo (D-065): pekat di sisi teks, tipis di sisi gambar. */
+/* Gambar promo (D-065 rev.): konten 30% di warna kartu, gambar 70% memudar dari kiri (hitam di
+   mode gelap, putih di mode terang) dengan sentuhan ungu merek di ujung kanan. */
 .promo-ticket-shade {
   background: linear-gradient(
-    100deg,
-    #4a2f8c 8%,
-    color-mix(in srgb, var(--cta-to) 88%, transparent) 42%,
-    color-mix(in srgb, var(--cta-from) 22%, transparent)
+    90deg,
+    var(--carbon) 30%,
+    color-mix(in srgb, var(--carbon) 80%, transparent) 44%,
+    color-mix(in srgb, var(--carbon) 30%, transparent) 60%,
+    color-mix(in srgb, var(--cta-to) 12%, transparent) 74%,
+    color-mix(in srgb, var(--cta-to) 32%, transparent)
   );
+}
+/* Teks yang melewati batas 30% tetap terbaca di atas gambar apa pun. */
+.promo-legible {
+  text-shadow:
+    0 0 3px var(--carbon),
+    0 0 6px var(--carbon),
+    0 0 10px var(--carbon);
 }
 /* Nilai promo: blok merah, teks putih (kontras 4,8:1), sama di mode gelap dan terang. */
 .promo-hook {
   background: #d92d20;
   color: #ffffff;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+  text-shadow: none;
 }
 .promo-ticket-empty {
   background:
     radial-gradient(90% 120% at 100% 0%, var(--volt) 0%, transparent 60%),
     radial-gradient(80% 100% at 0% 100%, var(--pink-tint), transparent 70%), var(--volt-tint);
 }
-.ticket-notch {
-  position: relative;
-  height: 0;
-  border-top: 2px dashed var(--steel);
+/* Tiket promo: takik V benar-benar memotong tepi kiri & kanan (bukan bentuk yang ditempel), tepat
+   di garis sobekan. Bingkai = lapisan luar 1px dengan potongan yang sama. Seni tiket 132px. */
+.ticket,
+.ticket-in {
+  --y: 134px;
+  --d: 8px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(var(--y) - var(--d)),
+    calc(100% - var(--d)) var(--y),
+    100% calc(var(--y) + var(--d)),
+    100% 100%,
+    0 100%,
+    0 calc(var(--y) + var(--d)),
+    var(--d) var(--y),
+    0 calc(var(--y) - var(--d))
+  );
+}
+.ticket {
+  padding: 1px;
+  background: var(--steel);
+  transition: background-color 140ms;
+}
+.ticket:hover,
+.ticket:focus-visible {
+  background: var(--volt);
+}
+.ticket-in {
+  --y: 133px;
+  --d: 8.4px;
+}
+.ticket-tear {
+  height: 2px;
   margin: 0 14px;
-}
-.ticket-notch::before,
-.ticket-notch::after {
-  content: "";
-  position: absolute;
-  top: -8px;
-  width: 14px;
-  height: 14px;
-  background: var(--void);
-  border: 1px solid var(--steel);
-  transform: rotate(45deg);
-}
-.ticket-notch::before {
-  left: -22px;
-}
-.ticket-notch::after {
-  right: -22px;
+  border-top: 2px dashed var(--steel);
 }
 
 /* Sampul halaman game (feedback R11): art game memudar ke warna latar tema (terang/gelap). */
@@ -699,11 +723,27 @@ body {
   clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, 0 100%);
 }
 
+/* Banner beranda: gelap hanya di sisi teks, sisi kanan memakai warna asli gambar. */
+.hero-shade {
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.72),
+    rgb(0 0 0 / 0.52) 38%,
+    rgb(0 0 0 / 0.12) 68%,
+    transparent
+  );
+}
+@media (max-width: 600px) {
+  .hero-shade {
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.15));
+  }
+}
+
 /* ---------- tekstur segitiga tipis di atas sampul & banner (D-063) ----------
    Segitiga sama sisi 40px. Garis dari mask SVG, warnanya `--bone` agar ikut tema. */
 .grid-texture {
-  --tri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28' fill='none' stroke='%23000'%3E%3Cpath d='M0 0 40 69.28M40 0 0 69.28M0 .5H40M0 35.14H40'/%3E%3C/svg%3E");
-  background-color: color-mix(in srgb, var(--bone) 9%, transparent);
+  --tri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28' fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 0 40 69.28M40 0 0 69.28M0 .5H40M0 35.14H40'/%3E%3C/svg%3E");
+  background-color: color-mix(in srgb, var(--bone) 5%, transparent);
   mask: var(--tri) 0 0 / 40px 69.28px;
 }
 
@@ -877,9 +917,11 @@ body {
 }
 
 /* ---------- Isyarat "Beli sekarang" (feedback klien): semua langkah lengkap ---------- */
+/* Dipasang pada PEMBUNGKUS tombol: clip-path tombol memotong outline/bayangan miliknya sendiri. */
 .buy-cue {
   outline: 2px solid var(--volt);
   outline-offset: 3px;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--volt) 65%, transparent));
   animation: buy-cue 1.4s var(--ease-out) infinite;
 }
 @keyframes buy-cue {
@@ -887,10 +929,12 @@ body {
   100% {
     outline-offset: 3px;
     outline-color: var(--volt);
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--volt) 75%, transparent));
   }
   50% {
-    outline-offset: 6px;
+    outline-offset: 7px;
     outline-color: transparent;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--volt) 30%, transparent));
   }
 }
 @media (prefers-reduced-motion: reduce) {

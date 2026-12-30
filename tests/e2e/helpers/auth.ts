@@ -202,3 +202,14 @@ export async function signInCms(page: Page, name: CmsSeedUser): Promise<void> {
     (await page.context().cookies()).filter((c) => c.name.startsWith("rd.")),
   );
 }
+
+/**
+ * HP: ringkasan terbuka sendiri saat semua isian checkout terisi dan menutupi halaman. Tes yang tidak
+ * menguji perilaku itu menutupnya otomatis (Esc) agar tetap bisa mengisi form / memakai bar.
+ */
+export async function closeAutoSummary(page: Page): Promise<void> {
+  const sheet = page.locator('dialog[open]:has([data-testid="buy"])');
+  await page.addLocatorHandler(sheet, async () => {
+    await page.keyboard.press("Escape");
+  });
+}

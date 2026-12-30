@@ -110,15 +110,15 @@ export const FIELDS = {
   ),
   "game.terms": f(
     "Syarat & ketentuan",
-    "Tab S&K di halaman produk.",
+    "Tab S&K di halaman produk. Tulis aturan refund dan hal yang wajib diketahui pembeli. Enter = baris baru.",
     "Terms & conditions",
-    "Terms tab on the product page.",
+    "Terms tab on the product page. Cover the refund rules and what buyers must know. Press Enter for a new line.",
   ),
   "game.howTo": f(
     "Cara top up",
-    "Langkah singkat untuk pembeli.",
+    "Langkah singkat untuk pembeli di halaman produk. Tulis satu langkah per baris.",
     "How to top up",
-    "Short steps for buyers.",
+    "Short steps for buyers on the product page. Write one step per line.",
   ),
   "game.status": f(
     "Status",
@@ -132,8 +132,8 @@ export const FIELDS = {
     "Order",
     "Used in the CMS and Best sellers. Store game lists are alphabetical.",
   ),
-  "game.cover": f("Sampul", "Rasio 3:4, mis. 600×800 px.", "Cover", "3:4 ratio, e.g. 600×800 px."),
-  "game.icon": f("Ikon", "Persegi, mis. 256×256 px.", "Icon", "Square, e.g. 256×256 px."),
+  "game.cover": f("Sampul", "Gambar utama game.", "Cover", "The game's main picture."),
+  "game.icon": f("Ikon", "Logo kecil game.", "Icon", "The game's small logo."),
   "game.skuCount": f(
     "Jumlah SKU",
     "SKU yang terdaftar untuk game ini.",
@@ -304,8 +304,18 @@ export const FIELDS = {
     "Key",
     "Data name in the system, e.g. userId.",
   ),
-  "accountField.label": f("Label", "Label yang dilihat pembeli.", "Label", "Label the buyer sees."),
-  "accountField.type": f("Tipe", "Teks, angka, atau pilihan.", "Type", "Text, number, or choice."),
+  "accountField.label": f(
+    "Label",
+    "Label yang dilihat pembeli di checkout, mis. User ID.",
+    "Label",
+    "Label the buyer sees at checkout, e.g. User ID.",
+  ),
+  "accountField.type": f(
+    "Tipe",
+    "Teks = huruf dan angka. Angka = hanya angka. Pilihan = daftar yang Anda isi di Opsi.",
+    "Type",
+    "Text = letters and digits. Number = digits only. Choice = the list you enter in Options.",
+  ),
   "accountField.regex": f(
     "Pola validasi",
     "Opsional. Contoh: ^\\d{6,12}$ untuk 6–12 digit.",
@@ -314,9 +324,9 @@ export const FIELDS = {
   ),
   "accountField.placeholder": f(
     "Contoh isian",
-    "Teks samar di dalam field.",
+    "Contoh samar di dalam kolom, mis. 123456789. Hilang saat pembeli mengetik.",
     "Placeholder",
-    "Faint text inside the field.",
+    "Faint example inside the input, e.g. 123456789. It disappears once the buyer types.",
   ),
   "accountField.options": f(
     "Opsi",
@@ -328,9 +338,9 @@ export const FIELDS = {
   // Banner
   "banner.tag": f(
     "Label kecil",
-    "Label peach di atas judul, mis. Promo minggu ini.",
+    "Label kecil berwarna di atas judul, mis. Promo minggu ini.",
     "Small label",
-    "Peach label above the title, e.g. This week's deal.",
+    "Small coloured label above the title, e.g. This week's promo.",
   ),
   "banner.title": f(
     "Judul (sebelum aksen)",
@@ -350,7 +360,12 @@ export const FIELDS = {
     "Title (after accent)",
     "Title part after the accent word.",
   ),
-  "banner.cta": f("Teks tombol", "Mis. Top up sekarang.", "Button text", "E.g. Top up now."),
+  "banner.cta": f(
+    "Teks tombol",
+    "Tulisan di tombol banner, mis. Top up sekarang. Buat singkat, 2–3 kata.",
+    "Button text",
+    "Text on the banner button, e.g. Top up now. Keep it short, 2–3 words.",
+  ),
   "banner.href": f(
     "Tujuan tombol",
     "Path di toko tanpa bahasa, mis. /topup/arena-legends.",
@@ -359,9 +374,9 @@ export const FIELDS = {
   ),
   "banner.big": f(
     "Angka besar",
-    "Maks 8 karakter, mis. -20% atau 2×.",
+    "Tampil samar di kanan bawah banner. Maks 8 karakter, mis. -20% atau 2×. Kosongkan bila gambar sudah ramai.",
     "Large figure",
-    "Up to 8 characters, e.g. -20% or 2×.",
+    "Shown faintly at the bottom right of the banner. Up to 8 characters, e.g. -20% or 2×. Leave empty if the image is already busy.",
   ),
   "banner.status": f(
     "Status",
@@ -389,9 +404,9 @@ export const FIELDS = {
   ),
   "banner.image": f(
     "Gambar latar",
-    "Rasio 16:6, mis. 1600×600 px.",
+    "Latar banner. Tanpa gambar, banner memakai pola polos.",
     "Background image",
-    "16:6 ratio, e.g. 1600×600 px.",
+    "Banner background. Without an image the banner uses a plain pattern.",
   ),
 
   // Pengguna CMS
@@ -682,15 +697,15 @@ export const FIELDS = {
   ),
   "promoCode.description": f(
     "Deskripsi",
-    "Ditampilkan ke pembeli saat promo aktif.",
+    "Satu kalimat di kartu promo. Tidak perlu mengulang nilai diskon atau minimal belanja karena sudah tampil sendiri.",
     "Description",
-    "Shown to buyers when promo applies.",
+    "One sentence on the promo card. No need to repeat the discount or minimum spend; those are shown automatically.",
   ),
   "promoCode.type": f(
     "Tipe diskon",
-    "Persentase atau nominal tetap.",
+    "Persentase = potongan mengikuti harga, mis. 10%. Nominal tetap = potongan Rupiah yang sama, mis. Rp5.000.",
     "Discount type",
-    "Percentage or flat Rupiah amount.",
+    "Percentage = the discount follows the price, e.g. 10%. Flat = the same Rupiah amount every time, e.g. Rp5,000.",
   ),
   "promoCode.value": f(
     "Nilai diskon",
@@ -749,9 +764,9 @@ export const FIELDS = {
   ),
   "promoCode.image": f(
     "Gambar",
-    "Rasio 5:2, mis. 1200×480 px. Taruh objek utama di sisi kanan karena teks ada di kiri.",
+    "Gambar yang menarik perhatian di kartu promo.",
     "Image",
-    "5:2 ratio, e.g. 1200×480 px. Keep the main subject on the right; text sits on the left.",
+    "The eye-catching picture on the promo card.",
   ),
   "promoCode.removeImage": f(
     "Hapus gambar",
@@ -777,7 +792,12 @@ export const FIELDS = {
     "Stack with flash sale",
     "Allow combining with flash sale prices.",
   ),
-  "promoCode.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
+  "promoCode.active": f(
+    "Status",
+    "Nonaktif = kode langsung ditolak di checkout dan kartunya hilang dari toko.",
+    "Status",
+    "Inactive = the code is rejected at checkout and its card disappears from the store.",
+  ),
   "promoCode.scopeGames": f(
     "Batas game",
     "Pilih game tertentu atau kosongkan untuk semua.",
@@ -834,15 +854,30 @@ export const FIELDS = {
     "Sold",
     "Units sold or reserved so far.",
   ),
-  "flashSale.startsAt": f("Mulai", "Waktu mulai (WIB).", "Starts at", "Start timestamp (WIB)."),
-  "flashSale.endsAt": f("Berakhir", "Waktu berakhir (WIB).", "Ends at", "End timestamp (WIB)."),
+  "flashSale.startsAt": f(
+    "Mulai",
+    "Waktu harga flash mulai berlaku (WIB).",
+    "Starts at",
+    "When the flash price starts (WIB).",
+  ),
+  "flashSale.endsAt": f(
+    "Berakhir",
+    "Waktu harga kembali normal (WIB). Hitung mundur di toko mengikuti waktu ini.",
+    "Ends at",
+    "When prices return to normal (WIB). The store countdown follows this time.",
+  ),
   "flashSale.allowPromo": f(
     "Boleh gabung kode promo",
     "Izinkan kode promo yang mendukung flash sale.",
     "Allow promo code",
     "Allow promo codes that stack with flash sale.",
   ),
-  "flashSale.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
+  "flashSale.active": f(
+    "Status",
+    "Nonaktif = harga kembali normal walau jadwal belum selesai.",
+    "Status",
+    "Inactive = prices return to normal even if the schedule has not ended.",
+  ),
 
   // Pengumuman (Batch 08)
   "announcement.text": f(
@@ -853,9 +888,9 @@ export const FIELDS = {
   ),
   "announcement.href": f(
     "Tautan tujuan",
-    "Opsional, mis. /promo.",
+    "Halaman yang dibuka saat pengumuman diklik, mis. /promo. Kosongkan bila tidak perlu tautan.",
     "Target link",
-    "Optional path, e.g. /promo.",
+    "Page opened when the announcement is clicked, e.g. /promo. Leave empty for no link.",
   ),
   "announcement.tone": f(
     "Warna aksen",
@@ -870,8 +905,18 @@ export const FIELDS = {
     "Lower numbers show first.",
   ),
   "announcement.active": f("Status", "Aktif atau nonaktif.", "Status", "Active or inactive."),
-  "announcement.startsAt": f("Mulai", "Opsional.", "Starts at", "Optional start time."),
-  "announcement.endsAt": f("Berakhir", "Opsional.", "Ends at", "Optional end time."),
+  "announcement.startsAt": f(
+    "Mulai",
+    "Waktu mulai tampil (WIB). Kosongkan untuk tampil segera.",
+    "Starts at",
+    "When it starts showing (WIB). Leave empty to show right away.",
+  ),
+  "announcement.endsAt": f(
+    "Berakhir",
+    "Waktu berhenti tampil (WIB). Kosongkan untuk tanpa batas.",
+    "Ends at",
+    "When it stops showing (WIB). Leave empty for no end.",
+  ),
 
   // Halaman statis & FAQ (Batch 08)
   "cmsPage.slug": f(
@@ -904,7 +949,12 @@ export const FIELDS = {
     "Status",
     "Active = published in store.",
   ),
-  "cmsPage.sortOrder": f("Urutan", "Urutan tampilan.", "Sort order", "Display order."),
+  "cmsPage.sortOrder": f(
+    "Urutan",
+    "Angka kecil tampil lebih dulu.",
+    "Sort order",
+    "Smaller numbers appear first.",
+  ),
 
   "faq.category": f(
     "Topik",
@@ -1044,9 +1094,9 @@ export const FIELDS = {
   ),
   "icon.image": f(
     "PNG ikon (opsional)",
-    "Persegi, minimal 128 px. PNG/JPG/WebP, maks 2 MB.",
+    "Mengganti ikon bawaan. Kosongkan bila ikon bawaan sudah cocok.",
     "Icon PNG (optional)",
-    "Square, at least 128 px. PNG/JPG/WebP, max 2 MB.",
+    "Replaces the built-in icon. Leave empty if the built-in icon fits.",
   ),
   "sku.tag": f(
     "Tag kartu",
@@ -1082,9 +1132,9 @@ export const FIELDS = {
   ),
   "notice.image": f(
     "Gambar (opsional)",
-    "Mis. tangkapan layar cara cek ID. PNG/JPG/WebP, maks 2 MB.",
+    "Gambar penjelas, mis. tangkapan layar cara cek ID.",
     "Image (optional)",
-    "E.g. a screenshot showing how to find the ID. PNG/JPG/WebP, max 2 MB.",
+    "An explanatory picture, e.g. a screenshot showing how to find the ID.",
   ),
 
   // Artikel (Batch 12B)
@@ -1124,12 +1174,7 @@ export const FIELDS = {
     "Published",
     "Publish time (WIB). Leave empty to publish now; a future time schedules it.",
   ),
-  "article.image": f(
-    "Gambar",
-    "Rasio 16:9, PNG/JPG/WebP. Tanpa gambar, kartu memakai bidang polos.",
-    "Image",
-    "16:9 ratio, PNG/JPG/WebP. Without an image the card uses a plain panel.",
-  ),
+  "article.image": f("Gambar", "Gambar utama artikel.", "Image", "The article's main picture."),
   "article.excerpt": f(
     "Ringkasan",
     "Satu-dua kalimat di bawah judul.",

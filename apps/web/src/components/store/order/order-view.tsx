@@ -662,7 +662,7 @@ export function OrderView({
                             <dt className="text-[12px] leading-4 text-fog">
                               {t("order.success.itemLabel")}
                             </dt>
-                            <dd className="num flex items-center gap-2.5 text-[22px] leading-7 font-bold text-success">
+                            <dd className="num flex h-10 items-center gap-2.5 text-[22px] leading-7 font-bold text-success">
                               <ItemIcon spec={order.itemIcon} qty={totalDelivered} size={40} />
                               <span>
                                 +<CountUpInt value={totalDelivered} />
@@ -678,9 +678,9 @@ export function OrderView({
                             <dt className="text-[12px] leading-4 text-fog">
                               {t("order.success.pointsLabel")}
                             </dt>
-                            <dd className="num flex items-center gap-2 text-[22px] leading-7 font-bold text-gold">
-                              <Coins size={20} aria-hidden="true" />+
-                              {formatInteger(order.pointsEarned, locale)}
+                            <dd className="num flex h-10 items-center gap-2 text-[22px] leading-7 font-bold text-gold">
+                              <Coins size={24} aria-hidden="true" />
+                              <span>+{formatInteger(order.pointsEarned, locale)}</span>
                             </dd>
                           </div>
                         ) : null}
@@ -766,7 +766,7 @@ export function OrderView({
                         key={star}
                         size={16}
                         className={
-                          star <= order.review!.rating ? "fill-volt text-volt" : "text-steel"
+                          star <= order.review!.rating ? "fill-gold text-gold" : "text-steel"
                         }
                         aria-hidden="true"
                       />
@@ -1048,7 +1048,7 @@ export function OrderView({
                 <div className="flex justify-between gap-4 py-1">
                   <dt className="text-fog">{t("order.details.pointsDiscount")}</dt>
                   <dd className="num font-medium text-gold">
-                    {formatMoney(pointsDiscBig, locale)}
+                    -{formatMoney(pointsDiscBig, locale)}
                   </dd>
                 </div>
               ) : null}
@@ -1133,7 +1133,7 @@ function OrderReviewBox({
           >
             <Star
               size={16}
-              className={star <= rating ? "fill-volt text-volt" : "text-fog"}
+              className={star <= rating ? "fill-gold text-gold" : "text-fog"}
               aria-hidden="true"
             />
           </button>
