@@ -43,7 +43,10 @@ export function PayLogo({
       {logoUrl ? (
         <PayLogoImage key={logoUrl} src={logoUrl} name={name} />
       ) : (
-        <span aria-label={name} className="font-bold tracking-[0.04em] whitespace-nowrap text-bone">
+        <span
+          aria-label={name}
+          className="leading-none font-bold tracking-[0.04em] whitespace-nowrap text-bone"
+        >
           {logoText(name)}
         </span>
       )}

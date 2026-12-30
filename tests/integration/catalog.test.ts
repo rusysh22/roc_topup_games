@@ -8,6 +8,8 @@ import { listCategories, saveCategory } from "@/server/catalog/categories";
 import { saveGame } from "@/server/catalog/games";
 import { saveSkuGroup } from "@/server/catalog/sku-groups";
 import { applyCostChange, LOSS_GUARD, saveSku, setSkusActive } from "@/server/catalog/skus";
+import { getProduct, getRelatedProducts } from "@/server/catalog/product";
+import { searchStoreGames } from "@/server/catalog/search";
 import { getHomeData } from "@/server/catalog/storefront";
 import { db } from "@/server/db";
 import { ForbiddenError } from "@/server/policy";
@@ -317,6 +319,46 @@ describe("storefront membaca DB (AC Batch 02)", () => {
     expect(slugs).not.toContain(draft.slug);
     expect(slugs).not.toContain(empty.slug);
     expect(home.hot.map((h) => h.slug)).toContain(live.slug);
+  });
+
+  it("varian region tampil satu kartu, nominal urut termurah (D-062, D-063)", async () => {
+    const tag = `rg${uid()}`;
+    const mk = async (region: string, nameId: string) => {
+      const res = await saveGame(owner, null, {
+        slug: `${tag}-${region.toLowerCase()}`,
+        nameId,
+        categoryId,
+        deliveryType: "AUTO",
+        status: "ACTIVE",
+        region,
+        regionGroup: tag,
+      });
+      if (!res.ok) throw new Error(JSON.stringify(res.errors));
+      await saveSku(owner, null, skuInput(res.id, { costPrice: "50.000", nameId: "Mahal" }));
+      await saveSku(owner, null, skuInput(res.id, { costPrice: "10.000", nameId: "Murah" }));
+    };
+    await mk("MY", `${tag} Malaysia`);
+    await mk("ID", `${tag} Utama`);
+
+    const cards = (await getHomeData()).products.filter((p) => p.slug.startsWith(tag));
+    expect(cards.map((p) => [p.slug, p.regionCount])).toEqual([[`${tag}-id`, 2]]);
+
+    const found = await searchStoreGames({ q: tag });
+    expect(found.items.map((p) => p.slug)).toEqual([`${tag}-id`]);
+    const exact = await searchStoreGames({ q: `${tag} malaysia` });
+    expect(exact.items[0]!.slug).toBe(`${tag}-my`);
+
+    const product = (await getProduct(`${tag}-id`, "COMMON"))!;
+    expect(product.regions).toHaveLength(2);
+    expect(product.groups[0]!.items.map((i) => i.name.id)).toEqual(["Murah", "Mahal"]);
+    const related = await getRelatedProducts(
+      product.slug,
+      product.category,
+      product.regionGroup,
+      "id",
+      500,
+    );
+    expect(related.some((p) => p.slug.startsWith(tag))).toBe(false);
   });
 
   it("banner hanya tampil bila ACTIVE dan dalam periode tayang", async () => {

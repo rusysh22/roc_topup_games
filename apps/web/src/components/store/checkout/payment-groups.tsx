@@ -176,6 +176,21 @@ function PayOption({
     walletInfo &&
     (!walletInfo.verified || (quote && walletInfo.balance < quote.total));
   const disabled = Boolean(blocked || walletShort);
+  const name = method.name[contentLocale(locale)];
+  const rule = feeRuleText(method, locale);
+  const feeText = !quote
+    ? rule
+      ? t("checkout.payment.fee", { amount: rule })
+      : t("checkout.payment.noFee")
+    : blocked || walletShort
+      ? null
+      : quote.fee <= 0n
+        ? t("checkout.payment.noFee")
+        : t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) }) +
+          (rule && rule !== formatMoney(quote.fee, locale) ? ` (${rule})` : "");
+  const priced = quote && !blocked && !walletShort;
+  /* Dua baris (D-062): atas = nama & total, bawah = biaya & cashback. Tidak ada teks yang
+     berebut lebar dengan nama metode di HP. */
   return (
     <button
       type="button"
@@ -184,96 +199,75 @@ function PayOption({
       data-method={method.code}
       onClick={onSelect}
       className={cx(
-        "flex min-h-16 w-full items-center gap-3.5 border-t border-steel px-4 py-2.5 text-left transition-colors duration-[140ms]",
-        "enabled:hover:bg-graphite disabled:cursor-not-allowed disabled:opacity-45 max-[600px]:gap-2.5 max-[600px]:px-3",
+        "block min-h-16 w-full border-t border-steel px-4 py-3 text-left transition-colors duration-[140ms]",
+        "enabled:hover:bg-graphite disabled:cursor-not-allowed disabled:opacity-45 max-[600px]:px-3",
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cx(
-          "grid size-[18px] flex-none place-items-center border-[1.5px] transition-colors duration-[140ms]",
-          selected ? "border-volt" : "border-fog",
-        )}
-      >
+      <span className="flex items-center gap-3.5 max-[600px]:gap-2.5">
         <span
+          aria-hidden="true"
           className={cx(
-            "size-2 bg-volt transition-transform duration-[140ms]",
-            selected ? "scale-100" : "scale-0",
+            "grid size-[18px] flex-none place-items-center border-[1.5px] transition-colors duration-[140ms]",
+            selected ? "border-volt" : "border-fog",
+          )}
+        >
+          <span
+            className={cx(
+              "size-2 bg-volt transition-transform duration-[140ms]",
+              selected ? "scale-100" : "scale-0",
+            )}
+          />
+        </span>
+        <PayLogo
+          name={name}
+          logoUrl={method.logoUrl}
+          className={cx(
+            "max-[600px]:h-6 max-[600px]:w-14",
+            !method.logoUrl && selected && "border-bone",
           )}
         />
-      </span>
-      <PayLogo
-        name={method.name[contentLocale(locale)]}
-        logoUrl={method.logoUrl}
-        className={cx(!method.logoUrl && selected && "border-bone")}
-      />
-      {/* R12 rev: nama + label (Termurah, biaya, %) di kolom kiri dan boleh turun baris; total
-          sendiri di kanan — tidak ada lagi nama yang terpotong "Q…" atau label yang menumpuk. */}
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium leading-5 [overflow-wrap:anywhere]">
-          {method.name[contentLocale(locale)]}
-        </span>
-        {quote && !blocked && !walletShort ? (
-          <span className="mt-1 flex flex-wrap items-center gap-1">
-            {cheapest ? (
-              <PriceChip size="xs" tone="success">
-                {t("checkout.payment.cheapest")}
-              </PriceChip>
-            ) : null}
-            {(() => {
-              // Biaya nominal + aturan (mis. "Biaya Rp 165" + chip "0,7%") agar persentase terlihat.
-              const rule = feeRuleText(method, locale);
-              if (quote.fee <= 0n)
-                return <span className="t-micro text-fog">{t("checkout.payment.noFee")}</span>;
-              return (
-                <span className="inline-flex flex-wrap items-center gap-1">
-                  <span className="t-micro whitespace-nowrap text-fog">
-                    {t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })}
-                  </span>
-                  {rule && rule !== formatMoney(quote.fee, locale) ? (
-                    <PriceChip size="xs" tone="neutral">
-                      {rule}
-                    </PriceChip>
-                  ) : null}
-                </span>
-              );
-            })()}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="leading-5 font-medium [overflow-wrap:anywhere] max-[600px]:text-[14px]">
+            {name}
           </span>
-        ) : !quote ? (
-          <span className="t-micro mt-1 block font-normal text-fog">
-            {(() => {
-              const rule = feeRuleText(method, locale);
-              return rule
-                ? t("checkout.payment.fee", { amount: rule })
-                : t("checkout.payment.noFee");
-            })()}
+          {priced && cheapest ? (
+            <PriceChip size="xs" tone="success">
+              {t("checkout.payment.cheapest")}
+            </PriceChip>
+          ) : null}
+        </span>
+        {blocked ? (
+          <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach max-[600px]:text-[12px] max-[600px]:leading-4">
+            {t(blocked.kind === "min" ? "checkout.payment.min" : "checkout.payment.max", {
+              amount: formatMoney(blocked.amount, locale),
+            })}
+          </span>
+        ) : walletShort && walletInfo ? (
+          <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach max-[600px]:text-[12px] max-[600px]:leading-4">
+            {!walletInfo.verified
+              ? t("checkout.payment.verifyFirst")
+              : t("checkout.payment.insufficientBalance")}
+          </span>
+        ) : quote ? (
+          <span className="num flex flex-none flex-col items-end whitespace-nowrap min-[601px]:flex-row-reverse min-[601px]:items-baseline min-[601px]:gap-2">
+            <span className="leading-5 font-semibold max-[600px]:text-[14px]">
+              {formatMoney(quote.total, locale)}
+            </span>
+            {savings > 0n ? (
+              <s className="text-[12px] leading-4 text-fog">
+                {formatMoney(quote.total + savings, locale)}
+              </s>
+            ) : null}
           </span>
         ) : null}
       </span>
-      {blocked ? (
-        <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach">
-          {t(blocked.kind === "min" ? "checkout.payment.min" : "checkout.payment.max", {
-            amount: formatMoney(blocked.amount, locale),
-          })}
-        </span>
-      ) : walletShort && walletInfo ? (
-        <span className="max-w-[45%] flex-none text-right text-[13px] leading-5 text-peach">
-          {!walletInfo.verified
-            ? t("checkout.payment.verifyFirst")
-            : t("checkout.payment.insufficientBalance")}
-        </span>
-      ) : quote ? (
-        <span className="num flex flex-none flex-col items-end text-right whitespace-nowrap">
-          <span className="leading-5 font-semibold">{formatMoney(quote.total, locale)}</span>
-          {savings > 0n ? (
-            <s className="text-[12px] leading-4 text-fog">
-              {formatMoney(quote.total + savings, locale)}
-            </s>
-          ) : null}
-          {earnPoints > 0 ? (
+      {feeText ? (
+        <span className="num mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 pl-8 text-[12px] leading-4 text-fog max-[600px]:pl-7">
+          <span className="whitespace-nowrap">{feeText}</span>
+          {priced && earnPoints > 0 ? (
             <span
               data-testid="cashback"
-              className="mt-0.5 inline-flex items-center gap-1 text-[12px] leading-4 font-medium text-gold"
+              className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-gold"
             >
               <Coins size={12} strokeWidth={2} aria-hidden="true" />
               {t("checkout.payment.cashback", { points: formatInteger(earnPoints, locale) })}

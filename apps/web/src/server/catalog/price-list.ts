@@ -2,6 +2,8 @@ import "server-only";
 
 import type { PriceTier } from "@/generated/prisma/enums";
 
+import { byPrice } from "@/lib/catalog-order";
+
 import { db } from "../db";
 import { mediaUrl } from "../storage";
 
@@ -63,7 +65,9 @@ export async function getGamePriceList(slug: string) {
     },
   });
   if (!game) return null;
-  const rows: PriceListRow[] = game.skus.map((s) => ({
+  // Satu tabel: semua nominal dari harga umum termurah, lintas grup (D-062).
+  const sorted = byPrice(game.skus, (s) => s.prices.find((p) => p.tier === "COMMON")?.price);
+  const rows: PriceListRow[] = sorted.map((s) => ({
     code: s.code,
     name: { id: s.nameId, en: s.nameEn || s.nameId },
     group: { id: s.group?.nameId ?? "", en: s.group?.nameEn || s.group?.nameId || "" },

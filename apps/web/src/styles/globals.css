@@ -704,13 +704,12 @@ body {
   clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, 0 100%);
 }
 
-/* ---------- tekstur grid tipis: hanya hero banner & layar sukses ---------- */
+/* ---------- tekstur segitiga tipis di atas sampul & banner (D-063) ----------
+   Segitiga sama sisi 40px. Garis dari mask SVG, warnanya `--bone` agar ikut tema. */
 .grid-texture {
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--bone) 4%, transparent) 1px, transparent 1px),
-    /* design-allow: tekstur grid 1px, bukan gradien dekoratif */
-    linear-gradient(90deg, color-mix(in srgb, var(--bone) 4%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
+  --tri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28' fill='none' stroke='%23000'%3E%3Cpath d='M0 0 40 69.28M40 0 0 69.28M0 .5H40M0 35.14H40'/%3E%3C/svg%3E");
+  background-color: color-mix(in srgb, var(--bone) 9%, transparent);
+  mask: var(--tri) 0 0 / 40px 69.28px;
 }
 
 /* ---------- placeholder sampul game (mockup.html `pats`) ----------

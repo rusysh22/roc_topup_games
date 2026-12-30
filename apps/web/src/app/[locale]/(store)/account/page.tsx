@@ -2,6 +2,7 @@ import { Bell, ChevronRight, Coins, Crown, ReceiptText, Wallet } from "lucide-re
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { NotificationList } from "@/components/account/notification-list";
 import { IconTile, OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -37,7 +38,7 @@ export default async function AccountOverviewPage({
     getWalletBalance(user.id),
     getAvailablePoints(user.id),
     listUserOrders(user.id, locale, 5),
-    listUserNotifications(user.id, 10),
+    listUserNotifications(user.id, 20),
   ]);
   const unreadCount = notifications.filter((n) => !n.readAt).length;
   const tier = dbUser?.tier ?? user.tier;
@@ -143,24 +144,16 @@ export default async function AccountOverviewPage({
             <span>{t("accountLive.notifications.empty")}</span>
           </div>
         ) : (
-          <ul className="divide-y divide-steel">
-            {notifications.map((n) => (
-              <li
-                key={n.id}
-                className={n.readAt ? "py-3" : "border-l-2 border-volt bg-void/40 py-3 pl-3"}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-bone">
-                    {n.subject || n.event}
-                  </span>
-                  <time className="text-[12px] text-fog">
-                    {formatDateTimeShortWib(n.createdAt, locale)}
-                  </time>
-                </div>
-                <p className="mt-1 text-[13px] leading-5 text-fog">{n.body}</p>
-              </li>
-            ))}
-          </ul>
+          <NotificationList
+            locale={locale}
+            items={notifications.map((n) => ({
+              id: n.id,
+              title: n.subject || n.event,
+              body: n.body,
+              time: formatDateTimeShortWib(n.createdAt, locale),
+              unread: !n.readAt,
+            }))}
+          />
         )}
       </Panel>
 

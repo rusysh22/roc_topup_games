@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { Locale } from "@/i18n/config";
+import { byDisplayName, byPrice, onePerRegionGroup } from "@/lib/catalog-order";
 import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 import type { ArtIndex, L10n, Product } from "@/components/store/types";
 
@@ -89,6 +91,7 @@ export type ProductDetail = {
   region: string;
   /** Pemilih region (≥2 varian aktif dengan `regionGroup` sama), kosong bila tidak ada. */
   regions: RegionVariant[];
+  regionGroup: string;
   /** Slug kategori (untuk game terkait). */
   category: string;
   /** Pop up info kategori (CMS › Kategori). `key` berubah saat isi diubah → tampil lagi. */
@@ -201,7 +204,8 @@ export async function getProduct(
     .map((g) => ({
       id: g.id,
       name: l10n(g.nameId, g.nameEn),
-      items: game.skus.filter((s) => s.groupId === g.id).map(toItem),
+      // Termurah dulu, memakai harga yang tampil (termasuk flash sale) — D-062.
+      items: byPrice(game.skus.filter((s) => s.groupId === g.id).map(toItem), (i) => i.price),
       ...(g.noticeActive &&
         (g.noticeId.trim() || g.noticeImageKey) && {
           notice: {
@@ -213,7 +217,7 @@ export async function getProduct(
         }),
     }))
     .filter((g) => g.items.length > 0);
-  const loose = game.skus.filter((s) => !s.groupId).map(toItem);
+  const loose = byPrice(game.skus.filter((s) => !s.groupId).map(toItem), (i) => i.price);
   if (loose.length > 0) {
     groups.push({ id: "other", name: { id: "Lainnya", en: "Other" }, items: loose });
   }
@@ -269,6 +273,7 @@ export async function getProduct(
     coverUrl: mediaUrl(game.coverKey),
     region: game.region,
     regions,
+    regionGroup: game.regionGroup,
     category: game.category.slug,
     pointRateBp: game.category.pointRateBp,
     ...(game.category.noticeActive &&
@@ -304,23 +309,31 @@ export async function getProduct(
 export async function getRelatedProducts(
   slug: string,
   category: string,
+  regionGroup: string,
+  locale: Locale,
   limit = 6,
 ): Promise<Product[]> {
-  const rows = await db.game.findMany({
+  const found = await db.game.findMany({
     where: {
       status: "ACTIVE",
       slug: { not: slug },
       category: { active: true },
       skus: { some: { active: true } },
     },
-    orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
     include: { category: { select: { slug: true } } },
   });
+  const rows = byDisplayName(found, locale, (g) => ({ id: g.nameId, en: g.nameEn }));
+  // Region lain dari game ini sudah ada di pemilih region; game lain satu kartu per grup (D-063).
+  const merged = onePerRegionGroup(
+    rows.filter((g) => !regionGroup.trim() || g.regionGroup.trim() !== regionGroup.trim()),
+    (g) => g,
+  );
   const sorted = [
-    ...rows.filter((g) => g.category.slug === category),
-    ...rows.filter((g) => g.category.slug !== category),
+    ...merged.filter((m) => m.item.category.slug === category),
+    ...merged.filter((m) => m.item.category.slug !== category),
   ];
-  return sorted.slice(0, limit).map((g) => ({
+  return sorted.slice(0, limit).map(({ item: g, variants }) => ({
+    regionCount: variants.length,
     slug: g.slug,
     name: g.nameId,
     nameEn: g.nameEn || undefined,

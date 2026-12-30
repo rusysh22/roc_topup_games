@@ -93,6 +93,7 @@ export function FlashSale({
             {t("home.endsIn")}
           </h2>
           <Countdown
+            size="sm"
             deadline={endsAt ? { at: endsAt } : { endOfDay: "Asia/Jakarta" }}
             locale={locale}
             label={`${t("home.flashSale")} ${t("home.endsIn").toLowerCase()}`}

@@ -1048,7 +1048,7 @@ export function OrderView({
                 <div className="flex justify-between gap-4 py-1">
                   <dt className="text-fog">{t("order.details.pointsDiscount")}</dt>
                   <dd className="num font-medium text-gold">
-                    -{formatMoney(pointsDiscBig, locale)}
+                    {formatMoney(pointsDiscBig, locale)}
                   </dd>
                 </div>
               ) : null}

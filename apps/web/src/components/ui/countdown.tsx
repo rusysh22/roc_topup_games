@@ -31,7 +31,8 @@ type CountdownProps = {
   /** Label aksesibel, mis. "Flash sale berakhir dalam". */
   label: string;
   hotAt?: number;
-  size?: "md" | "lg";
+  /** `sm` = setinggi label/teks 13px di sebelahnya (promo, D-062). */
+  size?: "sm" | "md" | "lg";
   className?: string;
 };
 
@@ -58,8 +59,12 @@ export function Countdown({
       role="timer"
       aria-label={spoken}
       className={cx(
-        "flex items-center gap-1 font-bold",
-        size === "lg" ? "text-[26px] leading-8" : "text-[20px] leading-7",
+        "flex items-center font-bold",
+        size === "sm"
+          ? "gap-0.5 text-[13px] leading-4"
+          : size === "lg"
+            ? "gap-1 text-[26px] leading-8"
+            : "gap-1 text-[20px] leading-7",
         hot ? "text-peach" : "text-bone",
         className,
       )}
@@ -74,8 +79,12 @@ export function Countdown({
           <span
             aria-hidden="true"
             className={cx(
-              "inline-flex justify-center overflow-hidden bg-graphite py-1",
-              size === "lg" ? "min-w-[46px]" : "min-w-[38px]",
+              "inline-flex justify-center overflow-hidden bg-graphite",
+              size === "sm"
+                ? "min-w-6 py-0.5"
+                : size === "lg"
+                  ? "min-w-[46px] py-1"
+                  : "min-w-[38px] py-1",
             )}
           >
             {/* key = nilai → sel di-mount ulang saat berubah sehingga digit-up diputar ulang. */}

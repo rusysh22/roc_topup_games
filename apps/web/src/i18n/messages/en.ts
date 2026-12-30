@@ -356,6 +356,7 @@ const en = {
     allGames: "Browse all games",
   },
   gamesPage: {
+    regionCount: "{n} regions",
     title: "All games & vouchers",
     subtitle: "Pick a category or sort order to find your favorite product.",
     allCategories: "All categories",

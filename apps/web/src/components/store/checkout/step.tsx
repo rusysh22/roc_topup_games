@@ -74,7 +74,7 @@ export function Step({
         <h2
           id={headingId}
           className={cx(
-            "text-[20px] leading-7 font-semibold tracking-[-0.01em]",
+            "text-[20px] leading-7 font-semibold tracking-[-0.01em] max-[600px]:text-[17px] max-[600px]:leading-6",
             highlight && "animate-[blink_220ms_2]",
           )}
         >

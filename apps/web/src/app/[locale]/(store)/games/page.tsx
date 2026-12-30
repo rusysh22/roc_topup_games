@@ -41,12 +41,17 @@ export default async function GamesPage({
   const t = createTranslator(locale);
   const sp = await searchParams;
   const activeCategory = typeof sp.category === "string" ? sp.category : "";
-  const rawSort = typeof sp.sort === "string" ? sp.sort : "popular";
-  const activeSort: GameSort = rawSort === "az" || rawSort === "newest" ? rawSort : "popular";
+  const rawSort = typeof sp.sort === "string" ? sp.sort : "az";
+  const activeSort: GameSort = rawSort === "popular" || rawSort === "newest" ? rawSort : "az";
 
   const [home, found] = await Promise.all([
     getHomeData(),
-    searchStoreGames({ category: activeCategory || undefined, sort: activeSort, limit: 1000 }),
+    searchStoreGames({
+      category: activeCategory || undefined,
+      sort: activeSort,
+      locale,
+      limit: 1000,
+    }),
   ]);
 
   return (

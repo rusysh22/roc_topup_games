@@ -11,6 +11,8 @@ import type {
 } from "@/components/store/types";
 
 import { getStoreContentConfig, listActiveAnnouncements } from "../content/service";
+import { onePerRegionGroup } from "@/lib/catalog-order";
+
 import { db } from "../db";
 import { listActiveFlashSales } from "../promo/flash-sale";
 import { getStoreSettings } from "../settings";
@@ -144,7 +146,9 @@ export async function getHomeData(now = new Date()): Promise<{
   ]);
   const trust = await computeHomeTrust(settings.homeTrustMinTransactions);
 
-  const products: Product[] = gameRows.map((g) => ({
+  const merged = onePerRegionGroup(gameRows, (g) => g);
+  const products: Product[] = merged.map(({ item: g, variants }) => ({
+    regionCount: variants.length,
     slug: g.slug,
     name: g.nameId,
     nameEn: g.nameEn || undefined,
@@ -180,8 +184,10 @@ export async function getHomeData(now = new Date()): Promise<{
   const seen = new Set<string>();
   const hot: HotItem[] = [];
   for (const s of hotRows) {
-    if (seen.has(s.gameId)) continue;
-    seen.add(s.gameId);
+    // Varian region dihitung satu game (D-063).
+    const key = s.game.regionGroup.trim() || s.gameId;
+    if (seen.has(key)) continue;
+    seen.add(key);
     hot.push({
       slug: s.game.slug,
       name: s.game.nameId,

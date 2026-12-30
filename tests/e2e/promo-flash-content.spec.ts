@@ -86,8 +86,8 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
 
     await page.goto("/id/games");
     await expect(page.getByRole("heading", { name: "Semua game & voucher" })).toBeVisible();
-    await page.getByRole("button", { name: "A–Z" }).click();
-    await expect(page).toHaveURL(/sort=az/);
+    await page.getByRole("button", { name: "Terpopuler" }).click();
+    await expect(page).toHaveURL(/sort=popular/);
     await checkA11yAndOverflow(page);
     await shot(page, "games");
   });

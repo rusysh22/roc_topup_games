@@ -129,7 +129,7 @@ export default async function TopupPage({
 
   const [methods, related, viewer, settings, rawPromos, sp] = await Promise.all([
     listPaymentMethods(),
-    getRelatedProducts(product.slug, product.category),
+    getRelatedProducts(product.slug, product.category, product.regionGroup, locale),
     loadViewer(
       product.slug,
       product.fields.map((f) => f.key),

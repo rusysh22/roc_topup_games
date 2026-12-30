@@ -97,7 +97,7 @@ Aturan:
 - Grid 8pt. Spasi: 4, 8, 12, 16, 24, 32, 48, 64.
 - Kontainer maks 1200px, padding 16 (mobile) / 24 (desktop).
 - Grid halaman produk: 12 kolom, gap 24; langkah 8 kolom, ringkasan 4 kolom (sticky top 88px).
-- Tekstur latar: grid garis 32px, `--bone` opasitas 3%, hanya di header hero & halaman sukses.
+- Tekstur latar: segitiga sama sisi 40px (D-063), `--bone` tipis, hanya di header hero & halaman sukses.
 
 ## 6. Ikon & gambar
 

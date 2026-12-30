@@ -67,6 +67,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <Tag tone="peach">{t("home.promo.tag")}</Tag>
               <Countdown
+                size="sm"
                 deadline={{ at: soonest }}
                 locale={locale}
                 label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}

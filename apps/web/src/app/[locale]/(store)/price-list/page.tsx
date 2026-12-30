@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { byDisplayName } from "@/lib/catalog-order";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
@@ -49,7 +50,7 @@ export async function generateMetadata({
 
 /** Feedback R12: harga tier yang lebih murah dari harga umum → mahkota emas. */
 function cheaper(prices: Partial<Record<string, bigint>>, tier: string): boolean {
-  const base = prices.PUBLIC;
+  const base = prices.COMMON;
   const price = prices[tier];
   return tier !== "COMMON" && base !== undefined && price !== undefined && price < base;
 }
@@ -66,7 +67,7 @@ export default async function PriceListPage({
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
   const sp = await searchParams;
-  const games = await listPriceListGames();
+  const games = byDisplayName(await listPriceListGames(), locale, (g) => g.name);
   const wanted = typeof sp.game === "string" ? sp.game : "";
   const activeSlug = games.some((g) => g.slug === wanted) ? wanted : (games[0]?.slug ?? "");
   const [list, viewer] = await Promise.all([

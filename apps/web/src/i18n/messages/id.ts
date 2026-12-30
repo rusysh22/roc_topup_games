@@ -357,6 +357,7 @@ const id = {
     allGames: "Jelajahi semua game",
   },
   gamesPage: {
+    regionCount: "{n} region",
     title: "Semua game & voucher",
     subtitle: "Pilih kategori atau urutkan untuk menemukan produk favoritmu.",
     allCategories: "Semua kategori",

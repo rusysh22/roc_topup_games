@@ -137,7 +137,7 @@ export function OrderSummary({
         {pointsDiscount > 0n ? (
           <div className="flex justify-between gap-3 py-[5px] text-[14px]">
             <span className="text-fog">{t("checkout.summary.pointsDiscount")}</span>
-            <b className="num font-medium text-peach">−{formatMoney(pointsDiscount, locale)}</b>
+            <b className="num font-medium text-peach">{formatMoney(pointsDiscount, locale)}</b>
           </div>
         ) : null}
         <div

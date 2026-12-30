@@ -2,6 +2,16 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Feedback klien: urutan katalog, notifikasi, tampilan HP
+
+- Game urut abjad; nominal urut dari harga termurah (D-062).
+- Notifikasi akun tampil 3 dulu, sisanya lewat "Tampilkan lebih banyak".
+- Hitung mundur promo lebih kecil; potongan poin tanpa tanda minus.
+- Metode bayar dua baris agar tidak bertumpuk di HP; judul langkah checkout lebih kecil di HP.
+- Varian region satu game jadi satu kartu; region dipilih di halaman game (D-063).
+- Tekstur kotak di banner dan sampul menjadi segitiga.
+- Perbaikan: mahkota harga Reseller di daftar harga tidak pernah muncul karena masih membandingkan dengan nama level lama.
+
 ## 2026-12-30 — Logo Maple, tombol gradasi, gambar diamond
 
 - Logo di header, footer, dan login CMS; favicon dan ikon layar utama iPhone.

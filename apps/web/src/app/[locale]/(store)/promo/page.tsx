@@ -57,6 +57,7 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
             </h2>
             {flashSales[0] ? (
               <Countdown
+                size="sm"
                 deadline={{ at: flashSales[0].endsAt.toISOString() }}
                 locale={locale}
                 label={t("home.flashSale")}

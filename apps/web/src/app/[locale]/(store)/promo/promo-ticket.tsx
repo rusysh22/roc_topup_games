@@ -110,6 +110,7 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
           <div className="absolute top-3 left-4 flex items-center gap-1.5 bg-void/85 px-2 py-1 text-[12px] font-semibold">
             <span className="text-peach">{t("promoPage.ticketEndsIn")}</span>
             <Countdown
+              size="sm"
               deadline={{ at: p.endsAt }}
               locale={locale}
               label={t("promoPage.ticketEndsIn")}

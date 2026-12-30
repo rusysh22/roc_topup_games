@@ -887,20 +887,24 @@ export function Checkout({
                     checked={usePoints}
                     disabled={maxPts <= 0}
                     onChange={(e) => setUsePoints(e.target.checked)}
-                    className="size-4 accent-gold"
+                    className="size-4 shrink-0 accent-gold"
                   />
-                  <Coins size={16} className="text-gold" aria-hidden="true" />
-                  <span className="font-medium">{t("checkout.points.use")}</span>
-                  <span className="num ml-auto text-[13px] text-gold">
-                    {t("checkout.points.available", {
-                      points: formatInteger(viewer.availablePoints ?? 0, locale),
-                    })}
-                    {maxPts > 0 ? (
-                      <PriceChip size="xs" tone="gold" className="ml-2">
-                        -{formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}
-                      </PriceChip>
-                    ) : null}
+                  <Coins size={16} className="shrink-0 text-gold" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-5 font-medium max-[600px]:text-[13px]">
+                      {t("checkout.points.use")}
+                    </span>
+                    <span className="num block text-[12px] leading-4 text-gold">
+                      {t("checkout.points.available", {
+                        points: formatInteger(viewer.availablePoints ?? 0, locale),
+                      })}
+                    </span>
                   </span>
+                  {maxPts > 0 ? (
+                    <PriceChip size="sm" tone="gold" className="shrink-0">
+                      {formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}
+                    </PriceChip>
+                  ) : null}
                 </label>
               </div>
             ) : null}
@@ -1160,7 +1164,7 @@ export function Checkout({
                 {
                   key: "points",
                   label: t("checkout.summary.pointsDiscount"),
-                  value: `-${formatMoney(pointsDiscount, locale)}`,
+                  value: formatMoney(pointsDiscount, locale),
                   icon: <Coins size={16} strokeWidth={1.75} />,
                   tone: "gold" as const,
                   positive: true,

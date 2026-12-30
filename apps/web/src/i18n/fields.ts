@@ -128,9 +128,9 @@ export const FIELDS = {
   ),
   "game.sortOrder": f(
     "Urutan",
-    "Angka kecil tampil lebih dulu di grid.",
+    "Dipakai di CMS dan Terlaris. Daftar game di toko urut abjad.",
     "Order",
-    "Smaller numbers appear first in the grid.",
+    "Used in the CMS and Best sellers. Store game lists are alphabetical.",
   ),
   "game.cover": f("Sampul", "Rasio 3:4, mis. 600×800 px.", "Cover", "3:4 ratio, e.g. 600×800 px."),
   "game.icon": f("Ikon", "Persegi, mis. 256×256 px.", "Icon", "Square, e.g. 256×256 px."),
@@ -238,9 +238,9 @@ export const FIELDS = {
   ),
   "sku.sortOrder": f(
     "Urutan",
-    "Angka kecil tampil lebih dulu.",
+    "Dipakai di CMS. Di toko, nominal urut dari harga termurah.",
     "Order",
-    "Smaller numbers appear first.",
+    "Used in the CMS. The store lists items from the lowest price.",
   ),
   "sku.supplierId": f(
     "Supplier utama",
@@ -1032,9 +1032,9 @@ export const FIELDS = {
   ),
   "game.regionGroup": f(
     "Grup region",
-    "Isi kunci yang sama untuk varian region satu game (mis. mlbb untuk MLBB Indonesia & MLBB Malaysia). Pembeli bisa pindah region di halaman top up.",
+    "Isi kunci yang sama untuk varian region satu game (mis. mlbb untuk MLBB Indonesia & MLBB Malaysia). Di toko tampil sebagai satu kartu; pembeli memilih region di halaman top up.",
     "Region group",
-    "Use the same key for region variants of one game (e.g. mlbb for MLBB Indonesia & MLBB Malaysia). Buyers can switch region on the top up page.",
+    "Use the same key for region variants of one game (e.g. mlbb for MLBB Indonesia & MLBB Malaysia). The store shows them as one card; buyers pick the region on the top up page.",
   ),
 
   // Pop up info — Kategori & Grup nominal (Batch 12B, D-041)

@@ -12,6 +12,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { byDisplayName } from "@/lib/catalog-order";
 import { getHomeData } from "@/server/catalog/storefront";
 import { latestArticles } from "@/server/content/articles";
 import { listHomePromos } from "@/server/promo/home-promos";
@@ -70,7 +71,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {data.products.length > 0 ? (
           <Reveal>
             <CategoryCatalog
-              products={data.products}
+              products={byDisplayName(data.products, locale, (p) => ({ id: p.name, en: p.nameEn }))}
               categories={data.categories}
               locale={locale}
             />
