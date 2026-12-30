@@ -11,6 +11,7 @@ import { formatDateTimeWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { actorWith } from "@/server/cms-auth";
 import { getCmsDashboardData, getCmsMonthlySummary } from "@/server/cms/dashboard";
+import { countOpenRefunds } from "@/server/refunds/service";
 
 import { RevenueLineChart } from "./revenue-chart";
 
@@ -47,9 +48,10 @@ export default async function CmsDashboardPage({
   if (!actor) return <Forbidden locale={locale} />;
 
   const t = createTranslator(locale);
-  const [data, month] = await Promise.all([
+  const [data, month, openRefunds] = await Promise.all([
     getCmsDashboardData(actor),
     getCmsMonthlySummary(actor),
+    countOpenRefunds(),
   ]);
   const monthName = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "id-ID", {
     month: "long",
@@ -64,12 +66,20 @@ export default async function CmsDashboardPage({
           <h1 className="t-h2">{t("cms.items.dashboardOverview")}</h1>
           <p className="mt-1 text-[13.5px] text-fog">{t("cms.intro.dashboardOverview")}</p>
         </div>
-        <Link
-          href={localePath(locale, "/cms/orders/action")}
-          className="border border-steel bg-carbon px-3 py-1.5 text-[13px] font-medium text-bone hover:border-volt"
-        >
-          {t("cms.items.ordersAction")} ({data.kpis.needsActionCount})
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={localePath(locale, "/cms/orders/action")}
+            className="border border-steel bg-carbon px-3 py-1.5 text-[13px] font-medium text-bone hover:border-volt"
+          >
+            {t("cms.items.ordersAction")} ({data.kpis.needsActionCount})
+          </Link>
+          <Link
+            href={localePath(locale, "/cms/orders/refunds")}
+            className="border border-steel bg-carbon px-3 py-1.5 text-[13px] font-medium text-bone hover:border-volt"
+          >
+            {t("cms.items.ordersRefunds")} ({openRefunds})
+          </Link>
+        </div>
       </div>
 
       {/* Ringkasan bulan berjalan (feedback klien) */}

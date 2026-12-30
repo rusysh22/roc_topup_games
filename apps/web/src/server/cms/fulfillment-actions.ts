@@ -11,6 +11,7 @@ import { enqueueOrderNotificationTx } from "../notifications/order-events";
 import { transitionOrder } from "../orders/state-machine";
 import { earnPointsForOrder } from "../points/ledger";
 import { assertCan, can } from "../policy";
+import { assertNoApprovedRefund } from "../refunds/settle";
 import { maybeAutoRefundFailedOrder } from "../wallet/refund";
 
 function actorString(actor: Actor): string {
@@ -115,6 +116,8 @@ export async function updateCmsManualTaskStatus(
       },
     });
     if (!task) throw new NotFoundError();
+
+    if (input.toStatus !== "FAILED") await assertNoApprovedRefund(tx, task.orderLine.order.id);
 
     const effectiveProofKey = input.proofKey?.trim() || task.proofKey || "";
     if (input.toStatus === "DONE" && !effectiveProofKey) {
@@ -254,6 +257,7 @@ export async function retryCmsOrderFulfillment(
   });
   if (!order) throw new NotFoundError();
 
+  await assertNoApprovedRefund(db, order.id);
   const outcome =
     (await settleInFlight(order.id)) ??
     (await fulfillOrder(order.id, { forceRetry: true, actor: actorString(actor) }));
@@ -302,6 +306,7 @@ export async function switchCmsOrderSupplier(
     }
   }
 
+  await assertNoApprovedRefund(db, order.id);
   const outcome =
     (await settleInFlight(order.id)) ??
     (await fulfillOrder(order.id, {
@@ -345,6 +350,7 @@ export async function markCmsOrderManualSuccess(
     });
     if (!order) throw new NotFoundError();
     if (order.status === "SUCCESS") return { ok: true };
+    await assertNoApprovedRefund(tx, order.id);
     if (
       order.status !== "FAILED" &&
       order.status !== "ON_HOLD" &&
@@ -418,6 +424,7 @@ export async function releaseCmsOrderHold(
     });
     if (!order) throw new NotFoundError();
     if (order.status !== "ON_HOLD") return;
+    await assertNoApprovedRefund(tx, order.id);
 
     await transitionOrder(tx, order.id, "PAID", actorString(actor), {
       type: "HOLD_RELEASED",

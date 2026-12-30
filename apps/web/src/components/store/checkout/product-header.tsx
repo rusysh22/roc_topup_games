@@ -1,6 +1,7 @@
 import { Building2, Clock, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
 import Link from "next/link";
 import { MetaItem, MetaRow } from "@/components/ui/meta";
+import { ScrollStrip } from "@/components/ui/scroll-strip";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -27,7 +28,7 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
     <section
       data-fx-top
       data-testid="product-hero"
-      className="relative isolate mt-4 flex items-end gap-5 overflow-hidden border border-steel px-5 pt-20 pb-5 max-[600px]:gap-4 max-[600px]:px-4 max-[600px]:pt-14 max-[600px]:pb-4"
+      className="relative isolate mt-4 overflow-hidden border border-steel px-5 pt-16 pb-5 max-[600px]:p-4"
     >
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-carbon">
         {product.coverUrl ? (
@@ -51,87 +52,97 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
         <div className="game-hero-fade absolute inset-0" />
         <div className="grid-texture absolute inset-0 opacity-40" />
       </div>
-      <div className="w-24 flex-none animate-[reveal-x_var(--dur-slow)_var(--ease-out)] max-[600px]:w-20">
-        <GameCover
-          product={product}
-          zoomOnHover={false}
-          className="[&_div.text-outline]:text-[28px]"
-        />
-      </div>
-      <div className="min-w-0">
-        <h1 className="text-[28px] leading-9 font-bold tracking-[-0.015em] max-[600px]:text-[22px] max-[600px]:leading-[30px]">
-          {product.name[contentLocale(locale)]}
-        </h1>
-        {/* HP: penerbit satu baris penuh (dipotong "…"), lalu pengiriman + rating sebaris dengan
+      <div className="flex items-end gap-5 max-[600px]:items-center max-[600px]:gap-4">
+        <div className="w-24 flex-none animate-[reveal-x_var(--dur-slow)_var(--ease-out)] max-[600px]:w-20">
+          <GameCover
+            product={product}
+            zoomOnHover={false}
+            className="[&_div.text-outline]:text-[28px]"
+          />
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-[28px] leading-9 font-bold tracking-[-0.015em] max-[600px]:text-[22px] max-[600px]:leading-[30px]">
+            {product.name[contentLocale(locale)]}
+          </h1>
+          {/* HP: penerbit satu baris penuh (dipotong "…"), lalu pengiriman + rating sebaris dengan
             pemisah — tidak ada garis pemisah yang menggantung di awal baris (R12). */}
-        <MetaRow className="mt-1.5 text-[13px] leading-5 text-fog">
-          {product.publisher ? (
+          <MetaRow className="mt-1.5 gap-x-3 text-[13px] leading-5 text-fog min-[601px]:gap-x-0">
+            {product.publisher ? (
+              <MetaItem
+                className="max-[600px]:w-full"
+                icon={<Building2 size={14} strokeWidth={1.75} />}
+              >
+                <span className="truncate">{product.publisher}</span>
+              </MetaItem>
+            ) : null}
             <MetaItem
-              className="max-[600px]:w-full"
-              icon={<Building2 size={14} strokeWidth={1.75} />}
+              className={cx(
+                auto ? "text-volt" : "text-bone",
+                product.publisher && "max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!",
+              )}
+              icon={
+                auto ? <Zap size={14} strokeWidth={1.75} /> : <Clock size={14} strokeWidth={1.75} />
+              }
             >
-              <span className="truncate">{product.publisher}</span>
+              {t(`checkout.delivery.${product.delivery}`)}
             </MetaItem>
-          ) : null}
-          <MetaItem
-            className={cx(
-              auto ? "text-volt" : "text-bone",
-              product.publisher && "max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!",
-            )}
-            icon={
-              auto ? <Zap size={14} strokeWidth={1.75} /> : <Clock size={14} strokeWidth={1.75} />
-            }
-          >
-            {t(`checkout.delivery.${product.delivery}`)}
-          </MetaItem>
-          {product.rating.count > 0 ? (
-            <span className="inline-flex items-center gap-1 text-bone" data-testid="product-rating">
-              <Star size={14} className="fill-gold text-gold" aria-hidden="true" />
-              <span className="font-semibold text-gold">
-                {formatScaled(product.rating.averageX10, 1, locale)}
+            {product.rating.count > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 text-bone max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!"
+                data-testid="product-rating"
+              >
+                <Star size={14} className="fill-gold text-gold" aria-hidden="true" />
+                <span className="font-semibold text-gold">
+                  {formatScaled(product.rating.averageX10, 1, locale)}
+                </span>
+                <span className="text-fog">({formatInteger(product.rating.count, locale)})</span>
               </span>
-              <span className="text-fog">({formatInteger(product.rating.count, locale)})</span>
-            </span>
-          ) : null}
-        </MetaRow>
-        {product.regions.length > 1 ? (
-          <nav aria-label={t("checkout.region.label")} className="mt-3" data-testid="region-switch">
-            <span className="mb-1.5 block text-[12px] text-fog">{t("checkout.region.label")}</span>
-            <ul className="flex flex-wrap gap-1.5">
-              {product.regions.map((r) => (
-                <li key={r.slug}>
-                  <Link
-                    href={localePath(locale, `/topup/${r.slug}`)}
-                    aria-current={r.current ? "page" : undefined}
-                    className={cx(
-                      "flex h-9 items-center gap-2 border px-3 text-[13px] font-medium transition-colors duration-[140ms]",
-                      r.current
-                        ? "border-volt bg-volt text-volt-ink"
-                        : "border-steel bg-carbon text-bone hover:border-fog",
-                    )}
-                  >
-                    <RegionMark region={r.region} />
-                    {regionLabel(r.region, locale) || r.name[contentLocale(locale)]}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
+            ) : null}
+          </MetaRow>
+        </div>
+        <ul
+          aria-label={t("checkout.guarantee.label")}
+          className="ml-auto flex text-[13px] leading-5 text-fog max-[960px]:hidden [&>li+li]:ml-4 [&>li+li]:border-l [&>li+li]:border-steel [&>li+li]:pl-4"
+        >
+          <li className="flex items-center gap-1.5">
+            <ShieldCheck size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
+            {t("checkout.guarantee.secure")}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <RotateCcw size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
+            {t("checkout.guarantee.refund")}
+          </li>
+        </ul>
       </div>
-      <ul
-        aria-label={t("checkout.guarantee.label")}
-        className="ml-auto flex text-[13px] leading-5 text-fog max-[960px]:hidden [&>li+li]:ml-4 [&>li+li]:border-l [&>li+li]:border-steel [&>li+li]:pl-4"
-      >
-        <li className="flex items-center gap-1.5">
-          <ShieldCheck size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
-          {t("checkout.guarantee.secure")}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <RotateCcw size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
-          {t("checkout.guarantee.refund")}
-        </li>
-      </ul>
+      {/* Region di barisnya sendiri, selebar kartu, digeser bila tidak muat (D-069). */}
+      {product.regions.length > 1 ? (
+        <nav
+          aria-label={t("checkout.region.label")}
+          className="mt-4 border-t border-steel pt-3"
+          data-testid="region-switch"
+        >
+          <span className="mb-2 block text-[12px] text-fog">{t("checkout.region.label")}</span>
+          <ScrollStrip prevLabel={t("checkout.region.prev")} nextLabel={t("checkout.region.next")}>
+            {product.regions.map((r) => (
+              <li key={r.slug} className="flex-none">
+                <Link
+                  href={localePath(locale, `/topup/${r.slug}`)}
+                  aria-current={r.current ? "page" : undefined}
+                  className={cx(
+                    "flex h-9 items-center gap-2 border px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-[140ms]",
+                    r.current
+                      ? "border-volt bg-volt text-volt-ink"
+                      : "border-steel bg-carbon text-bone hover:border-fog",
+                  )}
+                >
+                  <RegionMark region={r.region} />
+                  {regionLabel(r.region, locale) || r.name[contentLocale(locale)]}
+                </Link>
+              </li>
+            ))}
+          </ScrollStrip>
+        </nav>
+      ) : null}
     </section>
   );
 }

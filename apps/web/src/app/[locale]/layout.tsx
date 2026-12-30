@@ -11,6 +11,7 @@ import "@fontsource/jetbrains-mono/500.css";
 // Bendera negara (flag-icons, MIT): nomor WhatsApp & pemilih region.
 import "flag-icons/css/flag-icons.min.css";
 
+import { KeyboardFocus } from "@/components/layout/keyboard-focus";
 import { ToastProvider } from "@/components/ui/toast";
 import { createTranslator } from "@/i18n";
 import { LOCALES, OG_LOCALE, isLocale } from "@/i18n/config";
@@ -88,6 +89,7 @@ export default async function LocaleRootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
+        <KeyboardFocus />
         <ToastProvider locale={locale}>{children}</ToastProvider>
       </body>
     </html>

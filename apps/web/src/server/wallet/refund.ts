@@ -8,9 +8,8 @@ import {
   enqueueWalletNotificationTx,
 } from "../notifications/order-events";
 import { transitionOrder } from "../orders/state-machine";
-import { releaseOrderPoints } from "../points/ledger";
-import { releasePromoAndFlashSaleTx } from "../promo/promo";
 import { assertCan } from "../policy";
+import { settleRefundTx } from "../refunds/settle";
 import { getStoreSettings } from "../settings";
 
 import { postWalletEntry } from "./ledger";
@@ -61,8 +60,7 @@ export async function maybeAutoRefundFailedOrder(
     refId: order.id,
     note: `Auto-refund ${order.invoice}`,
   });
-  await releaseOrderPoints(tx, order.id, now);
-  await releasePromoAndFlashSaleTx(tx, order.id);
+  await settleRefundTx(tx, order.id, { destination: "BALANCE", now });
 
   await transitionOrder(tx, order.id, "REFUNDED", actor, {
     type: "AUTO_REFUND_BALANCE",
@@ -71,11 +69,6 @@ export async function maybeAutoRefundFailedOrder(
       entryId: posted.entryId,
       duplicate: posted.duplicate,
     },
-  });
-
-  await tx.adminAlert.updateMany({
-    where: { entity: "Order", entityId: order.id, resolvedAt: null },
-    data: { resolvedAt: now },
   });
 
   if (!posted.duplicate) {
@@ -138,16 +131,11 @@ export async function refundOrderToBalance(
       throw new RefundNotEligibleError("ALREADY_REFUNDED");
     }
 
-    await releaseOrderPoints(tx, order.id, now);
-    await releasePromoAndFlashSaleTx(tx, order.id);
+    await settleRefundTx(tx, order.id, { destination: "BALANCE", now, cmsUserId: actor.id });
 
     await transitionOrder(tx, order.id, "REFUNDED", `cms:${actor.id}`, {
       type: "MANUAL_REFUND_BALANCE",
       data: { amount: order.total.toString(), reason, entryId: posted.entryId },
-    });
-    await tx.adminAlert.updateMany({
-      where: { entity: "Order", entityId: order.id, resolvedAt: null },
-      data: { resolvedAt: now },
     });
 
     await writeAudit(tx, actor, {
@@ -207,15 +195,15 @@ export async function refundOrderManual(
       throw new RefundNotEligibleError("INVALID_ORDER_STATUS");
     }
 
-    await releaseOrderPoints(tx, order.id, now);
-    await releasePromoAndFlashSaleTx(tx, order.id);
+    await settleRefundTx(tx, order.id, {
+      destination: "TRANSFER",
+      now,
+      cmsUserId: actor.id,
+      ...(proofKey && { proofKey }),
+    });
     await transitionOrder(tx, order.id, "REFUNDED", `cms:${actor.id}`, {
       type: "MANUAL_REFUND_BANK",
       data: { amount: order.total.toString(), reason, ...(proofKey && { proofKey }) },
-    });
-    await tx.adminAlert.updateMany({
-      where: { entity: "Order", entityId: order.id, resolvedAt: null },
-      data: { resolvedAt: now },
     });
 
     await writeAudit(tx, actor, {

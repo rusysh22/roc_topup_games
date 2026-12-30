@@ -8,6 +8,7 @@ import { codeLabel } from "@/i18n/codes";
 import { isLocale } from "@/i18n/config";
 import { requireActor } from "@/server/cms-auth";
 import { can } from "@/server/policy";
+import { countOpenRefunds } from "@/server/refunds/service";
 
 import { signOutAction } from "../actions";
 
@@ -27,6 +28,7 @@ export default async function CmsLayout({
   if (!isLocale(locale)) notFound();
   const actor = await requireActor(locale);
   const modules = visibleModules((p) => can(actor.role, p));
+  const openRefunds = can(actor.role, "orders.view") ? await countOpenRefunds() : 0;
 
   return (
     <CmsShell
@@ -34,6 +36,7 @@ export default async function CmsLayout({
       actorName={actor.name}
       roleLabel={codeLabel("cmsRole", actor.role, locale)}
       allowedItems={modules.flatMap((m) => m.items.map((i) => i.id))}
+      badges={{ ordersRefunds: openRefunds }}
       signOut={signOutAction.bind(null, locale)}
     >
       {children}

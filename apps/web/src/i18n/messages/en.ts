@@ -221,6 +221,7 @@ const en = {
       invoice: "Invoice",
       payWith: "Pay with {method}",
       paidWith: "Paid with {method}",
+      notPaid: "Not paid",
       emptyTitle: "No orders match this filter",
       emptyMessage: "Orders that match the filter will appear here.",
       status: {
@@ -228,7 +229,9 @@ const en = {
         processing: "Processing",
         pending: "Awaiting payment",
         failed: "Failed",
-        refunded: "Refunded to balance",
+        refunded: "Refunded",
+        expired: "Expired",
+        cancelled: "Canceled",
       },
       filterLabel: {
         success: "Successful",
@@ -399,7 +402,6 @@ const en = {
     contactHours: "Operating hours",
   },
   priceList: {
-    cheaperHint: "Cheaper than the regular price",
     title: "Price list",
     subtitle:
       "Prices for every denomination per game for regular buyers and resellers. Prices include tax; payment method fees are shown at checkout.",

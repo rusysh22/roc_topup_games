@@ -1,4 +1,5 @@
 import type { ComboOption } from "@/components/cms/combobox";
+import type { ItemIconSpec } from "@/lib/item-icons";
 import { DEFAULT_MARKUP_BP, TIERS, type Tier } from "@/server/catalog/pricing";
 
 /** Tipe & nilai awal SKU — modul biasa (bukan klien) agar bisa dipakai halaman server. */
@@ -10,6 +11,8 @@ export type SkuValues = {
   groupId: string | null;
   nameId: string;
   nameEn: string;
+  /** Gambar khusus nominal ini; kosong = memakai gambar grup. */
+  iconImageUrl?: string;
   baseQty: number;
   bonusQty: number;
   deliveryType: "AUTO" | "MANUAL";
@@ -30,7 +33,7 @@ export type SkuValues = {
 
 export type SkuOptions = {
   games: ComboOption[];
-  groups: (ComboOption & { gameId: string })[];
+  groups: (ComboOption & { gameId: string; icon: ItemIconSpec })[];
   suppliers: ComboOption[];
 };
 

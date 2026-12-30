@@ -1,6 +1,8 @@
 import "server-only";
 
+import { isIconPreset } from "@/lib/item-icons";
 import { db } from "@/server/db";
+import { mediaUrl } from "@/server/storage";
 
 import type { SkuOptions } from "./sku-values";
 
@@ -11,7 +13,7 @@ export async function skuFormOptions(): Promise<SkuOptions> {
       orderBy: { nameId: "asc" },
     }),
     db.skuGroup.findMany({
-      select: { id: true, nameId: true, gameId: true },
+      select: { id: true, nameId: true, gameId: true, iconPreset: true, iconKey: true },
       orderBy: [{ sortOrder: "asc" }],
     }),
     db.supplier.findMany({
@@ -22,7 +24,15 @@ export async function skuFormOptions(): Promise<SkuOptions> {
   ]);
   return {
     games: games.map((g) => ({ value: g.id, label: g.nameId, hint: g.slug })),
-    groups: groups.map((g) => ({ value: g.id, label: g.nameId, gameId: g.gameId })),
+    groups: groups.map((g) => ({
+      value: g.id,
+      label: g.nameId,
+      gameId: g.gameId,
+      icon: {
+        preset: isIconPreset(g.iconPreset) ? g.iconPreset : "diamond",
+        imageUrl: mediaUrl(g.iconKey) ?? null,
+      },
+    })),
     suppliers: suppliers.map((s) => ({ value: s.id, label: s.name, hint: s.code })),
   };
 }

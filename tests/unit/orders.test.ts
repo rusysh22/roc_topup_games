@@ -37,7 +37,8 @@ describe("order state machine transitions", () => {
     expect(ALLOWED_TRANSITIONS.AWAITING_PAYMENT).toContain("ON_HOLD");
     expect(ALLOWED_TRANSITIONS.AWAITING_PAYMENT).toContain("EXPIRED");
     expect(ALLOWED_TRANSITIONS.PAID).toContain("PROCESSING");
-    expect(ALLOWED_TRANSITIONS.SUCCESS).toEqual([]);
+    // Selesai hanya bisa menjadi refund (pengajuan disetujui, D-068), tidak pernah gagal/diproses ulang.
+    expect(ALLOWED_TRANSITIONS.SUCCESS).toEqual(["REFUNDED"]);
     expect(ALLOWED_TRANSITIONS.EXPIRED).toEqual([]);
     expect(ALLOWED_TRANSITIONS.CANCELLED).toEqual([]);
     expect(ALLOWED_TRANSITIONS.REFUNDED).toEqual([]);

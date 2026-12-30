@@ -46,7 +46,10 @@ export function SubTabs<V extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cx("flex overflow-x-auto border-b border-steel [scrollbar-width:none]", className)}
+      className={cx(
+        "tab-scroll-fade flex overflow-x-auto border-b border-steel [scrollbar-width:none]",
+        className,
+      )}
     >
       {items.map((item, index) => {
         const active = item.value === value;

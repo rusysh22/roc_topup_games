@@ -68,6 +68,10 @@ describe("kamus id & en", () => {
     const sharedByDesign = new Set([
       // Nama mata uang game (D-064).
       "cms.icon.presets.gem",
+      // Refund: istilah sama di kedua bahasa (D-068).
+      "accountLive.stats.refundStatus",
+      "accountLive.stats.tabs.refunded",
+      "order.refund.payoutChannel",
       "cms.icon.presets.delta",
       "cms.icon.presets.genesis",
       "cms.icon.presets.oneiric",

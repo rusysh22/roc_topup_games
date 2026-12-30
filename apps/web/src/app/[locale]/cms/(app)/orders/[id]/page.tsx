@@ -45,7 +45,7 @@ export default async function OrderDetailPage({
   const row = await getCmsOrder(actor, id);
   if (!row) notFound();
 
-  const [ids, history, settings] = await Promise.all([
+  const [ids, history, settings, refund] = await Promise.all([
     db.order.findMany({
       select: { id: true },
       orderBy: [{ createdAt: "desc" }],
@@ -53,6 +53,7 @@ export default async function OrderDetailPage({
     }),
     recordHistory(actor, "Order", id),
     getStoreSettings(),
+    db.refundRequest.findUnique({ where: { orderId: id }, select: { id: true, status: true } }),
   ]);
 
   const primaryLine = row.lines[0];
@@ -165,6 +166,7 @@ export default async function OrderDetailPage({
         })),
         fulfillments,
         manualTask,
+        refund,
         availableSuppliers,
       }}
     />

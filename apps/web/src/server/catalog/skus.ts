@@ -115,8 +115,14 @@ function pricingErrors(issues: PricingError[]): Record<string, string> {
  * Simpan SKU + harga semua tier + supplier utama dalam SATU transaksi.
  * Harga dihitung ulang di server (mode MARKUP) — nilai harga dari klien tidak dipercaya.
  * Guard rugi: harga < modal ditolak (D-015, 02_PRD §7).
+ * `media.iconKey`: gambar khusus nominal ini; `null` = kembali ke gambar grup.
  */
-export function saveSku(actor: Actor, id: string | null, raw: unknown) {
+export function saveSku(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  media: { iconKey?: string | null } = {},
+) {
   return mutate(
     actor,
     "catalog.manage",
@@ -151,7 +157,7 @@ export function saveSku(actor: Actor, id: string | null, raw: unknown) {
 
         const { tiers, supplierId, supplierCode, costPrice, ...skuData } = input;
         // Aktif manual menghapus alasan nonaktif otomatis.
-        const data = { ...skuData, inactiveReason: skuData.active ? "" : undefined };
+        const data = { ...skuData, ...media, inactiveReason: skuData.active ? "" : undefined };
 
         const before = id ? await tx.sku.findUnique({ where: { id }, include: skuInclude }) : null;
         if (id && !before) throw new NotFoundError();

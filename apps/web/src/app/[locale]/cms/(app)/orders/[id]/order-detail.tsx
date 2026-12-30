@@ -94,6 +94,7 @@ export type OrderDetailData = {
     assigneeName: string;
     completedAt: string | null;
   } | null;
+  refund: { id: string; status: string } | null;
   availableSuppliers: {
     id: string;
     code: string;
@@ -202,6 +203,14 @@ export function OrderDetail({
             className="border border-steel px-2.5 py-1 text-[12px] text-bone hover:border-volt"
           >
             {t("cms.items.ordersManual")}
+          </Link>
+        ) : null}
+        {order.refund ? (
+          <Link
+            href={localePath(locale, `/cms/orders/refunds/${order.refund.id}`)}
+            className="border border-steel px-2.5 py-1 text-[12px] text-bone hover:border-volt"
+          >
+            {t("cms.items.ordersRefunds")}: {codeLabel("refundStatus", order.refund.status, locale)}
           </Link>
         ) : null}
         {pager ? (

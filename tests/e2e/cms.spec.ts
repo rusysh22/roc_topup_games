@@ -111,6 +111,33 @@ test.describe("katalog (Owner)", () => {
     await expect(page.getByText("Harga di bawah modal. Toko akan rugi.").first()).toBeVisible();
   });
 
+  test("gambar per nominal: unggah di form SKU, tampil di toko, lalu dihapus (D-069)", async ({
+    page,
+  }, info) => {
+    const code = info.project.name.startsWith("mobile") ? "AL-DM-706" : "AL-DM-257";
+    await page.goto(`/id/cms/catalog/skus?q=${code}`);
+    await page.getByRole("link", { name: new RegExp(`Buka ${code}`) }).click();
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.locator("input[name=iconImage]").setInputFiles("tests/e2e/fixtures/promo.png");
+    await expect(page.getByTestId("icon-preview").locator("img")).toHaveAttribute("src", /^blob:/);
+    await page.locator("input[name=iconRemoveBg]").uncheck();
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByTestId("icon-preview").locator("img")).toHaveAttribute("src", /icons/);
+    const form = page.url();
+
+    await page.goto("/id/topup/arena-legends");
+    await expect(page.locator(`[data-sku="${code}"] img`)).toHaveAttribute("src", /icons/);
+
+    await page.goto(form);
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.locator("input[name=iconImageRemove]").check();
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByTestId("icon-preview").locator("img")).not.toHaveAttribute(
+      "src",
+      /icons/,
+    );
+  });
+
   test("daftar: cari, facet di URL, ekspor CSV", async ({ page }) => {
     await page.goto("/id/cms/catalog/games");
     await page.getByRole("searchbox", { name: "Cari di daftar" }).fill("arena");

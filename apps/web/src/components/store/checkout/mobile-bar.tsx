@@ -97,7 +97,7 @@ export function MobileBar({
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-0 z-40 hidden h-[calc(72px+env(safe-area-inset-bottom))] items-center gap-3 border-t border-steel bg-graphite px-4 pb-[env(safe-area-inset-bottom)] animate-[bar-up_260ms_var(--ease-out)] max-[960px]:flex"
+        className="hide-on-keyboard fixed inset-x-0 bottom-0 z-40 hidden h-[calc(72px+env(safe-area-inset-bottom))] items-center gap-3 border-t border-steel bg-graphite px-4 pb-[env(safe-area-inset-bottom)] animate-[bar-up_260ms_var(--ease-out)] max-[960px]:flex"
         data-testid="mobile-bar"
       >
         <button

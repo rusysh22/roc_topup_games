@@ -10,6 +10,7 @@ import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 
 import {
+  SkuIconSection,
   SkuItemSection,
   SkuPricingSection,
   SkuStatusSection,
@@ -77,6 +78,7 @@ export function SkuForm({
     >
       <FormTab id="main">
         <SkuItemSection values={values} options={options} state={state} />
+        <SkuIconSection values={values} options={options} state={state} />
         <SkuStatusSection values={values} />
       </FormTab>
       <FormTab id="pricing">

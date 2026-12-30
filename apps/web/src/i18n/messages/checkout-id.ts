@@ -11,6 +11,8 @@ const checkoutId = {
   },
   region: {
     label: "Pilih region",
+    prev: "Geser ke kiri",
+    next: "Geser ke kanan",
   },
   guarantee: {
     label: "Jaminan",
@@ -112,7 +114,9 @@ const checkoutId = {
     apply: "Pakai",
     checking: "Memeriksa…",
     remove: "Hapus",
-    publicTitle: "Promo tersedia:",
+    publicTitle: "Promo tersedia",
+    more: "+{count} lainnya",
+    less: "Tutup",
     applied: "Promo {code} aktif (−{amount}).",
     pendingItem: "Kode {code} siap — otomatis terpasang setelah kamu memilih nominal.",
     selectItemFirst: "Pilih nominal dulu sebelum menggunakan kode promo.",

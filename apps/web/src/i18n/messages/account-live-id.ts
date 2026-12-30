@@ -175,6 +175,9 @@ const accountLiveId = {
     saved: "Total hemat",
     toppedUp: "Total isi saldo",
     completed: "Pesanan selesai",
+    refunded: "Total refund",
+    refundsOpen: "{count} sedang diproses",
+    refundStatus: "Refund: {status}",
     savedOn: "Hemat {amount}",
     savedOnly: "Hanya pesanan berhasil yang memakai kode promo atau poin.",
     latestOnly:
@@ -185,7 +188,7 @@ const accountLiveId = {
       processing: "Diproses",
       success: "Selesai",
       failed: "Batal & gagal",
-      refunded: "Dikembalikan",
+      refunded: "Refund",
     },
   },
   ordersFilter: {

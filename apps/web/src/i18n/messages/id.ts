@@ -222,6 +222,7 @@ const id = {
       invoice: "Invoice",
       payWith: "Bayar dengan {method}",
       paidWith: "Dibayar dengan {method}",
+      notPaid: "Belum dibayar",
       emptyTitle: "Belum ada pesanan di filter ini",
       emptyMessage: "Pesanan yang cocok dengan filter akan tampil di sini.",
       status: {
@@ -229,7 +230,9 @@ const id = {
         processing: "Diproses",
         pending: "Menunggu pembayaran",
         failed: "Gagal",
-        refunded: "Dana dikembalikan ke saldo",
+        refunded: "Dana dikembalikan",
+        expired: "Kedaluwarsa",
+        cancelled: "Dibatalkan",
       },
       filterLabel: {
         success: "Berhasil",
@@ -400,7 +403,6 @@ const id = {
     contactHours: "Jam operasional",
   },
   priceList: {
-    cheaperHint: "Lebih hemat dari harga umum",
     title: "Daftar harga",
     subtitle:
       "Harga semua nominal per game untuk pembeli umum dan reseller. Harga sudah termasuk pajak; biaya metode pembayaran ditampilkan saat checkout.",

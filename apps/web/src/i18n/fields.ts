@@ -578,6 +578,116 @@ export const FIELDS = {
   ),
   "order.expiresAt": f("Kedaluwarsa", "Batas waktu pembayaran.", "Expires at", "Payment deadline."),
 
+  // Permintaan refund
+  "refund.status": f(
+    "Status refund",
+    "Tahap pengajuan saat ini.",
+    "Refund status",
+    "Current stage of the request.",
+  ),
+  "refund.reason": f(
+    "Alasan",
+    "Alasan yang dipilih pembeli.",
+    "Reason",
+    "Reason chosen by the buyer.",
+  ),
+  "refund.destination": f(
+    "Dana kembali ke",
+    "Pemilik akun ke saldo, pembeli tanpa akun ke bank / e-wallet.",
+    "Refund to",
+    "Account holders get balance, guests get a bank / e-wallet transfer.",
+  ),
+  "refund.amount": f(
+    "Nominal",
+    "Total pesanan yang dikembalikan.",
+    "Amount",
+    "Order total to be returned.",
+  ),
+  "refund.createdAt": f(
+    "Diajukan",
+    "Waktu pengajuan masuk.",
+    "Requested at",
+    "When the request came in.",
+  ),
+  "refund.note": f(
+    "Keterangan pembeli",
+    "Penjelasan dari pembeli.",
+    "Buyer's details",
+    "Explanation from the buyer.",
+  ),
+  "refund.evidence": f(
+    "Foto bukti",
+    "Gambar yang dikirim pembeli.",
+    "Photo evidence",
+    "Image sent by the buyer.",
+  ),
+  "refund.buyer": f(
+    "Akun pembeli",
+    "Akun yang memesan, bila ada.",
+    "Buyer account",
+    "Account that placed the order, if any.",
+  ),
+  "refund.payoutChannel": f(
+    "Bank / e-wallet",
+    "Tujuan transfer yang diisi pembeli.",
+    "Bank / e-wallet",
+    "Transfer target entered by the buyer.",
+  ),
+  "refund.payoutNumber": f(
+    "Nomor rekening",
+    "Nomor lengkap hanya terlihat oleh Finance dan Owner.",
+    "Account number",
+    "Only Finance and Owner see the full number.",
+  ),
+  "refund.payoutName": f(
+    "Nama pemilik",
+    "Nama pemilik rekening / e-wallet.",
+    "Account holder",
+    "Name on the account.",
+  ),
+  "refund.reviewNote": f(
+    "Catatan keputusan",
+    "Tampil ke pembeli.",
+    "Decision note",
+    "Shown to the buyer.",
+  ),
+  "refund.reviewedBy": f(
+    "Diputuskan oleh",
+    "Admin yang memutuskan dan waktunya.",
+    "Decided by",
+    "Admin who decided, and when.",
+  ),
+  "refund.refundedAt": f(
+    "Dana dikembalikan",
+    "Admin yang memproses dan waktunya.",
+    "Refunded",
+    "Admin who processed it, and when.",
+  ),
+  "refund.paidAt": f(
+    "Dibayar",
+    "Waktu pembayaran diterima.",
+    "Paid at",
+    "When the payment arrived.",
+  ),
+  "refund.completedAt": f(
+    "Selesai",
+    "Waktu item terkirim.",
+    "Completed at",
+    "When the item was delivered.",
+  ),
+  "refund.supplierStatus": f(
+    "Status pengiriman",
+    "Hasil terakhir dari supplier atau antrean manual.",
+    "Delivery status",
+    "Latest result from the supplier or manual queue.",
+  ),
+  "refund.supplierRef": f(
+    "SN / referensi",
+    "Nomor seri atau pesan dari supplier.",
+    "SN / reference",
+    "Serial number or message from the supplier.",
+  ),
+
   // Supplier & pemetaan
   "supplier.code": f(
     "Kode supplier",
@@ -1097,6 +1207,12 @@ export const FIELDS = {
     "Mengganti ikon bawaan. Kosongkan bila ikon bawaan sudah cocok.",
     "Icon PNG (optional)",
     "Replaces the built-in icon. Leave empty if the built-in icon fits.",
+  ),
+  "sku.image": f(
+    "Gambar nominal (opsional)",
+    "Khusus nominal ini. Bila kosong, kartu memakai gambar dari Grup SKU atau gambar otomatis.",
+    "Item image (optional)",
+    "For this item only. When empty, the card uses the SKU group image or the automatic one.",
   ),
   "sku.tag": f(
     "Tag kartu",

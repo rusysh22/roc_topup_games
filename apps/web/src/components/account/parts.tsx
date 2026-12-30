@@ -6,13 +6,14 @@ import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatDateTimeShortWib, formatMoney } from "@/lib/format";
+import type { RefundStatusCode } from "@/lib/orders/refund";
 import { localePath } from "@/lib/routes";
 
 /**
  * Bagian kecil halaman akun (02 §6.6, 07 §7). Tanpa hook → dipakai server & client component.
  */
 
-export type AccountOrderStatus = OrderStatus | "refunded";
+export type AccountOrderStatus = OrderStatus | "refunded" | "expired" | "cancelled";
 
 /** Kotak sampul 40×40 (mockup `.thumb`): menampilkan gambar game atau inisial fallback. */
 export function Thumb({
@@ -77,6 +78,8 @@ const STATUS_TONE: Record<AccountOrderStatus, string> = {
   pending: "text-warning",
   failed: "text-peach",
   refunded: "text-volt",
+  expired: "text-fog",
+  cancelled: "text-fog",
 };
 
 export function StatusLabel({ status, locale }: { status: AccountOrderStatus; locale: Locale }) {
@@ -85,7 +88,7 @@ export function StatusLabel({ status, locale }: { status: AccountOrderStatus; lo
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-2 text-[13px] leading-5 font-medium",
+        "inline-flex flex-none items-center gap-2 text-[13px] leading-5 font-medium whitespace-nowrap",
         STATUS_TONE[status],
       )}
     >
@@ -107,15 +110,22 @@ export type AccountOrderItem = Omit<DemoOrder, "status"> & {
   href?: string;
   /** Potongan kode promo + poin pada pesanan berhasil. */
   saved?: bigint;
+  /** Pesanan batal/kedaluwarsa yang tidak pernah dibayar. */
+  unpaid?: boolean;
+  /** Status pengajuan refund; yang sudah cair tampil sebagai status pesanan. */
+  refund?: RefundStatusCode;
 };
 
-/** Baris pesanan: game + item + akun, invoice mono, total & status di kanan. */
+/**
+ * Baris pesanan: game + item + akun, invoice mono, total & status di kanan. HP: status & cara bayar
+ * di baris paling atas, lalu isi pesanan, dan total di bawahnya.
+ */
 export function OrderRow({ order, locale }: { order: AccountOrderItem; locale: Locale }) {
   const t = createTranslator(locale);
   const inner = (
     <>
-      <Thumb initials={order.initials} coverUrl={order.coverUrl} />
-      <div className="min-w-0 flex-1">
+      <Thumb initials={order.initials} coverUrl={order.coverUrl} className="max-[600px]:order-2" />
+      <div className="min-w-0 flex-1 max-[600px]:order-3">
         <p className="font-medium">
           {order.game} <span className="text-fog">·</span> {order.item}
         </p>
@@ -128,16 +138,34 @@ export function OrderRow({ order, locale }: { order: AccountOrderItem; locale: L
               {t("accountLive.stats.savedOn", { amount: formatMoney(order.saved, locale) })}
             </span>
           ) : null}
+          {order.refund && order.status !== "refunded" ? (
+            <span
+              data-testid="order-refund-status"
+              className={order.refund === "REJECTED" ? "text-peach" : "text-warning"}
+            >
+              {t("accountLive.stats.refundStatus", {
+                status: t(`order.refund.status.${order.refund}`),
+              })}
+            </span>
+          ) : null}
         </p>
       </div>
-      <div className="shrink-0 text-right max-[600px]:flex max-[600px]:w-full max-[600px]:items-center max-[600px]:justify-between max-[600px]:pl-[52px] max-[600px]:text-left">
-        <p className="t-h3 num whitespace-nowrap">{formatMoney(order.amount, locale)}</p>
-        <div className="max-[600px]:text-right">
+      <div className="shrink-0 text-right max-[600px]:contents">
+        <p className="t-h3 num whitespace-nowrap max-[600px]:order-4 max-[600px]:basis-full">
+          {formatMoney(order.amount, locale)}
+        </p>
+        <div className="max-[600px]:order-1 max-[600px]:flex max-[600px]:basis-full max-[600px]:items-center max-[600px]:justify-between max-[600px]:gap-3">
           <StatusLabel status={order.status} locale={locale} />
-          <p className="text-[12px] leading-4 text-fog">
-            {t(order.status === "pending" ? "account.orders.payWith" : "account.orders.paidWith", {
-              method: order.method === "BALANCE" ? t("account.overview.balance") : order.method,
-            })}
+          <p className="min-w-0 truncate text-[12px] leading-4 text-fog">
+            {order.unpaid
+              ? t("account.orders.notPaid")
+              : t(
+                  order.status === "pending" ? "account.orders.payWith" : "account.orders.paidWith",
+                  {
+                    method:
+                      order.method === "BALANCE" ? t("account.overview.balance") : order.method,
+                  },
+                )}
           </p>
         </div>
       </div>
@@ -149,7 +177,7 @@ export function OrderRow({ order, locale }: { order: AccountOrderItem; locale: L
       <li className="border-t border-steel first:border-t-0">
         <Link
           href={localePath(locale, order.href)}
-          className="flex gap-3 py-3.5 transition-colors duration-[140ms] hover:bg-graphite/50 max-[600px]:flex-wrap"
+          className="flex gap-3 py-3.5 transition-colors duration-[140ms] hover:bg-graphite/50 max-[600px]:flex-wrap max-[600px]:gap-y-1.5"
         >
           {inner}
         </Link>

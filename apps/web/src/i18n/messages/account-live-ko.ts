@@ -174,6 +174,9 @@ const accountLiveKo: AccountLiveMessages = {
     saved: "총 할인 금액",
     toppedUp: "총 충전 금액",
     completed: "완료된 주문",
+    refunded: "총 환불 금액",
+    refundsOpen: "{count}건 처리 중",
+    refundStatus: "환불: {status}",
     savedOn: "{amount} 절약",
     savedOnly: "프로모션 코드 또는 포인트를 사용한 완료된 주문만 표시합니다.",
     latestOnly:
@@ -184,7 +187,7 @@ const accountLiveKo: AccountLiveMessages = {
       processing: "처리 중",
       success: "완료",
       failed: "취소 및 실패",
-      refunded: "환불됨",
+      refunded: "환불",
     },
   },
   ordersFilter: {

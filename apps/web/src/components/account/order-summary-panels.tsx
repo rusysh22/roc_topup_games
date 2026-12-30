@@ -16,6 +16,8 @@ export function StatStrip({
     value: string;
     href: string;
     tone?: "success";
+    /** Baris kecil di bawah angka. */
+    hint?: string;
   }>;
 }) {
   return (
@@ -23,7 +25,11 @@ export function StatStrip({
       data-testid="account-stats"
       className={cx(
         "grid gap-px border border-steel bg-steel",
-        items.length === 3 ? "grid-cols-3 max-[600px]:grid-cols-2" : "grid-cols-2",
+        items.length === 3
+          ? "grid-cols-3 max-[600px]:grid-cols-2"
+          : items.length === 4
+            ? "grid-cols-4 max-[1180px]:grid-cols-2"
+            : "grid-cols-2",
       )}
     >
       {items.map((s, i) => (
@@ -53,6 +59,9 @@ export function StatStrip({
             >
               {s.value}
             </b>
+            {s.hint ? (
+              <span className="block text-[12px] leading-4 text-warning">{s.hint}</span>
+            ) : null}
           </Link>
         </li>
       ))}
@@ -60,7 +69,7 @@ export function StatStrip({
   );
 }
 
-/** Tab status pesanan dengan jumlahnya; tiap tab = tautan filter. */
+/** Tab status pesanan dengan jumlahnya; tiap tab = tautan filter. HP: 3×2, semua terlihat. */
 export function StatusTabs({
   label,
   tabs,
@@ -70,16 +79,16 @@ export function StatusTabs({
 }) {
   return (
     <nav aria-label={label} className="overflow-x-auto border border-steel bg-carbon p-1">
-      <ul className="flex gap-1">
+      <ul className="flex gap-1 max-[600px]:grid max-[600px]:grid-cols-3">
         {tabs.map((tab) => (
-          <li key={tab.key} className="min-w-[64px] flex-1">
+          <li key={tab.key} className="min-w-[64px] flex-1 max-[600px]:min-w-0">
             <Link
               href={tab.href as never}
               scroll={false}
               aria-current={tab.active ? "page" : undefined}
               data-testid={`orders-tab-${tab.key}`}
               className={cx(
-                "flex h-full flex-col items-center gap-0.5 px-1 py-2.5 text-center transition-colors duration-[140ms] focus-visible:-outline-offset-2",
+                "flex h-full flex-col items-center gap-0.5 px-1 py-2.5 text-center max-[600px]:py-2 transition-colors duration-[140ms] focus-visible:-outline-offset-2",
                 tab.active ? "bg-volt-tint text-volt" : "text-fog hover:bg-graphite",
               )}
             >

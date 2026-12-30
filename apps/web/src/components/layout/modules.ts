@@ -30,6 +30,7 @@ export type CmsItemId =
   | "ordersAll"
   | "ordersAction"
   | "ordersManual"
+  | "ordersRefunds"
   | "customersList"
   | "pointsList"
   | "promoRedemptions"
@@ -105,6 +106,7 @@ export const CMS_MODULES: readonly CmsModule[] = [
       { id: "ordersAll", href: "/cms/orders", permission: "orders.view" },
       { id: "ordersAction", href: "/cms/orders/action", permission: "orders.view" },
       { id: "ordersManual", href: "/cms/orders/manual", permission: "orders.view" },
+      { id: "ordersRefunds", href: "/cms/orders/refunds", permission: "orders.view" },
     ],
   },
   {
