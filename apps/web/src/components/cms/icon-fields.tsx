@@ -112,7 +112,7 @@ export function IconFields({ values }: { values: IconValues }) {
               data-testid="icon-preview"
               className="mt-2 flex w-44 items-center gap-2.5 border border-steel bg-carbon p-3.5"
             >
-              <ItemIcon spec={{ preset, imageUrl: image }} />
+              <ItemIcon spec={{ preset, imageUrl: image }} qty={86} size={48} />
               <span className="num text-[20px] font-bold">86</span>
             </div>
           </div>

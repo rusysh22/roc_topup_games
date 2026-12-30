@@ -18,16 +18,6 @@ export type ShowcaseGame = {
   hook: string;
 };
 
-const TONES = ["volt", "peach", "teal", "gold", "pink"] as const;
-type Tone = (typeof TONES)[number];
-const TONE_CLASS: Record<Tone, { text: string; bg: string; border: string; dot: string }> = {
-  volt: { text: "text-volt", bg: "bg-volt-tint", border: "border-volt", dot: "bg-volt" },
-  peach: { text: "text-peach", bg: "bg-peach-tint", border: "border-peach", dot: "bg-peach" },
-  teal: { text: "text-teal", bg: "bg-teal-tint", border: "border-teal", dot: "bg-teal" },
-  gold: { text: "text-gold", bg: "bg-gold-tint", border: "border-gold", dot: "bg-gold" },
-  pink: { text: "text-pink", bg: "bg-pink-tint", border: "border-pink", dot: "bg-pink" },
-};
-
 const ROTATE_MS = 3600;
 
 /** Indeks game yang sedang "bicara"; berhenti saat reduced motion. */
@@ -45,24 +35,20 @@ function useRotation(count: number): number {
 /** Balon chat: sampul kecil + nama game + kalimat ajakan + CTA. Diganti tiap putaran (key). */
 function HookBubble({
   game,
-  tone,
   cta,
   className,
 }: {
   game: ShowcaseGame;
-  tone: Tone;
   cta: string;
   className?: string;
 }) {
-  const c = TONE_CLASS[tone];
   return (
     <Link
       key={game.slug}
       href={game.href}
       data-testid="auth-hook"
       className={cx(
-        "chat-bubble-in group relative flex items-center gap-3 border bg-carbon p-2.5 pr-3",
-        c.border,
+        "chat-bubble-in group relative flex items-center gap-3 border border-volt bg-carbon p-2.5 pr-3",
         className,
       )}
     >
@@ -73,25 +59,19 @@ function HookBubble({
         className="chamfer-cover aspect-square w-10 flex-none border border-steel object-cover"
       />
       <span className="min-w-0 flex-1">
-        <span className={cx("block truncate text-[12px] font-semibold", c.text)}>{game.name}</span>
+        <span className="block truncate text-[12px] font-semibold text-volt">{game.name}</span>
         <span className="block text-[13px] leading-snug text-bone [overflow-wrap:anywhere]">
           {game.hook}
         </span>
       </span>
-      <span
-        className={cx(
-          "chamfer-btn hidden flex-none items-center gap-1 px-2.5 py-1.5 text-[12px] font-semibold min-[420px]:inline-flex",
-          c.bg,
-          c.text,
-        )}
-      >
+      <span className="chamfer-btn hidden flex-none items-center gap-1 bg-volt-tint px-2.5 py-1.5 text-[12px] font-semibold text-volt min-[420px]:inline-flex">
         {cta}
         <ArrowRight
           aria-hidden="true"
           className="size-3.5 transition group-hover:translate-x-0.5"
         />
       </span>
-      <span aria-hidden="true" className={cx("chat-bubble-tail", c.border)} />
+      <span aria-hidden="true" className="chat-bubble-tail border-volt" />
     </Link>
   );
 }
@@ -112,12 +92,11 @@ export function AuthGamesTicker({
   const index = useRotation(games.length);
   const game = games[index];
   if (!game) return null;
-  const tone = TONES[index % TONES.length]!;
   return (
     <div data-testid="auth-games">
       <p className="t-micro text-fog">{label}</p>
       <div aria-live="polite" className="mt-2.5 pb-3">
-        <HookBubble key={game.slug} game={game} tone={tone} cta={cta} className="max-w-[420px]" />
+        <HookBubble key={game.slug} game={game} cta={cta} className="max-w-[420px]" />
       </div>
       <Marquee
         minItems={10}
@@ -134,7 +113,7 @@ export function AuthGamesTicker({
                 loading="lazy"
                 className={cx(
                   "chamfer-cover aspect-[3/4] w-[72px] border object-cover transition",
-                  i === index ? TONE_CLASS[tone].border : "border-steel opacity-80",
+                  i === index ? "border-volt" : "border-steel opacity-80",
                 )}
               />
             </Link>
@@ -161,7 +140,6 @@ export function AuthMobileBanner({
   cta: string;
 }) {
   const index = useRotation(games.length);
-  const tone = TONES[index % TONES.length]!;
   const game = games[index];
   return (
     <div data-testid="auth-mobile-banner" className="min-[901px]:hidden">
@@ -185,7 +163,7 @@ export function AuthMobileBanner({
         <Tag tone="peach">{tag}</Tag>
         {game ? (
           <div aria-live="polite" className="mt-3">
-            <HookBubble key={game.slug} game={game} tone={tone} cta={cta} />
+            <HookBubble key={game.slug} game={game} cta={cta} />
           </div>
         ) : null}
       </div>

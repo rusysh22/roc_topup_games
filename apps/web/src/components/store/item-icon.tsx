@@ -1,12 +1,36 @@
+import barrel from "@/assets/items/barrel.webp";
+import briefcase from "@/assets/items/briefcase.webp";
+import few from "@/assets/items/few.webp";
+import pass from "@/assets/items/pass.webp";
+import pile from "@/assets/items/pile.webp";
+import pouch from "@/assets/items/pouch.webp";
+import safe from "@/assets/items/safe.webp";
+import truck from "@/assets/items/truck.webp";
+import vault from "@/assets/items/vault.webp";
 import { cx } from "@/lib/cx";
+import { itemArtFor, type ItemArt } from "@/lib/item-art";
 import { ICON_PRESETS, isIconPreset, type IconPreset, type ItemIconSpec } from "@/lib/item-icons";
 
 /**
  * Ikon nominal di kartu katalog & detail order (D-046). Admin memilih preset per kategori
- * (SkuGroup) atau mengunggah PNG; tanpa pilihan = berlian bawaan (`.gem`, mockup).
+ * (SkuGroup) atau mengunggah PNG; tanpa pilihan = gambar diamond
+ * bertingkat menurut jumlah (`itemArtFor`), atau berlian kecil `.gem` bila jumlah tidak diketahui.
  * Warna dari token (`--bone`, `--gold`, `--volt`, …) agar ikut tema terang/gelap.
  */
 export { ICON_PRESETS, isIconPreset, type IconPreset, type ItemIconSpec };
+
+/** Render 3D buatan sendiri, latar transparan (D-061). */
+const ART: Record<ItemArt, { src: string }> = {
+  pass,
+  few,
+  pile,
+  pouch,
+  briefcase,
+  safe,
+  barrel,
+  truck,
+  vault,
+};
 
 const PATHS: Record<Exclude<IconPreset, "diamond">, React.ReactNode> = {
   coin: (
@@ -62,21 +86,24 @@ const PATHS: Record<Exclude<IconPreset, "diamond">, React.ReactNode> = {
 
 export function ItemIcon({
   spec,
-  many = false,
+  qty,
   size = 26,
   className,
 }: {
   spec?: ItemIconSpec | null;
-  /** Nominal besar: berlian bawaan memakai tumpukan kecil (`.gem.many`). */
-  many?: boolean;
+  /** Jumlah total item → memilih gambar diamond. */
+  qty?: number;
   size?: number;
   className?: string;
 }) {
-  if (spec?.imageUrl) {
+  const preset = spec?.preset ?? "diamond";
+  const src =
+    spec?.imageUrl ?? (preset === "diamond" && qty !== undefined ? ART[itemArtFor(qty)].src : null);
+  if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={spec.imageUrl}
+        src={src}
         alt=""
         aria-hidden="true"
         width={size}
@@ -87,9 +114,8 @@ export function ItemIcon({
       />
     );
   }
-  const preset = spec?.preset ?? "diamond";
   if (preset === "diamond") {
-    return <span aria-hidden="true" className={cx("gem item-icon", many && "many", className)} />;
+    return <span aria-hidden="true" className={cx("gem item-icon", className)} />;
   }
   return (
     <svg

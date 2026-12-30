@@ -15,15 +15,6 @@ const checkoutEn = {
     refund: "Refund if it fails",
   },
   nextStep: "Next step",
-  advance: {
-    titleAccount: "Account found",
-    titleAccountNoName: "Account details complete",
-    titleItem: "Amount selected",
-    titlePayment: "Method selected",
-    titlePromo: "Promo applied",
-    now: "Continue",
-    stay: "Change",
-  },
   stepDone: "Done",
   optional: "Optional",
   steps: {
@@ -76,7 +67,6 @@ const checkoutEn = {
     groupFrom: "from {from}",
     groups: "Item groups",
     bonusRibbon: "+{bonus} bonus",
-    bonusWord: "bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
     flash: "Promo",
@@ -88,6 +78,8 @@ const checkoutEn = {
     empty: "No items available yet.",
   },
   payment: {
+    cashback: "Cashback +{points} points",
+    cashbackGuest: "Sign in to earn {points} points from this order.",
     pickItemFirst: "Choose an item first to see the total for each method.",
     cheapest: "Cheapest",
     fee: "Fee {amount}",

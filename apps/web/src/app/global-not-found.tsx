@@ -30,7 +30,7 @@ export default function GlobalNotFound() {
             {/* <a> biasa: pindah ke root layout lain selalu muat ulang penuh. */}
             <a
               href="/id"
-              className="min-h-[44px] rounded-sm bg-volt px-5 text-[15px] leading-[44px] font-semibold text-void"
+              className="min-h-[44px] rounded-sm bg-volt px-5 text-[15px] leading-[44px] font-semibold text-volt-ink"
             >
               {id("common.backHome")}
             </a>

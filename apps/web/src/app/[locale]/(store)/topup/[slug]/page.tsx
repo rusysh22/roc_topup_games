@@ -199,10 +199,9 @@ export default async function TopupPage({
           publicPromos={publicPromos}
           initialPromo={initialPromo}
           pointsConfig={{
-            maxBp: settings.pointsEarnEnabled
-              ? settings.pointsRedeemMaxBp
-              : settings.pointsRedeemMaxBp,
+            maxBp: settings.pointsRedeemMaxBp,
             valueIdr: settings.pointsValueIdr,
+            earnBp: settings.pointsEarnEnabled ? product.pointRateBp : 0,
           }}
         >
           <InfoTabs

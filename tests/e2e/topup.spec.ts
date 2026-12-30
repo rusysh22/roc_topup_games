@@ -73,20 +73,12 @@ test.describe("halaman produk", () => {
 });
 
 test.describe("gulir otomatis bertahap (R8)", () => {
-  test("pilih nominal → pop-up berhasil di atas + jeda; Ubah membatalkan, Lanjut menggulir", async ({
-    page,
-  }) => {
+  test("pilih nominal → menggulir ke langkah berikutnya tanpa pop up", async ({ page }) => {
     await page.goto("/id/topup/arena-legends");
+    await fillArenaAccount(page);
     await page.locator("#step-item [data-sku]").first().click();
-    const notice = page.getByTestId("advance-notice");
-    await expect(notice).toBeVisible();
-    await notice.getByRole("button", { name: "Ubah", exact: true }).click();
-    await expect(notice).toHaveCount(0);
-
-    await page.locator("#step-item [data-sku]").nth(1).click();
-    await expect(notice).toBeVisible();
-    await notice.getByRole("button", { name: "Lanjut", exact: true }).click();
-    await expect(notice).toHaveCount(0);
+    await expect(page.locator("#step-payment")).toBeInViewport({ ratio: 0.5 });
+    await expect(page.getByTestId("advance-notice")).toHaveCount(0);
   });
 });
 

@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
-import { IconTile } from "@/components/ui/icon-tile";
 import { InfoTip } from "@/components/ui/info-tip";
 import { PriceChip } from "@/components/ui/meta";
 import { PhoneField } from "@/components/ui/phone-field";
@@ -25,6 +24,7 @@ import {
   maxRedeemablePoints,
   PAYMENT_GROUPS,
   pointDiscountAmount,
+  pointsForNet,
   quoteMethods,
   type PaymentGroup,
   type PayMethod,
@@ -45,7 +45,7 @@ import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { NoticeQueue } from "./category-notice";
-import { AdvanceToast, Step, type AdvanceState } from "./step";
+import { Step } from "./step";
 import { contentLocale } from "@/i18n/config";
 import type { Tier } from "@/server/catalog/pricing";
 
@@ -109,7 +109,7 @@ export function Checkout({
   initialSavedId,
   publicPromos = [],
   initialPromo,
-  pointsConfig = { maxBp: 5000, valueIdr: 1 },
+  pointsConfig = { maxBp: 5000, valueIdr: 1, earnBp: 0 },
   children,
 }: {
   product: ProductDetail;
@@ -121,7 +121,8 @@ export function Checkout({
   publicPromos?: PublicPromoChip[];
   /** `?promo=` dari kartu promo beranda → kode terisi & otomatis dipasang saat nominal dipilih. */
   initialPromo?: string;
-  pointsConfig?: { maxBp: number; valueIdr: number };
+  /** `earnBp` = poin yang didapat (basis poin dari harga bersih); 0 = tidak ada. */
+  pointsConfig?: { maxBp: number; valueIdr: number; earnBp: number };
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
 }) {
@@ -512,34 +513,30 @@ export function Checkout({
     highlightTimer.current = window.setTimeout(() => setHighlight(null), 600);
   }
 
-  // Gulir otomatis bertahap (feedback Maple R8): setelah satu langkah selesai lewat pilihan
-  // (ID ditemukan, nominal, metode, kode promo) tampil tanda berhasil + hitung mundur dulu,
-  // supaya pembeli sempat memastikan pilihannya (mis. nickname cocok). Pembeli bisa "Lanjut
-  // sekarang" atau "Tetap di sini". Mengubah langkah sebelumnya memicu jeda yang sama lalu
-  // membawa lagi ke langkah berikutnya. Tidak memicu saat mengetik.
-  const [advance, setAdvance] = useState<AdvanceState | null>(null);
+  // Gulir otomatis (feedback Maple R8): setelah satu langkah selesai lewat pilihan (ID ditemukan,
+  // nominal, metode, kode promo), halaman bergulir ke langkah berikutnya. Tanpa pop up (D-060):
+  // jeda singkat supaya tanda terpilih sempat terlihat, dan batal bila pembeli menggulir,
+  // mengetuk, atau mengetik sendiri. Tidak memicu saat mengetik.
   const nextStepRef = useRef(nextStep);
   useEffect(() => {
     nextStepRef.current = nextStep;
   });
-  const advanceSeq = useRef(0);
-
-  /** Feedback R11: jeda singkat 1,5 detik sebelum gulir ke langkah berikutnya. */
-  const ADVANCE_MS = 1500;
-  function scheduleAdvance(from: string, title: string, detail: string | null, ms: number) {
-    advanceSeq.current += 1;
-    setAdvance({ from, title, detail, ms, key: advanceSeq.current });
+  const cancelAdvance = useRef<() => void>(() => {});
+  useEffect(() => () => cancelAdvance.current(), []);
+  function scheduleAdvance(ms: number) {
+    cancelAdvance.current();
+    const events = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+    };
+    const timer = window.setTimeout(() => {
+      stop();
+      goToStep(nextStepRef.current ?? STEP.contact);
+    }, ms);
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    cancelAdvance.current = stop;
   }
-  function runAdvance() {
-    setAdvance(null);
-    goToStep(nextStepRef.current ?? STEP.contact);
-  }
-  useEffect(() => {
-    if (!advance) return;
-    const timer = window.setTimeout(runAdvance, advance.ms);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [advance?.key]);
 
   const accountSig =
     accountDone && check.status === "FOUND" ? `${accountKey}|${check.nickname}` : null;
@@ -550,49 +547,18 @@ export function Checkout({
   useEffect(() => {
     const prev = prevSigs.current;
     prevSigs.current = { accountSig, itemSig, methodSig, promoSig };
-    if (promoSig && promoSig !== prev.promoSig) {
-      scheduleAdvance(STEP.promo, t("checkout.advance.titlePromo"), promoSig, ADVANCE_MS);
-    } else if (methodSig && methodSig !== prev.methodSig) {
-      scheduleAdvance(STEP.payment, t("checkout.advance.titlePayment"), methodName, ADVANCE_MS);
-    } else if (itemSig && itemSig !== prev.itemSig) {
-      scheduleAdvance(STEP.item, t("checkout.advance.titleItem"), itemLabel, ADVANCE_MS);
+    if (
+      (promoSig && promoSig !== prev.promoSig) ||
+      (methodSig && methodSig !== prev.methodSig) ||
+      (itemSig && itemSig !== prev.itemSig)
+    ) {
+      scheduleAdvance(450);
     } else if (accountSig && accountSig !== prev.accountSig) {
-      scheduleAdvance(
-        STEP.account,
-        nickname ? t("checkout.advance.titleAccount") : t("checkout.advance.titleAccountNoName"),
-        nickname,
-        ADVANCE_MS,
-      );
+      // Lebih lama: beri waktu membaca nickname yang ditemukan.
+      scheduleAdvance(1200);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountSig, itemSig, methodSig, promoSig]);
-
-  const advanceIcon = (from: string) => {
-    if (from === STEP.item && item)
-      return (
-        <span className="grid size-11 place-items-center bg-volt-tint">
-          <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
-        </span>
-      );
-    if (from === STEP.payment && methodObj)
-      return <PayLogo name={methodName ?? ""} logoUrl={methodObj.logoUrl} size="md" />;
-    const map = {
-      [STEP.account]: { tone: "teal", icon: <UserRound size={20} strokeWidth={1.75} /> },
-      [STEP.promo]: { tone: "success", icon: <TicketPercent size={20} strokeWidth={1.75} /> },
-    } as const;
-    const m = map[from as keyof typeof map] ?? map[STEP.account];
-    return <IconTile tone={m.tone}>{m.icon}</IconTile>;
-  };
-  const advanceToast = advance ? (
-    <AdvanceToast
-      state={advance}
-      icon={advanceIcon(advance.from)}
-      nextLabel={t("checkout.advance.now")}
-      stayLabel={t("checkout.advance.stay")}
-      onNext={runAdvance}
-      onStay={() => setAdvance(null)}
-    />
-  ) : null;
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -894,6 +860,13 @@ export function Checkout({
               openGroups={openGroups}
               hasItem={item !== null}
               walletInfo={walletInfo}
+              savings={savings}
+              earnPoints={pointsForNet(
+                netSubtotal ?? 0n,
+                pointsConfig.earnBp,
+                pointsConfig.valueIdr,
+              )}
+              signedIn={viewer !== null}
               locale={locale}
               onToggleGroup={(g) =>
                 setOpenGroups((prev) => {
@@ -1113,8 +1086,6 @@ export function Checkout({
         </MobileBar>
       ) : null}
 
-      {advanceToast}
-
       <ConfirmDialog
         open={confirmOpen}
         hero={
@@ -1133,7 +1104,7 @@ export function Checkout({
               <p className="truncate text-[13px] text-fog">{product.name[contentLocale(locale)]}</p>
               {item ? (
                 <p className="mt-0.5 flex items-center gap-2 text-[18px] leading-6 font-bold">
-                  <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
+                  <ItemIcon spec={item.icon} qty={item.baseQty + item.bonusQty} size={36} />
                   <span className="truncate">{itemLabel}</span>
                 </p>
               ) : null}
@@ -1154,7 +1125,6 @@ export function Checkout({
                   value: nickname ?? idText,
                   sub: nickname ? <span className="font-mono">{idText}</span> : undefined,
                   icon: <UserRound size={16} strokeWidth={1.75} />,
-                  tone: "teal" as const,
                 },
               ]
             : []),
@@ -1170,7 +1140,6 @@ export function Checkout({
               "–"
             ),
             icon: <CreditCard size={16} strokeWidth={1.75} />,
-            tone: "info" as const,
           },
           ...(promoDiscount > 0n
             ? [
@@ -1182,7 +1151,6 @@ export function Checkout({
                     <span className="font-mono">{appliedPromo.code}</span>
                   ) : undefined,
                   icon: <TicketPercent size={16} strokeWidth={1.75} />,
-                  tone: "success" as const,
                   positive: true,
                 },
               ]
@@ -1204,7 +1172,6 @@ export function Checkout({
             label: t("checkout.confirm.rows.email"),
             value: <span className="break-all">{email.trim()}</span>,
             icon: <Mail size={16} strokeWidth={1.75} />,
-            tone: "pink" as const,
           },
           {
             key: "wa",
@@ -1216,7 +1183,6 @@ export function Checkout({
                 })()
               : "–",
             icon: <MessageCircle size={16} strokeWidth={1.75} />,
-            tone: "success" as const,
           },
         ]}
         total={total}

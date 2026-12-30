@@ -107,7 +107,7 @@ export default async function AccountPointsPage({
                     <MetaRow gap="sm" className="mt-0.5 text-[12px] text-fog">
                       <span>{formatDateTimeShortWib(e.createdAt, locale)}</span>
                       {e.expiresAt ? (
-                        <span className="text-orange">
+                        <span>
                           {t("accountLive.points.expiresAt", {
                             date: formatDateWib(e.expiresAt, locale),
                           })}

@@ -17,7 +17,7 @@ import { ItemIcon } from "../item-icon";
 /**
  * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
  * hover bingkai fog + ikon naik (C6), pilih bingkai volt + latar volt-tint + centang (C7).
- * Grid 3 kolom, 2 kolom ≤600px. Tombol `aria-pressed`: satu nominal terpilih.
+ * Grid mengikuti lebar panel: 2 kolom, 3 mulai 480px, 4 mulai 640px. Tombol `aria-pressed`: satu nominal terpilih.
  * Feedback klien Maple: alur = pilih game → pilih KATEGORI (ubin besar berlatar solid, berisi
  * jumlah nominal & harga mulai) → pilih nominal. Memilih kategori memicu pop up kategori (D-041).
  * Belum ada: harga coret (Batch 08), poin (Batch 07), qty (belum ada di model SKU).
@@ -40,6 +40,8 @@ export function ItemGrid({
   const t = createTranslator(locale);
   const group = groups.find((g) => g.id === groupId) ?? groups[0];
   if (!group) return <p className="text-[14px] text-fog">{t("checkout.item.empty")}</p>;
+  const labelRow = group.items.some((i) => i.flashSale || i.bestSeller || i.tag);
+  const discountRow = group.items.some((i) => i.compareAtPrice && i.compareAtPrice > i.price);
 
   return (
     <div>
@@ -98,12 +100,12 @@ export function ItemGrid({
           </p>
         </div>
       ) : null}
-      <div id="items-panel">
+      <div id="items-panel" className="@container">
         <div
           key={group.id}
           role="group"
           aria-label={t("checkout.steps.item")}
-          className="grid grid-cols-3 gap-x-2.5 gap-y-3.5 max-[600px]:grid-cols-2"
+          className="grid grid-cols-2 gap-2.5 @[480px]:grid-cols-3 @[640px]:grid-cols-4"
         >
           {group.items.map((item, i) => (
             <ItemCard
@@ -115,13 +117,8 @@ export function ItemGrid({
               onSelect={() => onSelect(item)}
               bestLabel={t("checkout.item.bestSeller")}
               flashLabel={t("checkout.item.flash")}
-              bonusRibbon={
-                item.bonusQty > 0
-                  ? t("checkout.item.bonusRibbon", { bonus: formatInteger(item.bonusQty, locale) })
-                  : null
-              }
-              bonusCount={item.bonusQty > 0 ? `+${formatInteger(item.bonusQty, locale)}` : null}
-              bonusWord={t("checkout.item.bonusWord")}
+              labelRow={labelRow}
+              discountRow={discountRow}
             />
           ))}
         </div>
@@ -137,15 +134,14 @@ function ItemCard({
   onSelect,
   bestLabel,
   flashLabel,
-  bonusRibbon = null,
-  bonusCount = null,
-  bonusWord = "",
+  labelRow,
+  discountRow,
   index = 0,
 }: {
-  bonusRibbon?: string | null;
-  /** Untuk pita ringkas kartu sempit: angka tetap ("+8"), kata bergantian dengan status. */
-  bonusCount?: string | null;
-  bonusWord?: string;
+  /** Ada kartu berlabel di kategori ini → semua kartu menyisakan ruang di atas, supaya tetap sejajar. */
+  labelRow: boolean;
+  /** Ada kartu berdiskon di kategori ini → semua kartu menyisakan baris harga coret. */
+  discountRow: boolean;
   index?: number;
   item: CheckoutItem;
   selected: boolean;
@@ -157,57 +153,34 @@ function ItemCard({
   const qty = item.baseQty + item.bonusQty;
   const hasDiscount = Boolean(item.compareAtPrice && item.compareAtPrice > item.price);
   const pct = hasDiscount ? discountPercent(item.price, item.compareAtPrice!) : 0;
-  const status = item.flashSale ? flashLabel : item.bestSeller ? bestLabel : null;
-  const narrowWords: RibbonWord[] = [
-    ...(bonusRibbon ? [{ text: bonusWord, className: "bg-gold text-gold-ink" }] : []),
+  const words: RibbonWord[] = [
     ...(item.flashSale ? [{ text: flashLabel, className: "bg-peach text-void" }] : []),
     ...(item.bestSeller ? [{ text: bestLabel, className: "bg-volt text-volt-ink" }] : []),
     ...(item.tag
       ? [
           {
             text: item.tag[contentLocale(locale)],
-            className: "bg-carbon text-gold ring-1 ring-gold/60 ring-inset",
+            className: "bg-volt-tint text-volt ring-1 ring-volt/60 ring-inset",
           },
         ]
       : []),
   ];
+  // Cahaya bingkai mengikuti warna tag: flash merah, terlaris/tag CMS ungu, keduanya = dua warna.
+  const beam = item.flashSale ? "var(--peach)" : words.length > 0 ? "var(--volt)" : null;
+  const beam2 = item.flashSale && words.length > 1 ? "var(--volt)" : beam;
   return (
-    // Feedback R11: tag status (Terlaris / Flash / tag CMS) jadi tab di tepi atas, DI LUAR kartu,
-    // sehingga tidak pernah bertabrakan dengan pita bonus di pojok kiri dalam kartu.
-    // R12 rev 3: kartu sempit (< 200px, container query — HP) → semua label (bonus, promo/flash,
-    // terlaris, tag CMS) jadi SATU pita di pojok kiri: "+8" & ikon diam, kata di tengah berganti
-    // dengan arah geser bergantian (lihat `NarrowRibbon`). Desktop tetap: pita bonus + tab kanan.
-    <div className="card-in @container relative pt-2" style={{ "--i": index } as CSSProperties}>
-      {item.tag || status ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-2 z-20 hidden gap-1 @[200px]:flex"
-        >
-          {item.tag ? (
-            <span
-              data-testid="item-tag"
-              className="t-micro tag-shine flex h-[18px] items-center border border-gold/60 bg-carbon px-1.5 text-gold"
-            >
-              {item.tag[contentLocale(locale)]}
-            </span>
-          ) : null}
-          {status ? (
-            <span
-              data-testid="item-status"
-              className={cx(
-                "t-micro tag-shine inline-flex h-[18px] items-center gap-1 px-1.5",
-                item.flashSale ? "bg-peach text-void" : "bg-volt text-volt-ink",
-              )}
-            >
-              {item.flashSale ? (
-                <Zap size={11} strokeWidth={2.5} />
-              ) : (
-                <Flame size={11} strokeWidth={2.5} />
-              )}
-              {status}
-            </span>
-          ) : null}
-        </span>
+    // D-060: semua label (promo/flash, terlaris, tag CMS) jadi SATU pita di pojok kiri atas; bila
+    // lebih dari satu, katanya bergantian (`LabelRibbon`). Pita bonus emas dihapus.
+    // Pita duduk di garis atas bingkai: separuh di luar, separuh di dalam kartu.
+    <div
+      className={cx("card-in @container relative", labelRow && "pt-[9px]")}
+      style={{ "--i": index } as CSSProperties}
+    >
+      {words.length > 0 ? (
+        <LabelRibbon
+          words={words}
+          icon={item.flashSale ? "flash" : item.bestSeller ? "best" : null}
+        />
       ) : null}
       <button
         type="button"
@@ -215,10 +188,11 @@ function ItemCard({
         data-sku={item.code}
         onClick={onSelect}
         className={cx(
-          "cf is-pickable relative block h-full w-full text-left",
+          "cf item-frame is-pickable relative block h-full w-full text-left",
           selected && "is-selected",
-          item.bonusQty > 0 && "has-bonus",
+          beam && "has-beam",
         )}
+        style={beam ? ({ "--beam": beam, "--beam-2": beam2 } as CSSProperties) : undefined}
       >
         <svg
           aria-hidden="true"
@@ -236,73 +210,75 @@ function ItemCard({
             style={{ strokeDashoffset: selected ? 0 : 1 }}
           />
         </svg>
-        <span className="in relative flex min-h-32 flex-col gap-0.5 p-3.5">
-          {/* Desktop: label melayang kanan atas (mockup). ≤600px kartu sempit → baris sendiri. */}
-          {/* Feedback klien Maple: label Promo / Terlaris / tag kustom CMS (D-046); "Otomatis" dihapus. */}
-          {/* Baris tag selalu ada (kosong = placeholder) agar tinggi kartu seragam. */}
-          {bonusRibbon ? (
-            <span className="absolute top-0 left-0 z-[1]">
-              <span
-                data-testid="item-bonus"
-                className={cx(
-                  "t-micro tag-shine block bg-gold px-2 py-[3px] text-gold-ink",
-                  narrowWords.length > 1 && "hidden @[200px]:block",
-                )}
-              >
-                {bonusRibbon}
-              </span>
+        <span className="in relative flex flex-col">
+          {words.map((w) => (
+            <span key={w.text} className="sr-only">
+              {w.text}{" "}
             </span>
-          ) : null}
-          {narrowWords.length > 1 || (narrowWords.length === 1 && !bonusRibbon) ? (
-            <NarrowRibbon
-              lead={bonusCount}
-              words={narrowWords}
-              icon={item.flashSale ? "flash" : item.bestSeller ? "best" : null}
-              srText={bonusRibbon}
+          ))}
+          <span
+            className={cx(
+              "item-art grid h-24 place-items-center max-[600px]:h-[86px]",
+              labelRow && "pt-1.5",
+            )}
+          >
+            <ItemIcon
+              spec={item.icon}
+              qty={qty}
+              size={item.icon.imageUrl || item.icon.preset === "diamond" ? 104 : 56}
             />
-          ) : null}
-          {/* Ruang pita bonus + tab status agar tinggi kartu seragam; label untuk pembaca layar. */}
-          <span className="mb-1 block h-[18px]">
-            {item.tag ? <span className="sr-only">{item.tag[contentLocale(locale)]}</span> : null}
-            {status ? <span className="sr-only">{status}</span> : null}
-            {item.flashSale && item.bestSeller ? (
-              <span className="sr-only">{bestLabel}</span>
+          </span>
+          <span className="item-body flex flex-1 flex-col gap-0.5">
+            {/* Item tanpa jumlah (Weekly Pass dsb.) menampilkan nama, jadi ukurannya ukuran teks. */}
+            {qty > 1 ? (
+              <span className="num text-[20px] leading-6 font-bold tracking-[-0.01em] max-[600px]:text-[18px]">
+                {formatInteger(qty, locale)}
+              </span>
+            ) : (
+              <span className="line-clamp-2 min-w-0 text-[14px] leading-[18px] font-semibold [overflow-wrap:anywhere]">
+                {item.name[contentLocale(locale)]}
+              </span>
+            )}
+            {qty > 1 ? (
+              <span className="text-[12px] leading-4 text-fog">
+                {item.name[contentLocale(locale)]}
+              </span>
             ) : null}
-          </span>
-          <span className="flex items-center gap-2.5">
-            <ItemIcon spec={item.icon} many={qty > 300} />
-            <span className="num text-[22px] leading-7 font-bold tracking-[-0.01em] max-[600px]:text-[18px] max-[600px]:leading-6">
-              {qty > 1 ? formatInteger(qty, locale) : item.name[contentLocale(locale)]}
-            </span>
-          </span>
-          <span className="text-[12px] leading-4 text-fog">
-            {qty > 1 ? item.name[contentLocale(locale)] : " "}
-          </span>
-          <span className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-2.5">
-            <span className={cx("num font-semibold", hasDiscount && "text-peach")}>
-              {formatMoney(item.price, locale)}
-            </span>
-            {hasDiscount && item.compareAtPrice ? (
-              <>
-                <span className="num text-[12px] text-fog line-through">
-                  {formatMoney(item.compareAtPrice, locale)}
+            {/* Harga selalu di baris yang sama di semua kartu: persen di kanannya, harga coret di
+              bawahnya. Kartu tanpa diskon menyisakan baris coret kosong (`discountRow`). Kartu
+              sangat sempit: persen pindah ke kanan harga coret, baris harga tidak bergeser. */}
+            <span className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 pt-2.5">
+              <span
+                className={cx(
+                  "num leading-5 font-semibold whitespace-nowrap @max-[165px]:col-span-2",
+                  hasDiscount && "text-peach",
+                )}
+                data-testid="item-price"
+              >
+                {formatMoney(item.price, locale)}
+              </span>
+              {pct > 0 ? (
+                <span className="num col-start-2 row-start-1 bg-peach px-1 text-[11px] leading-4 font-semibold text-void @max-[165px]:row-start-2 @max-[165px]:mr-1">
+                  −{pct}%
                 </span>
-                {pct > 0 ? (
-                  <span className="num border border-steel px-1 text-[11px] font-semibold text-peach">
-                    −{pct}%
-                  </span>
-                ) : null}
-              </>
-            ) : null}
+              ) : null}
+              {discountRow ? (
+                <span className="num col-start-1 row-start-2 h-4 text-[12px] leading-4 whitespace-nowrap text-fog line-through">
+                  {hasDiscount && item.compareAtPrice
+                    ? formatMoney(item.compareAtPrice, locale)
+                    : null}
+                </span>
+              ) : null}
+            </span>
           </span>
           <span
             aria-hidden="true"
             className={cx(
-              "absolute right-3.5 bottom-3.5 grid size-5 place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
+              "absolute right-0 bottom-0 grid size-4 origin-bottom-right place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
               selected ? "scale-100" : "scale-0",
             )}
           >
-            <Check size={14} strokeWidth={2.5} />
+            <Check size={12} strokeWidth={3} />
           </span>
         </span>
       </button>
@@ -313,55 +289,102 @@ function ItemCard({
 type RibbonWord = { text: string; className: string };
 
 const RIBBON_MS = 2600;
+/** Teks berjalan: diam sebentar supaya awal kata terbaca, lalu bergeser satu putaran. */
+const RUN_HOLD_MS = 1000;
+const RUN_PX_PER_SEC = 36;
+const RUN_GAP_PX = 24;
+/** Jarak pita dari kedua tepi kartu (kiri 10px, kanan menyisakan sudut chamfer). */
+const RIBBON_EDGE_PX = 24;
+
+const runMs = (width: number) =>
+  RUN_HOLD_MS + Math.round(((width + RUN_GAP_PX) / RUN_PX_PER_SEC) * 1000);
+
+/** Isi teks berjalan: teks + salinannya, bergeser tepat satu teks + jarak → sambungan mulus. */
+function RunTrack({ text, width }: { text: string; width: number }) {
+  return (
+    <span
+      data-running
+      className="tag-run"
+      style={
+        {
+          "--run-shift": `-${width + RUN_GAP_PX}px`,
+          "--run-gap": `${RUN_GAP_PX}px`,
+          "--run-ms": `${runMs(width) - RUN_HOLD_MS}ms`,
+          "--run-hold": `${RUN_HOLD_MS}ms`,
+        } as CSSProperties
+      }
+    >
+      <span>{text}</span>
+      <span className="tag-run-copy">{text}</span>
+    </span>
+  );
+}
 
 /**
- * Pita label kartu sempit (feedback R12). Satu blok utuh tanpa sambungan: warna pita berubah
+ * Pita label kartu (feedback R12). Satu blok utuh tanpa sambungan: warna pita berubah
  * halus mengikuti kata aktif, lebar memanjang/memendek mengikuti kata, dan kata berganti tiap
  * 2,6 dtk dengan geser + pudar yang arahnya BERGANTIAN (masuk dari kanan, lalu dari kiri, dst).
- * `lead` ("+8") & ikon tetap diam. Satu kata = pita diam. Reduced motion = kata pertama saja.
+ * Ikon tetap diam. Satu kata = pita diam. Reduced motion = kata pertama saja.
+ * Pita tidak pernah lebih lebar dari kartu: kata yang tidak muat (mis. tag CMS panjang) menjadi
+ * teks berjalan, dan kata berikutnya menunggu sampai satu putaran selesai.
  * Dekoratif (aria-hidden); labelnya sudah ada sebagai teks sr-only di kartu.
  */
-function NarrowRibbon({
-  lead,
-  words,
-  icon,
-  srText,
-}: {
-  lead: string | null;
-  words: RibbonWord[];
-  icon: "flash" | "best" | null;
-  srText: string | null;
-}) {
+function LabelRibbon({ words, icon }: { words: RibbonWord[]; icon: "flash" | "best" | null }) {
   const [step, setStep] = useState(0);
+  const root = useRef<HTMLSpanElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
   const cell = useRef<HTMLSpanElement>(null);
   const sizers = useRef<(HTMLSpanElement | null)[]>([]);
+  /** Lebar kata aktif bila tidak muat (→ teks berjalan); 0 = muat. */
+  const [run, setRun] = useState(0);
   const n = words.length;
+  const index = step % n;
+  const text = words[index]!.text;
+  // Lebar sel kata = lebar kata aktif (diukur dari salinan tak terlihat) → transisi lebar halus,
+  // dibatasi ruang kartu. Diukur ulang saat kartu berubah ukuran atau font selesai dimuat.
+  useEffect(() => {
+    const card = root.current?.parentElement;
+    const sizer = sizers.current[index];
+    if (!card || !sizer) return;
+    const measure = () => {
+      const w = sizer.offsetWidth;
+      if (!w || !cell.current || !badge.current) return;
+      const chrome = badge.current.offsetWidth - cell.current.offsetWidth;
+      const room = card.clientWidth - RIBBON_EDGE_PX - chrome;
+      cell.current.style.width = `${Math.min(w, room)}px`;
+      setRun(w > room + 1 ? w : 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    observer.observe(sizer);
+    return () => observer.disconnect();
+  }, [index, text]);
   useEffect(() => {
     if (n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setStep((v) => v + 1), RIBBON_MS);
-    return () => window.clearInterval(timer);
-  }, [n]);
-  const index = step % n;
-  // Lebar sel kata = lebar kata aktif (diukur dari salinan tak terlihat) → transisi lebar halus.
-  useEffect(() => {
-    const w = sizers.current[index]?.offsetWidth;
-    if (cell.current && w) cell.current.style.width = `${w}px`;
-  }, [index]);
+    const timer = window.setTimeout(
+      () => setStep((v) => v + 1),
+      run > 0 ? Math.max(RIBBON_MS, runMs(run)) : RIBBON_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [n, step, run]);
   const cur = words[index]!;
   const prev = step > 0 ? words[(step - 1) % n]! : null;
   const dir = step % 2 === 1 ? "l" : "r";
   return (
-    <span className="absolute top-0 left-0 z-[1] flex @[200px]:hidden">
-      {srText ? <span className="sr-only">{srText}</span> : null}
+    <span
+      ref={root}
+      className="pointer-events-none absolute top-0 left-2.5 z-20 flex max-w-[calc(100%-24px)]"
+    >
       <span
+        ref={badge}
         aria-hidden="true"
         data-testid="item-ribbon"
         className={cx(
-          "t-micro tag-shine relative flex items-center py-[3px] pr-1.5 pl-2 transition-[background-color,color,box-shadow] duration-500 ease-out",
+          "t-micro tag-shine relative flex h-[18px] min-w-0 items-center pr-1.5 pl-2 transition-[background-color,color,box-shadow] duration-500 ease-out",
           cur.className,
         )}
       >
-        {lead ? <span className="pr-1">{lead}</span> : null}
         {/* Salinan tak terlihat untuk mengukur lebar tiap kata. */}
         <span className="pointer-events-none invisible absolute left-0 flex">
           {words.map((w, i) => (
@@ -378,7 +401,7 @@ function NarrowRibbon({
         </span>
         <span
           ref={cell}
-          className="relative inline-grid overflow-hidden whitespace-nowrap transition-[width] duration-500 ease-out"
+          className="relative inline-grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden whitespace-nowrap transition-[width] duration-500 ease-out"
         >
           {prev ? (
             <span
@@ -390,13 +413,13 @@ function NarrowRibbon({
           ) : null}
           <span
             key={`in-${step}`}
-            className={cx("col-start-1 row-start-1", step > 0 && `ribbon-in-${dir}`)}
+            className={cx("col-start-1 row-start-1 min-w-0", step > 0 && `ribbon-in-${dir}`)}
           >
-            {cur.text}
+            {run > 0 ? <RunTrack text={cur.text} width={run} /> : cur.text}
           </span>
         </span>
         {icon ? (
-          <span className="ml-1.5 inline-flex">
+          <span className="ml-1.5 inline-flex shrink-0">
             {icon === "flash" ? (
               <Zap size={11} strokeWidth={2.5} />
             ) : (

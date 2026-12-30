@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { createTranslator } from "@/i18n";
@@ -11,6 +11,7 @@ import { getStoreContentConfig } from "@/server/content/service";
 
 import { Container } from "./container";
 import { PayLogo } from "@/components/store/pay-logo";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { Marquee } from "@/components/ui/marquee";
 
 /** Satu ubin kanal bayar: logo CMS bila ada, jika tidak nama metode. */
@@ -75,35 +76,31 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
   return (
     <footer className="mt-16 border-t border-steel bg-carbon pb-24 min-[601px]:pb-0">
       {channels.length > 0 ? (
-        <section aria-labelledby="pay-title" className="border-b border-steel py-6">
-          <Container className="mb-3.5 flex items-center gap-2">
-            <ShieldCheck size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
-            <h2 id="pay-title" className="t-micro text-fog">
-              {t("footer.payTitle")}
-            </h2>
+        <section aria-label={t("footer.payTitle")} className="border-b border-steel py-5">
+          {/* Pita selebar isi halaman (maks 1200px), bukan selebar layar. */}
+          <Container>
+            <Marquee
+              minItems={16}
+              secondsPerItem={2.4}
+              label={t("footer.payTitle")}
+              className="py-1.5"
+              itemClassName="mr-6"
+              testId="pay-marquee"
+              items={channels.map((m) => ({
+                key: m.code,
+                node: <PayTile method={m} locale={locale} />,
+              }))}
+            />
           </Container>
-          <Marquee
-            minItems={28}
-            secondsPerItem={2.4}
-            label={t("footer.payTitle")}
-            itemClassName="mr-2.5"
-            testId="pay-marquee"
-            items={channels.map((m) => ({
-              key: m.code,
-              node: <PayTile method={m} locale={locale} />,
-            }))}
-          />
         </section>
       ) : null}
 
       <Container className="grid grid-cols-2 gap-x-6 gap-y-8 py-10 min-[901px]:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] min-[901px]:gap-10">
         <div className="col-span-2 min-[901px]:col-span-1">
-          <p className="flex items-center gap-2.5 text-[18px] font-bold">
-            <i aria-hidden="true" className="inline-block size-3 rotate-45 bg-volt" />
-            <span>
-              {t("brand.first")} <b className="text-volt">{t("brand.second")}</b>
-            </span>
-          </p>
+          <BrandLogo className="h-9" />
+          <span className="sr-only">
+            {t("brand.first")} {t("brand.second")}
+          </span>
           <p className="mt-3 max-w-[38ch] text-[13.5px] leading-[22px] text-fog">
             {t("footer.tagline")}
           </p>

@@ -85,8 +85,8 @@ test.describe("tema (D-039)", () => {
     test("latar halaman memakai token --void gelap", async ({ page }) => {
       await page.goto("/id");
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      // #0b0a10 → rgb(11, 10, 16)
-      expect(bg).toBe("rgb(11, 10, 16)");
+      // #000000 → rgb(0, 0, 0)
+      expect(bg).toBe("rgb(0, 0, 0)");
     });
   });
 
@@ -105,9 +105,9 @@ test.describe("tema (D-039)", () => {
         await page.getByTestId("theme-menu").getByRole("button").click();
         await page.getByRole("menuitemradio", { name: "Gelap" }).click();
       }
-      expect(await bg()).toBe("rgb(11, 10, 16)");
+      expect(await bg()).toBe("rgb(0, 0, 0)");
       await page.reload();
-      expect(await bg()).toBe("rgb(11, 10, 16)");
+      expect(await bg()).toBe("rgb(0, 0, 0)");
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     });
   });

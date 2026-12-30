@@ -198,7 +198,7 @@ function PromoDialog({
         single ? (
           <Link
             href={topupHref(locale, single.slug, p.code)}
-            className="chamfer-btn inline-flex h-11 items-center gap-2 bg-volt px-5 font-semibold text-volt-ink transition-colors hover:bg-volt-press"
+            className="chamfer-btn inline-flex h-11 items-center gap-2 bg-volt px-5 font-semibold text-volt-ink"
             data-testid="promo-dialog-cta"
           >
             {t("home.promo.ctaOne", { game: single.name[lang] })}

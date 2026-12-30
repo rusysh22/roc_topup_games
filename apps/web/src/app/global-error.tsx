@@ -17,7 +17,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
           <button
             type="button"
             onClick={reset}
-            className="mt-6 min-h-[44px] w-fit rounded-sm bg-volt px-5 text-[15px] font-semibold text-void"
+            className="mt-6 min-h-[44px] w-fit rounded-sm bg-volt px-5 text-[15px] font-semibold text-volt-ink"
           >
             Coba lagi / Try again
           </button>

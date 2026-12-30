@@ -5,7 +5,7 @@ import { cx } from "@/lib/cx";
 
 /**
  * Button — 07 §3.2 & §7, animasi G3/G4/C12/C17.
- *  primary   : latar volt + chamfer 6px, teks volt-ink (Beli, Bayar, Simpan)
+ *  primary   : gradasi ungu merek (globals.css, D-061) + chamfer 6px, teks volt-ink (Beli, Bayar, Simpan)
  *  secondary : border steel → bone saat hover
  *  danger    : border & teks peach (Hapus, Refund). `danger-solid` hanya di dialog konfirmasi
  *  ghost     : teks fog, tanpa border (aksi tersier)
@@ -16,11 +16,11 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    "chamfer-btn bg-volt text-volt-ink hover:bg-volt-press disabled:bg-graphite disabled:text-ash aria-disabled:bg-graphite aria-disabled:text-ash",
+    "chamfer-btn bg-volt text-volt-ink disabled:bg-graphite disabled:text-ash aria-disabled:bg-graphite aria-disabled:text-ash",
   secondary:
     "border border-steel text-bone hover:border-bone disabled:text-ash disabled:hover:border-steel",
   danger:
-    "border border-peach text-peach hover:bg-peach-tint disabled:border-steel disabled:text-ash",
+    "border border-danger text-danger hover:bg-danger-tint disabled:border-steel disabled:text-ash",
   "danger-solid":
     "chamfer-btn bg-peach text-void hover:bg-peach-press disabled:bg-graphite disabled:text-ash",
   ghost: "text-fog hover:bg-graphite hover:text-bone disabled:text-ash",

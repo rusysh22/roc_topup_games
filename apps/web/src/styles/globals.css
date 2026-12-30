@@ -10,47 +10,57 @@
 
 :root,
 .theme-dark {
-  /* Permukaan & teks */
-  --void: #0b0a10; /* latar halaman */
-  --carbon: #131119; /* kartu, panel */
-  --graphite: #1b1824; /* input, hover, header saat scroll */
-  --steel: #2c2838; /* border, divider */
-  --ash: #67607a; /* teks nonaktif, placeholder (kontras 3,3:1 — bukan info penting) */
-  --fog: #a39db3; /* teks sekunder */
-  --bone: #f3f1f8; /* teks utama */
+  /* Permukaan & teks: hitam & abu netral tanpa rona ungu (D-059); ungu hanya aksen. */
+  --void: #000000; /* latar halaman */
+  --carbon: #0d0d0d; /* kartu, panel */
+  --graphite: #171717; /* input, hover, header saat scroll */
+  --steel: #2b2b2b; /* border, divider */
+  --ash: #6b6b6b; /* teks nonaktif, placeholder (kontras 3,9:1 di hitam — bukan info penting) */
+  --fog: #a3a3a3; /* teks sekunder */
+  --bone: #f5f5f5; /* teks utama */
   --white: #ffffff;
 
   /* Aksi & sinyal */
-  --volt: #a77bff; /* ungu: aksi utama, aktif, sukses, fokus */
-  --volt-press: #9461ff;
-  --volt-ink: #160935; /* teks di atas ungu */
-  --volt-tint: color-mix(in srgb, #a77bff 8%, #131119);
+  --volt: #9e82eb; /* ungu: aksi utama, aktif, sukses, fokus */
+  --volt-press: #8665c6;
+  --volt-ink: #0d0420; /* teks di atas ungu */
+  /* Gradasi merek untuk tombol & logo (D-061): sama di mode gelap dan terang. Teks ungu di mode
+     terang memakai turunan lebih tua (#7655b8) supaya terbaca di latar putih. */
+  --cta-from: #9e82eb;
+  --cta-to: #8665c6;
+  --cta-ink: #0d0420;
+  --volt-tint: color-mix(in srgb, #9e82eb 9%, #0d0d0d);
   --peach: #ff6b5c; /* merah peach: diskon, flash sale, error, urgensi */
   --peach-press: #f0503f;
-  --peach-tint: color-mix(in srgb, #ff6b5c 10%, #131119);
+  --peach-tint: color-mix(in srgb, #ff6b5c 10%, #0d0d0d);
+  /* Merah status nonaktif / hapus (D-060): lebih merah dari peach supaya tidak terbaca oranye. */
+  --danger: #ff5a5f;
+  --danger-tint: color-mix(in srgb, #ff5a5f 12%, #0d0d0d);
+  --logo-glow: drop-shadow(0.7px 0 0 #fff) drop-shadow(-0.7px 0 0 #fff) drop-shadow(0 0.7px 0 #fff)
+    drop-shadow(0 -0.7px 0 #fff) drop-shadow(0 0 3px rgb(255 255 255 / 0.35));
   /* Status admin (feedback klien Maple, D-044): warna semantik khusus label status CMS. */
   --success: #4ade80;
-  --success-tint: color-mix(in srgb, #4ade80 12%, #131119);
+  --success-tint: color-mix(in srgb, #4ade80 12%, #0d0d0d);
   --warning: #fbbf24;
-  --warning-tint: color-mix(in srgb, #fbbf24 12%, #131119);
+  --warning-tint: color-mix(in srgb, #fbbf24 12%, #0d0d0d);
   --info: #60a5fa;
-  --info-tint: color-mix(in srgb, #60a5fa 12%, #131119);
+  --info-tint: color-mix(in srgb, #60a5fa 12%, #0d0d0d);
   /* Nada status tambahan (D-044 rev.): tiap status dalam satu kelompok punya warna sendiri. */
   --teal: #2dd4bf;
-  --teal-tint: color-mix(in srgb, #2dd4bf 12%, #131119);
+  --teal-tint: color-mix(in srgb, #2dd4bf 12%, #0d0d0d);
   --orange: #fb923c;
-  --orange-tint: color-mix(in srgb, #fb923c 12%, #131119);
+  --orange-tint: color-mix(in srgb, #fb923c 12%, #0d0d0d);
   --pink: #f472b6;
-  --pink-tint: color-mix(in srgb, #f472b6 12%, #131119);
+  --pink-tint: color-mix(in srgb, #f472b6 12%, #0d0d0d);
   /* Efek musiman (D-048): salju & kelopak. */
-  --fx-snow: rgba(243, 241, 248, 0.85);
+  --fx-snow: rgba(245, 245, 245, 0.85);
   --fx-petal: #ff9fb8;
   --fx-pile: rgba(246, 245, 251, 0.96);
   --fx-pile-edge: rgba(255, 255, 255, 0.35);
   /* Koin/poin = emas (feedback klien Maple): pembeda dari aksen ungu. */
   --gold: #f5c542;
   --gold-ink: #2a1d00;
-  --gold-tint: color-mix(in srgb, #f5c542 12%, #131119);
+  --gold-tint: color-mix(in srgb, #f5c542 12%, #0d0d0d);
 
   /* Tipografi */
   --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
@@ -82,13 +92,16 @@
   --fog: #5b5670;
   --bone: #120f1a;
   --white: #ffffff;
-  --volt: #6d28d9;
-  --volt-press: #5b21b6;
+  --volt: #7655b8;
+  --volt-press: #6546a3;
   --volt-ink: #ffffff;
-  --volt-tint: color-mix(in srgb, #6d28d9 8%, #ffffff);
+  --volt-tint: color-mix(in srgb, #9e82eb 14%, #ffffff);
   --peach: #c4321f;
   --peach-press: #a82819;
   --peach-tint: color-mix(in srgb, #c4321f 8%, #ffffff);
+  --danger: #c01f2b;
+  --danger-tint: color-mix(in srgb, #c01f2b 8%, #ffffff);
+  --logo-glow: none;
   --success: #116b34;
   --success-tint: color-mix(in srgb, #116b34 9%, #ffffff);
   --warning: #9a4a07;
@@ -121,13 +134,16 @@
     --fog: #5b5670;
     --bone: #120f1a;
     --white: #ffffff;
-    --volt: #6d28d9;
-    --volt-press: #5b21b6;
+    --volt: #7655b8;
+    --volt-press: #6546a3;
     --volt-ink: #ffffff;
-    --volt-tint: color-mix(in srgb, #6d28d9 8%, #ffffff);
+    --volt-tint: color-mix(in srgb, #9e82eb 14%, #ffffff);
     --peach: #c4321f;
     --peach-press: #a82819;
     --peach-tint: color-mix(in srgb, #c4321f 8%, #ffffff);
+    --danger: #c01f2b;
+    --danger-tint: color-mix(in srgb, #c01f2b 8%, #ffffff);
+    --logo-glow: none;
     --success: #116b34;
     --success-tint: color-mix(in srgb, #116b34 9%, #ffffff);
     --warning: #9a4a07;
@@ -177,6 +193,8 @@
   --color-peach: var(--peach);
   --color-peach-press: var(--peach-press);
   --color-peach-tint: var(--peach-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
   --color-success: var(--success);
   --color-success-tint: var(--success-tint);
   --color-warning: var(--warning);
@@ -452,6 +470,34 @@ body {
   }
 }
 
+/* Label nominal yang tidak muat: teks berjalan (salinan kedua membuat putaran tanpa putus).
+   Reduced motion: diam, dipotong dengan elipsis. */
+.tag-run {
+  display: inline-flex;
+  gap: var(--run-gap);
+  white-space: nowrap;
+  animation: tag-run var(--run-ms) linear var(--run-hold) infinite;
+}
+.tag-run > span {
+  flex: none;
+}
+@keyframes tag-run {
+  to {
+    transform: translateX(var(--run-shift));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-run {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: none;
+  }
+  .tag-run-copy {
+    display: none;
+  }
+}
+
 /* Showcase login (feedback R12): balon chat ajakan top up + bayangan banner HP. */
 .chat-bubble-in {
   animation: chat-bubble 420ms var(--ease-out) both;
@@ -543,16 +589,83 @@ body {
 .game-hero-empty {
   background: radial-gradient(120% 90% at 85% 0%, var(--volt-tint), transparent 70%);
 }
-/* Nominal berbonus (feedback R9): kilau emas lembut di permukaan; pita emas = penanda utama. */
-.cf.has-bonus:not(.is-selected) > .in {
-  background: linear-gradient(160deg, var(--gold-tint), var(--carbon) 55%);
+/* Logo metode bayar yang hitam: tepinya bercahaya putih di latar hitam (D-060). */
+.logo-glow {
+  filter: var(--logo-glow);
 }
 /* Kartu yang bisa dipilih (ItemCard, C6): bingkai fog saat hover (mockup `.item:hover`). */
 .cf.is-pickable:hover:not(.is-selected) {
   background: var(--fog);
 }
+/* Bingkai kartu nominal (D-061): tanpa tag = ungu tipis; bertag = lebih tebal + lampu berjalan
+   (dua berkas mengelilingi kartu di belakang `.in`, jadi hanya terlihat di tepi; warna dari tag
+   lewat `--beam`/`--beam-2`; hanya `transform` yang bergerak). Tebal bingkai dikurangkan dari
+   jarak isi, supaya harga tetap sejajar di semua kartu. Reduced motion = bingkai berwarna diam. */
+.item-frame {
+  --frame: 1px;
+  padding: var(--frame);
+}
+.item-frame.has-beam {
+  --frame: 2.5px;
+  overflow: hidden;
+}
+.item-frame:not(.is-selected) {
+  background: color-mix(in srgb, var(--volt) 45%, var(--steel));
+}
+.item-frame.is-pickable:hover:not(.is-selected) {
+  background: var(--volt);
+}
+.item-body {
+  padding: 8px calc(13px - var(--frame)) calc(13px - var(--frame));
+}
+.item-art {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--volt) 26%, transparent),
+    transparent
+  );
+}
+.cf.has-beam:not(.is-selected) {
+  background: color-mix(in srgb, var(--beam) 50%, var(--steel));
+}
+.cf.has-beam:not(.is-selected) > .in {
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--beam) 18%, transparent);
+}
+.cf.has-beam:not(.is-selected)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    transparent 0 32%,
+    var(--beam) 46%,
+    var(--white) 49%,
+    transparent 50% 82%,
+    var(--beam-2) 96%,
+    var(--white) 99%,
+    transparent
+  ); /* design-allow: berkas cahaya bingkai kartu bertag (permintaan pemilik, D-060) */
+  transform: translate(-50%, -50%);
+  animation: frame-beam 3.6s linear infinite;
+  animation-delay: calc(var(--i, 0) * -700ms);
+}
+@keyframes frame-beam {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf.has-beam::before {
+    display: none;
+  }
+}
 
-/* Ikon nominal (mockup `.gem`): belah ketupat bone; `.many` = tumpukan kecil fog. Naik 2px saat
+/* Ikon nominal (mockup `.gem`): belah ketupat bone. Naik 2px saat
    kartu di-hover (C6). */
 .gem {
   position: relative;
@@ -569,16 +682,6 @@ body {
   transform: rotate(45deg);
   opacity: 0.9;
 }
-.gem.many::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  right: -4px;
-  top: -2px;
-  background: var(--fog);
-  transform: rotate(45deg);
-}
 .is-pickable:hover .item-icon {
   transform: translateY(-2px);
 }
@@ -588,6 +691,15 @@ body {
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
 
+/* Semua bidang ungu bertulisan (tombol, tab aktif, pilihan aktif, label) memakai gradasi merek
+   yang sama di toko & CMS, mode gelap & terang (permintaan klien, D-061). Nonaktif = abu datar. */
+.bg-volt.text-volt-ink:not(:disabled):not([aria-disabled="true"]) {
+  --volt-ink: var(--cta-ink);
+  background-image: linear-gradient(180deg, var(--cta-from), var(--cta-to));
+}
+:is(a, button).bg-volt.text-volt-ink:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.1);
+}
 .chamfer-btn {
   clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, 0 100%);
 }
@@ -612,32 +724,32 @@ body {
   ); /* design-allow: pola placeholder sampul dari mockup */
 }
 .art-1 {
-  --art-a: #241d2e;
-  --art-b: #0f0d14;
+  --art-a: #262626;
+  --art-b: #0d0d0d;
 }
 .art-2 {
   --art-a: #2a1d1d;
-  --art-b: #0f0d14;
+  --art-b: #0d0d0d;
 }
 .art-3 {
   --art-a: #1d222a;
-  --art-b: #0f0d14;
+  --art-b: #0d0d0d;
 }
 .art-4 {
   --art-a: #24201a;
-  --art-b: #0f0d14;
+  --art-b: #0d0d0d;
 }
 .art-5 {
-  --art-a: #1f1d2a;
-  --art-b: #0f0d14;
+  --art-a: #202020;
+  --art-b: #0d0d0d;
 }
 .art-6 {
   --art-a: #1a2626;
-  --art-b: #0f0d14;
+  --art-b: #0d0d0d;
 }
 .art-banner {
-  --art-a: #16131c;
-  --art-b: #0f0d14;
+  --art-a: #161616;
+  --art-b: #0d0d0d;
   background: repeating-linear-gradient(
     135deg,
     var(--art-a) 0 22px,
@@ -854,16 +966,6 @@ body {
   }
   100% {
     transform: translateX(120%);
-  }
-}
-
-/* Bilah hitung mundur sebelum gulir otomatis checkout (R8). */
-@keyframes advance-bar {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
   }
 }
 
@@ -1130,29 +1232,6 @@ body {
   .step-shine,
   .success-shine::after,
   .success-glow {
-    animation: none;
-  }
-}
-
-/* Pop-up "pilihan berhasil" checkout (feedback R9): meluncur dari atas dengan pantulan kecil. */
-.advance-toast {
-  animation: toast-drop 420ms var(--ease-snap) both;
-}
-@keyframes toast-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(-130%) scale(0.96);
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(6%) scale(1);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .advance-toast {
     animation: none;
   }
 }

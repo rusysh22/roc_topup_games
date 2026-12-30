@@ -2,6 +2,32 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Logo Maple, tombol gradasi, gambar diamond
+
+- Logo di header, footer, dan login CMS; favicon dan ikon layar utama iPhone.
+- Semua tombol, tab, dan pilihan aktif berwarna ungu memakai gradasi merek yang sama, di toko dan CMS (D-061).
+- Kartu nominal bergambar diamond sesuai jumlah; bingkai ungu di semua kartu, lebih tebal dan berlampu untuk yang bertag.
+
+## 2026-12-30 — Feedback klien: warna, kartu nominal, pembayaran
+
+- Ikon toko satu pola ungu dan lebih kecil; status hijau/merah (D-060).
+- Checkout: pop up "pilihan berhasil" dihapus; gulir otomatis tetap ada.
+- Nominal sampai 4 kolom; tag di kiri pada garis atas bingkai; pita bonus emas dihapus; nama item seperti Weekly Pass tidak lagi sebesar angka nominal.
+- Harga, persen diskon, dan harga coret punya posisi tetap, jadi harga sejajar di semua kartu, dengan atau tanpa promo.
+- Cahaya berjalan di bingkai kartu bertag, warnanya mengikuti tag. Diam bila perangkat memilih kurangi gerakan.
+- Metode bayar menampilkan cashback poin dan harga coret; tamu melihat ajakan masuk.
+- Pita logo pembayaran di footer selebar isi halaman, tanpa judul; logo transparan, dan hanya logo hitam yang diberi tepi putih di tema gelap.
+
+## 2026-12-30 — Mode gelap hitam & halaman transaksi berhasil
+
+- Mode gelap memakai hitam netral di toko, CMS, dan email; ungu hanya aksen (D-059).
+- Halaman transaksi berhasil: jumlah item dan poin dalam dua kotak sejajar, tombol Beli lagi selebar kartu, kotak ulasan terpisah dari kartu.
+
+## 2026-12-30 — Label nominal panjang jadi teks berjalan
+
+- Label di kartu nominal tidak lagi keluar dari kartu. Teks yang tidak muat (mis. "Paling hemat bulan ini") berjalan; yang muat tetap diam.
+- Mode kurangi gerakan: teks diam dan dipotong dengan elipsis.
+
 ## 2026-12-30 — Supplier JosJis Topup dan Lapakgaming
 
 - Adapter `LAPAKGAMING` memakai kode produk situs lama (D-058). Belum diuji ke server Lapakgaming.

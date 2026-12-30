@@ -20,7 +20,7 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a10", // design-allow: meta theme-color butuh nilai literal (= --void)
+  themeColor: "#000000", // design-allow: meta theme-color butuh nilai literal (= --void)
   colorScheme: "dark",
   // Konten boleh sampai tepi layar (dipakai env(safe-area-inset-*)); keyboard & toolbar
   // bawah Chrome terbaru mengubah tinggi viewport sehingga elemen bawah tidak tertutup.

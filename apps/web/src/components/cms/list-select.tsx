@@ -213,7 +213,7 @@ export function ToolbarMenu({
         {icon}
         {label}
         {count > 0 ? (
-          <span className="grid h-5 min-w-5 place-items-center bg-volt px-1 text-[12px] font-bold text-void">
+          <span className="grid h-5 min-w-5 place-items-center bg-volt px-1 text-[12px] font-bold text-volt-ink">
             {count}
           </span>
         ) : null}

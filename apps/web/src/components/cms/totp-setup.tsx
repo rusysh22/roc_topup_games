@@ -32,7 +32,7 @@ function StepNo({ n, done }: { n: number; done?: boolean }) {
       aria-hidden="true"
       className={cx(
         "grid size-7 shrink-0 place-items-center text-[13px] font-bold",
-        done ? "bg-volt text-void" : "border border-steel bg-graphite text-bone",
+        done ? "bg-volt text-volt-ink" : "border border-steel bg-graphite text-bone",
       )}
     >
       {n}

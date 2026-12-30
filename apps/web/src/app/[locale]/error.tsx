@@ -25,7 +25,7 @@ export default function LocaleError({ reset }: { error: Error; reset: () => void
           <button
             type="button"
             onClick={reset}
-            className="min-h-[44px] rounded-sm bg-volt px-5 text-[15px] font-semibold text-void"
+            className="min-h-[44px] rounded-sm bg-volt px-5 text-[15px] font-semibold text-volt-ink"
           >
             {t("common.retry")}
           </button>

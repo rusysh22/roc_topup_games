@@ -179,4 +179,4 @@ export function SectionHeader({
   );
 }
 
-export { IconTile, StateChip, type Tone } from "@/components/ui/icon-tile";
+export { IconTile, StateChip, type IconTone } from "@/components/ui/icon-tile";

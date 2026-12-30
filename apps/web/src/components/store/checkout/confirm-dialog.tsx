@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { IconTile, type Tone } from "@/components/ui/icon-tile";
+import { IconTile, type IconTone } from "@/components/ui/icon-tile";
 import { createTranslator, type Locale } from "@/i18n";
 import { contentLines } from "@/lib/checkout/content";
 import { formatMoney } from "@/lib/format";
@@ -40,7 +40,7 @@ export type ConfirmRow = {
   /** Baris kecil di bawah nilai, mis. ID akun. */
   sub?: ReactNode;
   icon: ReactNode;
-  tone: Tone;
+  tone?: IconTone;
   /** Nilai berwarna hijau (potongan). */
   positive?: boolean;
 };
@@ -158,7 +158,7 @@ export function ConfirmDialog({
         {rows.map((r) => (
           <div
             key={r.key}
-            className="grid grid-cols-[32px_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 py-2.5 text-[14px]"
+            className="grid grid-cols-[28px_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 py-2.5 text-[14px]"
           >
             <IconTile tone={r.tone} size="sm">
               {r.icon}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Info } from "lucide-react";
+import { ChevronDown, Coins, Info } from "lucide-react";
 
 import { createTranslator, type Locale } from "@/i18n";
 import {
@@ -11,7 +11,7 @@ import {
   type PayMethod,
 } from "@/lib/checkout/totals";
 import { cx } from "@/lib/cx";
-import { formatMoney } from "@/lib/format";
+import { formatInteger, formatMoney } from "@/lib/format";
 import { contentLocale } from "@/i18n/config";
 import { logoText, PayLogo } from "@/components/store/pay-logo";
 import { MetaRow, PriceChip } from "@/components/ui/meta";
@@ -33,6 +33,9 @@ export function PaymentGroups({
   openGroups,
   hasItem,
   walletInfo,
+  savings = 0n,
+  earnPoints = 0,
+  signedIn = false,
   locale,
   onToggleGroup,
   onSelect,
@@ -44,6 +47,11 @@ export function PaymentGroups({
   openGroups: ReadonlySet<PaymentGroup>;
   hasItem: boolean;
   walletInfo?: { balance: bigint; verified: boolean } | null;
+  /** Total potongan (diskon SKU + promo + poin) → harga coret di tiap metode. */
+  savings?: bigint;
+  /** Poin yang didapat dari pesanan ini. Hanya akun yang masuk yang menerimanya. */
+  earnPoints?: number;
+  signedIn?: boolean;
   locale: Locale;
   onToggleGroup: (group: PaymentGroup) => void;
   onSelect: (code: string) => void;
@@ -55,9 +63,18 @@ export function PaymentGroups({
   return (
     <div>
       {!hasItem ? (
-        <p className="mb-3 flex items-center gap-1.5 text-[13px] leading-5 text-info">
-          <Info size={14} strokeWidth={2} aria-hidden="true" />
+        <p className="mb-3 flex items-center gap-1.5 text-[13px] leading-5 text-fog">
+          <Info size={14} strokeWidth={2} className="text-volt" aria-hidden="true" />
           {t("checkout.payment.pickItemFirst")}
+        </p>
+      ) : null}
+      {hasItem && !signedIn && earnPoints > 0 ? (
+        <p
+          data-testid="cashback-guest"
+          className="mb-3 flex items-center gap-1.5 text-[13px] leading-5 text-fog"
+        >
+          <Coins size={14} strokeWidth={2} className="shrink-0 text-gold" aria-hidden="true" />
+          {t("checkout.payment.cashbackGuest", { points: formatInteger(earnPoints, locale) })}
         </p>
       ) : null}
       {PAYMENT_GROUPS.map((group) => {
@@ -116,6 +133,8 @@ export function PaymentGroups({
                     cheapest={cheapest === m.code}
                     selected={selected === m.code}
                     walletInfo={group === "BALANCE" ? walletInfo : undefined}
+                    savings={savings}
+                    earnPoints={signedIn ? earnPoints : 0}
                     locale={locale}
                     onSelect={() => onSelect(m.code)}
                   />
@@ -135,6 +154,8 @@ function PayOption({
   cheapest,
   selected,
   walletInfo,
+  savings,
+  earnPoints,
   locale,
   onSelect,
 }: {
@@ -143,6 +164,8 @@ function PayOption({
   cheapest: boolean;
   selected: boolean;
   walletInfo?: { balance: bigint; verified: boolean } | null;
+  savings: bigint;
+  earnPoints: number;
   locale: Locale;
   onSelect: () => void;
 }) {
@@ -203,7 +226,7 @@ function PayOption({
               if (quote.fee <= 0n)
                 return <span className="t-micro text-fog">{t("checkout.payment.noFee")}</span>;
               return (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="inline-flex flex-wrap items-center gap-1">
                   <span className="t-micro whitespace-nowrap text-fog">
                     {t("checkout.payment.fee", { amount: formatMoney(quote.fee, locale) })}
                   </span>
@@ -240,8 +263,22 @@ function PayOption({
             : t("checkout.payment.insufficientBalance")}
         </span>
       ) : quote ? (
-        <span className="num flex-none text-right font-semibold whitespace-nowrap">
-          {formatMoney(quote.total, locale)}
+        <span className="num flex flex-none flex-col items-end text-right whitespace-nowrap">
+          <span className="leading-5 font-semibold">{formatMoney(quote.total, locale)}</span>
+          {savings > 0n ? (
+            <s className="text-[12px] leading-4 text-fog">
+              {formatMoney(quote.total + savings, locale)}
+            </s>
+          ) : null}
+          {earnPoints > 0 ? (
+            <span
+              data-testid="cashback"
+              className="mt-0.5 inline-flex items-center gap-1 text-[12px] leading-4 font-medium text-gold"
+            >
+              <Coins size={12} strokeWidth={2} aria-hidden="true" />
+              {t("checkout.payment.cashback", { points: formatInteger(earnPoints, locale) })}
+            </span>
+          ) : null}
         </span>
       ) : null}
     </button>

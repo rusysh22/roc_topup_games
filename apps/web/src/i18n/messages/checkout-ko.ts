@@ -15,15 +15,6 @@ const checkoutKo = {
     refund: "실패 시 환불",
   },
   nextStep: "다음 단계",
-  advance: {
-    titleAccount: "계정 확인됨",
-    titleAccountNoName: "계정 정보 입력 완료",
-    titleItem: "금액 선택됨",
-    titlePayment: "결제 수단 선택됨",
-    titlePromo: "프로모 적용됨",
-    now: "계속",
-    stay: "변경",
-  },
   stepDone: "완료",
   optional: "선택",
   steps: {
@@ -76,7 +67,6 @@ const checkoutKo = {
     groupFrom: "{from}부터",
     groups: "상품 그룹",
     bonusRibbon: "+{bonus} 보너스",
-    bonusWord: "보너스",
     bonus: "{base} + 보너스 {bonus}",
     bestSeller: "베스트셀러",
     flash: "프로모션",
@@ -88,6 +78,8 @@ const checkoutKo = {
     empty: "아직 판매 중인 상품이 없습니다.",
   },
   payment: {
+    cashback: "캐시백 +{points}포인트",
+    cashbackGuest: "로그인하면 이 주문으로 {points}포인트를 받을 수 있어요.",
     pickItemFirst: "먼저 상품을 선택하면 결제 수단별 총액을 볼 수 있습니다.",
     cheapest: "최저가",
     fee: "수수료 {amount}",

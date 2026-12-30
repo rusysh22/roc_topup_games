@@ -95,7 +95,7 @@ export function OrderSummary({
             <UserRound
               size={13}
               strokeWidth={2}
-              className="shrink-0 text-teal"
+              className="shrink-0 text-volt"
               aria-hidden="true"
             />
             {accountNick ? (

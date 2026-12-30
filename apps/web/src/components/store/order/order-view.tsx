@@ -22,7 +22,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { formatDateTimeWib, formatMoney } from "@/lib/format";
+import { formatDateTimeWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { waLink } from "@/lib/wa";
 import type { PublicOrderView } from "@/server/orders/queries";
@@ -620,108 +620,138 @@ export function OrderView({
           ) : order.status === "SUCCESS" ? (
             <section
               data-testid="order-success"
-              className="cf animate-[open-mid_320ms_var(--ease-out)_both]"
+              className="animate-[open-mid_320ms_var(--ease-out)_both] space-y-4"
             >
-              <div className="in success-shine relative overflow-hidden border-t-4 border-success p-7 text-center max-[600px]:p-5">
-                <SuccessBurst />
-                <p
-                  data-testid="order-success-badge"
-                  className="relative mx-auto mb-4 inline-flex items-center gap-1.5 bg-success px-2.5 py-1 text-[12px] font-semibold tracking-wide text-void uppercase"
-                >
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  {t("order.success.badge")}
-                </p>
-                <div className="success-glow relative mx-auto mb-4 grid size-14 place-items-center bg-success text-void">
-                  <svg viewBox="0 0 28 28" className="size-7" fill="none" aria-hidden="true">
-                    <path
-                      d="M6 14.5L11.5 20L22 8.5"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="square"
-                      strokeLinejoin="miter"
-                      strokeDasharray="36"
-                      strokeDashoffset="36"
-                      className="animate-[draw_320ms_var(--ease-out)_120ms_both]"
-                    />
-                  </svg>
-                </div>
-                <h1 data-testid="order-status-title" className="t-h2 relative">
-                  {t("order.success.title")}
-                </h1>
-                {totalDelivered > 0 ? (
-                  <div className="num relative mt-2 inline-flex items-center justify-center gap-2 text-[26px] font-bold text-success">
-                    <ItemIcon spec={order.itemIcon} many={totalDelivered > 300} />+
-                    <CountUpInt value={totalDelivered} />
-                  </div>
-                ) : null}
-                {order.pointsEarned > 0 ? (
-                  <div
-                    data-testid="order-points-earned"
-                    className="num relative mt-2 inline-flex items-center gap-1.5 border border-gold/50 bg-gold-tint px-3 py-1 text-[13px] font-semibold text-gold animate-[float-up_600ms_var(--ease-out)_both]"
+              <div className="cf">
+                <div className="in success-shine relative overflow-hidden">
+                  <p
+                    data-testid="order-success-badge"
+                    className="relative flex items-center justify-center gap-1.5 bg-success px-4 py-2 text-[12px] font-semibold tracking-wide text-void uppercase"
                   >
-                    <Coins size={14} aria-hidden="true" />
-                    {t("order.success.pointsEarned", { points: order.pointsEarned })}
-                  </div>
-                ) : null}
-                <p className="relative mt-2 text-[14px] text-fog">{t("order.success.message")}</p>
-                {order.completedAt ? (
-                  <p className="num relative mt-1.5 text-[12px] text-fog">
-                    {t("order.success.completedAt", {
-                      time: formatDateTimeWib(new Date(order.completedAt)),
-                    })}
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    {t("order.success.badge")}
                   </p>
-                ) : null}
-                {order.serial ? (
-                  <div className="relative mx-auto mt-4 max-w-md border border-steel bg-graphite px-3.5 py-2.5 text-left">
-                    <div className="t-micro text-fog">{t("order.success.serialLabel")}</div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <code
-                        data-testid="order-serial"
-                        className="font-mono text-[14px] break-all text-bone"
-                      >
-                        {order.serial}
-                      </code>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="ml-auto shrink-0"
-                        onClick={() => copyCode(order.serial)}
-                      >
-                        {copied ? (
-                          <Check size={14} className="text-volt" aria-hidden="true" />
-                        ) : (
-                          <Copy size={14} aria-hidden="true" />
-                        )}
-                        <span>{copied ? t("common.copied") : t("common.copy")}</span>
-                      </Button>
+                  <div className="relative p-7 max-[600px]:p-5">
+                    <SuccessBurst />
+                    <div className="relative text-center">
+                      <div className="success-glow mx-auto grid size-14 place-items-center bg-success text-void">
+                        <svg viewBox="0 0 28 28" className="size-7" fill="none" aria-hidden="true">
+                          <path
+                            d="M6 14.5L11.5 20L22 8.5"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="square"
+                            strokeLinejoin="miter"
+                            strokeDasharray="36"
+                            strokeDashoffset="36"
+                            className="animate-[draw_320ms_var(--ease-out)_120ms_both]"
+                          />
+                        </svg>
+                      </div>
+                      <h1 data-testid="order-status-title" className="t-h2 mt-4">
+                        {t("order.success.title")}
+                      </h1>
+                      <p className="mt-1 text-[14px] text-fog">{t("order.success.message")}</p>
                     </div>
+
+                    {/* Ringkasan hasil: item & poin berdampingan dalam kotak sama besar; angka panjang → bertumpuk. */}
+                    {totalDelivered > 0 || order.pointsEarned > 0 ? (
+                      <dl className="relative mt-5 flex flex-wrap gap-px border border-steel bg-steel">
+                        {totalDelivered > 0 ? (
+                          <div className="flex min-w-max grow basis-[calc(50%-1px)] flex-col items-center gap-1.5 bg-graphite px-3 py-3.5 text-center">
+                            <dt className="text-[12px] leading-4 text-fog">
+                              {t("order.success.itemLabel")}
+                            </dt>
+                            <dd className="num flex items-center gap-2.5 text-[22px] leading-7 font-bold text-success">
+                              <ItemIcon spec={order.itemIcon} qty={totalDelivered} size={40} />
+                              <span>
+                                +<CountUpInt value={totalDelivered} />
+                              </span>
+                            </dd>
+                          </div>
+                        ) : null}
+                        {order.pointsEarned > 0 ? (
+                          <div
+                            data-testid="order-points-earned"
+                            className="flex min-w-max grow basis-[calc(50%-1px)] flex-col items-center gap-1.5 bg-graphite px-3 py-3.5 text-center"
+                          >
+                            <dt className="text-[12px] leading-4 text-fog">
+                              {t("order.success.pointsLabel")}
+                            </dt>
+                            <dd className="num flex items-center gap-2 text-[22px] leading-7 font-bold text-gold">
+                              <Coins size={20} aria-hidden="true" />+
+                              {formatInteger(order.pointsEarned, locale)}
+                            </dd>
+                          </div>
+                        ) : null}
+                      </dl>
+                    ) : null}
+
+                    {order.serial ? (
+                      <div className="relative mt-3 flex items-center justify-between gap-3 border border-steel bg-graphite px-3.5 py-3">
+                        <div className="min-w-0">
+                          <div className="text-[12px] leading-4 text-fog">
+                            {t("order.success.serialLabel")}
+                          </div>
+                          <code
+                            data-testid="order-serial"
+                            className="mt-1 block font-mono text-[14px] break-all text-bone"
+                          >
+                            {order.serial}
+                          </code>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="shrink-0"
+                          onClick={() => copyCode(order.serial)}
+                        >
+                          {copied ? (
+                            <Check size={14} className="text-volt" aria-hidden="true" />
+                          ) : (
+                            <Copy size={14} aria-hidden="true" />
+                          )}
+                          <span>{copied ? t("common.copied") : t("common.copy")}</span>
+                        </Button>
+                      </div>
+                    ) : null}
+                    {order.proofUrl ? (
+                      <div className="relative mt-3 border border-steel bg-graphite p-3.5">
+                        <div className="mb-2 text-[12px] leading-4 text-fog">
+                          {t("order.success.proofLabel")}
+                        </div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          data-testid="order-proof"
+                          src={order.proofUrl}
+                          alt={t("order.success.proofAlt")}
+                          className="max-h-56 w-full border border-steel object-contain"
+                        />
+                      </div>
+                    ) : null}
+                    {order.gameSlug ? (
+                      <Link
+                        href={localePath(locale, `/topup/${order.gameSlug}`)}
+                        className={cx(
+                          buttonClasses({ variant: "primary" }),
+                          "relative mt-5 w-full",
+                        )}
+                      >
+                        {t("order.success.buyAgain")}
+                      </Link>
+                    ) : null}
+                    {order.completedAt ? (
+                      <p className="num relative mt-3 text-center text-[12px] text-fog">
+                        {t("order.success.completedAt", {
+                          time: formatDateTimeWib(new Date(order.completedAt)),
+                        })}
+                      </p>
+                    ) : null}
                   </div>
-                ) : null}
-                {order.proofUrl ? (
-                  <div className="relative mx-auto mt-4 max-w-sm border border-steel bg-graphite p-3 text-left">
-                    <div className="t-micro mb-2 text-fog">{t("order.success.proofLabel")}</div>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      data-testid="order-proof"
-                      src={order.proofUrl}
-                      alt={t("order.success.proofAlt")}
-                      className="max-h-56 w-full border border-steel object-contain"
-                    />
-                  </div>
-                ) : null}
-                {order.gameSlug ? (
-                  <div className="relative mt-5 flex flex-wrap justify-center gap-2">
-                    <Link
-                      href={localePath(locale, `/topup/${order.gameSlug}`)}
-                      className={buttonClasses({ variant: "primary" })}
-                    >
-                      {t("order.success.buyAgain")}
-                    </Link>
-                  </div>
-                ) : null}
+                </div>
               </div>
               {order.review ? (
-                <div className="mt-4 border border-steel bg-graphite p-5">
+                <div className="border border-steel bg-carbon p-5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="t-micro text-volt">{t("order.review.submittedTitle")}</span>
                     <span className="text-[12px] text-fog">{order.review.authorMask}</span>
@@ -960,8 +990,8 @@ export function OrderView({
               <span className="grid size-12 flex-none place-items-center border border-steel bg-void">
                 <ItemIcon
                   spec={order.itemIcon}
-                  many={order.itemSummary.baseQty + order.itemSummary.bonusQty > 300}
-                  size={30}
+                  qty={order.itemSummary.baseQty + order.itemSummary.bonusQty}
+                  size={42}
                 />
               </span>
               <div className="min-w-0">
@@ -1084,7 +1114,7 @@ function OrderReviewBox({
   }
 
   return (
-    <div className="mt-4 border border-steel bg-graphite p-5 text-left">
+    <div className="border border-steel bg-carbon p-5">
       <h2 className="t-micro text-bone">{t("order.review.title")}</h2>
       <p className="mt-1 text-[13px] text-fog">{t("order.review.subtitle")}</p>
       <div

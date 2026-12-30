@@ -18,15 +18,6 @@ const checkoutId = {
     refund: "Dana kembali bila gagal",
   },
   nextStep: "Langkah berikutnya",
-  advance: {
-    titleAccount: "Akun ditemukan",
-    titleAccountNoName: "Data akun lengkap",
-    titleItem: "Nominal dipilih",
-    titlePayment: "Metode dipilih",
-    titlePromo: "Promo terpasang",
-    now: "Lanjut",
-    stay: "Ubah",
-  },
   stepDone: "Lengkap",
   optional: "Opsional",
   steps: {
@@ -79,7 +70,6 @@ const checkoutId = {
     groupFrom: "mulai {from}",
     groups: "Kelompok nominal",
     bonusRibbon: "Bonus +{bonus}",
-    bonusWord: "Bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
     flash: "Promo",
@@ -91,6 +81,8 @@ const checkoutId = {
     empty: "Nominal belum tersedia.",
   },
   payment: {
+    cashback: "Cashback +{points} poin",
+    cashbackGuest: "Masuk ke akun untuk mendapat {points} poin dari pesanan ini.",
     pickItemFirst: "Pilih nominal dulu untuk melihat total tiap metode.",
     cheapest: "Termurah",
     fee: "Biaya {amount}",

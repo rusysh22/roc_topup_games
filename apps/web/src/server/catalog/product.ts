@@ -76,6 +76,8 @@ export type CheckoutGroup = {
 };
 
 export type ProductDetail = {
+  /** Tarif poin kategori (basis poin dari harga bersih). */
+  pointRateBp: number;
   id: string;
   categoryId: string;
   slug: string;
@@ -129,6 +131,7 @@ export async function getProduct(
         select: {
           slug: true,
           updatedAt: true,
+          pointRateBp: true,
           noticeActive: true,
           noticeTitleId: true,
           noticeTitleEn: true,
@@ -267,6 +270,7 @@ export async function getProduct(
     region: game.region,
     regions,
     category: game.category.slug,
+    pointRateBp: game.category.pointRateBp,
     ...(game.category.noticeActive &&
       (game.category.noticeId.trim() || game.category.noticeImageKey) && {
         categoryNotice: {

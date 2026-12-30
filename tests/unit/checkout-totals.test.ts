@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ceilDiv,
   methodFee,
+  pointsForNet,
   quoteMethod,
   quoteMethods,
   type PayMethod,
@@ -128,5 +129,18 @@ describe("quoteMethods — termurah", () => {
 
   it("tanpa nominal terpilih → tanpa kutipan & tanpa termurah", () => {
     expect(quoteMethods(methods, null)).toEqual({ quotes: {}, cheapest: null });
+  });
+});
+
+describe("pointsForNet", () => {
+  it("menghitung poin dari harga bersih, dibulatkan ke bawah", () => {
+    expect(pointsForNet(239_500n, 100)).toBe(2395);
+    expect(pointsForNet(199n, 100)).toBe(1);
+    expect(pointsForNet(100_000n, 100, 10)).toBe(100);
+  });
+  it("nol bila tarif, harga, atau nilai poin nol", () => {
+    expect(pointsForNet(100_000n, 0)).toBe(0);
+    expect(pointsForNet(0n, 100)).toBe(0);
+    expect(pointsForNet(100_000n, 100, 0)).toBe(0);
   });
 });

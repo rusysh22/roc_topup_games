@@ -64,7 +64,7 @@ export default async function AccountOverviewPage({
           innerClassName="flex h-full flex-col"
         >
           <div className="flex items-center gap-2.5">
-            <IconTile tone="success" size="sm">
+            <IconTile size="sm">
               <Wallet size={18} strokeWidth={1.75} />
             </IconTile>
             <h2 id="ov-balance" className="text-[13px] leading-5 text-fog">
@@ -96,14 +96,14 @@ export default async function AccountOverviewPage({
 
         <Panel labelledBy="ov-tier" innerClassName="flex h-full flex-col">
           <div className="flex items-center gap-2.5">
-            <IconTile tone="teal" size="sm">
+            <IconTile size="sm">
               <Crown size={18} strokeWidth={1.75} />
             </IconTile>
             <h2 id="ov-tier" className="text-[13px] leading-5 text-fog">
               {t("account.tier.label")}
             </h2>
           </div>
-          <p className="t-num-xl mt-2 text-teal max-[600px]:text-[24px]">
+          <p className="t-num-xl mt-2 text-volt max-[600px]:text-[24px]">
             {t(`account.tier.${tier}`)}
           </p>
           <div className="mt-auto pt-4">

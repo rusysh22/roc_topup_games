@@ -14,7 +14,7 @@ import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { groupPhone } from "@/lib/phone-input";
 
-import { IconTile, StateChip, type Tone } from "./parts";
+import { IconTile, StateChip } from "./parts";
 
 /** Profil: nama, email (tidak bisa diubah di MVP), WhatsApp untuk prefill checkout (CHK-16). */
 export function ProfilePanel({
@@ -45,14 +45,12 @@ export function ProfilePanel({
     empty?: boolean;
     extra: ReactNode;
     icon: ReactNode;
-    tone: Tone;
   }[] = [
     {
       label: t("account.settings.name"),
       value: name,
       extra: null,
       icon: <UserRound size={20} strokeWidth={1.75} />,
-      tone: "volt",
     },
     {
       label: t("auth.fields.username"),
@@ -62,7 +60,6 @@ export function ProfilePanel({
         <InfoTip label={t("auth.fields.username")}>{t("accountLive.profile.usernameTip")}</InfoTip>
       ),
       icon: <AtSign size={20} strokeWidth={1.75} />,
-      tone: "teal",
     },
     {
       label: t("account.settings.email"),
@@ -70,10 +67,9 @@ export function ProfilePanel({
       extra: emailVerified ? (
         <StateChip tone="success">{t("account.settings.verified")}</StateChip>
       ) : (
-        <StateChip tone="peach">{t("accountLive.profile.unverified")}</StateChip>
+        <StateChip tone="danger">{t("accountLive.profile.unverified")}</StateChip>
       ),
       icon: <Mail size={20} strokeWidth={1.75} />,
-      tone: "info",
     },
     {
       label: t("account.settings.whatsapp"),
@@ -83,7 +79,6 @@ export function ProfilePanel({
       empty: !phone,
       extra: null,
       icon: <Phone size={20} strokeWidth={1.75} />,
-      tone: "success",
     },
   ];
 
@@ -97,21 +92,19 @@ export function ProfilePanel({
           aria-label={t("accountLive.profile.edit")}
           title={t("accountLive.profile.edit")}
           data-testid="profile-edit"
-          className="chamfer-btn grid size-10 place-items-center border border-volt/60 bg-volt-tint text-volt transition-colors hover:bg-volt hover:text-volt-ink focus-visible:bg-volt focus-visible:text-volt-ink"
+          className="chamfer-btn grid size-9 place-items-center border border-volt/60 bg-volt-tint text-volt transition-colors hover:bg-volt hover:text-volt-ink focus-visible:bg-volt focus-visible:text-volt-ink"
         >
-          <Pencil size={18} strokeWidth={2} aria-hidden="true" />
+          <Pencil size={16} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
       <dl className="grid grid-cols-2 gap-2.5 max-[720px]:grid-cols-1">
         {rows.map((row) => (
           <div
             key={row.label}
-            className="relative min-h-[70px] min-w-0 border border-steel bg-graphite/40 py-3 pr-3 pl-[68px] max-[600px]:pl-[64px]"
+            className="relative min-h-16 min-w-0 border border-steel bg-graphite/40 py-3 pr-3 pl-[60px]"
           >
             <dt className="text-[12px] leading-5 text-fog">
-              <IconTile tone={row.tone} className="absolute top-3 left-3">
-                {row.icon}
-              </IconTile>
+              <IconTile className="absolute top-3.5 left-3">{row.icon}</IconTile>
               {row.label}
             </dt>
             <dd className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 [overflow-wrap:anywhere]">

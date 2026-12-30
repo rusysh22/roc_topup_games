@@ -32,7 +32,7 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
   ) as Route;
   const desc = p.description[lang];
 
-  const terms: { icon: ReactNode; text: string; tone?: string }[] = [];
+  const terms: { icon: ReactNode; text: string }[] = [];
   if (p.minSubtotal > 0n)
     terms.push({
       icon: <Wallet size={14} />,
@@ -42,7 +42,6 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
     terms.push({
       icon: <Coins size={14} />,
       text: t("promoPage.maxDisc", { amount: formatMoney(p.maxDiscount, locale) }),
-      tone: "text-gold",
     });
   terms.push({
     icon: <Clock size={14} />,
@@ -59,7 +58,6 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
     terms.push({
       icon: <UserPlus size={14} />,
       text: t("promoPage.ticketNewUser"),
-      tone: "text-info",
     });
 
   return (
@@ -134,7 +132,7 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
             </span>
           </span>
           <span className="inline-flex min-w-0 items-center gap-1 text-[12px] text-fog">
-            <ShieldCheck size={13} className="shrink-0 text-success" aria-hidden="true" />
+            <ShieldCheck size={13} className="shrink-0 text-volt" aria-hidden="true" />
             <span className="truncate">
               {p.scoped && p.games.length
                 ? single
@@ -148,7 +146,7 @@ export function PromoTicket({ promo: p, locale }: { promo: HomePromo; locale: Lo
         <ul className="grid gap-1.5 text-[12.5px] leading-[18px] text-fog">
           {terms.map((term) => (
             <li key={term.text} className="flex items-center gap-2">
-              <span aria-hidden="true" className={term.tone ?? "text-info"}>
+              <span aria-hidden="true" className="text-volt">
                 {term.icon}
               </span>
               {term.text}
