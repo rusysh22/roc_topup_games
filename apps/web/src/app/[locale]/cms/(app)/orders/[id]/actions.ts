@@ -32,8 +32,9 @@ export async function retryOrderAction(orderId: string, locale: string): Promise
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
   try {
-    await retryCmsOrderFulfillment(actor, orderId);
+    const out = await retryCmsOrderFulfillment(actor, orderId);
     revalidateOrder(locale, orderId);
+    if (out.status === "ALREADY_PENDING") return fail({ _form: "stillProcessing" });
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
@@ -65,8 +66,9 @@ export async function switchSupplierAction(
   const supplierId = String(fd.get("supplierId") ?? "").trim();
   if (!supplierId) return fail({ supplierId: "required" });
   try {
-    await switchCmsOrderSupplier(actor, orderId, supplierId);
+    const out = await switchCmsOrderSupplier(actor, orderId, supplierId);
     revalidateOrder(locale, orderId);
+    if (out.status === "ALREADY_PENDING") return fail({ _form: "stillProcessing" });
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });

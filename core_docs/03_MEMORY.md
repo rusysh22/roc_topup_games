@@ -20,7 +20,7 @@
 - Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
 - Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
 - Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
-- Gateway & supplier lewat adapter; belum dipilih → `SANDBOX_FAKE` non-production.
+- Gateway & supplier lewat adapter; gateway belum dipilih → `SANDBOX_FAKE` non-production. Supplier: `LAPAKGAMING` (D-058) dan `JOSJIS` (D-057), belum diuji dengan kunci asli. Adapter supplier nyata tidak boleh mengembalikan `FAILED` bila hasilnya tidak pasti.
 - Tidak menyimpan password akun game. Game login: pelanggan bayar di web, data login lewat WhatsApp admin, selalu masuk antrean manual (D-055).
 
 ## Fakta terverifikasi
@@ -73,11 +73,12 @@
 
 ### Blocker / menunggu keputusan pemilik
 
-- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–06.
+- OI-01 dokumen + PIN + signature key LinkQu, OI-02 kunci supplier di server, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–06.
 - OI-05 aset game: pemilik menaruh artwork judul nyata di `static/img/` (2026-12-12) — jangan dipakai sebelum ada keputusan izin.
 
 ## Catatan kerja (gotcha) — tambahkan saat ditemukan
 
+- Vitest gagal memuat semua berkas ("failed to find the runner") bila dijalankan dari folder dengan huruf drive `c:`; jalankan dari `C:\...`.
 - `2026-12-11` — DeepSeek via Aria Router pernah disiapkan (`scripts/claude-deepseek.ps1`) tapi **tidak dipakai lagi** (D-010). Mode auto Claude Code tidak bisa jalan lewat router pihak ketiga. Jangan pernah menampilkan/menyalin isi `key-deepsek`.
 - `2026-12-11` — Next 16: middleware bernama `src/proxy.ts` (export `proxy`). `params`/`cookies()`/`headers()` asinkron. Dokumentasi versi terpasang ada di `node_modules/next/dist/docs/` — baca itu, bukan ingatan.
 - `2026-12-11` — Root layout = `app/[locale]/layout.tsx` (D-011). Jangan tambah `app/layout.tsx`. Locale di server component: `import { locale } from "next/root-params"`. Tipe root-params dibuat `next typegen` → skrip `typecheck` web menjalankannya dulu.

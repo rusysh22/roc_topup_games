@@ -108,6 +108,25 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 | **OI-09 / OI-12** | **P2** | Domain, hosting, Cloud Storage S3/R2/MinIO (`STORAGE_DIR`), & reverse proxy HTTPS | Sesuai arsitektur `05_ARCHITECTURE.md`. |
 | **OI-16** | **P2** | Penyimpanan replay TOTP 30 detik (opsional penguatan 2FA lanjutan) | Rate limit 10/menit pada endpoint 2FA sudah aktif. |
 
+## Memasang supplier JosJis Topup
+
+1. Di josjistopup.com: aktifkan 2FA, buka Akun > API, nyalakan akses API, isi saldo.
+2. Simpan API key sebagai `SUPPLIER_JOSJIS_API_KEY` di server, lalu nyalakan ulang aplikasi. Jangan simpan di repo atau chat.
+3. Di halaman yang sama isi URL webhook `{APP_URL}/api/webhooks/supplier/JOSJIS` dan IP server produksi di whitelist.
+4. CMS > Supplier: buat supplier dengan adapter JosJis Topup, lalu petakan SKU ke `product_id` JosJis.
+5. Klik Sinkron harga: saldo harus terisi dan tidak ada peringatan gagal. SKU mode manual yang modalnya di atas harga jual akan dinonaktifkan otomatis.
+6. Uji satu pesanan nominal kecil sampai sukses sebelum dibuka untuk pelanggan. Cocokkan nilai pilihan server (mis. Genshin Impact) dengan `options` di `/categories`.
+7. Bila API key diganti di JosJis, ganti juga di server saat itu juga: tanda tangan webhook memakai kunci yang sama.
+
+## Memasang supplier Lapakgaming
+
+1. Daftarkan IP server produksi (IPv4 dan IPv6 bila ada) di dashboard Lapakgaming > Config Management.
+2. Simpan kunci sebagai `SUPPLIER_LAPAKGAMING_SECRET_KEY` di server, lalu nyalakan ulang aplikasi.
+3. CMS > Supplier: buka supplier Lapakgaming hasil migrasi, ganti adapter menjadi Lapakgaming, aktifkan. Kode produk lama langsung terpakai.
+4. Klik Sinkron harga dan periksa saldo serta SKU yang dinonaktifkan karena modal di atas harga jual.
+5. Uji satu pesanan nominal kecil. Pastikan juga cek status dengan `partner_reference_id` mengenali pesanan itu.
+6. Ganti Order Callback di profil Lapakgaming menjadi `{APP_URL}/api/webhooks/supplier/LAPAKGAMING` hanya saat hari pindah, karena situs lama memakai akun yang sama.
+
 ## Migrasi data MapleCGG
 
 Skrip: `npm run migrate:maplecgg -- --dump <file.sql> [--exclude <id,id>] [--apply]`. Tanpa `--apply` skrip hanya membaca dump. Dump berisi data pribadi: simpan di luar repo.

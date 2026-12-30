@@ -98,12 +98,15 @@ export async function checkAccount(
   const { ok, values, errors } = validateAccount(rules, input);
   if (!ok) return { status: "INVALID", errors };
 
-  const link = await db.skuSupplier.findFirst({
+  const links = await db.skuSupplier.findMany({
     where: { active: true, supplier: { active: true }, sku: { gameId: game.id, active: true } },
     orderBy: { priority: "asc" },
+    distinct: ["supplierId"],
     select: { supplier: { select: { adapter: true } } },
   });
-  const adapter = link ? adapterFor(link.supplier.adapter) : null;
+  const adapter = links
+    .map((l) => adapterFor(l.supplier.adapter))
+    .find((a) => a !== null && a.supportsAccountCheck !== false);
   if (!adapter) return { status: "UNSUPPORTED" };
 
   const key = `${game.slug}|${rules.map((r) => values[r.key]).join("|")}`;

@@ -1,10 +1,14 @@
 import "server-only";
 
+import { josjis } from "./josjis";
+import { lapakgaming } from "./lapakgaming";
 import { sandboxFake } from "./sandbox-fake";
 import type { SupplierAdapter } from "./types";
 
 const ADAPTERS: Record<string, SupplierAdapter> = {
   SANDBOX_FAKE: sandboxFake,
+  JOSJIS: josjis,
+  LAPAKGAMING: lapakgaming,
 };
 
 /**

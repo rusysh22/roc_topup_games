@@ -357,7 +357,11 @@ export function OrderDetail({
 
       {retryState.status === "error" ? (
         <p className="mt-3 border border-peach bg-carbon px-3 py-2 text-[13px] text-peach">
-          {t("cms.order.actions.actionFailed")}
+          {t(
+            retryState.errors._form === "stillProcessing"
+              ? "cms.order.actions.stillProcessing"
+              : "cms.order.actions.actionFailed",
+          )}
         </p>
       ) : null}
 
@@ -397,7 +401,13 @@ export function OrderDetail({
             {t("cms.order.actions.confirmSwitch")}
           </Button>
           {switchState.status === "error" ? (
-            <p className="w-full text-[13px] text-peach">{t("cms.order.actions.actionFailed")}</p>
+            <p className="w-full text-[13px] text-peach">
+              {t(
+                switchState.errors._form === "stillProcessing"
+                  ? "cms.order.actions.stillProcessing"
+                  : "cms.order.actions.actionFailed",
+              )}
+            </p>
           ) : null}
         </form>
       ) : null}

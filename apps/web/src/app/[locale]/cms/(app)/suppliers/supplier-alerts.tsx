@@ -67,6 +67,15 @@ export function SupplierAlertsBar({
         </div>
       ) : null}
 
+      {syncState?.status === "error" ? (
+        <div
+          role="alert"
+          className="border border-peach bg-carbon px-4 py-2 text-[13px] text-peach"
+        >
+          {t("cms.suppliers.syncFailed")}
+        </div>
+      ) : null}
+
       {alerts.length > 0 ? (
         <section data-testid="cms-admin-alerts" className="border border-peach bg-carbon p-4">
           <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-peach">

@@ -2,6 +2,16 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Supplier JosJis Topup dan Lapakgaming
+
+- Adapter `LAPAKGAMING` memakai kode produk situs lama (D-058). Belum diuji ke server Lapakgaming.
+- Adapter `JOSJIS`: pesan, cek status, webhook bertanda tangan, sinkron harga dan saldo (D-057). Belum diuji ke server JosJis karena API key belum ada.
+- Percobaan ulang tetap jalan walau SKU hanya punya satu supplier (sebelumnya langsung gagal).
+- "Proses ulang" dan "Ganti supplier" mengecek status dulu, jadi pesanan yang masih diproses tidak terbeli dua kali.
+- Sinkron harga tidak berhenti bila satu supplier bermasalah; CMS menampilkan kegagalannya.
+- Cek nickname memakai supplier cadangan bila supplier utama tidak mendukung.
+- Tes: unit 281/281, integrasi 78/79 (sisa 1 kegagalan lama: trigger append-only). Tes rekonsiliasi/fraud tidak lagi bergantung pada urutan berkas.
+
 ## 2026-12-28 — Keputusan klien: level, akun internal, game login, batas beli
 
 - Level harga menjadi Common dan Reseller (D-053). Migrasi `20261228090000_common_reseller` + `20261228090100_client_decisions`. Setelah migrasi, server dev harus dinyalakan ulang.

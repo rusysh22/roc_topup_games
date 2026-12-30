@@ -17,6 +17,7 @@ Mengerjakan fitur paket 360X yang belum ada di kode: transaksi terbaru (10 terak
 - [ ] 4. Importer migrasi — `npm run migrate:legacy` dari CSV (users, saldo, poin): dry-run default, idempoten per ID lama, saldo/poin lewat ledger append-only (`WalletEntry`/`PointEntry`) dengan alasan MIGRASI, laporan rekonsiliasi (jumlah, total saldo, total poin) — AC: integration test bila DB tersedia, unit tes parser/validasi
   - Selesai 2026-12-27: tier lama (D-049), password lama + saran PIN/2FA (D-051, D-052). Selesai 2026-12-28: `migrate:maplecgg` katalog → pengguna → riwayat pesanan (D-050), lolos gladi. Dua akun lama masuk sebagai akun internal (D-054).
 - [x] 4b. Keputusan klien 2026-12-28 (D-053..D-056): level Common/Reseller, akun internal, total poin di CMS, game login lewat WhatsApp, batas beli mingguan. Gladi ulang: 1.987 akun, 115.976 pesanan, cocok.
+- [ ] 4c. Supplier JosJis Topup (D-057) dan Lapakgaming (D-058): adapter, pengaman beli ganda, dan tes selesai 2026-12-30. Sisa: kunci di server, pemetaan produk JosJis, uji pesanan nyata.
 - [ ] 5. Gerbang kualitas + dokumen penutup (laporan batch, memori, progres, changelog, 13_DECISIONS)
 
 ## Keputusan / koreksi pemilik di batch ini (kutip apa adanya)

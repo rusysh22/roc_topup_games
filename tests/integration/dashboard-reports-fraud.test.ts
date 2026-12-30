@@ -244,29 +244,22 @@ beforeAll(async () => {
   });
   if (!pmQ.ok) throw new Error("failed qris method");
 
-  const existingBal = await db.paymentMethod.findFirst({
-    where: { group: "BALANCE", active: true },
-  });
-  if (existingBal) {
-    balCode = existingBal.code;
-  } else {
-    balCode = `BAL10-${tag.toUpperCase()}`;
-    await saveCmsPaymentMethod(owner, null, {
+  // Grup BALANCE tidak bisa dibuat lewat form CMS, jadi langsung ke DB (tidak bergantung berkas lain).
+  balCode = "BALANCE";
+  await db.paymentMethod.upsert({
+    where: { code: balCode },
+    create: {
       code: balCode,
       group: "BALANCE",
-      gateway: "SANDBOX_FAKE",
+      gateway: "INTERNAL_WALLET",
       nameId: "Saldo B10",
       nameEn: "Balance B10",
-      feeFlat: "0",
-      feeBp: "0",
       feePaidBy: "STORE",
-      minAmount: "1000",
-      maxAmount: "20000000",
-      expiryMinutes: "30",
-      sortOrder: "97",
-      active: "on",
-    });
-  }
+      minAmount: 1_000n,
+      active: true,
+    },
+    update: { active: true },
+  });
 });
 
 afterAll(async () => {

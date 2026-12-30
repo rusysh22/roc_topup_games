@@ -8,6 +8,7 @@ import { db } from "../db";
 
 import { ensureAdminAlert } from "./engine";
 import { getSupplierAdapter } from "./registry";
+import type { SupplierProduct } from "./types";
 
 const SYSTEM_ACTOR: Actor = { id: "system:sync-prices", name: "job:sync-prices", role: "OWNER" };
 
@@ -16,6 +17,8 @@ export type SyncSupplierResult = {
   skusUpdated: number;
   deactivatedByLossGuard: number;
   lowBalanceAlerts: number;
+  /** Supplier yang saldo/produknya gagal diambil; datanya tidak diubah. */
+  suppliersFailed: number;
 };
 
 /**
@@ -43,15 +46,50 @@ export async function syncAllSupplierPrices(
   let skusUpdated = 0;
   let deactivatedByLossGuard = 0;
   let lowBalanceAlerts = 0;
+  let suppliersFailed = 0;
 
   for (const sup of suppliers) {
     const adapter = getSupplierAdapter(sup.adapter);
     if (!adapter) continue;
     suppliersChecked += 1;
 
-    const [balance, products] = await Promise.all([adapter.getBalance(), adapter.listProducts()]);
+    const mapped = await db.skuSupplier.findMany({
+      where: { supplierId: sup.id, active: true },
+      select: { supplierCode: true },
+    });
+    let balance: bigint;
+    let products: SupplierProduct[];
+    try {
+      [balance, products] = await Promise.all([
+        adapter.getBalance(),
+        adapter.listProducts(mapped.map((m) => m.supplierCode)),
+      ]);
+    } catch (err) {
+      // Satu supplier bermasalah tidak boleh menghentikan sinkron supplier lain.
+      suppliersFailed += 1;
+      await db.$transaction((tx) =>
+        ensureAdminAlert(tx, {
+          type: "SUPPLIER_SYNC_FAILED",
+          severity: "WARNING",
+          entity: "Supplier",
+          entityId: sup.id,
+          title: `Sinkron supplier ${sup.name} gagal`,
+          message: err instanceof Error ? err.message.slice(0, 200) : "Supplier tidak merespons.",
+        }),
+      );
+      continue;
+    }
 
     await db.$transaction(async (tx) => {
+      await tx.adminAlert.updateMany({
+        where: {
+          type: "SUPPLIER_SYNC_FAILED",
+          entity: "Supplier",
+          entityId: sup.id,
+          resolvedAt: null,
+        },
+        data: { resolvedAt: now },
+      });
       await tx.supplier.update({
         where: { id: sup.id },
         data: { balance },
@@ -208,5 +246,11 @@ export async function syncAllSupplierPrices(
     }
   }
 
-  return { suppliersChecked, skusUpdated, deactivatedByLossGuard, lowBalanceAlerts };
+  return {
+    suppliersChecked,
+    skusUpdated,
+    deactivatedByLossGuard,
+    lowBalanceAlerts,
+    suppliersFailed,
+  };
 }

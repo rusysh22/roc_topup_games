@@ -55,13 +55,15 @@ Format keputusan: `D-NNN — judul (tanggal, oleh)` + alasan + dampak. Jangan ha
 - **D-054 — Dua akun internal MapleCGG** (2026-12-28, klien; menutup OI-23). BOT COMBO (ID lama 20) dan Maple.CGG (ID lama 5) masuk dengan saldo & poin Rp0. Riwayatnya ikut, tetapi tidak dihitung omzet (order BOT COMBO adalah pecahan pesanan pelanggan). Bot combo tidak dibuat di sistem baru. Saldo di situs lama jangan dinolkan sebelum pindah; cron lama dimatikan di hari pindah.
 - **D-055 — Game login tetap dijual, data login lewat WhatsApp** (2026-12-28, klien + pemilik; mengubah batas MVP di 02_PRD). Pelanggan membayar di web, lalu mengirim data login ke admin lewat WhatsApp. Password akun game tetap tidak pernah diminta atau disimpan di web (04 DON'T). Form khusus terenkripsi bisa menyusul.
 - **D-056 — Batas beli produk promo** (2026-12-28, klien + pemilik). Produk tertentu (awalnya ID lama 1157) hanya bisa dibeli 1x per akun website dan per ID game, wajib masuk, reset Minggu 00.00 WIB. Produk itu memang boleh dijual di bawah modal.
+- **D-057 — Supplier tambahan: JosJis Topup** (2026-12-30, klien). Adapter `JOSJIS` memakai API reseller v2 (josjistopup.com/api-docs). Hasil yang tidak pasti (timeout, 5xx) dianggap masih diproses, bukan gagal, supaya tidak terbeli dua kali. JosJis tidak menyediakan cek nickname, jadi pembeli memakai konfirmasi manual.
+- **D-058 — Lapakgaming tetap dipakai** (2026-12-30, pemilik). Adapter `LAPAKGAMING` memakai `product_code`, sama dengan kode di situs lama, jadi pemetaan hasil migrasi bisa dipakai ulang. Callback mereka tidak bertanda tangan: isinya tidak dipercaya, status selalu diambil ulang dari API.
 
 ## Open items
 
 | ID | Prioritas | Pertanyaan | Memblokir |
 |---|---|---|---|
-| OI-01 | P0 | Payment gateway mana? (Xendit / Midtrans / Tripay / Duitku / lain) + akun sandbox (Batch 05 memakai `SANDBOX_FAKE`) | Adapter nyata, rilis |
-| OI-02 | P0 | Supplier H2H mana? (Digiflazz / VIP Reseller / Apigames / lain) + akses dev | Adapter nyata Batch 06, rilis |
+| OI-01 | P0 | Payment gateway: LinkQu. Kurang: dokumentasi API resmi (rumus signature, cek status, contoh callback), PIN, dan signature key. Kode situs lama tidak dipakai sebagai patokan: data yang ditandatangani berbeda dari data yang dikirim | Pembayaran nyata, rilis |
+| OI-02 | P0 | Supplier H2H: adapter Lapakgaming (D-058) dan JosJis Topup (D-057) siap. Kurang: kunci di server, IP server di whitelist, URL callback, dan uji satu pesanan nyata per supplier | Rilis |
 | OI-03 | P1 | Penyedia WhatsApp API (resmi Meta Cloud API / BSP / gateway lain)? | Notifikasi WA nyata (`WA_PROVIDER_URL`; adapter Batch 09 aktif mengembalikan `NOT_CONFIGURED` sampai diisi), rilis |
 | OI-04 | P0 | Badan usaha, alamat, NPWP untuk footer & invoice; pendaftaran PSE Komdigi | Rilis publik |
 | OI-05 | P1 | Kebijakan aset game (logo/cover): sumber resmi & izin. 2026-12-12: pemilik menaruh artwork judul nyata di `static/img/` — belum dipakai; perlu konfirmasi izin & cara pakai (cover di CMS vs seed) | Rilis publik |

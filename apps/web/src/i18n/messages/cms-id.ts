@@ -397,6 +397,8 @@ const cmsId = {
       proofRequiredError: "Screenshot bukti wajib diunggah.",
       notes: "Catatan operasional (opsional)",
       confirmManualSuccess: "Simpan & tandai sukses",
+      stillProcessing:
+        "Pesanan masih diproses supplier, jadi belum dibeli ulang. Coba lagi beberapa menit lagi.",
       actionFailed: "Aksi gagal dijalankan. Periksa status atau izin akses.",
       manualStatus: "Status tugas manual",
       assignee: "Petugas",
@@ -432,6 +434,7 @@ const cmsId = {
     syncHint:
       "Sinkronisasi mengecek saldo supplier & memperbarui harga modal SKU serta guard rugi.",
     syncNow: "Sinkron harga",
+    syncFailed: "Ada supplier yang gagal disinkronkan. Lihat peringatan di bawah.",
     syncDone: "Sinkronisasi supplier & harga modal selesai.",
     activeAlerts: "{count} alert operasional aktif",
     resolveAlert: "Tandai selesai",

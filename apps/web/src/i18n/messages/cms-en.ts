@@ -391,6 +391,8 @@ const cmsEn = {
       proofRequiredError: "Delivery proof screenshot is required.",
       notes: "Operational notes (optional)",
       confirmManualSuccess: "Save & mark succeeded",
+      stillProcessing:
+        "The supplier is still processing this order, so it was not bought again. Try again in a few minutes.",
       actionFailed: "Action could not be completed. Check order state or permissions.",
       manualStatus: "Manual task status",
       assignee: "Operator",
@@ -425,6 +427,7 @@ const cmsEn = {
   suppliers: {
     syncHint: "Sync checks supplier balances, updates SKU buy costs, and runs the loss guard.",
     syncNow: "Sync prices",
+    syncFailed: "Some suppliers could not be synced. See the alerts below.",
     syncDone: "Supplier balance and cost sync completed.",
     activeAlerts: "{count} active operational alerts",
     resolveAlert: "Resolve",
