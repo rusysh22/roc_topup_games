@@ -7,6 +7,7 @@ import { CodeLabel } from "@/components/cms/code-label";
 import {
   BilingualInput,
   DateTimeInput,
+  ImageInput,
   NumberInput,
   MoneyInput,
   SelectInput,
@@ -36,6 +37,8 @@ export type PromoValues = {
   isPublic: boolean;
   newUserOnly: boolean;
   allowWithFlashSale: boolean;
+  showStock: boolean;
+  showCountdown: boolean;
   active: boolean;
   scopeCategoryIds: string[];
   scopeGameIds: string[];
@@ -52,6 +55,7 @@ export type PromoScopeChoices = {
 export function PromoForm({
   locale,
   values,
+  imageUrl,
   choices,
   action,
   backHref,
@@ -60,6 +64,7 @@ export function PromoForm({
 }: {
   locale: Locale;
   values: PromoValues | null;
+  imageUrl?: string;
   choices: PromoScopeChoices;
   action: (state: FormState, fd: FormData) => Promise<FormState>;
   backHref: Route;
@@ -82,6 +87,8 @@ export function PromoForm({
     isPublic: true,
     newUserOnly: false,
     allowWithFlashSale: false,
+    showStock: true,
+    showCountdown: false,
     active: true,
     scopeCategoryIds: [],
     scopeGameIds: [],
@@ -139,6 +146,19 @@ export function PromoForm({
           />
         </FormSection>
 
+        <FormSection
+          title={t("cms.promoForm.sectionImage")}
+          intro={t("cms.promoForm.sectionImageIntro")}
+        >
+          <ImageInput
+            field="promoCode.image"
+            name="image"
+            currentUrl={imageUrl}
+            aspect="aspect-[5/2]"
+          />
+          {imageUrl ? <Toggle field="promoCode.removeImage" name="removeImage" /> : null}
+        </FormSection>
+
         <FormSection title={t("cms.promoForm.sectionQuota")}>
           <NumberInput field="promoCode.quotaTotal" name="quotaTotal" defaultValue={v.quotaTotal} />
           <NumberInput
@@ -146,6 +166,7 @@ export function PromoForm({
             name="quotaPerUser"
             defaultValue={v.quotaPerUser}
           />
+          <Toggle field="promoCode.showStock" name="showStock" defaultChecked={v.showStock} />
           <Toggle field="promoCode.isPublic" name="isPublic" defaultChecked={v.isPublic} />
           <Toggle field="promoCode.newUserOnly" name="newUserOnly" defaultChecked={v.newUserOnly} />
           <Toggle
@@ -161,6 +182,11 @@ export function PromoForm({
         <FormSection title={t("cms.promoForm.sectionScope")}>
           <DateTimeInput field="promoCode.startsAt" name="startsAt" defaultValue={v.startsAt} />
           <DateTimeInput field="promoCode.endsAt" name="endsAt" defaultValue={v.endsAt} />
+          <Toggle
+            field="promoCode.showCountdown"
+            name="showCountdown"
+            defaultChecked={v.showCountdown}
+          />
 
           <div className="col-span-full space-y-4 border-t border-steel pt-4">
             <p className="text-[12px] text-fog">{t("cms.promoForm.allHint")}</p>

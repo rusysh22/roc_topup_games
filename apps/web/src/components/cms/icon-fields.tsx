@@ -55,7 +55,7 @@ export function IconFields({ values }: { values: IconValues }) {
     <FormSection title={t("cms.icon.section")} intro={t("cms.icon.intro")}>
       <div ref={ref} className="contents">
         <FormField field="icon.preset" htmlFor="icon-preset-diamond" wide>
-          <div role="radiogroup" className="grid grid-cols-8 gap-2 max-[600px]:grid-cols-4">
+          <div role="radiogroup" className="grid grid-cols-10 gap-2 max-[600px]:grid-cols-4">
             {ICON_PRESETS.map((p) => (
               <label
                 key={p}
@@ -74,7 +74,7 @@ export function IconFields({ values }: { values: IconValues }) {
                   onChange={() => setPreset(p)}
                   className="sr-only"
                 />
-                <ItemIcon spec={{ preset: p }} size={26} />
+                <ItemIcon spec={{ preset: p }} size={40} />
                 {t(`cms.icon.presets.${p}`)}
               </label>
             ))}

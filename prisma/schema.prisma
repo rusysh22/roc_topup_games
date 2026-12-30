@@ -989,6 +989,12 @@ model PromoCode {
   allowWithFlashSale Boolean           @default(false)
   isPublic           Boolean           @default(false)
   active             Boolean           @default(true)
+  /// Gambar kartu promo (D-065); kosong = sampul game yang berlaku.
+  imageKey           String?
+  /// Tampilkan sisa kuota di kartu promo.
+  showStock          Boolean           @default(true)
+  /// Tampilkan hitung mundur ke waktu berakhir di beranda & halaman promo.
+  showCountdown      Boolean           @default(false)
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
   redemptions        PromoRedemption[]

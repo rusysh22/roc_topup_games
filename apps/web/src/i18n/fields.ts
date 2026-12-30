@@ -735,6 +735,30 @@ export const FIELDS = {
     "Ends at",
     "Leave empty for no expiry.",
   ),
+  "promoCode.showStock": f(
+    "Tampilkan sisa stok",
+    "Pembeli melihat sisa dan total kuota di kartu promo. Perlu kuota total lebih dari 0.",
+    "Show stock left",
+    "Buyers see the remaining and total quota on the promo card. Needs a total quota above 0.",
+  ),
+  "promoCode.showCountdown": f(
+    "Tampilkan hitung mundur",
+    "Pembeli melihat hitung mundur ke waktu berakhir. Perlu tanggal Berakhir pada.",
+    "Show countdown",
+    "Buyers see a countdown to the end time. Needs an Ends at date.",
+  ),
+  "promoCode.image": f(
+    "Gambar",
+    "Rasio 5:2, mis. 1200×480 px. Taruh objek utama di sisi kanan karena teks ada di kiri.",
+    "Image",
+    "5:2 ratio, e.g. 1200×480 px. Keep the main subject on the right; text sits on the left.",
+  ),
+  "promoCode.removeImage": f(
+    "Hapus gambar",
+    "Aktifkan lalu simpan untuk kembali ke sampul game.",
+    "Remove image",
+    "Turn on and save to go back to game covers.",
+  ),
   "promoCode.isPublic": f(
     "Tampil di checkout",
     "Tampilkan sebagai saran kode di toko & halaman promo.",
@@ -1014,9 +1038,9 @@ export const FIELDS = {
   // Ikon & tag kartu nominal (D-046), keluarga region (D-047)
   "icon.preset": f(
     "Ikon bawaan",
-    "Dipakai bila tidak ada PNG unggahan.",
+    "Otomatis memilih gambar dari nama nominal dan game. Dipakai bila tidak ada PNG unggahan.",
     "Built-in icon",
-    "Used when no PNG is uploaded.",
+    "Automatic picks the image from the item and game names. Used when no PNG is uploaded.",
   ),
   "icon.image": f(
     "PNG ikon (opsional)",

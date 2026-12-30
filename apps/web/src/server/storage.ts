@@ -66,7 +66,7 @@ function resolveKey(key: string): string {
 
 /** Validasi + simpan gambar. Mengembalikan kunci objek. */
 export type MediaFolder =
-  "games" | "banners" | "skus" | "proofs" | "articles" | "notices" | "icons";
+  "games" | "banners" | "skus" | "proofs" | "articles" | "notices" | "icons" | "promos";
 
 export async function putImage(
   folder: MediaFolder,

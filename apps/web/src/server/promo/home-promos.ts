@@ -22,9 +22,13 @@ export type HomePromo = {
   maxDiscount: bigint;
   minSubtotal: bigint;
   endsAt: string | null;
+  /** Hitung mundur diaktifkan admin (default tidak). */
+  showCountdown: boolean;
   quotaPerUser: number;
-  /** Sisa kuota global, `null` = tanpa batas. */
-  remaining: number | null;
+  /** Sisa & total kuota global; `null` = tanpa batas atau disembunyikan admin. */
+  stock: { left: number; total: number } | null;
+  /** Gambar kartu dari CMS; kosong = sampul game. */
+  imageUrl?: string;
   newUserOnly: boolean;
   allowWithFlashSale: boolean;
   methods: L10n[];
@@ -88,8 +92,13 @@ export async function listHomePromos(now = new Date()): Promise<HomePromo[]> {
         maxDiscount: p.maxDiscount,
         minSubtotal: p.minSubtotal,
         endsAt: p.endsAt?.toISOString() ?? null,
+        showCountdown: p.showCountdown,
         quotaPerUser: p.quotaPerUser,
-        remaining: p.quotaTotal > 0 ? Math.max(0, p.quotaTotal - p.quotaUsed) : null,
+        stock:
+          p.showStock && p.quotaTotal > 0
+            ? { left: Math.max(0, p.quotaTotal - p.quotaUsed), total: p.quotaTotal }
+            : null,
+        imageUrl: mediaUrl(p.imageKey),
         newUserOnly: p.newUserOnly,
         allowWithFlashSale: p.allowWithFlashSale,
         methods: (scope.methodCodes ?? []).flatMap((c) => {

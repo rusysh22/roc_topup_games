@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { CountUp } from "@/components/ui/count-up";
 import { Countdown } from "@/components/ui/countdown";
-import { Marquee } from "@/components/ui/marquee";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
@@ -154,7 +153,7 @@ export function FlashSale({
 
 /**
  * Terlaris bulan ini (feedback klien): logo game + nama developer, mis. Mobile Legends · Moonton.
- * Satu baris berjalan KIRI → KANAN, lebih lambat dari pita kode promo (arah & tempo berbeda).
+ * Diam, hanya 4 teratas: satu baris di desktop, 2×2 di HP (D-065).
  */
 export function HotProducts({ items, locale }: { items: readonly HotItem[]; locale: Locale }) {
   const t = createTranslator(locale);
@@ -163,20 +162,13 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
       <h2 id="hot-title" className="t-h2 mb-4">
         {t("home.hotTitle")}
       </h2>
-      <Marquee
-        reverse
-        minItems={12}
-        secondsPerItem={4.5}
-        label={t("home.hotTitle")}
-        itemClassName="mr-2.5 w-[290px] max-[600px]:w-[250px]"
-        testId="hot-marquee"
-        items={items.map((item, index) => ({
-          key: item.slug,
-          node: (
+      <ul data-testid="hot-list" className="grid grid-cols-4 gap-2.5 max-[960px]:grid-cols-2">
+        {items.slice(0, 4).map((item, index) => (
+          <li key={item.slug} className="min-w-0">
             <Link
               href={localePath(locale, `/topup/${item.slug}`)}
               className={cx(
-                "group relative flex items-center gap-3 overflow-hidden border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 transition-colors duration-[140ms] hover:border-l-volt",
+                "group relative flex h-full items-center gap-3 overflow-hidden border border-l-2 border-steel bg-carbon p-2.5 pr-3.5 max-[600px]:gap-2.5 max-[600px]:pr-2.5 transition-colors duration-[140ms] hover:border-l-volt",
                 index < 3 && `rank-card rank-${index + 1}`,
               )}
             >
@@ -203,10 +195,10 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
                 </span>
               </span>
               <span className="min-w-0">
-                <span className="line-clamp-2 leading-5 font-semibold transition-colors group-hover:text-volt max-[600px]:text-[14px]">
+                <span className="line-clamp-2 leading-5 font-semibold transition-colors group-hover:text-volt max-[600px]:text-[13px] max-[600px]:leading-[18px]">
                   {locale !== "id" && item.nameEn ? item.nameEn : item.name}
                 </span>
-                <span className="block truncate text-[13px] leading-5 text-fog">
+                <span className="block truncate text-[13px] leading-5 text-fog max-[600px]:text-[12px]">
                   {item.publisher || item.detail[contentLocale(locale)]}
                 </span>
               </span>
@@ -217,9 +209,9 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
                 aria-hidden="true"
               />
             </Link>
-          ),
-        }))}
-      />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

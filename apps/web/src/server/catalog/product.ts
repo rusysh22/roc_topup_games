@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Locale } from "@/i18n/config";
 import { byDisplayName, byPrice, onePerRegionGroup } from "@/lib/catalog-order";
+import { itemThemeFor } from "@/lib/item-theme";
 import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 import type { ArtIndex, L10n, Product } from "@/components/store/types";
 
@@ -167,9 +168,15 @@ export async function getProduct(
   );
   const toItem = (s: (typeof game.skus)[number]): CheckoutItem => {
     const baseIcon = (s.groupId && groupIcon.get(s.groupId)) || { preset: "diamond" as const };
-    const icon: ItemIconSpec = s.iconKey
-      ? { ...baseIcon, imageUrl: mediaUrl(s.iconKey) ?? null }
-      : baseIcon;
+    const icon: ItemIconSpec = {
+      ...baseIcon,
+      theme: itemThemeFor(
+        `${s.nameId} ${s.nameEn}`,
+        `${game.nameId} ${game.nameEn}`,
+        s.baseQty + s.bonusQty,
+      ),
+      ...(s.iconKey && { imageUrl: mediaUrl(s.iconKey) ?? null }),
+    };
     const isBest = s.bestSeller && best < MAX_BEST_SELLER;
     if (isBest) best += 1;
     const tierPrice = s.prices[0]!.price;

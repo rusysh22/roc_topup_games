@@ -538,12 +538,20 @@ body {
 }
 
 /* Kartu kode promo bergaya tiket (feedback R12). */
+/* Gradasi merek di atas gambar promo (D-065): pekat di sisi teks, tipis di sisi gambar. */
 .promo-ticket-shade {
   background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--void) 88%, transparent),
-    color-mix(in srgb, var(--void) 25%, transparent) 70%
+    100deg,
+    #4a2f8c 8%,
+    color-mix(in srgb, var(--cta-to) 88%, transparent) 42%,
+    color-mix(in srgb, var(--cta-from) 22%, transparent)
   );
+}
+/* Nilai promo: blok merah, teks putih (kontras 4,8:1), sama di mode gelap dan terang. */
+.promo-hook {
+  background: #d92d20;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
 }
 .promo-ticket-empty {
   background:
@@ -665,22 +673,9 @@ body {
   }
 }
 
-/* Ikon nominal (mockup `.gem`): belah ketupat bone. Naik 2px saat
-   kartu di-hover (C6). */
-.gem {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  flex: none;
+/* Ikon nominal naik 2px saat kartu di-hover (C6). */
+.item-icon {
   transition: transform var(--dur-fast);
-}
-.gem::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  background: var(--bone);
-  transform: rotate(45deg);
-  opacity: 0.9;
 }
 .is-pickable:hover .item-icon {
   transform: translateY(-2px);

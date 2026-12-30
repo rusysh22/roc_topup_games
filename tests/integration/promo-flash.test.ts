@@ -21,6 +21,7 @@ import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 import { ForbiddenError } from "@/server/policy";
 import { postPointEntry } from "@/server/points/ledger";
+import { listHomePromos } from "@/server/promo/home-promos";
 import { validateAndQuotePromo } from "@/server/promo/promo";
 import { updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
@@ -293,6 +294,38 @@ afterAll(async () => {
 });
 
 describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
+  it("kartu promo: gambar tersimpan & bisa dihapus, sisa stok ikut pilihan admin (D-065)", async () => {
+    const code = `CARD_${tag.toUpperCase()}`;
+    const input = {
+      code,
+      descriptionId: "Hemat Rp5.000",
+      type: "FLAT",
+      value: "5000",
+      quotaTotal: 20,
+      isPublic: true,
+      showStock: true,
+      active: true,
+    };
+    const card = async () => (await listHomePromos()).find((p) => p.code === code);
+
+    const made = await savePromoCode(ops, null, input, { imageKey: "promos/contoh.webp" });
+    if (!made.ok) throw new Error(JSON.stringify(made.errors));
+    createdPromoIds.push(made.id);
+    await db.promoCode.update({ where: { id: made.id }, data: { quotaUsed: 8 } });
+    expect((await card())?.stock).toEqual({ left: 12, total: 20 });
+    expect((await card())?.showCountdown).toBe(false);
+    expect((await card())?.imageUrl).toContain("promos/contoh.webp");
+
+    // Simpan tanpa gambar baru → gambar lama tetap; stok dimatikan → tidak dikirim ke toko.
+    await savePromoCode(ops, made.id, { ...input, showStock: false, showCountdown: true });
+    expect((await card())?.stock).toBeNull();
+    expect((await card())?.showCountdown).toBe(true);
+    expect((await card())?.imageUrl).toContain("promos/contoh.webp");
+
+    await savePromoCode(ops, made.id, { ...input, isPublic: false }, { imageKey: null });
+    expect((await db.promoCode.findUniqueOrThrow({ where: { id: made.id } })).imageKey).toBeNull();
+  });
+
   it("konkurensi promo: 10 checkout paralel untuk kuota 3 -> tepat 3 sukses, 7 ditolak PROMO_QUOTA_EXHAUSTED", async () => {
     const promoCode = `PAR3_${tag.toUpperCase()}`;
     const pRes = await savePromoCode(ops, null, {

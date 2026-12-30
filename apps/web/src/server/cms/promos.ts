@@ -58,6 +58,8 @@ export const promoCodeInput = z
     isPublic: bool,
     newUserOnly: bool,
     allowWithFlashSale: bool,
+    showStock: bool,
+    showCountdown: bool,
     active: bool,
     scopeCategoryIds: z.array(z.string()).default([]),
     scopeGameIds: z.array(z.string()).default([]),
@@ -154,7 +156,13 @@ export async function getPromoScopeChoices(actor: Actor) {
   return { categories, games, methods };
 }
 
-export function savePromoCode(actor: Actor, id: string | null, raw: unknown) {
+export function savePromoCode(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  /** `imageKey` null = hapus gambar, undefined = tidak berubah. */
+  media: { imageKey?: string | null } = {},
+) {
   return mutate(
     actor,
     "promos.manage",
@@ -183,6 +191,9 @@ export function savePromoCode(actor: Actor, id: string | null, raw: unknown) {
           isPublic: input.isPublic,
           newUserOnly: input.newUserOnly,
           allowWithFlashSale: input.allowWithFlashSale,
+          showStock: input.showStock,
+          showCountdown: input.showCountdown,
+          ...(media.imageKey !== undefined && { imageKey: media.imageKey }),
           active: input.active,
           scope: scope as Prisma.InputJsonValue,
         };

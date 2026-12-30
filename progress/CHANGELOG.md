@@ -2,6 +2,16 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Kartu promo bergambar
+
+- Kartu promo di beranda menjadi tiket mini: gambar, gradasi ungu, nilai merah, sisa stok (D-065).
+- CMS promo: unggah/hapus gambar kartu dan pilihan "Tampilkan sisa stok" (default ya), "Tampilkan hitung mundur" (default tidak). Perlu migrasi `20261230090000_promo_card` dan `20261230100000_promo_countdown`.
+- Terlaris bulan ini tidak berjalan lagi: 4 game, 2 baris di HP.
+
+## 2026-12-30 — Gambar nominal per game
+
+- Game yang tidak memakai diamond punya gambar sendiri: VP, UC, CP, Token, kristal, Robux, saldo, pulsa, voucher (D-064). Bisa diganti di CMS.
+
 ## 2026-12-30 — Feedback klien: urutan katalog, notifikasi, tampilan HP
 
 - Game urut abjad; nominal urut dari harga termurah (D-062).

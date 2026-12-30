@@ -26,6 +26,7 @@ export default async function teardown() {
     // Undangan CMS dari tes (`cms-auth.spec.ts`) ikut dihapus; riwayatnya tetap di log audit.
     await client.query(`DELETE FROM "${schema}"."CmsUser" WHERE email LIKE 'e2e-%@example.test'`);
     await client.query(`DELETE FROM "${schema}"."BlacklistEntry" WHERE reason LIKE 'E2E %'`);
+    await client.query(`DELETE FROM "${schema}"."PromoCode" WHERE code LIKE 'E2E-CARD-%'`);
     await client.query(`DELETE FROM "${schema}"."ReconciliationRun" WHERE notes LIKE 'E2E %'`);
     // Bersihkan ulasan & log notifikasi milik order uji E2E (`e2e-...@example.test`).
     await client.query(

@@ -6,6 +6,7 @@ import { PriceChip } from "@/components/ui/meta";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { createTranslator, type Locale } from "@/i18n";
+import { iconTheme } from "@/lib/item-icons";
 import { cx } from "@/lib/cx";
 import { discountPercent, formatInteger, formatMoney } from "@/lib/format";
 import type { CheckoutGroup, CheckoutItem } from "@/server/catalog/product";
@@ -225,7 +226,7 @@ function ItemCard({
             <ItemIcon
               spec={item.icon}
               qty={qty}
-              size={item.icon.imageUrl || item.icon.preset === "diamond" ? 104 : 56}
+              size={item.icon.imageUrl || iconTheme(item.icon) ? 104 : 56}
             />
           </span>
           <span className="item-body flex flex-1 flex-col gap-0.5">
