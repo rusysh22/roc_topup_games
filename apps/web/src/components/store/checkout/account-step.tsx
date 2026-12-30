@@ -63,6 +63,7 @@ export function AccountStep({
   errors,
   touched,
   idCheckSupported,
+  loginViaWhatsapp = false,
   check,
   manualConfirm,
   locale,
@@ -75,6 +76,8 @@ export function AccountStep({
   errors: Record<string, FieldError>;
   touched: Record<string, boolean>;
   idCheckSupported: boolean;
+  /** Game login (D-055): data login dikirim lewat WhatsApp setelah bayar. */
+  loginViaWhatsapp?: boolean;
   check: IdCheck;
   manualConfirm: boolean;
   locale: Locale;
@@ -85,7 +88,11 @@ export function AccountStep({
   const t = createTranslator(locale);
 
   if (fields.length === 0) {
-    return <p className="text-[14px] text-fog">{t("checkout.account.noFields")}</p>;
+    return (
+      <p data-testid="account-no-fields" className="text-[14px] text-fog">
+        {t(loginViaWhatsapp ? "checkout.account.loginViaWhatsapp" : "checkout.account.noFields")}
+      </p>
+    );
   }
 
   const checking = check.status === "checking";

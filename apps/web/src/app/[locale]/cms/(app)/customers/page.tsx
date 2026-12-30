@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CodeLabel } from "@/components/cms/code-label";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ListPage } from "@/components/cms/list-page";
+import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import { isLocale } from "@/i18n/config";
@@ -39,6 +40,12 @@ export default async function CmsCustomersPage({
       basePath={basePath}
       params={lp}
       result={result}
+      summary={
+        <p data-testid="customers-total-points" className="text-[14px]">
+          <span className="text-fog">{t("cms.customer.totalPoints")}</span>{" "}
+          <span className="num font-bold">{formatInteger(result.totalPoints, locale)}</span>
+        </p>
+      }
       exportHref={`/api/cms/export/customers?locale=${locale}`}
       rowKey={(r) => r.id}
       rowLabel={(r) => r.name || r.email}
@@ -61,7 +68,12 @@ export default async function CmsCustomersPage({
         },
         {
           field: "customer.tier",
-          cell: (r) => <CodeLabel domain="priceTier" code={r.tier} locale={locale} />,
+          cell: (r) => (
+            <span className="inline-flex items-center gap-2">
+              <CodeLabel domain="priceTier" code={r.tier} locale={locale} />
+              {r.internal ? <Tag tone="fog">{t("cms.customer.internal")}</Tag> : null}
+            </span>
+          ),
         },
         {
           field: "customer.balance",

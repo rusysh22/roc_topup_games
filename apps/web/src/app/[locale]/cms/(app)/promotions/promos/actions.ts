@@ -4,7 +4,7 @@ import type { FormState } from "@/components/cms/form-state";
 import { fromWibInputValue } from "@/lib/format";
 import { fieldErrors } from "@/server/catalog/schemas";
 import { actionActor } from "@/server/cms-auth";
-import { fail, finish, formObject, safeLocale } from "@/server/cms-actions";
+import { fail, finish, formObject, safeLocale, uploadImage } from "@/server/cms-actions";
 import { promoCodeInput, savePromoCode } from "@/server/cms/promos";
 
 export async function savePromoAction(
@@ -25,6 +25,9 @@ export async function savePromoAction(
 
   const pre = promoCodeInput.safeParse(raw);
   if (!pre.success) return fail(fieldErrors(pre.error));
-  const result = await savePromoCode(actor, id, raw);
+  const image = await uploadImage(fd, "image", "promos");
+  if (image.error) return fail({ image: image.error });
+  const imageKey = image.key ?? (fd.get("removeImage") === "on" ? null : undefined);
+  const result = await savePromoCode(actor, id, raw, { imageKey });
   return finish(result, safeLocale(locale), id, "/cms/promotions/promos");
 }

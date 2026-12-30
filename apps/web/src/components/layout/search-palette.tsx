@@ -385,29 +385,31 @@ function Palette({ locale, onClose }: { locale: Locale; onClose: () => void }) {
                         href: "/promo",
                         key: "header.navPromo",
                         icon: TicketPercent,
-                        tone: "text-peach",
                       },
                       {
                         href: "/track",
                         key: "header.navTrack",
                         icon: ReceiptText,
-                        tone: "text-teal",
                       },
                       {
                         href: "/price-list",
                         key: "header.navPriceList",
                         icon: ListChecks,
-                        tone: "text-gold",
                       },
                     ] as const
-                  ).map(({ href, key, icon: Icon, tone }) => (
+                  ).map(({ href, key, icon: Icon }) => (
                     <li key={href}>
                       <Link
                         href={localePath(locale, href)}
                         onClick={() => close()}
                         className="flex h-11 items-center gap-2.5 border border-steel px-3 text-[13px] font-semibold transition-colors hover:border-bone"
                       >
-                        <Icon size={16} strokeWidth={1.75} className={tone} aria-hidden="true" />
+                        <Icon
+                          size={16}
+                          strokeWidth={1.75}
+                          className="text-volt"
+                          aria-hidden="true"
+                        />
                         <span className="truncate">{t(key)}</span>
                       </Link>
                     </li>

@@ -105,7 +105,7 @@ const ko = {
       dialogTitle: "이 코드로 {value} 할인",
       copy: "복사",
       copied: "복사됨",
-      remaining: "남은 수량 {n}개 — 서두르세요!",
+      use: "프로모션 사용",
       termsTitle: "이용 약관",
       chooseGame: "이 코드를 사용할 게임 선택",
       ctaOne: "지금 {game} 충전하기",
@@ -185,10 +185,9 @@ const ko = {
     memberSince: "{date}부터 회원",
     tier: {
       label: "등급",
-      PUBLIC: "일반",
-      MEMBER: "회원",
+      COMMON: "일반",
       RESELLER: "리셀러",
-      memberHint: "로그인하면 모든 페이지에서 회원 가격이 자동으로 적용됩니다.",
+      memberHint: "로그인하면 모든 페이지에서 등급별 가격이 자동으로 적용됩니다.",
       upgrade: "리셀러 신청",
     },
     menu: {
@@ -355,6 +354,7 @@ const ko = {
     allGames: "모든 게임 보기",
   },
   gamesPage: {
+    regionCount: "{n}개 지역",
     title: "모든 게임 & 상품권",
     subtitle: "카테고리나 정렬 순서를 선택해 원하는 상품을 찾으세요.",
     allCategories: "모든 카테고리",
@@ -370,7 +370,6 @@ const ko = {
     ticketUpTo: "최대 {amount}",
     ticketAllGames: "모든 게임",
     ticketGamesMore: "+{n}개 게임",
-    ticketLeft: "{n}회 남음",
     ticketNewUser: "신규 회원 전용",
     ticketPerUser: "계정당 최대 {n}회",
     ticketCode: "코드",
@@ -401,7 +400,7 @@ const ko = {
     cheaperHint: "일반 가격보다 저렴",
     title: "가격표",
     subtitle:
-      "일반 구매자, 회원, 리셀러를 위한 게임별 모든 상품의 가격입니다. 가격에는 세금이 포함되어 있으며 결제 수단 수수료는 결제 시 표시됩니다.",
+      "일반 구매자와 리셀러를 위한 게임별 모든 상품의 가격입니다. 가격에는 세금이 포함되어 있으며 결제 수단 수수료는 결제 시 표시됩니다.",
     pickGame: "게임 선택",
     searchGame: "게임 검색",
     noGame: "게임을 찾을 수 없습니다.",
@@ -411,7 +410,7 @@ const ko = {
     note: "가격은 공급사 가격에 따라 변경될 수 있습니다. 최종 가격은 주문 생성 시 확정됩니다. 플래시 세일 가격은 충전 페이지에 표시됩니다.",
     emptyTitle: "아직 가격표가 없습니다",
     emptyMessage: "상품을 준비하고 있습니다. 나중에 다시 확인해 주세요.",
-    tiers: { PUBLIC: "일반", MEMBER: "회원", RESELLER: "리셀러" },
+    tiers: { COMMON: "일반", RESELLER: "리셀러" },
   },
   articles: {
     title: "뉴스 & 이벤트",

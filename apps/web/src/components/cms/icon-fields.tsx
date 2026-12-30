@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ItemIcon } from "@/components/store/item-icon";
 import { createTranslator } from "@/i18n";
 import { cx } from "@/lib/cx";
+import { useFormReset } from "@/lib/hooks";
 import { ICON_PRESETS, isIconPreset, type IconPreset } from "@/lib/item-icons";
 
 import { FormField, ImageInput } from "./fields";
@@ -38,24 +39,22 @@ export function IconFields({ values }: { values: IconValues }) {
       setImage(objectUrl ?? (removed ? undefined : values.iconImageUrl));
     };
     form.addEventListener("change", read);
-    const onReset = () =>
-      window.setTimeout(() => {
-        setPreset(initial);
-        read();
-      }, 0);
-    form.addEventListener("reset", onReset);
     return () => {
       form.removeEventListener("change", read);
-      form.removeEventListener("reset", onReset);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [initial, values.iconImageUrl]);
+  }, [values.iconImageUrl]);
+
+  useFormReset(ref, () => {
+    setPreset(initial);
+    setImage(values.iconImageUrl);
+  });
 
   return (
     <FormSection title={t("cms.icon.section")} intro={t("cms.icon.intro")}>
       <div ref={ref} className="contents">
         <FormField field="icon.preset" htmlFor="icon-preset-diamond" wide>
-          <div role="radiogroup" className="grid grid-cols-8 gap-2 max-[600px]:grid-cols-4">
+          <div role="radiogroup" className="grid grid-cols-10 gap-2 max-[600px]:grid-cols-4">
             {ICON_PRESETS.map((p) => (
               <label
                 key={p}
@@ -74,7 +73,7 @@ export function IconFields({ values }: { values: IconValues }) {
                   onChange={() => setPreset(p)}
                   className="sr-only"
                 />
-                <ItemIcon spec={{ preset: p }} size={26} />
+                <ItemIcon spec={{ preset: p }} size={40} />
                 {t(`cms.icon.presets.${p}`)}
               </label>
             ))}
@@ -112,7 +111,7 @@ export function IconFields({ values }: { values: IconValues }) {
               data-testid="icon-preview"
               className="mt-2 flex w-44 items-center gap-2.5 border border-steel bg-carbon p-3.5"
             >
-              <ItemIcon spec={{ preset, imageUrl: image }} />
+              <ItemIcon spec={{ preset, imageUrl: image }} qty={86} size={48} />
               <span className="num text-[20px] font-bold">86</span>
             </div>
           </div>

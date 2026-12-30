@@ -14,16 +14,8 @@ const checkoutEn = {
     secure: "Secure payment",
     refund: "Refund if it fails",
   },
-  nextStep: "Next step",
-  advance: {
-    titleAccount: "Account found",
-    titleAccountNoName: "Account details complete",
-    titleItem: "Amount selected",
-    titlePayment: "Method selected",
-    titlePromo: "Promo applied",
-    now: "Continue",
-    stay: "Change",
-  },
+  stepCurrent: "In progress",
+  stepTodo: "Not done yet",
   stepDone: "Done",
   optional: "Optional",
   steps: {
@@ -33,9 +25,16 @@ const checkoutEn = {
     promo: "Promo code",
     contact: "Contact",
   },
+  weeklyLimit: {
+    note: "Max {count}x per week for each account and game ID. Resets every Sunday 00:00 WIB.",
+    signInNote: "This promo is only for signed-in buyers.",
+    signIn: "Sign in to buy",
+  },
   account: {
     hint: "Enter the details shown on your in-game profile.",
     noFields: "This product needs no account details.",
+    loginViaWhatsapp:
+      "No account details needed here. Once your payment is received, send your game login details to our admin on WhatsApp. The button appears on the order page.",
     example: "Example: {value}",
     selectPlaceholder: "Choose {label}",
     checking: "Checking ID…",
@@ -69,7 +68,6 @@ const checkoutEn = {
     groupFrom: "from {from}",
     groups: "Item groups",
     bonusRibbon: "+{bonus} bonus",
-    bonusWord: "bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Best seller",
     flash: "Promo",
@@ -81,6 +79,8 @@ const checkoutEn = {
     empty: "No items available yet.",
   },
   payment: {
+    cashback: "Cashback +{points} points",
+    cashbackGuest: "Sign in to earn {points} points from this order.",
     pickItemFirst: "Choose an item first to see the total for each method.",
     cheapest: "Cheapest",
     fee: "Fee {amount}",
@@ -101,6 +101,7 @@ const checkoutEn = {
   points: {
     use: "Use points for a discount",
     available: "{points} points available",
+    partial: "{used} of {points} points can be used",
   },
   promo: {
     label: "Promo code",
@@ -140,6 +141,7 @@ const checkoutEn = {
     emailError: "Enter a valid email",
   },
   summary: {
+    readyNote: "All set. You can buy now.",
     youSave: "You save {amount}",
     originalPrice: "Original price",
     title: "Order summary",
@@ -179,6 +181,9 @@ const checkoutEn = {
     insufficientBalance: "Your wallet balance is not enough for this order.",
     rateLimited: "Too many order attempts. Wait a moment and try again.",
     blocked: "Your order could not be processed because the details are blocked.",
+    weeklyLimit:
+      "The weekly purchase limit has been reached for this account or game ID, including unpaid orders. Try again after Sunday 00:00 WIB.",
+    loginRequired: "Sign in to your account to buy this product.",
     gatewayDown: "This payment method is currently unavailable. Choose another method.",
     failed: "Connection lost. Please try again in a moment.",
   },

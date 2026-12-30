@@ -84,16 +84,16 @@ test.describe("beranda", () => {
       .not.toBe(before);
   });
 
-  test("Lexend self-host dimuat, tanpa request font ke domain luar", async ({ page }) => {
+  test("font terpilih self-host dimuat, tanpa request font ke domain luar", async ({ page }) => {
     const external: string[] = [];
     page.on("request", (req) => {
       const url = new URL(req.url());
       if (!["127.0.0.1", "localhost"].includes(url.hostname)) external.push(url.hostname);
     });
     await page.goto("/id", { waitUntil: "networkidle" });
-    expect(await page.evaluate(() => document.fonts.check('16px "Lexend Variable"'))).toBe(true);
+    expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"'))).toBe(true);
     const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-    expect(family).toContain("Lexend");
+    expect(family).toContain("Inter");
     expect(external).toEqual([]);
   });
 

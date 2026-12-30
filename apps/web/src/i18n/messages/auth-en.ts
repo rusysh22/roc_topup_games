@@ -8,6 +8,7 @@ const authEn: AuthMessages = {
     forgot: "Forgot password",
     reset: "Set a new password",
     twoFactor: "Two-step verification",
+    secure: "Secure your account",
   },
   showcase: {
     tag: "Maple TopUp account",
@@ -23,7 +24,7 @@ const authEn: AuthMessages = {
     hook2: "That skin is one step away.",
     hook3: "New event live. Grab rewards.",
     hook4: "One-minute top up, more fun.",
-    hook5: "Member prices save you more.",
+    hook5: "Save your ID, top up faster.",
     hook6: "Pay by QRIS, lands instantly.",
   },
   fields: {
@@ -103,6 +104,15 @@ const authEn: AuthMessages = {
     title: "Set a new password",
     intro: "Enter the code and a new password.",
     submit: "Save password",
+  },
+  secure: {
+    title: "Secure your account",
+    intro:
+      "Turn on 2-step verification and set a transaction PIN to better protect your balance and orders. You can skip this and do it any time in Settings.",
+    pinNote:
+      "A 6-digit PIN is still required when you pay with balance. If you do not have one yet, you create it then.",
+    skip: "Skip for now",
+    continue: "Continue",
   },
   twoFactor: {
     title: "Two-step verification",

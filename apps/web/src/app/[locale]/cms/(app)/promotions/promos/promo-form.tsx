@@ -7,6 +7,7 @@ import { CodeLabel } from "@/components/cms/code-label";
 import {
   BilingualInput,
   DateTimeInput,
+  ImageInput,
   NumberInput,
   MoneyInput,
   SelectInput,
@@ -19,6 +20,7 @@ import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { fieldLabel } from "@/i18n/fields";
+import { TIERS, type Tier } from "@/server/catalog/pricing";
 
 export type PromoValues = {
   code: string;
@@ -35,11 +37,13 @@ export type PromoValues = {
   isPublic: boolean;
   newUserOnly: boolean;
   allowWithFlashSale: boolean;
+  showStock: boolean;
+  showCountdown: boolean;
   active: boolean;
   scopeCategoryIds: string[];
   scopeGameIds: string[];
   scopeMethodCodes: string[];
-  scopeTiers: ("PUBLIC" | "MEMBER" | "RESELLER")[];
+  scopeTiers: Tier[];
 };
 
 export type PromoScopeChoices = {
@@ -51,6 +55,7 @@ export type PromoScopeChoices = {
 export function PromoForm({
   locale,
   values,
+  imageUrl,
   choices,
   action,
   backHref,
@@ -59,6 +64,7 @@ export function PromoForm({
 }: {
   locale: Locale;
   values: PromoValues | null;
+  imageUrl?: string;
   choices: PromoScopeChoices;
   action: (state: FormState, fd: FormData) => Promise<FormState>;
   backHref: Route;
@@ -81,6 +87,8 @@ export function PromoForm({
     isPublic: true,
     newUserOnly: false,
     allowWithFlashSale: false,
+    showStock: true,
+    showCountdown: false,
     active: true,
     scopeCategoryIds: [],
     scopeGameIds: [],
@@ -138,6 +146,19 @@ export function PromoForm({
           />
         </FormSection>
 
+        <FormSection
+          title={t("cms.promoForm.sectionImage")}
+          intro={t("cms.promoForm.sectionImageIntro")}
+        >
+          <ImageInput
+            field="promoCode.image"
+            name="image"
+            currentUrl={imageUrl}
+            aspect="aspect-video"
+          />
+          {imageUrl ? <Toggle field="promoCode.removeImage" name="removeImage" /> : null}
+        </FormSection>
+
         <FormSection title={t("cms.promoForm.sectionQuota")}>
           <NumberInput field="promoCode.quotaTotal" name="quotaTotal" defaultValue={v.quotaTotal} />
           <NumberInput
@@ -145,6 +166,7 @@ export function PromoForm({
             name="quotaPerUser"
             defaultValue={v.quotaPerUser}
           />
+          <Toggle field="promoCode.showStock" name="showStock" defaultChecked={v.showStock} />
           <Toggle field="promoCode.isPublic" name="isPublic" defaultChecked={v.isPublic} />
           <Toggle field="promoCode.newUserOnly" name="newUserOnly" defaultChecked={v.newUserOnly} />
           <Toggle
@@ -160,6 +182,11 @@ export function PromoForm({
         <FormSection title={t("cms.promoForm.sectionScope")}>
           <DateTimeInput field="promoCode.startsAt" name="startsAt" defaultValue={v.startsAt} />
           <DateTimeInput field="promoCode.endsAt" name="endsAt" defaultValue={v.endsAt} />
+          <Toggle
+            field="promoCode.showCountdown"
+            name="showCountdown"
+            defaultChecked={v.showCountdown}
+          />
 
           <div className="col-span-full space-y-4 border-t border-steel pt-4">
             <p className="text-[12px] text-fog">{t("cms.promoForm.allHint")}</p>
@@ -169,7 +196,7 @@ export function PromoForm({
                 {fieldLabel("promoCode.scopeTiers", locale)}
               </div>
               <div className="flex flex-wrap gap-3">
-                {(["PUBLIC", "MEMBER", "RESELLER"] as const).map((tier) => (
+                {TIERS.map((tier) => (
                   <label key={tier} className="inline-flex items-center gap-2 text-[13px]">
                     <input
                       type="checkbox"
@@ -178,7 +205,7 @@ export function PromoForm({
                       defaultChecked={v.scopeTiers.includes(tier)}
                       className="size-4 accent-volt"
                     />
-                    <span>{tier}</span>
+                    <CodeLabel domain="priceTier" code={tier} locale={locale} />
                   </label>
                 ))}
               </div>

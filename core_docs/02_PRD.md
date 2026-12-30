@@ -84,7 +84,7 @@ Referensi yang dipelajari: maplecgg.com (storefront + halaman beli "Gift Skin") 
 - Jual-beli akun game, joki rank (risiko ToS publisher) — tidak di MVP.
 - Aplikasi native Android/iOS.
 - Kripto sebagai metode bayar.
-- Menyimpan password akun game. Produk "Login" (via login akun) **tidak** di MVP; bila ditambahkan nanti wajib kajian keamanan tersendiri.
+- Menyimpan password akun game. Produk "Login" (via login akun) tetap dijual, tetapi data login dikirim pelanggan ke admin lewat WhatsApp setelah membayar (D-055).
 
 ## 5. Arsitektur informasi (sitemap storefront)
 
@@ -218,7 +218,7 @@ Langkah:
 ### 6.7 Reseller
 
 - **RSL-01** Daftar reseller: dari akun terverifikasi, biaya aktivasi (nominal dari CMS, dibayar via gateway/saldo) atau persetujuan manual (pilihan di CMS).
-- **RSL-02** Harga tier Reseller berlaku otomatis di semua halaman saat login.
+- **RSL-02** Harga tier Pro (reseller) berlaku otomatis di semua halaman saat login.
 - **RSL-03** Metode "Saldo" tanpa biaya admin.
 - **RSL-04** Fase 2: API key, endpoint order & cek status, webhook, IP whitelist.
 
@@ -276,9 +276,10 @@ Contoh microcopy inti:
 
 ### 7.1 Harga
 
-- Setiap SKU punya **harga modal** (dari supplier, sinkron berkala) dan **harga jual per tier** (Publik, Member, Reseller).
+- Setiap SKU punya **harga modal** (dari supplier, sinkron berkala) dan **harga jual per tier** (Common, Reseller — D-053).
 - Mode harga jual per SKU: `manual` (angka tetap) atau `markup` (modal + persen/nominal, dibulatkan ke atas kelipatan Rp 1/100/500 sesuai pengaturan).
-- Guard rugi: bila harga modal baru > harga jual, SKU otomatis nonaktif dan admin mendapat alert.
+- Guard rugi: bila harga modal baru > harga jual, SKU otomatis nonaktif dan admin mendapat alert. Pengecualian: SKU yang ditandai boleh di bawah modal (D-056).
+- Batas beli mingguan per SKU: per akun website dan per ID game, wajib masuk, reset Minggu 00.00 WIB (D-056).
 - Harga yang tampil = harga tier pengguna. Harga dikunci di `order.lines` saat order dibuat.
 
 ### 7.2 Biaya metode bayar

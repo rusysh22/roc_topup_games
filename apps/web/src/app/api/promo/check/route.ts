@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   }
 
   const viewer = await currentUser().catch(() => null);
-  let tier: PriceTier = "PUBLIC";
+  let tier: PriceTier = "COMMON";
   if (viewer) {
     const dbUser = await db.user.findUnique({ where: { id: viewer.id }, select: { tier: true } });
     if (dbUser) tier = dbUser.tier;

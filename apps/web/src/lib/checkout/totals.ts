@@ -79,6 +79,15 @@ export function maxRedeemablePoints(
   return Math.max(0, Math.min(availablePoints, maxBySub));
 }
 
+/**
+ * Poin yang didapat dari harga bersih (setelah promo & potongan poin, tanpa biaya metode).
+ * Satu rumus untuk tampilan checkout dan pencatatan poin di server.
+ */
+export function pointsForNet(netSubtotal: bigint, rateBp: number, valueIdr = 1): number {
+  if (netSubtotal <= 0n || rateBp <= 0 || valueIdr <= 0) return 0;
+  return Number((netSubtotal * BigInt(rateBp)) / (BP * BigInt(valueIdr)));
+}
+
 export function pointDiscountAmount(pointsUsed: number, valueIdr = 1): bigint {
   if (pointsUsed <= 0 || valueIdr <= 0) return 0n;
   return BigInt(Math.trunc(pointsUsed)) * BigInt(valueIdr);

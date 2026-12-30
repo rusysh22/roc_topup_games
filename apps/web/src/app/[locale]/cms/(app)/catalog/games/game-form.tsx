@@ -28,6 +28,7 @@ export type GameValues = {
   accountSchemaId: string | null;
   deliveryType: "AUTO" | "MANUAL";
   supportsIdCheck: boolean;
+  loginViaWhatsapp: boolean;
   region: string;
   regionGroup: string;
   initials: string;
@@ -74,6 +75,7 @@ export function GameForm({
     accountSchemaId: null,
     deliveryType: "AUTO",
     supportsIdCheck: false,
+    loginViaWhatsapp: false,
     region: "",
     regionGroup: "",
     initials: "",
@@ -180,6 +182,11 @@ export function GameForm({
             field="game.supportsIdCheck"
             name="supportsIdCheck"
             defaultChecked={v.supportsIdCheck}
+          />
+          <Toggle
+            field="game.loginViaWhatsapp"
+            name="loginViaWhatsapp"
+            defaultChecked={v.loginViaWhatsapp}
           />
           <TextInput field="game.region" name="region" defaultValue={v.region} maxLength={20} />
           <TextInput

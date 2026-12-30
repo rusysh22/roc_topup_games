@@ -108,7 +108,7 @@ const id = {
       dialogTitle: "Hemat {value} dengan kode ini",
       copy: "Salin",
       copied: "Tersalin",
-      remaining: "Sisa {n} kuota — buruan!",
+      use: "Pakai promo",
       termsTitle: "Syarat & ketentuan",
       chooseGame: "Pilih game untuk pakai kode ini",
       ctaOne: "Top up {game} sekarang",
@@ -188,10 +188,9 @@ const id = {
     memberSince: "Member sejak {date}",
     tier: {
       label: "Tier",
-      PUBLIC: "Umum",
-      MEMBER: "Member",
+      COMMON: "Common",
       RESELLER: "Reseller",
-      memberHint: "Harga member berlaku otomatis di semua halaman saat kamu masuk.",
+      memberHint: "Harga sesuai levelmu berlaku otomatis di semua halaman saat kamu masuk.",
       upgrade: "Ajukan reseller",
     },
     menu: {
@@ -358,6 +357,7 @@ const id = {
     allGames: "Jelajahi semua game",
   },
   gamesPage: {
+    regionCount: "{n} region",
     title: "Semua game & voucher",
     subtitle: "Pilih kategori atau urutkan untuk menemukan produk favoritmu.",
     allCategories: "Semua kategori",
@@ -373,7 +373,6 @@ const id = {
     ticketUpTo: "hingga {amount}",
     ticketAllGames: "Semua game",
     ticketGamesMore: "+{n} game",
-    ticketLeft: "Sisa {n} kuota",
     ticketNewUser: "Khusus pengguna baru",
     ticketPerUser: "Maks. {n}× per akun",
     ticketCode: "Kode",
@@ -404,7 +403,7 @@ const id = {
     cheaperHint: "Lebih hemat dari harga umum",
     title: "Daftar harga",
     subtitle:
-      "Harga semua nominal per game untuk pembeli umum, member, dan reseller. Harga sudah termasuk pajak; biaya metode pembayaran ditampilkan saat checkout.",
+      "Harga semua nominal per game untuk pembeli umum dan reseller. Harga sudah termasuk pajak; biaya metode pembayaran ditampilkan saat checkout.",
     pickGame: "Pilih game",
     searchGame: "Cari game",
     noGame: "Game tidak ditemukan.",
@@ -414,7 +413,7 @@ const id = {
     note: "Harga dapat berubah mengikuti harga supplier. Harga final dikunci saat pesanan dibuat. Harga promo tampil di halaman top up.",
     emptyTitle: "Belum ada daftar harga",
     emptyMessage: "Produk sedang disiapkan. Coba lagi nanti.",
-    tiers: { PUBLIC: "Umum", MEMBER: "Member", RESELLER: "Reseller" },
+    tiers: { COMMON: "Common", RESELLER: "Reseller" },
   },
   articles: {
     title: "Berita & event",

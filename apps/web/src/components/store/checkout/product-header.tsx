@@ -75,7 +75,7 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
           ) : null}
           <MetaItem
             className={cx(
-              auto ? "text-info" : "text-bone",
+              auto ? "text-volt" : "text-bone",
               product.publisher && "max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!",
             )}
             icon={
@@ -124,11 +124,11 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
         className="ml-auto flex text-[13px] leading-5 text-fog max-[960px]:hidden [&>li+li]:ml-4 [&>li+li]:border-l [&>li+li]:border-steel [&>li+li]:pl-4"
       >
         <li className="flex items-center gap-1.5">
-          <ShieldCheck size={16} strokeWidth={1.75} className="text-success" aria-hidden="true" />
+          <ShieldCheck size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
           {t("checkout.guarantee.secure")}
         </li>
         <li className="flex items-center gap-1.5">
-          <RotateCcw size={16} strokeWidth={1.75} className="text-info" aria-hidden="true" />
+          <RotateCcw size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
           {t("checkout.guarantee.refund")}
         </li>
       </ul>

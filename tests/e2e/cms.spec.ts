@@ -87,8 +87,8 @@ test.describe("katalog (Owner)", () => {
     await page.getByRole("button", { name: "Lanjut" }).click();
     await page.getByLabel("Harga modal", { exact: true }).fill("10000");
     await page.getByRole("button", { name: "Lanjut" }).click();
-    // Markup default Publik 8% → 10.800 (dibulatkan ke 100).
-    await expect(page.getByRole("cell", { name: "Rp 10.800" })).toBeVisible();
+    // Markup default Common 6% → 10.600 (dibulatkan ke 100).
+    await expect(page.getByRole("cell", { name: "Rp 10.600" })).toBeVisible();
     await page.getByRole("button", { name: "Lanjut" }).click();
     await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
     await page.getByRole("button", { name: "Buat" }).click();
@@ -104,8 +104,7 @@ test.describe("katalog (Owner)", () => {
     await page.getByRole("button", { name: "Edit" }).click();
     await page.getByRole("tab", { name: "Harga" }).click();
     await pick(page, "Mode harga", "Manual");
-    await page.getByLabel("Harga jual PUBLIC", { exact: true }).fill("1000");
-    await page.getByLabel("Harga jual MEMBER", { exact: true }).fill("1000");
+    await page.getByLabel("Harga jual COMMON", { exact: true }).fill("1000");
     await page.getByLabel("Harga jual RESELLER", { exact: true }).fill("1000");
     await page.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByText("Periksa kembali isian yang ditandai.")).toBeVisible();

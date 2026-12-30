@@ -95,7 +95,7 @@ export function InfoTabs({
                           <Star
                             key={star}
                             size={13}
-                            className={star <= r.rating ? "fill-volt text-volt" : "text-steel"}
+                            className={star <= r.rating ? "fill-gold text-gold" : "text-steel"}
                             aria-hidden="true"
                           />
                         ))}

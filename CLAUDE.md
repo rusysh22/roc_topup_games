@@ -25,7 +25,7 @@ Platform top up game & produk digital (storefront + CMS). Bilingual: Bahasa Indo
 - Harga dikunci saat order dibuat. Status order hanya berubah lewat state machine di server.
 - Webhook pembayaran & supplier: verifikasi signature + idempotent. Tidak ada "sukses palsu".
 - Nilai visual diambil literal dari `design/tokens.css` & `design/mockup.html`, tidak dikarang.
-- UI mengikuti `07_DESIGN_SYSTEM.md`: dark, hijau neon / hitam / putih / merah peach, **tanpa pill**, tanpa gradient ungu, tanpa emoji sebagai ikon, font **Lexend** (mono JetBrains Mono hanya untuk kode VA/invoice).
+- UI mengikuti `07_DESIGN_SYSTEM.md`: dark, hijau neon / hitam / putih / merah peach, **tanpa pill**, tanpa gradient ungu, tanpa emoji sebagai ikon, font lewat `var(--font-sans)`: bawaan **Inter**, bisa diganti Owner ke Plus Jakarta Sans / Lexend (D-067) (mono JetBrains Mono hanya untuk kode VA/invoice).
 - CMS mengikuti pola `09_CMS_SPEC.md` (ListPage / FormPage / Wizard, gaya Odoo seperti `roc_tax`).
 - Semua teks UI lewat kamus i18n `id` + `en`. Tidak ada nama teknis (enum, kode error) di UI.
 

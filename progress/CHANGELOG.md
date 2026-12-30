@@ -2,6 +2,110 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Pilihan font
+
+- Perbaikan CMS: setelah Simpan, pilihan (mis. efek musiman) tampak kembali ke nilai lama padahal nilai baru tersimpan; kini langsung menampilkan nilai baru di semua form.
+- CMS › Setelan toko: font tampilan Inter (bawaan), Plus Jakarta Sans, atau Lexend, lengkap dengan pratinjau; berlaku ke semua halaman setelah disimpan (D-067).
+
+## 2026-12-30 — Ringkasan akun & pesanan
+
+- Setiap kotak ringkasan bisa diklik: total belanja & pesanan selesai → pesanan berhasil, total hemat → pesanan yang memakai promo/poin (jumlah hemat tampil per baris), total isi saldo → riwayat isi saldo.
+- Akun: total belanja dan total hemat. Pesanan: total belanja, total isi saldo, pesanan selesai, dan tab status dengan jumlahnya (menggantikan pilihan status di filter). Belanja dan hemat hanya dari pesanan berhasil; hemat = kode promo + poin.
+- Foto profil bawaan (huruf pertama nama) dan angka peringkat Terlaris tepat di tengah; tombol salin di nomor invoice.
+
+## 2026-12-30 — Panduan gambar CMS, tanda langkah, menu header
+
+- Tombol "i" pada unggahan gambar CMS berisi ukuran terbaik, tempat tampil, posisi objek, dan sketsa area aman; ukuran terbaik juga tertulis di bawah tombol pilih file. Bantuan beberapa field lain dilengkapi (D-066).
+- Langkah checkout memakai satu tanda centang: hijau = lengkap, ungu = sedang diisi, abu = belum.
+- Di HP ringkasan pesanan terbuka sendiri (sekali) bila semua isian terisi termasuk kode promo dan WhatsApp. Langkah wajib lengkap: tombol Beli menyala dengan keterangan "Semua sudah lengkap".
+- Kartu "Pakai poin" cukup satu angka; tanda minus pada potongan poin dikembalikan (salah paham feedback sebelumnya).
+- Menu bahasa dan tema: hover mengintip, klik pertama mengunci tetap terbuka, klik kedua menutup.
+- Bintang rating dan ulasan berwarna emas di semua halaman; angka item dan poin di halaman pesanan selesai sejajar.
+
+## 2026-12-30 — Kartu promo bergambar
+
+- Kartu promo di beranda berisi detail di kiri dan gambar 70% di kanan yang memudar ke warna kartu, nilai merah, sisa stok (D-065).
+- CMS promo: unggah/hapus gambar kartu dan pilihan "Tampilkan sisa stok" (default ya), "Tampilkan hitung mundur" (default tidak). Perlu migrasi `20261230090000_promo_card` dan `20261230100000_promo_countdown`.
+- Gambar banner beranda lebih terang (gelap hanya di sisi teks); garis segitiga lebih tipis.
+- Terlaris bulan ini tidak berjalan lagi: 4 game, 2 baris di HP.
+
+## 2026-12-30 — Gambar nominal per game
+
+- Game yang tidak memakai diamond punya gambar sendiri: VP, UC, CP, Token, kristal, Robux, saldo, pulsa, voucher (D-064). Bisa diganti di CMS.
+
+## 2026-12-30 — Feedback klien: urutan katalog, notifikasi, tampilan HP
+
+- Game urut abjad; nominal urut dari harga termurah (D-062).
+- Notifikasi akun tampil 3 dulu, sisanya lewat "Tampilkan lebih banyak".
+- Hitung mundur promo lebih kecil; potongan poin tanpa tanda minus.
+- Metode bayar dua baris agar tidak bertumpuk di HP; judul langkah checkout lebih kecil di HP.
+- Varian region satu game jadi satu kartu; region dipilih di halaman game (D-063).
+- Tekstur kotak di banner dan sampul menjadi segitiga.
+- Perbaikan: mahkota harga Reseller di daftar harga tidak pernah muncul karena masih membandingkan dengan nama level lama.
+
+## 2026-12-30 — Logo Maple, tombol gradasi, gambar diamond
+
+- Logo di header, footer, dan login CMS; favicon dan ikon layar utama iPhone.
+- Semua tombol, tab, dan pilihan aktif berwarna ungu memakai gradasi merek yang sama, di toko dan CMS (D-061).
+- Kartu nominal bergambar diamond sesuai jumlah; bingkai ungu di semua kartu, lebih tebal dan berlampu untuk yang bertag.
+
+## 2026-12-30 — Feedback klien: warna, kartu nominal, pembayaran
+
+- Ikon toko satu pola ungu dan lebih kecil; status hijau/merah (D-060).
+- Checkout: pop up "pilihan berhasil" dihapus; gulir otomatis tetap ada.
+- Nominal sampai 4 kolom; tag di kiri pada garis atas bingkai; pita bonus emas dihapus; nama item seperti Weekly Pass tidak lagi sebesar angka nominal.
+- Harga, persen diskon, dan harga coret punya posisi tetap, jadi harga sejajar di semua kartu, dengan atau tanpa promo.
+- Cahaya berjalan di bingkai kartu bertag, warnanya mengikuti tag. Diam bila perangkat memilih kurangi gerakan.
+- Metode bayar menampilkan cashback poin dan harga coret; tamu melihat ajakan masuk.
+- Pita logo pembayaran di footer selebar isi halaman, tanpa judul; logo transparan, dan hanya logo hitam yang diberi tepi putih di tema gelap.
+
+## 2026-12-30 — Mode gelap hitam & halaman transaksi berhasil
+
+- Mode gelap memakai hitam netral di toko, CMS, dan email; ungu hanya aksen (D-059).
+- Halaman transaksi berhasil: jumlah item dan poin dalam dua kotak sejajar, tombol Beli lagi selebar kartu, kotak ulasan terpisah dari kartu.
+
+## 2026-12-30 — Label nominal panjang jadi teks berjalan
+
+- Label di kartu nominal tidak lagi keluar dari kartu. Teks yang tidak muat (mis. "Paling hemat bulan ini") berjalan; yang muat tetap diam.
+- Mode kurangi gerakan: teks diam dan dipotong dengan elipsis.
+
+## 2026-12-30 — Supplier JosJis Topup dan Lapakgaming
+
+- Adapter `LAPAKGAMING` memakai kode produk situs lama (D-058). Belum diuji ke server Lapakgaming.
+- Adapter `JOSJIS`: pesan, cek status, webhook bertanda tangan, sinkron harga dan saldo (D-057). Belum diuji ke server JosJis karena API key belum ada.
+- Percobaan ulang tetap jalan walau SKU hanya punya satu supplier (sebelumnya langsung gagal).
+- "Proses ulang" dan "Ganti supplier" mengecek status dulu, jadi pesanan yang masih diproses tidak terbeli dua kali.
+- Sinkron harga tidak berhenti bila satu supplier bermasalah; CMS menampilkan kegagalannya.
+- Cek nickname memakai supplier cadangan bila supplier utama tidak mendukung.
+- Tes: unit 281/281, integrasi 78/79 (sisa 1 kegagalan lama: trigger append-only). Tes rekonsiliasi/fraud tidak lagi bergantung pada urutan berkas.
+
+## 2026-12-28 — Keputusan klien: level, akun internal, game login, batas beli
+
+- Level harga menjadi Common dan Reseller (D-053). Migrasi `20261228090000_common_reseller` + `20261228090100_client_decisions`. Setelah migrasi, server dev harus dinyalakan ulang.
+- Akun internal tidak dihitung omzet, laba, dashboard, dan beranda (D-054).
+- Game login: pembeli mendapat tombol WhatsApp setelah membayar, pesanan masuk antrean manual (D-055).
+- Batas beli mingguan per SKU, per akun dan per ID game; SKU promo boleh dijual di bawah modal (D-056).
+- CMS Pengguna menampilkan total poin seluruh pengguna.
+- Impor pesanan memakai kelompok lebih kecil dan batas waktu 60 detik; impor yang terhenti bisa dilanjutkan. Akun internal tanpa email mendapat alamat pengganti.
+- Gladi penuh: 1.987 akun dan 115.976 pesanan cocok dengan dump, 35.088 di antaranya internal.
+- Tes KPI dashboard kini mandiri (sebelumnya bergantung pada data contoh dev). Unit lulus semua; integrasi 75/76 (sisa 1 kegagalan lama: trigger append-only). E2E desktop: tes harga dan PIN saldo diperbarui dan lulus; sisa kegagalan terbanyak adalah kontras dan label kotak pencarian header, ditambah tiga tes dengan teks halaman yang sudah usang (`/about`, `/promo`, produk versi Inggris).
+
+## 2026-12-28 — Skrip migrasi MapleCGG
+
+- `npm run migrate:maplecgg`: katalog, pengguna + saldo + poin, dan riwayat pesanan langsung dari dump SQL (D-050). Bawaan hanya membaca; `--apply` untuk menulis; aman diulang.
+- Akun lama 5 dan 20 beserta pesanannya dikecualikan (OI-23).
+- Riwayat akun menampilkan nama game dan produk saat dibeli, bukan nama terkini.
+- Gladi penuh di skema terpisah: 1.985 akun dan 80.888 pesanan cocok dengan dump, pengulangan tidak menggandakan.
+- Tes: unit 243/243; integrasi 68/70 (2 kegagalan lama yang sama). E2E tidak dijalankan ulang.
+
+## 2026-12-27 — Persiapan migrasi MapleCGG: tier & password lama
+
+- Tier harga menjadi Publik, Member, Silver, Gold, Pro (D-049): DB, harga SKU, CMS, promo, halaman harga, API reseller. Migrasi `20261227120000_legacy_tiers` + `20261227120100_legacy_tiers_backfill` (RESELLER → PRO; harga awal Silver/Gold = Member).
+- Password lama (bcrypt) bisa dipakai masuk, lalu di-hash ulang otomatis (D-051). Importer menerima kolom opsional `password_hash`.
+- Layar saran `/auth/secure` setelah masuk: pasang 2FA dan PIN, bisa dilewati (D-052).
+- Tes E2E akun disesuaikan: nomor WA unik per akun, status 2FA dibaca dari barisnya, batas waktu lebih longgar.
+- Hasil tes: unit 230/230; integrasi 64/66 (2 kegagalan lama: trigger append-only, KPI dashboard); E2E auth/akun/checkout/CMS 55/60 setelah tes yang gagal diulang dengan 2 worker. Lima sisanya masalah lama: kontras & label kotak pencarian header, marquee panel login, status username tertutup pesan error saat daftar.
+
 ## 2026-12-26 — Feedback klien R11–R12
 
 - Keamanan data: nomor telepon terenkripsi di database (D-039), migrasi `20261227090000_pii_encryption` + `npm run db:encrypt-pii`.

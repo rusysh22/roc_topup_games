@@ -52,6 +52,7 @@ test.describe("halaman pembayaran /order/[invoice]", () => {
     await page.goto(`/id/order/${invoice}?t=${token}`, { waitUntil: "networkidle" });
 
     await expect(page.getByTestId("order-invoice")).toHaveText(invoice);
+    await expect(page.getByTestId("copy-invoice")).toContainText("Salin");
     await expect(page.locator(`svg[aria-label="QR ${invoice}"]`)).toBeVisible();
     await expect(page.getByTestId("sandbox-panel")).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -67,7 +68,7 @@ test.describe("halaman pembayaran /order/[invoice]", () => {
     await page.goto(`/id/order/${invoice}?t=${token}`);
 
     await expect(page.getByTestId("va-number")).toBeVisible();
-    await page.getByRole("button", { name: "Salin" }).click();
+    await page.getByRole("button", { name: "Salin", exact: true }).click();
     await expect(page.getByRole("button", { name: "Tersalin" })).toBeVisible();
   });
 

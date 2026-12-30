@@ -100,6 +100,12 @@ export async function signInPassword(page: Page, login: string, password = PASSW
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
 
+/** Saran PIN & 2FA setelah masuk pertama kali (D-051): lewati. */
+export async function skipSecurityPrompt(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/auth\/secure\?next=/);
+  await page.getByRole("button", { name: "Lewati dulu" }).click();
+}
+
 // ------------------------------------------------------------ TOTP (RFC 6238)
 
 function base32Decode(input: string): Buffer {
@@ -195,4 +201,15 @@ export async function signInCms(page: Page, name: CmsSeedUser): Promise<void> {
     email,
     (await page.context().cookies()).filter((c) => c.name.startsWith("rd.")),
   );
+}
+
+/**
+ * HP: ringkasan terbuka sendiri saat semua isian checkout terisi dan menutupi halaman. Tes yang tidak
+ * menguji perilaku itu menutupnya otomatis (Esc) agar tetap bisa mengisi form / memakai bar.
+ */
+export async function closeAutoSummary(page: Page): Promise<void> {
+  const sheet = page.locator('dialog[open]:has([data-testid="buy"])');
+  await page.addLocatorHandler(sheet, async () => {
+    await page.keyboard.press("Escape");
+  });
 }

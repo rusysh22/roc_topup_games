@@ -105,7 +105,7 @@ const en = {
       dialogTitle: "Save {value} with this code",
       copy: "Copy",
       copied: "Copied",
-      remaining: "Only {n} uses left — hurry!",
+      use: "Use promo",
       termsTitle: "Terms & conditions",
       chooseGame: "Choose a game to use this code",
       ctaOne: "Top up {game} now",
@@ -186,10 +186,10 @@ const en = {
     memberSince: "Member since {date}",
     tier: {
       label: "Tier",
-      PUBLIC: "Public",
-      MEMBER: "Member",
+      COMMON: "Common",
       RESELLER: "Reseller",
-      memberHint: "Member prices apply automatically on every page while you are signed in.",
+      memberHint:
+        "Prices for your level apply automatically on every page while you are signed in.",
       upgrade: "Apply as reseller",
     },
     menu: {
@@ -356,6 +356,7 @@ const en = {
     allGames: "Browse all games",
   },
   gamesPage: {
+    regionCount: "{n} regions",
     title: "All games & vouchers",
     subtitle: "Pick a category or sort order to find your favorite product.",
     allCategories: "All categories",
@@ -371,7 +372,6 @@ const en = {
     ticketUpTo: "up to {amount}",
     ticketAllGames: "All games",
     ticketGamesMore: "+{n} games",
-    ticketLeft: "{n} uses left",
     ticketNewUser: "New users only",
     ticketPerUser: "Max {n}× per account",
     ticketCode: "Code",
@@ -402,7 +402,7 @@ const en = {
     cheaperHint: "Cheaper than the regular price",
     title: "Price list",
     subtitle:
-      "Prices for every denomination per game for regular buyers, members, and resellers. Prices include tax; payment method fees are shown at checkout.",
+      "Prices for every denomination per game for regular buyers and resellers. Prices include tax; payment method fees are shown at checkout.",
     pickGame: "Choose a game",
     searchGame: "Search games",
     noGame: "No game found.",
@@ -412,7 +412,7 @@ const en = {
     note: "Prices may change with supplier prices. The final price is locked when the order is created. Promo prices appear on the top up page.",
     emptyTitle: "No price list yet",
     emptyMessage: "Products are being prepared. Please check back later.",
-    tiers: { PUBLIC: "Regular", MEMBER: "Member", RESELLER: "Reseller" },
+    tiers: { COMMON: "Common", RESELLER: "Reseller" },
   },
   articles: {
     title: "News & events",

@@ -1,5 +1,7 @@
 import { cx } from "@/lib/cx";
 
+import { PayLogoImage } from "./pay-logo-image";
+
 /** Label kotak logo sampai logo resmi diunggah (Batch 05): kata pertama nama, maks 5 huruf. */
 export function logoText(name: string): string {
   const word = (name.split(/\s+/)[0] ?? "").toUpperCase();
@@ -7,14 +9,15 @@ export function logoText(name: string): string {
 }
 
 const SIZE = {
-  sm: "h-7 w-[68px] px-1.5 py-1 text-[10px]",
-  md: "h-10 w-24 px-2.5 py-1.5 text-[12px]",
+  sm: "h-7 w-[68px] p-0.5 text-[10px]",
+  md: "h-9 w-20 p-0.5 text-[12px]",
 } as const;
 
 /**
- * Kotak logo metode bayar (feedback klien Maple): ukuran SERAGAM (rasio 12:5) dengan latar
- * putih + padding, logo `object-contain` di tengah → logo lebar (BCA) maupun persegi (QRIS)
- * tampil proporsional tanpa terpotong/gepeng, terbaca di tema gelap maupun terang.
+ * Kotak logo metode bayar (feedback klien Maple): ukuran SERAGAM, logo `object-contain` di
+ * tengah → logo lebar (BCA) maupun persegi (QRIS) proporsional tanpa terpotong/gepeng.
+ * Logo berupa PNG transparan tanpa kotak; di tema gelap, HANYA logo hitam yang
+ * diberi tepi & cahaya putih (`PayLogoImage`, D-060).
  * Tanpa logo CMS: nama singkat di kotak yang sama agar barisan tetap rapi.
  */
 export function PayLogo({
@@ -31,17 +34,19 @@ export function PayLogo({
   return (
     <span
       className={cx(
-        "grid flex-none place-items-center overflow-hidden border border-steel",
-        logoUrl ? "bg-white" : "bg-graphite",
+        "grid flex-none place-items-center",
+        !logoUrl && "overflow-hidden border border-steel bg-graphite",
         SIZE[size],
         className,
       )}
     >
       {logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- logo metode dari media CMS
-        <img src={logoUrl} alt={name} loading="lazy" className="size-full object-contain" />
+        <PayLogoImage key={logoUrl} src={logoUrl} name={name} />
       ) : (
-        <span aria-label={name} className="font-bold tracking-[0.04em] whitespace-nowrap text-bone">
+        <span
+          aria-label={name}
+          className="leading-none font-bold tracking-[0.04em] whitespace-nowrap text-bone"
+        >
           {logoText(name)}
         </span>
       )}

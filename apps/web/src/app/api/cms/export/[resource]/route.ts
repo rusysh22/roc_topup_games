@@ -100,7 +100,7 @@ const EXPORTERS: Record<string, Exporter> = {
       r.nameId,
       r.game.nameId,
       primaryCost(r),
-      priceOf(r, "PUBLIC"),
+      priceOf(r, "COMMON"),
       codeLabel("pricingMode", r.pricingMode, locale),
       codeLabel("active", r.active ? "yes" : "no", locale),
     ],

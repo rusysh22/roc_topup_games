@@ -169,9 +169,26 @@ const accountLiveKo: AccountLiveMessages = {
     markAllRead: "모두 읽음으로 표시",
     empty: "아직 알림이 없습니다.",
   },
+  stats: {
+    spent: "총 결제 금액",
+    saved: "총 할인 금액",
+    toppedUp: "총 충전 금액",
+    completed: "완료된 주문",
+    savedOn: "{amount} 절약",
+    savedOnly: "프로모션 코드 또는 포인트를 사용한 완료된 주문만 표시합니다.",
+    latestOnly:
+      "전체 {total}건 중 최근 {shown}건을 표시합니다. 이전 주문은 날짜 필터를 사용하세요.",
+    tabs: {
+      all: "전체",
+      pending: "미결제",
+      processing: "처리 중",
+      success: "완료",
+      failed: "취소 및 실패",
+      refunded: "환불됨",
+    },
+  },
   ordersFilter: {
     statusLabel: "상태",
-    allStatuses: "모든 상태",
     gameLabel: "게임",
     allGames: "모든 게임",
     fromLabel: "시작일",

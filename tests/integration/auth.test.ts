@@ -66,7 +66,7 @@ function sessionOf(
       email: user.email,
       emailVerified: user.emailVerified,
       phone: "",
-      tier: "PUBLIC",
+      tier: "COMMON",
       twoFactorEnabled: Boolean(user.twoFactorEnabled),
       createdAt: new Date(),
     },

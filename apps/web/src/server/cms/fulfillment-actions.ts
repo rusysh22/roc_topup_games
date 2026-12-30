@@ -6,7 +6,7 @@ import { maskPhone } from "@/lib/orders/rules";
 import { writeAudit, type Actor } from "../audit";
 import { FieldError, NotFoundError } from "../catalog/common";
 import { db } from "../db";
-import { fulfillOrder, type FulfillOutcome } from "../fulfillment/engine";
+import { fulfillOrder, settleInFlight, type FulfillOutcome } from "../fulfillment/engine";
 import { enqueueOrderNotificationTx } from "../notifications/order-events";
 import { transitionOrder } from "../orders/state-machine";
 import { earnPointsForOrder } from "../points/ledger";
@@ -39,7 +39,7 @@ export async function listCmsManualTasks(actor: Actor, now = new Date()) {
               completedAt: true,
             },
           },
-          game: { select: { slug: true, nameId: true, nameEn: true } },
+          game: { select: { slug: true, nameId: true, nameEn: true, loginViaWhatsapp: true } },
           sku: { select: { code: true, nameId: true, nameEn: true, manualSlaMinutes: true } },
         },
       },
@@ -78,6 +78,7 @@ export async function listCmsManualTasks(actor: Actor, now = new Date()) {
       skuCode: t.orderLine.sku.code,
       qty: t.orderLine.qty,
       accountData: t.orderLine.accountData,
+      loginViaWhatsapp: t.orderLine.game.loginViaWhatsapp,
       nickname: t.orderLine.nickname,
     };
   });
@@ -253,10 +254,9 @@ export async function retryCmsOrderFulfillment(
   });
   if (!order) throw new NotFoundError();
 
-  const outcome = await fulfillOrder(order.id, {
-    forceRetry: true,
-    actor: actorString(actor),
-  });
+  const outcome =
+    (await settleInFlight(order.id)) ??
+    (await fulfillOrder(order.id, { forceRetry: true, actor: actorString(actor) }));
 
   await db.$transaction(async (tx) => {
     await writeAudit(tx, actor, {
@@ -302,11 +302,13 @@ export async function switchCmsOrderSupplier(
     }
   }
 
-  const outcome = await fulfillOrder(order.id, {
-    preferredSupplierId: supplierId,
-    forceRetry: true,
-    actor: actorString(actor),
-  });
+  const outcome =
+    (await settleInFlight(order.id)) ??
+    (await fulfillOrder(order.id, {
+      preferredSupplierId: supplierId,
+      forceRetry: true,
+      actor: actorString(actor),
+    }));
 
   await db.$transaction(async (tx) => {
     await writeAudit(tx, actor, {

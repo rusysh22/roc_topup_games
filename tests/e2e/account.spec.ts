@@ -1,7 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, signInPassword, signUpVerified, totp } from "./helpers/auth";
+import {
+  PASSWORD,
+  signInPassword,
+  signUpVerified,
+  skipSecurityPrompt,
+  totp,
+  uniquePhone,
+} from "./helpers/auth";
 
 /**
  * Batch 04 — akun pengguna dengan sesi Better Auth (menggantikan pratinjau DEMO 01A).
@@ -51,11 +58,15 @@ test.describe("akun: akses", () => {
     await page.locator("input[name=login]").fill(email);
     await page.locator("input[name=password]").fill(PASSWORD);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await skipSecurityPrompt(page);
     await expect(page).toHaveURL(/\/id\/account\/game-ids$/);
   });
 });
 
 test.describe("akun: data asli", () => {
+  // Daftar + OTP + masuk ulang di dev server satu koneksi DB bisa > 30 dtk.
+  test.slow();
+
   test("ringkasan: nama asli, saldo & poin 0 jujur, tanpa label demo", async ({ page }) => {
     await signUpVerified(page, { name: "Sinta Uji" });
     await page.goto("/id/account");
@@ -110,9 +121,13 @@ test.describe("akun: data asli", () => {
     await dialog.locator("input[name=phone]").fill("12");
     await dialog.getByRole("button", { name: "Simpan" }).click();
     await expect(dialog.getByText("Masukkan nomor WhatsApp Indonesia yang valid.")).toBeVisible();
-    await dialog.locator("input[name=phone]").fill("0812 3456 7890");
+    // Nomor wajib unik per akun: pakai nomor acak, bukan nomor tetap.
+    const phone = uniquePhone();
+    await dialog.locator("input[name=phone]").fill(`0${phone}`);
     await dialog.getByRole("button", { name: "Simpan" }).click();
-    await expect(page.getByText("+62 812-3456-7890")).toBeVisible();
+    await expect(
+      page.getByText(`+62 ${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Ganti password" }).click();
     const pw = page.getByRole("dialog");
@@ -134,6 +149,7 @@ test.describe("akun: data asli", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.context().clearCookies();
     await signInPassword(page, email, "Password-Baru-1");
+    await skipSecurityPrompt(page);
     await expect(page).toHaveURL(/\/id\/account$/);
     await expect(page.getByRole("heading", { level: 1, name: /^Halo, / })).toBeVisible();
   });
@@ -157,7 +173,12 @@ test.describe("akun: data asli", () => {
     await expect(page.getByRole("heading", { name: "Simpan kode cadangan" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.reload();
-    await expect(page.getByText("Aktif", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "Verifikasi 2 langkah" })
+        .getByText("Aktif", { exact: true }),
+    ).toBeVisible();
 
     await page.context().clearCookies();
     await signInPassword(page, email);
@@ -172,6 +193,7 @@ test.describe("akun: data asli", () => {
     const other = await browser.newContext();
     const page2 = await other.newPage();
     await signInPassword(page2, email);
+    await skipSecurityPrompt(page2);
     await expect(page2).toHaveURL(/\/id\/account$/);
 
     await page.goto("/id/account/settings");

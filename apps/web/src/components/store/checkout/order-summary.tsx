@@ -1,6 +1,6 @@
 "use client";
 
-import { Gem, UserRound } from "lucide-react";
+import { Check, Gem, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { MetaRow } from "@/components/ui/meta";
@@ -95,7 +95,7 @@ export function OrderSummary({
             <UserRound
               size={13}
               strokeWidth={2}
-              className="shrink-0 text-teal"
+              className="shrink-0 text-volt"
               aria-hidden="true"
             />
             {accountNick ? (
@@ -211,21 +211,31 @@ export function OrderSummary({
           ))}
         </p>
       ) : (
-        <div className="h-4" />
+        <p
+          role="status"
+          data-testid="sum-ready"
+          className="mt-3.5 mb-3 flex items-center gap-2 text-[13px] leading-5 font-medium text-success"
+        >
+          <span className="grid size-5 flex-none place-items-center bg-success text-void">
+            <Check size={13} strokeWidth={3} aria-hidden="true" />
+          </span>
+          {t("checkout.summary.readyNote")}
+        </p>
       )}
 
       {/* Tetap bisa diklik saat belum lengkap: klik memicu C13 (kedip + gulir), bukan diam. */}
-      <Button
-        size="lg"
-        block
-        ready={ready}
-        className={ready ? "buy-cue" : undefined}
-        aria-disabled={!ready || undefined}
-        onClick={onBuy}
-        data-testid="buy"
-      >
-        {t("checkout.summary.buy")}
-      </Button>
+      <div className={ready ? "buy-cue" : undefined}>
+        <Button
+          size="lg"
+          block
+          ready={ready}
+          aria-disabled={!ready || undefined}
+          onClick={onBuy}
+          data-testid="buy"
+        >
+          {t("checkout.summary.buy")}
+        </Button>
+      </div>
     </div>
   );
 }

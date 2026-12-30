@@ -8,6 +8,7 @@ import type { Locale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
 
 import { auth } from "./auth";
+import { isTier, type Tier } from "./catalog/pricing";
 
 /**
  * Sesi pengguna toko (Better Auth). Satu pembacaan per request lewat `cache`.
@@ -20,7 +21,7 @@ export type SessionUser = {
   email: string;
   emailVerified: boolean;
   phone: string;
-  tier: "PUBLIC" | "MEMBER" | "RESELLER";
+  tier: Tier;
   twoFactorEnabled: boolean;
   createdAt: Date;
 };
@@ -31,7 +32,7 @@ export type CurrentSession = {
 };
 
 function tierOf(value: unknown): SessionUser["tier"] {
-  return value === "MEMBER" || value === "RESELLER" ? value : "PUBLIC";
+  return isTier(value) ? value : "COMMON";
 }
 
 export const currentSession = cache(async (): Promise<CurrentSession | null> => {

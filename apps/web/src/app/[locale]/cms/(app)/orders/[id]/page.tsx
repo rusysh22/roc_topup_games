@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { Forbidden } from "@/components/cms/forbidden";
 import { RecordHistory } from "@/components/cms/record-history";
+import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { localePath } from "@/lib/routes";
 import { recordHistory } from "@/server/audit-log";
@@ -139,7 +140,9 @@ export default async function OrderDetailPage({
           deliveryType: l.sku.deliveryType,
           qty: l.qty,
           unitPrice: l.unitPrice.toString(),
-          accountSummary: formatAccount(l.accountData),
+          accountSummary:
+            formatAccount(l.accountData) ||
+            (l.game.loginViaWhatsapp ? createTranslator(locale)("cms.customer.gameLoginNote") : ""),
           nickname: l.nickname,
         })),
         payments: row.payments.map((p) => ({

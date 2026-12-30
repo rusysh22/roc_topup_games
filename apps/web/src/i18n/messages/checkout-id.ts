@@ -17,16 +17,8 @@ const checkoutId = {
     secure: "Pembayaran aman",
     refund: "Dana kembali bila gagal",
   },
-  nextStep: "Langkah berikutnya",
-  advance: {
-    titleAccount: "Akun ditemukan",
-    titleAccountNoName: "Data akun lengkap",
-    titleItem: "Nominal dipilih",
-    titlePayment: "Metode dipilih",
-    titlePromo: "Promo terpasang",
-    now: "Lanjut",
-    stay: "Ubah",
-  },
+  stepCurrent: "Sedang diisi",
+  stepTodo: "Belum lengkap",
   stepDone: "Lengkap",
   optional: "Opsional",
   steps: {
@@ -36,9 +28,16 @@ const checkoutId = {
     promo: "Kode promo",
     contact: "Kontak",
   },
+  weeklyLimit: {
+    note: "Maks {count}x per minggu untuk tiap akun dan ID game. Reset setiap Minggu 00.00 WIB.",
+    signInNote: "Promo ini hanya untuk pembeli yang sudah masuk.",
+    signIn: "Masuk untuk membeli",
+  },
   account: {
     hint: "Isi sesuai data yang tertera di profil akun game.",
     noFields: "Produk ini tidak membutuhkan data akun.",
+    loginViaWhatsapp:
+      "Tidak perlu mengisi data akun di sini. Setelah pembayaran diterima, kirim data login akun game ke admin lewat WhatsApp. Tombolnya muncul di halaman pesanan.",
     example: "Contoh: {value}",
     selectPlaceholder: "Pilih {label}",
     checking: "Mengecek ID…",
@@ -72,7 +71,6 @@ const checkoutId = {
     groupFrom: "mulai {from}",
     groups: "Kelompok nominal",
     bonusRibbon: "Bonus +{bonus}",
-    bonusWord: "Bonus",
     bonus: "{base} + {bonus} bonus",
     bestSeller: "Terlaris",
     flash: "Promo",
@@ -84,6 +82,8 @@ const checkoutId = {
     empty: "Nominal belum tersedia.",
   },
   payment: {
+    cashback: "Cashback +{points} poin",
+    cashbackGuest: "Masuk ke akun untuk mendapat {points} poin dari pesanan ini.",
     pickItemFirst: "Pilih nominal dulu untuk melihat total tiap metode.",
     cheapest: "Termurah",
     fee: "Biaya {amount}",
@@ -104,6 +104,7 @@ const checkoutId = {
   points: {
     use: "Pakai poin untuk potongan harga",
     available: "{points} poin tersedia",
+    partial: "Bisa dipakai {used} dari {points} poin",
   },
   promo: {
     label: "Kode promo",
@@ -144,6 +145,7 @@ const checkoutId = {
     emailError: "Masukkan email yang valid",
   },
   summary: {
+    readyNote: "Semua sudah lengkap. Silakan beli.",
     youSave: "Hemat {amount}",
     originalPrice: "Harga asli",
     title: "Ringkasan pesanan",
@@ -183,6 +185,9 @@ const checkoutId = {
     insufficientBalance: "Saldo akunmu tidak mencukupi untuk pesanan ini.",
     rateLimited: "Terlalu banyak percobaan membuat pesanan. Tunggu sebentar lalu coba lagi.",
     blocked: "Pesanan tidak dapat diproses karena data tercantum dalam daftar blokir.",
+    weeklyLimit:
+      "Batas beli minggu ini sudah tercapai untuk akun atau ID game ini, termasuk pesanan yang belum dibayar. Coba lagi setelah Minggu 00.00 WIB.",
+    loginRequired: "Masuk ke akunmu dulu untuk membeli produk ini.",
     gatewayDown: "Metode pembayaran ini sedang gangguan. Pilih metode lain.",
     failed: "Koneksi terputus. Coba lagi sebentar.",
   },

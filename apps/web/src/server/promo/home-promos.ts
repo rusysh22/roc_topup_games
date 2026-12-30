@@ -22,9 +22,13 @@ export type HomePromo = {
   maxDiscount: bigint;
   minSubtotal: bigint;
   endsAt: string | null;
+  /** Hitung mundur diaktifkan admin (default tidak). */
+  showCountdown: boolean;
   quotaPerUser: number;
-  /** Sisa kuota global, `null` = tanpa batas. */
-  remaining: number | null;
+  /** Sisa & total kuota global; `null` = tanpa batas atau disembunyikan admin. */
+  stock: { left: number; total: number } | null;
+  /** Gambar kartu dari CMS; kosong = sampul game. */
+  imageUrl?: string;
   newUserOnly: boolean;
   allowWithFlashSale: boolean;
   methods: L10n[];
@@ -42,7 +46,7 @@ export async function listHomePromos(now = new Date()): Promise<HomePromo[]> {
   const rows = (await listPublicPromos(now)).filter((p) => {
     // Promo khusus reseller tidak dipajang ke publik.
     const tiers = readPromoScope(p.scope).tiers;
-    return !tiers?.length || tiers.includes("PUBLIC") || tiers.includes("MEMBER");
+    return !tiers?.length || tiers.includes("COMMON");
   });
   if (rows.length === 0) return [];
   const promos = rows.slice(0, MAX_PROMOS);
@@ -88,8 +92,13 @@ export async function listHomePromos(now = new Date()): Promise<HomePromo[]> {
         maxDiscount: p.maxDiscount,
         minSubtotal: p.minSubtotal,
         endsAt: p.endsAt?.toISOString() ?? null,
+        showCountdown: p.showCountdown,
         quotaPerUser: p.quotaPerUser,
-        remaining: p.quotaTotal > 0 ? Math.max(0, p.quotaTotal - p.quotaUsed) : null,
+        stock:
+          p.showStock && p.quotaTotal > 0
+            ? { left: Math.max(0, p.quotaTotal - p.quotaUsed), total: p.quotaTotal }
+            : null,
+        imageUrl: mediaUrl(p.imageKey),
         newUserOnly: p.newUserOnly,
         allowWithFlashSale: p.allowWithFlashSale,
         methods: (scope.methodCodes ?? []).flatMap((c) => {

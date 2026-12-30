@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Actor } from "@/server/audit";
 import { saveAccountSchema } from "@/server/catalog/account-schemas";
@@ -24,6 +24,7 @@ import {
   setSandboxSupplierBalance,
   setSandboxSupplierProducts,
   setSandboxSupplierPurchase,
+  setSandboxSupplierStatus,
   signSandboxSupplierCallback,
 } from "@/server/fulfillment/sandbox-fake";
 import { syncAllSupplierPrices } from "@/server/fulfillment/sync";
@@ -193,8 +194,7 @@ beforeAll(async () => {
     pricingMode: "MANUAL",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "25000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "24500", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "25000", markupBp: 0, markupFlat: "0" },
       { tier: "RESELLER", price: "24000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
@@ -228,8 +228,7 @@ beforeAll(async () => {
     pricingMode: "MARKUP",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "11000", markupBp: 500, markupFlat: "500" },
-      { tier: "MEMBER", price: "10700", markupBp: 400, markupFlat: "300" },
+      { tier: "COMMON", price: "11000", markupBp: 500, markupFlat: "500" },
       { tier: "RESELLER", price: "10300", markupBp: 200, markupFlat: "100" },
     ],
     supplierId: primarySpId,
@@ -251,8 +250,7 @@ beforeAll(async () => {
     pricingMode: "MANUAL",
     roundTo: "100",
     tiers: [
-      { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "29000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "30000", markupBp: 0, markupFlat: "0" },
       { tier: "RESELLER", price: "28000", markupBp: 0, markupFlat: "0" },
     ],
     supplierId: primarySpId,
@@ -448,6 +446,82 @@ describe("fulfillment engine — 5 skenario SANDBOX_FAKE & idempotensi", () => {
   });
 });
 
+describe("pengaman supplier nyata", () => {
+  it("TEMPORARY dengan satu supplier: retry memakai supplier yang sama, bukan langsung gagal", async () => {
+    const ord = await createAndPay(gameAutoSlug, skuMarkupCode, {
+      userId: "99900202",
+      zoneId: "1234",
+    });
+    const t0 = new Date();
+    expect((await fulfillOrder(ord.id, { now: t0 })).status).toBe("RETRYING");
+    setSandboxSupplierPurchase(`${ord.lineId}-a2`, { status: "SUCCESS", serial: "SN-SAME-SP" });
+    await dispatchDueOutboxJobs(new Date(t0.getTime() + 31_000));
+    const f2 = await db.fulfillment.findFirstOrThrow({
+      where: { orderLineId: ord.lineId, attempt: 2 },
+    });
+    expect(f2).toMatchObject({ supplierId: primarySpId, status: "SUCCESS" });
+  });
+
+  it("proses ulang saat masih diproses supplier tidak membeli lagi", async () => {
+    const ord = await createAndPay(gameAutoSlug, skuAutoCode, {
+      userId: "99900102",
+      zoneId: "1234",
+    });
+    expect((await fulfillOrder(ord.id)).status).toBe("PENDING");
+    expect((await retryCmsOrderFulfillment(ops, ord.id)).status).toBe("ALREADY_PENDING");
+    expect((await switchCmsOrderSupplier(ops, ord.id, backupSpId)).status).toBe("ALREADY_PENDING");
+    expect(await db.fulfillment.count({ where: { orderLineId: ord.lineId } })).toBe(1);
+
+    // Bila ternyata sudah sukses di supplier, tombol yang sama menyelesaikan pesanan.
+    setSandboxSupplierStatus(`${ord.lineId}-a1`, { status: "SUCCESS", serial: "SN-SETTLED" });
+    expect((await retryCmsOrderFulfillment(ops, ord.id)).status).toBe("SUCCESS");
+    expect(await db.fulfillment.count({ where: { orderLineId: ord.lineId } })).toBe(1);
+
+    // Supplier membatalkan setelah sukses: status tetap, admin diberi peringatan.
+    const raw = Buffer.from(
+      JSON.stringify({ eventId: `rev-${uid()}`, ref: `${ord.lineId}-a1`, status: "FAILED" }),
+    );
+    const cb = await processSupplierCallback(
+      "SANDBOX_FAKE",
+      raw,
+      new Headers({ "x-sandbox-signature": signSandboxSupplierCallback(raw) }),
+    );
+    expect(cb).toMatchObject({ ok: true, status: "REVERSED_AFTER_SUCCESS" });
+    expect((await db.order.findUniqueOrThrow({ where: { id: ord.id } })).status).toBe("SUCCESS");
+    expect(
+      await db.adminAlert.count({ where: { type: "SUPPLIER_REVERSED", entityId: ord.id } }),
+    ).toBe(1);
+  });
+
+  it("sinkron: supplier tanpa API key dilaporkan gagal, supplier lain tetap jalan", async () => {
+    const saved = await saveCmsSupplier(owner, null, {
+      code: `A_JOSJIS_${uid().toUpperCase()}`,
+      name: "JosJis F6",
+      adapter: "JOSJIS",
+      balance: "7000",
+      lowBalanceThreshold: "0",
+      active: "on",
+    });
+    if (!saved.ok) throw new Error(JSON.stringify(saved.errors));
+    vi.stubEnv("SUPPLIER_JOSJIS_API_KEY", "");
+    try {
+      const summary = await syncAllSupplierPrices({ actor: owner });
+      expect(summary.suppliersFailed).toBe(1);
+      expect(summary.suppliersChecked).toBeGreaterThan(1);
+      const row = await db.supplier.findUniqueOrThrow({ where: { id: saved.id } });
+      expect(row.balance).toBe(7_000n);
+      expect(
+        await db.adminAlert.count({
+          where: { type: "SUPPLIER_SYNC_FAILED", entityId: saved.id, resolvedAt: null },
+        }),
+      ).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+      await db.supplier.update({ where: { id: saved.id }, data: { active: false } });
+    }
+  });
+});
+
 describe("sinkronisasi harga, LOSS_GUARD, & low balance alert", () => {
   it("mendeteksi saldo rendah, memperbarui markup tier, dan menonaktifkan SKU MANUAL saat modal rugi", async () => {
     // Set saldo rendah & produk dengan kenaikan harga modal melewati harga jual skuAuto (25.000)
@@ -473,7 +547,7 @@ describe("sinkronisasi harga, LOSS_GUARD, & low balance alert", () => {
       include: { prices: true },
     });
     expect(mkpSku.active).toBe(true);
-    const pubPrice = mkpSku.prices.find((p) => p.tier === "PUBLIC")?.price;
+    const pubPrice = mkpSku.prices.find((p) => p.tier === "COMMON")?.price;
     expect(pubPrice).toBeGreaterThan(12_000n);
 
     const logs = await db.costChangeLog.findMany({ where: { skuId: skuAutoId } });

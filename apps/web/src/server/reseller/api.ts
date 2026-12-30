@@ -10,7 +10,7 @@ import { db } from "../db";
 import { rateLimit } from "../rate-limit";
 
 /**
- * API reseller (OI-21, D-042). Kunci API per akun tier RESELLER:
+ * API reseller (OI-21, D-042). Kunci API per akun tier PRO:
  * - Kunci `rdk_<43 karakter>` hanya ditampilkan sekali; DB menyimpan SHA-256 + prefix.
  * - Opsional whitelist IP; batas 60 request/menit per kunci.
  * - Pembayaran order API selalu memotong saldo (tanpa captcha & PIN: kunci API = autentikasi).

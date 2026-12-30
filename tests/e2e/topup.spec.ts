@@ -6,8 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
  * Data dari `npm run db:seed:dev` (DEMO). Cek ID memakai adapter SANDBOX_FAKE:
  * ID diawali "000" → tidak ditemukan. Belum ada order: Bayar → 501 NOT_IMPLEMENTED.
  *
- * Harga DEMO arena-legends "172 Diamond": modal 43.100 + markup 8% → 46.548 → dibulatkan
- * ke 100 = Rp 46.600; QRIS 0,7% = ceil(326,2) = Rp 327 → total Rp 46.927.
+ * Harga DEMO arena-legends "172 Diamond": modal 43.100 + markup 6% → 45.686 → dibulatkan
+ * ke 100 = Rp 45.700; QRIS 0,7% = ceil(319,9) = Rp 320 → total Rp 46.020.
  */
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -61,7 +61,7 @@ test.describe("halaman produk", () => {
   test("bahasa Inggris memakai kamus en", async ({ page }) => {
     await page.goto("/en/topup/arena-legends");
     await expect(page.getByRole("heading", { level: 2, name: "Account details" })).toBeVisible();
-    await expect(page.getByText("Automatic · ~1 minute")).toBeVisible();
+    await expect(page.getByText("Automatic in ~1 minute")).toBeVisible();
   });
 
   test("tanpa overflow horizontal", async ({ page }) => {
@@ -73,20 +73,12 @@ test.describe("halaman produk", () => {
 });
 
 test.describe("gulir otomatis bertahap (R8)", () => {
-  test("pilih nominal → pop-up berhasil di atas + jeda; Ubah membatalkan, Lanjut menggulir", async ({
-    page,
-  }) => {
+  test("pilih nominal → menggulir ke langkah berikutnya tanpa pop up", async ({ page }) => {
     await page.goto("/id/topup/arena-legends");
+    await fillArenaAccount(page);
     await page.locator("#step-item [data-sku]").first().click();
-    const notice = page.getByTestId("advance-notice");
-    await expect(notice).toBeVisible();
-    await notice.getByRole("button", { name: "Ubah", exact: true }).click();
-    await expect(notice).toHaveCount(0);
-
-    await page.locator("#step-item [data-sku]").nth(1).click();
-    await expect(notice).toBeVisible();
-    await notice.getByRole("button", { name: "Lanjut", exact: true }).click();
-    await expect(notice).toHaveCount(0);
+    await expect(page.locator("#step-payment")).toBeInViewport({ ratio: 0.5 });
+    await expect(page.getByTestId("advance-notice")).toHaveCount(0);
   });
 });
 
@@ -106,7 +98,7 @@ test.describe("alur checkout", () => {
 
     // CHK-12: total akhir per metode + "Termurah".
     const qris = page.locator('[data-method="QRIS"]');
-    await expect(qris).toContainText("Rp 46.927");
+    await expect(qris).toContainText("Rp 46.020");
     await expect(qris).toContainText("Termurah");
     await qris.click();
 
@@ -116,10 +108,11 @@ test.describe("alur checkout", () => {
     await page.locator("#wa").blur();
 
     if (!isMobile()) {
-      await expect(page.getByTestId("sum-total").locator(".sr-only")).toHaveText("Rp 46.927");
+      await expect(page.getByTestId("sum-total").locator(".sr-only")).toHaveText("Rp 46.020");
       await expect(page.getByTestId("sum-account")).toContainText("12345678 (2345)");
+      await expect(page.getByTestId("sum-ready")).toBeVisible();
     } else {
-      await expect(page.getByTestId("mobile-bar")).toContainText("Rp 46.927");
+      await expect(page.getByTestId("mobile-bar")).toContainText("Rp 46.020");
     }
 
     const orders: number[] = [];
@@ -133,7 +126,36 @@ test.describe("alur checkout", () => {
 
     await expect(page).toHaveURL(/\/id\/order\/INV-[A-Z0-9]+\?t=[0-9a-f]{64}/);
     expect(orders).toEqual([201]);
-    await expect(page.getByTestId("order-total")).toContainText("Rp 46.927");
+    await expect(page.getByTestId("order-total")).toContainText("Rp 46.020");
+  });
+
+  test("HP: ringkasan terbuka sendiri hanya bila promo & WhatsApp juga terisi", async ({
+    page,
+  }) => {
+    test.skip(!isMobile(), "desktop memakai ringkasan yang selalu terlihat");
+    const sheet = page.getByRole("dialog", { name: "Ringkasan pesanan" });
+    await page.goto("/id/topup/arena-legends");
+    await fillArenaAccount(page);
+    await expect(page.getByTestId("nickname")).toBeVisible();
+    await page.locator('[data-sku="AL-DM-172"]').click();
+    await page.locator('[data-method="QRIS"]').click();
+    await page.fill("#email", "e2e-buyer@example.test");
+    await page.getByTestId("promo-chip-HEMAT10").click();
+    await expect(page.getByTestId("promo-applied-code")).toBeVisible();
+    // Langkah wajib lengkap, WhatsApp masih kosong → tidak muncul.
+    await page.waitForTimeout(2200);
+    await expect(sheet).toBeHidden();
+
+    await page.fill("#wa", "0812-3456-7890");
+    await expect(sheet.getByTestId("sum-ready")).toBeVisible();
+    // Setelah ditutup tidak muncul lagi, sampai form sempat tidak lengkap.
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await page.waitForTimeout(2000);
+    await expect(sheet).toBeHidden();
+    await page.fill("#wa", "");
+    await page.fill("#wa", "0812-3456-7890");
+    await expect(sheet).toBeVisible();
   });
 
   test("ID tidak ditemukan → pesan peach, langkah 1 belum lengkap", async ({ page }) => {
@@ -141,7 +163,7 @@ test.describe("alur checkout", () => {
     await fillArenaAccount(page, "00012345");
     await expect(page.getByText("ID tidak ditemukan. Periksa kembali data akun.")).toBeVisible();
     await expect(page.locator("#acc-userId")).toHaveAttribute("aria-invalid", "true");
-    await expect(page.locator("#step-account").getByText("Lengkap")).toHaveCount(0);
+    await expect(page.locator("#step-account").getByTestId("step-done")).toHaveCount(0);
   });
 
   test("mengubah ID membatalkan nickname lama", async ({ page }) => {
@@ -194,9 +216,9 @@ test.describe("tanpa cek ID & batas metode", () => {
     ).toBeVisible();
     await page.fill("#acc-userId", "800123456");
     await page.selectOption("#acc-server", "Asia");
-    await expect(page.locator("#step-account").getByText("Lengkap")).toHaveCount(0);
+    await expect(page.locator("#step-account").getByTestId("step-done")).toHaveCount(0);
     await page.getByText("Saya sudah memastikan data akun benar").click();
-    await expect(page.locator("#step-account").getByText("Lengkap")).toBeVisible();
+    await expect(page.locator("#step-account").getByTestId("step-done")).toBeVisible();
 
     // Nominal termurah Rp 14.300 + biaya Rp 2.500 < minimum Rp 20.000 (CHK-13).
     await page.locator("#step-item [data-sku]").first().click();

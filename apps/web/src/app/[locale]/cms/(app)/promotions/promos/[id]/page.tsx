@@ -11,6 +11,7 @@ import { actorWith } from "@/server/cms-auth";
 import { getPromoCode, getPromoScopeChoices } from "@/server/cms/promos";
 import { db } from "@/server/db";
 import { readPromoScope } from "@/server/promo/promo";
+import { mediaUrl } from "@/server/storage";
 
 import { savePromoAction } from "../actions";
 import { PromoForm } from "../promo-form";
@@ -56,12 +57,15 @@ export default async function PromoDetailPage({
         isPublic: row.isPublic,
         newUserOnly: row.newUserOnly,
         allowWithFlashSale: row.allowWithFlashSale,
+        showStock: row.showStock,
+        showCountdown: row.showCountdown,
         active: row.active,
         scopeCategoryIds: scope.categoryIds ?? [],
         scopeGameIds: scope.gameIds ?? [],
         scopeMethodCodes: scope.methodCodes ?? [],
         scopeTiers: scope.tiers ?? [],
       }}
+      imageUrl={mediaUrl(row.imageKey)}
       choices={choices}
       action={savePromoAction.bind(null, id, locale)}
       backHref={localePath(locale, BASE)}

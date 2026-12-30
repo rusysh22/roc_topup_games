@@ -28,7 +28,7 @@ import { createOrder } from "@/server/orders/create";
 import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 import { ForbiddenError } from "@/server/policy";
-import { getStoreSettings, updateBatch07Settings } from "@/server/settings";
+import { getStoreFont, getStoreSettings, updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
 
 const TEST_PIN = "482915";
@@ -108,7 +108,7 @@ beforeAll(async () => {
         email: `${buyerNewId}@example.test`,
         emailVerified: true,
         phone: "6281377770001",
-        tier: "MEMBER",
+        tier: "COMMON",
       },
       {
         id: buyerBalanceId,
@@ -116,7 +116,7 @@ beforeAll(async () => {
         email: `${buyerBalanceId}@example.test`,
         emailVerified: true,
         phone: "6281377770002",
-        tier: "MEMBER",
+        tier: "COMMON",
       },
     ],
   });
@@ -219,8 +219,7 @@ beforeAll(async () => {
     supplierCode: `${skuBigCode}-SP`,
     costPrice: "1000000",
     tiers: [
-      { tier: "PUBLIC", price: "1200000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "1200000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "1200000", markupBp: 0, markupFlat: "0" },
       { tier: "RESELLER", price: "1150000", markupBp: 0, markupFlat: "0" },
     ],
   });
@@ -245,29 +244,22 @@ beforeAll(async () => {
   });
   if (!pmQ.ok) throw new Error("failed qris method");
 
-  const existingBal = await db.paymentMethod.findFirst({
-    where: { group: "BALANCE", active: true },
-  });
-  if (existingBal) {
-    balCode = existingBal.code;
-  } else {
-    balCode = `BAL10-${tag.toUpperCase()}`;
-    await saveCmsPaymentMethod(owner, null, {
+  // Grup BALANCE tidak bisa dibuat lewat form CMS, jadi langsung ke DB (tidak bergantung berkas lain).
+  balCode = "BALANCE";
+  await db.paymentMethod.upsert({
+    where: { code: balCode },
+    create: {
       code: balCode,
       group: "BALANCE",
-      gateway: "SANDBOX_FAKE",
+      gateway: "INTERNAL_WALLET",
       nameId: "Saldo B10",
       nameEn: "Balance B10",
-      feeFlat: "0",
-      feeBp: "0",
       feePaidBy: "STORE",
-      minAmount: "1000",
-      maxAmount: "20000000",
-      expiryMinutes: "30",
-      sortOrder: "97",
-      active: "on",
-    });
-  }
+      minAmount: 1_000n,
+      active: true,
+    },
+    update: { active: true },
+  });
 });
 
 afterAll(async () => {
@@ -519,16 +511,38 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
       expect(detail?.after).toBeTruthy();
     }
 
-    // HOME-07 live trust block hides when min > actual
+    // HOME-07: tampil bila jumlah sukses >= ambang, tanpa pesanan akun internal (D-054)
+    const publicSuccess = await db.order.count({ where: { status: "SUCCESS", internal: false } });
+    expect(publicSuccess).toBeGreaterThanOrEqual(1);
+    await updateBatch07Settings(owner, { homeTrustMinTransactions: publicSuccess });
     const homeShown = await getHomeData();
-    expect(homeShown.trust).not.toBeNull();
-    expect(homeShown.trust!.transactions).toBeGreaterThanOrEqual(6);
+    expect(homeShown.trust?.transactions).toBe(publicSuccess);
+
+    const paidOrder = await db.order.findFirstOrThrow({
+      where: { id: { in: createdOrderIds }, status: "SUCCESS" },
+    });
+    await db.order.update({ where: { id: paidOrder.id }, data: { internal: true } });
+    expect((await getHomeData()).trust).toBeNull();
+    await db.order.update({ where: { id: paidOrder.id }, data: { internal: false } });
 
     await updateBatch07Settings(owner, { homeTrustMinTransactions: 99_999 });
     const homeHidden = await getHomeData();
     expect(homeHidden.trust).toBeNull();
 
     await updateBatch07Settings(owner, { homeTrustMinTransactions: origTrustMin });
+  });
+
+  it("font tampilan: bawaan Inter, pilihan Owner tersimpan, peran lain ditolak (D-067)", async () => {
+    const orig = await db.setting.findUnique({ where: { key: "appearance.font" } });
+    await db.setting.deleteMany({ where: { key: "appearance.font" } });
+    expect(await getStoreFont()).toBe("inter");
+    await updateBatch07Settings(owner, { storeFont: "jakarta" });
+    expect(await getStoreFont()).toBe("jakarta");
+    await expect(updateBatch07Settings(content, { storeFont: "lexend" })).rejects.toThrow(
+      ForbiddenError,
+    );
+    await db.setting.deleteMany({ where: { key: "appearance.font" } });
+    if (orig) await updateBatch07Settings(owner, { storeFont: orig.value as "inter" });
   });
 
   it("enforces strict RBAC across CONTENT, OPS, and FINANCE roles", async () => {

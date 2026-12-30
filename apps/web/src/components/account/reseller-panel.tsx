@@ -12,10 +12,16 @@ import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatDateTimeShortWib, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
+import type { Tier } from "@/server/catalog/pricing";
 
 import type { SerializedPayMethod } from "./balance-panel";
 import { Panel, SectionHeader } from "./parts";
 import { contentLocale } from "@/i18n/config";
+
+const PROGRESS_SCALE: Record<Tier, string> = {
+  COMMON: "scale-x-0",
+  RESELLER: "scale-x-100",
+};
 
 export type ResellerAppView = {
   id: string;
@@ -45,7 +51,7 @@ export function ResellerPanel({
   apiPanel,
 }: {
   locale: Locale;
-  tier: "PUBLIC" | "MEMBER" | "RESELLER";
+  tier: Tier;
   emailVerified: boolean;
   mode: "FEE" | "MANUAL";
   activationFee: string;
@@ -68,8 +74,7 @@ export function ResellerPanel({
 
   const feeBig = BigInt(activationFee);
   const balBig = BigInt(balance);
-  const progressScale =
-    tier === "RESELLER" ? "scale-x-100" : tier === "MEMBER" ? "scale-x-50" : "scale-x-0";
+  const progressScale = PROGRESS_SCALE[tier];
   const isWaiting =
     latestApp && (latestApp.status === "PENDING" || latestApp.status === "AWAITING_PAYMENT");
 
@@ -162,8 +167,7 @@ export function ResellerPanel({
             />
           </div>
           <div className="mt-2 flex justify-between text-[12px] text-fog">
-            <span>{t("account.tier.PUBLIC")}</span>
-            <span>{t("account.tier.MEMBER")}</span>
+            <span>{t("account.tier.COMMON")}</span>
             <span className="text-volt">{t("account.tier.RESELLER")}</span>
           </div>
         </div>

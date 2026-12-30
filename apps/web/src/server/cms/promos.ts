@@ -13,6 +13,7 @@ import {
   searchTerm,
   type ListQuery,
 } from "../catalog/common";
+import { TIERS } from "../catalog/pricing";
 import { money } from "../catalog/schemas";
 import { db } from "../db";
 import { assertCan } from "../policy";
@@ -57,11 +58,13 @@ export const promoCodeInput = z
     isPublic: bool,
     newUserOnly: bool,
     allowWithFlashSale: bool,
+    showStock: bool,
+    showCountdown: bool,
     active: bool,
     scopeCategoryIds: z.array(z.string()).default([]),
     scopeGameIds: z.array(z.string()).default([]),
     scopeMethodCodes: z.array(z.string()).default([]),
-    scopeTiers: z.array(z.enum(["PUBLIC", "MEMBER", "RESELLER"])).default([]),
+    scopeTiers: z.array(z.enum(TIERS)).default([]),
   })
   .refine((p) => p.type !== "PERCENT" || (p.value >= 1n && p.value <= 10000n), {
     path: ["value"],
@@ -153,7 +156,13 @@ export async function getPromoScopeChoices(actor: Actor) {
   return { categories, games, methods };
 }
 
-export function savePromoCode(actor: Actor, id: string | null, raw: unknown) {
+export function savePromoCode(
+  actor: Actor,
+  id: string | null,
+  raw: unknown,
+  /** `imageKey` null = hapus gambar, undefined = tidak berubah. */
+  media: { imageKey?: string | null } = {},
+) {
   return mutate(
     actor,
     "promos.manage",
@@ -182,6 +191,9 @@ export function savePromoCode(actor: Actor, id: string | null, raw: unknown) {
           isPublic: input.isPublic,
           newUserOnly: input.newUserOnly,
           allowWithFlashSale: input.allowWithFlashSale,
+          showStock: input.showStock,
+          showCountdown: input.showCountdown,
+          ...(media.imageKey !== undefined && { imageKey: media.imageKey }),
           active: input.active,
           scope: scope as Prisma.InputJsonValue,
         };
@@ -240,7 +252,7 @@ export async function listFlashSales(actor: Actor, query: ListQuery = {}) {
             code: true,
             nameId: true,
             game: { select: { slug: true, nameId: true } },
-            prices: { where: { tier: "PUBLIC" }, take: 1, select: { price: true } },
+            prices: { where: { tier: "COMMON" }, take: 1, select: { price: true } },
           },
         },
       },
@@ -257,7 +269,7 @@ export async function listSkusForFlashSaleWizard(actor: Actor) {
     orderBy: [{ game: { sortOrder: "asc" } }, { sortOrder: "asc" }],
     include: {
       game: { select: { nameId: true, slug: true } },
-      prices: { where: { tier: "PUBLIC" }, take: 1, select: { price: true } },
+      prices: { where: { tier: "COMMON" }, take: 1, select: { price: true } },
     },
     take: 250,
   });

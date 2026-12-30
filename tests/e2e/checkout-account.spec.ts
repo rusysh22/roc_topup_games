@@ -1,13 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signUpVerified } from "./helpers/auth";
+import { closeAutoSummary, signUpVerified, uniquePhone } from "./helpers/auth";
 
 /**
  * Batch 04 — checkout untuk pengguna masuk (02 CHK-04/16): kontak dari profil, "ID tersimpan"
  * per game, "Simpan ID ini" tersimpan saat konfirmasi, tautan Top up dari Akun › ID game.
  * Tamu tidak berubah.
  */
+
+test.beforeEach(async ({ page }) => closeAutoSummary(page));
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
@@ -37,11 +39,14 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
 }) => {
   test.slow();
   const { email } = await signUpVerified(page);
-  await setPhone(page, "081234567890");
+  const phone = uniquePhone();
+  await setPhone(page, `0${phone}`);
 
   await page.goto("/id/topup/arena-legends");
   // Isi otomatis pintar (R8): tampil tanpa kode negara, berpemisah strip.
-  await expect(page.locator("#wa")).toHaveValue("812-3456-7890");
+  await expect(page.locator("#wa")).toHaveValue(
+    `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`,
+  );
   await expect(page.locator("#email")).toHaveValue(email);
   await expect(page.locator("#saved-id")).toHaveCount(0);
 
@@ -85,6 +90,7 @@ test("masuk: kontak terisi, Simpan ID ini → tersimpan saat Bayar → terpilih 
   // Akun › ID game → Top up membawa ?id= → field langsung terisi.
   await page.goto("/id/account/game-ids");
   await page
+    .locator("main")
     .getByRole("link", { name: /Top up/ })
     .first()
     .click();

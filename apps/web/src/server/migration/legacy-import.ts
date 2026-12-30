@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { sumLegacy, type LegacyUserRow } from "@/lib/migration/legacy-csv";
 
+import { TIERS } from "../catalog/pricing";
 import { db } from "../db";
 import { postPointEntry } from "../points/ledger";
 import { getStoreSettings } from "../settings";
@@ -15,13 +16,14 @@ import { postWalletEntry } from "../wallet/ledger";
  * - Idempoten: saldo & poin diposting ke ledger append-only dengan `refType = LEGACY_MIGRATION`,
  *   `refId = legacy_id` (unik per pengguna & tipe) → menjalankan ulang tidak menggandakan.
  * - Pengguna dicocokkan lewat email; yang belum ada dibuat dengan email terverifikasi (sudah
- *   terdaftar di situs lama) dan tanpa kata sandi: masuk lewat OTP email atau lupa kata sandi.
+ *   terdaftar di situs lama). Kata sandi lama ikut bila CSV memuat `password_hash` (D-051);
+ *   tanpa itu masuk lewat OTP email atau lupa kata sandi. Akun yang sudah ada di sistem baru
+ *   (bukan hasil migrasi) tidak pernah diberi kata sandi lama.
  * - Tier hanya dinaikkan, tidak pernah diturunkan.
  * - Dry-run (default di CLI) tidak menulis apa pun.
  */
 export const LEGACY_REF = "LEGACY_MIGRATION";
-
-const TIER_RANK = { PUBLIC: 0, MEMBER: 1, RESELLER: 2 } as const;
+const LEGACY_USER_PREFIX = "legacy_";
 
 export type LegacyRowResult = {
   line: number;
@@ -79,21 +81,42 @@ export async function importLegacyUsers(
       if (!user) {
         user = await tx.user.create({
           data: {
-            id: `legacy_${randomUUID()}`,
+            id: `${LEGACY_USER_PREFIX}${randomUUID()}`,
             email: row.email,
             name: row.name,
             emailVerified: true,
             phone: row.phone,
             tier: row.tier,
+            internal: row.internal ?? false,
+            ...(row.createdAt && { createdAt: row.createdAt }),
           },
           select: { id: true, tier: true, phone: true },
         });
         created = true;
       } else {
-        const data: { tier?: LegacyUserRow["tier"]; phone?: string } = {};
-        if (TIER_RANK[row.tier] > TIER_RANK[user.tier]) data.tier = row.tier;
+        const data: { tier?: LegacyUserRow["tier"]; phone?: string; internal?: true } = {};
+        if (row.internal) data.internal = true;
+        if (TIERS.indexOf(row.tier) > TIERS.indexOf(user.tier)) data.tier = row.tier;
         if (!user.phone && row.phone) data.phone = row.phone;
         if (Object.keys(data).length > 0) await tx.user.update({ where: { id: user.id }, data });
+      }
+
+      if (row.passwordHash && user.id.startsWith(LEGACY_USER_PREFIX)) {
+        const credential = await tx.account.findFirst({
+          where: { userId: user.id, providerId: "credential" },
+          select: { id: true },
+        });
+        if (!credential) {
+          await tx.account.create({
+            data: {
+              id: randomUUID(),
+              accountId: user.id,
+              providerId: "credential",
+              userId: user.id,
+              password: row.passwordHash,
+            },
+          });
+        }
       }
 
       let balance: LegacyRowResult["balance"] = "none";

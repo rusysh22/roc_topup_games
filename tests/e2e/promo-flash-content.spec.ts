@@ -4,7 +4,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signInCms } from "./helpers/auth";
+import { closeAutoSummary, signInCms } from "./helpers/auth";
 
 /**
  * Batch 08 — Instant Search, Games directory, Konten statis & FAQ, Promo & Flash Sale Wizard.
@@ -12,6 +12,8 @@ import { signInCms } from "./helpers/auth";
 
 const SCREENSHOT_DIR = path.resolve("design/screenshots");
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+test.beforeEach(async ({ page }) => closeAutoSummary(page));
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 const buy = (page: Page) => page.getByTestId(isMobile() ? "mobile-buy" : "buy");
@@ -67,6 +69,49 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     await expect(page.getByTestId("promo-applied-code")).toHaveText("HEMAT10");
   });
 
+  test("CMS promo: unggah gambar kartu, sisa stok tampil lalu dimatikan, gambar dihapus (D-065)", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const code = `E2E-CARD-${isMobile() ? "M" : "D"}${Date.now().toString(36)}`.toUpperCase();
+    await signInCms(page, "Ops Demo");
+    await page.goto("/id/cms/promotions/promos/new");
+    await page.locator("input[name='code']").fill(code);
+    await page.locator("input[name='descriptionId']").fill("Hemat 10% uji kartu");
+    await page.locator("input[name='quotaTotal']").fill("20");
+    await page.locator("input[name='image']").setInputFiles("tests/e2e/fixtures/promo.png");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page).toHaveURL(/\/promos\/(?!new)[a-z0-9]+$/);
+    const formUrl = page.url();
+
+    const ticket = page.getByTestId(`promo-ticket-${code}`);
+    try {
+      await page.goto("/id/promo");
+      await expect(ticket.getByText("Sisa 20 dari 20")).toBeVisible();
+      const img = ticket.locator("img");
+      await expect(img).toHaveAttribute("src", /promos\//);
+      expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+
+      await page.goto(formUrl);
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.locator("label:has(input[name='showStock'])").click();
+      await page.locator("label:has(input[name='removeImage'])").click();
+      await page.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(page.locator("input[name='removeImage']")).toHaveCount(0);
+
+      await page.goto("/id/promo");
+      await expect(ticket).toBeVisible();
+      await expect(ticket.getByText(/Sisa \d+ dari/)).toHaveCount(0);
+      await expect(ticket.locator("img[src*='promos/']")).toHaveCount(0);
+    } finally {
+      await page.goto(formUrl);
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.locator("label:has(input[name='active'])").click();
+      await page.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+    }
+  });
+
   test("pencarian instan alias (mlbb), halaman /search, & direktori /games", async ({ page }) => {
     await page.goto("/id");
     // R12: pencarian = pop up di tengah layar (desktop & HP).
@@ -86,8 +131,8 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
 
     await page.goto("/id/games");
     await expect(page.getByRole("heading", { name: "Semua game & voucher" })).toBeVisible();
-    await page.getByRole("button", { name: "A–Z" }).click();
-    await expect(page).toHaveURL(/sort=az/);
+    await page.getByRole("button", { name: "Terpopuler" }).click();
+    await expect(page).toHaveURL(/sort=popular/);
     await checkA11yAndOverflow(page);
     await shot(page, "games");
   });
@@ -148,7 +193,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
 
       // Halaman /promo menampilkan flash sale aktif & HEMAT10
       await page.goto("/id/promo");
-      await expect(page.getByText("HEMAT10")).toBeVisible();
+      await expect(page.getByText("HEMAT10", { exact: true })).toBeVisible();
       await expect(page.getByText(/86 Diamond/)).toBeVisible();
       await checkA11yAndOverflow(page);
       await shot(page, "promo");

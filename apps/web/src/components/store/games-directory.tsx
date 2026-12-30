@@ -37,14 +37,14 @@ export function GamesDirectory({
   function go(cat: string, sort: GameSort) {
     const sp = new URLSearchParams();
     if (cat) sp.set("category", cat);
-    if (sort !== "popular") sp.set("sort", sort);
+    if (sort !== "az") sp.set("sort", sort);
     const qs = sp.toString();
     router.push(localePath(locale, qs ? `games?${qs}` : "games") as never);
   }
 
   const sorts: { key: GameSort; label: string }[] = [
-    { key: "popular", label: t("gamesPage.sortPopular") },
     { key: "az", label: t("gamesPage.sortAz") },
+    { key: "popular", label: t("gamesPage.sortPopular") },
     { key: "newest", label: t("gamesPage.sortNewest") },
   ];
 

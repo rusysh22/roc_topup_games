@@ -66,9 +66,20 @@ export const CODES = {
     ),
   },
   priceTier: {
-    PUBLIC: c("Publik", "Public", "fog", "Pengunjung tanpa akun.", "Visitors without an account."),
-    MEMBER: c("Member", "Member", "info", "Pengguna terdaftar.", "Registered users."),
-    RESELLER: c("Reseller", "Reseller", "volt", "Reseller terverifikasi.", "Verified resellers."),
+    COMMON: c(
+      "Common",
+      "Common",
+      "info",
+      "Pengunjung dan pengguna terdaftar.",
+      "Visitors and registered users.",
+    ),
+    RESELLER: c(
+      "Reseller",
+      "Reseller",
+      "volt",
+      "Harga khusus reseller, boleh memakai API.",
+      "Special reseller prices, may use the API.",
+    ),
   },
   pricingMode: {
     MANUAL: c("Manual", "Manual", "bone", "Harga diisi sendiri.", "Prices entered by hand."),

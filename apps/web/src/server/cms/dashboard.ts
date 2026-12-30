@@ -45,20 +45,20 @@ async function monthAggregate(from: Date, to: Date): Promise<MonthAgg> {
   const lineT = Prisma.raw(`"${schema}"."OrderLine"`);
   const [o] = await db.$queryRaw<{ orders: bigint; revenue: bigint | null }[]>(
     Prisma.sql`SELECT COUNT(*)::bigint AS orders, SUM(total)::bigint AS revenue FROM ${orderT}
-      WHERE status = 'SUCCESS' AND COALESCE("completedAt", "createdAt") >= ${from}
+      WHERE NOT internal AND status = 'SUCCESS' AND COALESCE("completedAt", "createdAt") >= ${from}
       AND COALESCE("completedAt", "createdAt") < ${to}`,
   );
   const [c] = await db.$queryRaw<{ cost: bigint | null }[]>(
     Prisma.sql`SELECT SUM(l."costPrice" * l.qty)::bigint AS cost FROM ${lineT} l
       JOIN ${orderT} o ON o.id = l."orderId"
-      WHERE o.status = 'SUCCESS' AND COALESCE(o."completedAt", o."createdAt") >= ${from}
+      WHERE NOT o.internal AND o.status = 'SUCCESS' AND COALESCE(o."completedAt", o."createdAt") >= ${from}
       AND COALESCE(o."completedAt", o."createdAt") < ${to}`,
   );
   return { orders: Number(o?.orders ?? 0n), revenue: o?.revenue ?? 0n, cost: c?.cost ?? 0n };
 }
 
 /**
- * Ringkasan bulan berjalan (feedback klien, OI-18): pesanan sukses, omzet, modal, laba kotor,
+ * Akun internal toko tidak dihitung (D-054). Ringkasan bulan berjalan (feedback klien, OI-18): pesanan sukses, omzet, modal, laba kotor,
  * total pengguna. Pembanding = periode yang sama di bulan lalu (MTD vs MTD).
  */
 export async function getCmsMonthlySummary(actor: Actor, now = new Date()) {
@@ -108,6 +108,7 @@ export async function getCmsDashboardData(actor: Actor, now = new Date()) {
     await Promise.all([
       db.order.findMany({
         where: {
+          internal: false,
           status: { in: ["PAID", "PROCESSING", "MANUAL_QUEUE", "SUCCESS"] },
           createdAt: { gte: windowStart, lte: now },
         },

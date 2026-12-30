@@ -118,6 +118,8 @@ export async function fulfillOrder(
   opts: {
     preferredSupplierId?: string;
     excludeSupplierIds?: string[];
+    /** Bila semua supplier sudah dicoba, pakai lagi supplier utama (retry gangguan sementara). */
+    reuseExcluded?: boolean;
     forceRetry?: boolean;
     actor?: string;
     now?: Date;
@@ -139,6 +141,7 @@ export async function fulfillOrder(
     costPrice: bigint;
     account: Record<string, string>;
     orderLineId: string;
+    customerIp: string;
   };
 
   type PrepResult =
@@ -176,6 +179,8 @@ export async function fulfillOrder(
             },
           },
         },
+        game: { select: { loginViaWhatsapp: true } },
+        order: { select: { ip: true } },
         manualTask: true,
         fulfillments: { orderBy: { attempt: "desc" } },
       },
@@ -196,7 +201,8 @@ export async function fulfillOrder(
     });
 
     // Jalur MANUAL: buat ManualTask + pindahkan ke MANUAL_QUEUE.
-    if (line.sku.deliveryType === "MANUAL") {
+    // Game login (D-055) selalu manual: supplier tidak punya data akunnya.
+    if (line.sku.deliveryType === "MANUAL" || line.game.loginViaWhatsapp) {
       const slaDueAt = new Date(now.getTime() + Math.max(15, line.sku.manualSlaMinutes) * 60_000);
       if (!line.manualTask) {
         await tx.manualTask.create({
@@ -251,7 +257,8 @@ export async function fulfillOrder(
     const candidates = line.sku.suppliers;
     const chosen = opts.preferredSupplierId
       ? candidates.find((s) => s.supplierId === opts.preferredSupplierId)
-      : candidates.find((s) => !excluded.has(s.supplierId));
+      : (candidates.find((s) => !excluded.has(s.supplierId)) ??
+        (opts.reuseExcluded ? candidates[0] : undefined));
 
     const adapter = chosen ? getSupplierAdapter(chosen.supplier.adapter) : null;
     const nextAttempt = (line.fulfillments[0]?.attempt ?? 0) + 1;
@@ -347,6 +354,7 @@ export async function fulfillOrder(
         costPrice: chosen.costPrice,
         account: acc,
         orderLineId: line.id,
+        customerIp: line.order.ip,
       },
     };
   });
@@ -363,6 +371,7 @@ export async function fulfillOrder(
       supplierCode: call.skuCode,
       account: call.account,
       costPrice: call.costPrice,
+      customerIp: call.customerIp || undefined,
     });
   } catch (err) {
     res = {
@@ -719,6 +728,20 @@ export async function processSupplierCallback(
       actor: `callback:${adapter.code}`,
     });
     resultLabel = out.status;
+    if (f.status === "SUCCESS" && verified.status === "FAILED") {
+      // Supplier membatalkan setelah sukses: pesanan tidak diubah otomatis, admin yang memutuskan.
+      resultLabel = "REVERSED_AFTER_SUCCESS";
+      await db.$transaction((tx) =>
+        ensureAdminAlert(tx, {
+          type: "SUPPLIER_REVERSED",
+          severity: "CRITICAL",
+          entity: "Order",
+          entityId: f.orderLine.orderId,
+          title: "Supplier membatalkan pesanan yang sudah sukses",
+          message: `Ref ${f.attemptRef}: ${verified.message ?? "saldo dikembalikan supplier"}`,
+        }),
+      );
+    }
   }
 
   await db.webhookEvent.update({
@@ -749,7 +772,7 @@ export async function checkFulfillmentById(
   const adapter = getSupplierAdapter(f.supplier.adapter);
   if (!adapter) return { status: "ADAPTER_UNAVAILABLE" };
 
-  const statusRes = await adapter.getStatus(f.attemptRef);
+  const statusRes = await adapter.getStatus(f.attemptRef, f.supplierRef || undefined);
   if (statusRes.status !== "PENDING") {
     const out = await applyPurchaseOutcome({
       fulfillmentId: f.id,
@@ -802,6 +825,42 @@ export async function checkFulfillmentById(
 }
 
 /**
+ * Sebelum admin memproses ulang: pastikan dulu percobaan yang masih berjalan di supplier.
+ * Mengembalikan hasil bila pesanan tidak boleh dibeli lagi (sudah sukses atau masih diproses).
+ */
+export async function settleInFlight(orderId: string): Promise<FulfillOutcome | null> {
+  const f = await db.fulfillment.findFirst({
+    where: { orderLine: { orderId }, status: "SENT" },
+    orderBy: { attempt: "desc" },
+    include: { supplier: true },
+  });
+  if (!f) return null;
+  const adapter = f.supplier ? getSupplierAdapter(f.supplier.adapter) : null;
+  if (!adapter) return null;
+
+  const result = await adapter.getStatus(f.attemptRef, f.supplierRef || undefined);
+  // Order yang baru dikirim bisa belum tercatat di supplier: jangan dianggap gagal dulu.
+  const justSent = Date.now() - (f.startedAt ?? f.createdAt).getTime() < 60_000;
+  if (result.status === "FAILED" && !justSent) {
+    // Tutup percobaan ini saja; pembelian berikutnya dijalankan pemanggil.
+    await db.fulfillment.updateMany({
+      where: { id: f.id, status: "SENT" },
+      data: {
+        status: "FAILED",
+        errorKind: result.errorKind ?? "FINAL",
+        lastError: result.message ?? "",
+        finishedAt: new Date(),
+      },
+    });
+    return null;
+  }
+  if (result.status === "SUCCESS") {
+    return applyPurchaseOutcome({ fulfillmentId: f.id, orderId, result, actor: "cms:check" });
+  }
+  return { ok: true, status: "ALREADY_PENDING", fulfillmentId: f.id, attemptRef: f.attemptRef };
+}
+
+/**
  * Dispatcher outbox untuk job fulfillment (`fulfill`, `fulfill-retry`, `check-fulfillment`)
  * lalu notifikasi (`notify`), agar antrean notifikasi tidak pernah menunda pengiriman item.
  */
@@ -839,6 +898,7 @@ export async function dispatchDueOutboxJobs(
           : [];
         await fulfillOrder(payload.orderId, {
           excludeSupplierIds: excluded,
+          reuseExcluded: true,
           actor: "job:fulfill-retry",
           now,
         });

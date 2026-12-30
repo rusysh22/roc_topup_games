@@ -14,6 +14,7 @@ const config = [
       "**/test-results/**",
       "apps/web/src/generated/**",
       "**/*.d.ts",
+      "design/item-art/**",
     ],
   },
   ...nextConfig,

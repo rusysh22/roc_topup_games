@@ -40,8 +40,42 @@ export type AccountOrderFilters = {
   gameSlug?: string;
   from?: string;
   to?: string;
+  /** Hanya pesanan berhasil yang mendapat potongan kode promo / poin (isi angka "Total hemat"). */
+  savedOnly?: boolean;
   limit?: number;
 };
+
+const STATUS_MAP: Record<AccountOrderStatus, OrderStatus[]> = {
+  success: ["SUCCESS"],
+  processing: ["PAID", "PROCESSING", "MANUAL_QUEUE", "ON_HOLD"],
+  pending: ["AWAITING_PAYMENT"],
+  failed: ["FAILED", "EXPIRED", "CANCELLED"],
+  refunded: ["REFUNDED"],
+};
+
+/** Filter bersama daftar & jumlah per status, supaya angka tab selalu cocok dengan isinya. */
+function orderWhere(userId: string, opts: AccountOrderFilters) {
+  const createdAtFilter: { gte?: Date; lte?: Date } = {};
+  if (opts.from && /^\d{4}-\d{2}-\d{2}$/.test(opts.from)) {
+    createdAtFilter.gte = new Date(`${opts.from}T00:00:00+07:00`);
+  }
+  if (opts.to && /^\d{4}-\d{2}-\d{2}$/.test(opts.to)) {
+    createdAtFilter.lte = new Date(`${opts.to}T23:59:59.999+07:00`);
+  }
+
+  return {
+    userId,
+    ...(opts.status && { status: { in: STATUS_MAP[opts.status] } }),
+    ...(opts.gameSlug && { lines: { some: { game: { slug: opts.gameSlug } } } }),
+    ...(opts.savedOnly && {
+      AND: [
+        { status: "SUCCESS" as const },
+        { OR: [{ promoDiscount: { gt: 0n } }, { pointsDiscount: { gt: 0n } }] },
+      ],
+    }),
+    ...((createdAtFilter.gte || createdAtFilter.lte) && { createdAt: createdAtFilter }),
+  };
+}
 
 export async function listUserOrders(
   userId: string,
@@ -52,29 +86,8 @@ export async function listUserOrders(
     typeof limitOrFilters === "number" ? { limit: limitOrFilters } : limitOrFilters;
   const take = opts.limit ?? 50;
 
-  const statusMap: Record<AccountOrderStatus, OrderStatus[]> = {
-    success: ["SUCCESS"],
-    processing: ["PAID", "PROCESSING", "MANUAL_QUEUE", "ON_HOLD"],
-    pending: ["AWAITING_PAYMENT"],
-    failed: ["FAILED", "EXPIRED", "CANCELLED"],
-    refunded: ["REFUNDED"],
-  };
-
-  const createdAtFilter: { gte?: Date; lte?: Date } = {};
-  if (opts.from && /^\d{4}-\d{2}-\d{2}$/.test(opts.from)) {
-    createdAtFilter.gte = new Date(`${opts.from}T00:00:00+07:00`);
-  }
-  if (opts.to && /^\d{4}-\d{2}-\d{2}$/.test(opts.to)) {
-    createdAtFilter.lte = new Date(`${opts.to}T23:59:59.999+07:00`);
-  }
-
   const rows = await db.order.findMany({
-    where: {
-      userId,
-      ...(opts.status && { status: { in: statusMap[opts.status] } }),
-      ...(opts.gameSlug && { lines: { some: { game: { slug: opts.gameSlug } } } }),
-      ...((createdAtFilter.gte || createdAtFilter.lte) && { createdAt: createdAtFilter }),
-    },
+    where: orderWhere(userId, opts),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
     include: {
@@ -82,9 +95,8 @@ export async function listUserOrders(
         take: 1,
         include: {
           game: {
-            select: { slug: true, initials: true, nameId: true, nameEn: true, coverKey: true },
+            select: { slug: true, initials: true, coverKey: true },
           },
-          sku: { select: { nameId: true, nameEn: true } },
         },
       },
       payments: {
@@ -99,14 +111,15 @@ export async function listUserOrders(
     const line = o.lines[0];
     const pay = o.payments[0];
     const gameName = line
-      ? locale !== "id" && line.game.nameEn
-        ? line.game.nameEn
-        : line.game.nameId
+      ? locale !== "id" && line.gameNameEn
+        ? line.gameNameEn
+        : line.gameNameId
       : "–";
+    // Nama saat dibeli (terkunci di OrderLine): produk bisa berganti nama atau diarsipkan.
     const skuName = line
-      ? locale !== "id" && line.sku.nameEn
-        ? line.sku.nameEn
-        : line.sku.nameId
+      ? locale !== "id" && line.skuNameEn
+        ? line.skuNameEn
+        : line.skuNameId
       : "–";
     const methodLabel = pay
       ? pay.method.code === "BALANCE"
@@ -125,12 +138,56 @@ export async function listUserOrders(
       item: skuName,
       account: summarizeAccount(line?.accountData, line?.nickname ?? ""),
       amount: o.total,
+      saved: o.status === "SUCCESS" ? o.promoDiscount + o.pointsDiscount : 0n,
       method: methodLabel,
       status: mapOrderStatus(o.status),
       createdAt: o.createdAt,
       href: `/order/${encodeURIComponent(o.invoice)}?t=${encodeURIComponent(token)}`,
     };
   });
+}
+
+export type OrderStatusCounts = Record<AccountOrderStatus | "all", number>;
+
+/** Jumlah pesanan per status dengan filter game & tanggal yang sama (status diabaikan). */
+export async function countUserOrders(
+  userId: string,
+  filters: Pick<AccountOrderFilters, "gameSlug" | "from" | "to" | "savedOnly"> = {},
+): Promise<OrderStatusCounts> {
+  const groups = await db.order.groupBy({
+    by: ["status"],
+    where: orderWhere(userId, { ...filters, status: undefined }),
+    _count: { _all: true },
+  });
+  const out = { all: 0, success: 0, processing: 0, pending: 0, failed: 0, refunded: 0 };
+  for (const g of groups) {
+    out[mapOrderStatus(g.status)] += g._count._all;
+    out.all += g._count._all;
+  }
+  return out;
+}
+
+export type AccountTotals = { spent: bigint; saved: bigint; toppedUp: bigint; completed: number };
+
+/**
+ * Total sepanjang waktu. Belanja & hemat hanya dari pesanan berhasil (yang batal/dikembalikan
+ * tidak dihitung); hemat = potongan kode promo + poin yang tercatat di pesanan.
+ */
+export async function getAccountTotals(userId: string): Promise<AccountTotals> {
+  const [orders, topups] = await Promise.all([
+    db.order.aggregate({
+      where: { userId, status: "SUCCESS" },
+      _sum: { total: true, promoDiscount: true, pointsDiscount: true },
+      _count: { _all: true },
+    }),
+    db.walletTopup.aggregate({ where: { userId, status: "PAID" }, _sum: { amount: true } }),
+  ]);
+  return {
+    spent: orders._sum.total ?? 0n,
+    saved: (orders._sum.promoDiscount ?? 0n) + (orders._sum.pointsDiscount ?? 0n),
+    toppedUp: topups._sum.amount ?? 0n,
+    completed: orders._count._all,
+  };
 }
 
 export async function listUserOrderGameOptions(

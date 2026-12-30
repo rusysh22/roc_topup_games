@@ -13,12 +13,15 @@
 ## Aturan bisnis permanen
 
 - Uang = `BigInt` Rupiah, persen = basis poin. Harga dikunci di `OrderLine` saat order dibuat.
-- Tier harga: PUBLIC, MEMBER, RESELLER.
+- Level harga: COMMON (tamu + pengguna terdaftar) dan RESELLER (D-053). Harga Reseller tidak boleh di atas Common. API reseller hanya untuk RESELLER.
+- Akun internal (`User.internal`, `Order.internal`): tidak dihitung omzet, laba, dashboard, dan beranda; tetap ada di rekonsiliasi, laporan supplier, dan laporan manual (D-054).
+- Batas beli mingguan per SKU dihitung per akun dan per ID game, reset Minggu 00.00 WIB (D-056).
+- Password akun hasil migrasi (bcrypt lama) diterima saat masuk lalu di-hash ulang (D-051). PIN boleh dilewati saat masuk, wajib saat bayar pakai saldo (D-052).
 - Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
 - Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
 - Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
-- Gateway & supplier lewat adapter; belum dipilih → `SANDBOX_FAKE` non-production.
-- Tidak menyimpan password akun game; produk "login akun" di luar MVP.
+- Gateway & supplier lewat adapter; gateway belum dipilih → `SANDBOX_FAKE` non-production. Supplier: `LAPAKGAMING` (D-058) dan `JOSJIS` (D-057), belum diuji dengan kunci asli. Adapter supplier nyata tidak boleh mengembalikan `FAILED` bila hasilnya tidak pasti.
+- Tidak menyimpan password akun game. Game login: pelanggan bayar di web, data login lewat WhatsApp admin, selalu masuk antrean manual (D-055).
 
 ## Fakta terverifikasi
 
@@ -28,6 +31,8 @@
 - 2026-12-19 (npm, terpasang Batch 05): pg-boss 12.43.0 di `@rd/worker`.
 - 2026-12-16 (terpasang Batch 04): better-auth 1.7.30, nodemailer 10.6.7, qrcode 1.5.4.
 - 2026-12-11 (fontTools, file woff2): Lexend tidak punya `tnum` → D-013.
+- 2026-12-27: Vitest "failed to find the runner" / "reading 'config'" muncul bila folder kerja shell memakai huruf drive kecil (`c:`). Jalankan dari jalur `C:`.
+- 2026-12-27 (terpasang): bcryptjs 3.0.3 di `@rd/web`.
 - (Isi di sini hanya hal yang sudah dicek dari sumber resmi. Sertakan tanggal & sumber.)
 
 ## Status saat ini
@@ -40,6 +45,8 @@
 - 2026-12-16: Batch 04 selesai — Better Auth nyata (toko + CMS), `/account` dari sesi (DEMO dihapus), Pengguna CMS + 2FA wajib, checkout terisi untuk pengguna login.
 - 2026-12-19: Batch 05 selesai — Order engine + payment sandbox (`SANDBOX_FAKE`), `/[locale]/order/[invoice]?t=` (QR/VA/e-wallet/retail, SSE + polling), `@rd/worker` (`pg-boss` `expire-order` + `reconcile-payment`), CMS Pesanan (all/action/detail, tanpa aksi fulfillment) & CRUD Metode pembayaran.
 - 2026-12-19: Batch 06 selesai — Fulfillment & antrean manual (`SANDBOX_FAKE` 5 skenario, retry backoff `30s/2m/10m`, fallback supplier cadangan, callback webhook, sinkron harga + `LOSS_GUARD`, Kanban `/cms/orders/manual` wajib bukti, aksi Pesanan CMS, CRUD Supplier & Pemetaan SKU, layar P7/P8/PAY-09). Belum ada saldo/poin/auto-refund (Batch 07).
+
+- 2026-12-28: Batch 13 berjalan — level Common/Reseller, akun internal, game login, batas beli, total poin di CMS; migrasi MapleCGG lolos gladi penuh (1.987 akun, 115.976 pesanan). Menunggu dump terakhir dan peninjauan harga Reseller oleh klien.
 
 ### Batch selesai
 
@@ -66,11 +73,12 @@
 
 ### Blocker / menunggu keputusan pemilik
 
-- OI-01 payment gateway, OI-02 supplier, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–06.
+- OI-01 dokumen + PIN + signature key LinkQu, OI-02 kunci supplier di server, OI-03 penyedia WhatsApp (lihat `13_DECISIONS_AND_OPEN_ITEMS.md`). Tidak memblokir Batch 01–06.
 - OI-05 aset game: pemilik menaruh artwork judul nyata di `static/img/` (2026-12-12) — jangan dipakai sebelum ada keputusan izin.
 
 ## Catatan kerja (gotcha) — tambahkan saat ditemukan
 
+- Vitest gagal memuat semua berkas ("failed to find the runner") bila dijalankan dari folder dengan huruf drive `c:`; jalankan dari `C:\...`.
 - `2026-12-11` — DeepSeek via Aria Router pernah disiapkan (`scripts/claude-deepseek.ps1`) tapi **tidak dipakai lagi** (D-010). Mode auto Claude Code tidak bisa jalan lewat router pihak ketiga. Jangan pernah menampilkan/menyalin isi `key-deepsek`.
 - `2026-12-11` — Next 16: middleware bernama `src/proxy.ts` (export `proxy`). `params`/`cookies()`/`headers()` asinkron. Dokumentasi versi terpasang ada di `node_modules/next/dist/docs/` — baca itu, bukan ingatan.
 - `2026-12-11` — Root layout = `app/[locale]/layout.tsx` (D-011). Jangan tambah `app/layout.tsx`. Locale di server component: `import { locale } from "next/root-params"`. Tipe root-params dibuat `next typegen` → skrip `typecheck` web menjalankannya dulu.

@@ -85,8 +85,8 @@ test.describe("tema (D-039)", () => {
     test("latar halaman memakai token --void gelap", async ({ page }) => {
       await page.goto("/id");
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      // #0b0a10 → rgb(11, 10, 16)
-      expect(bg).toBe("rgb(11, 10, 16)");
+      // #000000 → rgb(0, 0, 0)
+      expect(bg).toBe("rgb(0, 0, 0)");
     });
   });
 
@@ -105,12 +105,42 @@ test.describe("tema (D-039)", () => {
         await page.getByTestId("theme-menu").getByRole("button").click();
         await page.getByRole("menuitemradio", { name: "Gelap" }).click();
       }
-      expect(await bg()).toBe("rgb(11, 10, 16)");
+      expect(await bg()).toBe("rgb(0, 0, 0)");
       await page.reload();
-      expect(await bg()).toBe("rgb(11, 10, 16)");
+      expect(await bg()).toBe("rgb(0, 0, 0)");
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     });
   });
+});
+
+test("menu tema: hover mengintip, klik pertama mengunci, klik kedua menutup", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1440) <= 600, "menu ringkas hanya di desktop");
+  await page.goto("/id");
+  const theme = page.getByTestId("theme-menu");
+  const button = theme.getByRole("button").first();
+  const menu = theme.getByRole("menu");
+
+  await button.hover();
+  await expect(menu).toBeVisible();
+  await page.mouse.move(400, 600);
+  await expect(menu).toBeHidden();
+
+  // Klik saat menu sudah muncul karena hover: tetap terbuka, juga setelah kursor pergi.
+  await button.hover();
+  await expect(menu).toBeVisible();
+  await button.click();
+  await page.mouse.move(400, 600);
+  await page.waitForTimeout(400);
+  await expect(menu).toBeVisible();
+
+  // Membuka menu bahasa menutup menu tema.
+  await page.getByTestId("language-menu").getByRole("button").first().hover();
+  await expect(menu).toBeHidden();
+
+  await button.click();
+  await expect(menu).toBeVisible();
+  await button.click();
+  await expect(menu).toBeHidden();
 });
 
 test("halaman tidak dikenal memberi 404", async ({ page }) => {

@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { Globe } from "lucide-react";
+
+import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
@@ -15,10 +18,13 @@ export function GameCover({
   product,
   className,
   zoomOnHover = true,
+  regionLabel,
 }: {
   product: Pick<Product, "art" | "initials" | "region" | "coverUrl">;
   className?: string;
   zoomOnHover?: boolean;
+  /** Menggantikan bendera, mis. "5 region" untuk game dengan beberapa region (D-063). */
+  regionLabel?: string;
 }) {
   return (
     <div
@@ -53,10 +59,14 @@ export function GameCover({
       >
         {product.initials}
       </div>
-      {product.region ? (
+      {regionLabel || product.region ? (
         <span className="t-micro absolute bottom-2 left-2 flex items-center gap-1 bg-void px-1.5 py-0.5 max-[600px]:bottom-1.5 max-[600px]:left-1.5 max-[600px]:px-1 max-[600px]:py-px max-[600px]:text-[9px]">
-          <Flag iso={product.region} className="text-[10px]" />
-          {product.region}
+          {regionLabel ? (
+            <Globe size={11} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Flag iso={product.region!} className="text-[10px]" />
+          )}
+          {regionLabel ?? product.region}
         </span>
       ) : null}
     </div>
@@ -83,7 +93,14 @@ export function GameCard({
       className="group block opacity-0 animate-[rise_280ms_var(--ease-out)_forwards] active:scale-[0.97] active:transition-transform active:duration-[80ms]"
       style={{ animationDelay: `${Math.min(index, 11) * 30}ms` }}
     >
-      <GameCover product={product} />
+      <GameCover
+        product={product}
+        regionLabel={
+          (product.regionCount ?? 0) > 1
+            ? createTranslator(locale)("gamesPage.regionCount", { n: product.regionCount! })
+            : undefined
+        }
+      />
       <p className="mt-2.5 line-clamp-2 text-[15px] leading-5 font-semibold transition-colors duration-[140ms] group-hover:text-volt max-[600px]:mt-2 max-[600px]:text-[13px] max-[600px]:leading-[18px]">
         {localized(locale, product.name, product.nameEn)}
       </p>

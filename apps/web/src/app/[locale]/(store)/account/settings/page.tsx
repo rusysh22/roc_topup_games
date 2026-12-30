@@ -97,7 +97,7 @@ export default async function AccountSettingsPage({
 
       <Panel labelledBy="set-language">
         <div className="mb-3 flex items-start gap-3">
-          <IconTile tone="info">
+          <IconTile>
             <Languages size={20} strokeWidth={1.75} />
           </IconTile>
           <h2 id="set-language" className="t-h3 flex items-center gap-1.5 self-center">
@@ -111,7 +111,7 @@ export default async function AccountSettingsPage({
       </Panel>
 
       <Panel labelledBy="set-delete" innerClassName="flex items-start gap-3">
-        <IconTile tone="peach">
+        <IconTile tone="danger">
           <Trash2 size={20} strokeWidth={1.75} />
         </IconTile>
         <div>

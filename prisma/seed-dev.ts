@@ -22,7 +22,11 @@ import {
   devCredentials,
 } from "../apps/web/src/lib/auth/dev-credentials";
 import { withPiiEncryption } from "../apps/web/src/lib/pii/extension";
-import { resolveTierPrices, TIERS, type Tier } from "../apps/web/src/server/catalog/pricing";
+import {
+  DEFAULT_MARKUP_BP,
+  resolveTierPrices,
+  TIERS,
+} from "../apps/web/src/server/catalog/pricing";
 
 if (process.env.NODE_ENV === "production") {
   console.error("seed-dev menolak berjalan di production.");
@@ -426,7 +430,7 @@ const GAMES: GameSeed[] = [
 ];
 
 /** Markup default per tier (D-015): Publik 8%, Member 6%, Reseller 3%. */
-const MARKUP_BP: Record<Tier, number> = { PUBLIC: 800, MEMBER: 600, RESELLER: 300 };
+const MARKUP_BP = DEFAULT_MARKUP_BP;
 
 const initials = (name: string) =>
   name
@@ -1146,7 +1150,7 @@ async function main() {
         orderBy: { sortOrder: "asc" },
         take: 1,
         include: {
-          prices: { where: { tier: "PUBLIC" }, take: 1 },
+          prices: { where: { tier: "COMMON" }, take: 1 },
           suppliers: { where: { active: true }, orderBy: { priority: "asc" }, take: 1 },
         },
       },
@@ -1188,7 +1192,7 @@ async function main() {
       data: {
         invoice,
         status: "SUCCESS",
-        tier: "PUBLIC",
+        tier: "COMMON",
         phone: `62812000000${10 + i}`,
         email: `demo-buyer-${i + 1}@rusydani.demo`,
         locale: "id",

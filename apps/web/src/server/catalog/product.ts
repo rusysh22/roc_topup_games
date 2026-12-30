@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { Locale } from "@/i18n/config";
+import { byDisplayName, byPrice, onePerRegionGroup } from "@/lib/catalog-order";
+import { itemThemeFor } from "@/lib/item-theme";
 import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 import type { ArtIndex, L10n, Product } from "@/components/store/types";
 
@@ -9,11 +12,12 @@ import { getGameReviewsAndRating } from "../reviews/service";
 import { mediaUrl } from "../storage";
 
 import { readFields } from "./account-schemas";
+import type { Tier } from "./pricing";
 import { artFor } from "./storefront";
 
 /**
  * Data halaman produk/checkout (02 §6.3) dari DB. Hanya data publik: game ACTIVE di kategori
- * aktif, SKU aktif yang punya harga untuk tier pembeli. Tanpa login (Batch 04) tier = PUBLIC.
+ * aktif, SKU aktif yang punya harga untuk tier pembeli. Tanpa login level = COMMON.
  *
  * Sengaja TIDAK ada di sini (belum ada sumber data, bukan dikarang):
  * - harga coret / persen diskon → flash sale & promo (Batch 08)
@@ -52,6 +56,8 @@ export type CheckoutItem = {
   };
   delivery: DeliveryType;
   bestSeller: boolean;
+  /** Maks beli per akun & per ID game tiap minggu (D-056); 0 = tanpa batas. */
+  weeklyLimit: number;
   /** Tag kustom dari CMS (D-046), mis. "Hemat". */
   tag?: L10n;
   /** Ikon nominal: preset kategori atau PNG unggahan (D-046). */
@@ -73,6 +79,8 @@ export type CheckoutGroup = {
 };
 
 export type ProductDetail = {
+  /** Tarif poin kategori (basis poin dari harga bersih). */
+  pointRateBp: number;
   id: string;
   categoryId: string;
   slug: string;
@@ -84,6 +92,7 @@ export type ProductDetail = {
   region: string;
   /** Pemilih region (≥2 varian aktif dengan `regionGroup` sama), kosong bila tidak ada. */
   regions: RegionVariant[];
+  regionGroup: string;
   /** Slug kategori (untuk game terkait). */
   category: string;
   /** Pop up info kategori (CMS › Kategori). `key` berubah saat isi diubah → tampil lagi. */
@@ -91,6 +100,8 @@ export type ProductDetail = {
   delivery: DeliveryType;
   /** Game mendukung cek nickname lewat supplier (CHK-03). */
   idCheck: boolean;
+  /** Data login dikirim lewat WhatsApp admin setelah bayar (D-055). */
+  loginViaWhatsapp: boolean;
   fields: CheckoutField[];
   groups: CheckoutGroup[];
   howTo: L10n;
@@ -107,8 +118,6 @@ export type ProductDetail = {
   }[];
 };
 
-type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
-
 const l10n = (id: string, en: string): L10n => ({ id, en: en || id });
 
 /** Maks 2 badge "Terlaris" per game (CHK-07): ambil 2 pertama sesuai urutan tampil. */
@@ -116,7 +125,7 @@ const MAX_BEST_SELLER = 2;
 
 export async function getProduct(
   slug: string,
-  tier: Tier = "PUBLIC",
+  tier: Tier = "COMMON",
 ): Promise<ProductDetail | null> {
   const game = await db.game.findFirst({
     where: { slug, status: "ACTIVE", category: { active: true } },
@@ -126,6 +135,7 @@ export async function getProduct(
         select: {
           slug: true,
           updatedAt: true,
+          pointRateBp: true,
           noticeActive: true,
           noticeTitleId: true,
           noticeTitleEn: true,
@@ -158,9 +168,15 @@ export async function getProduct(
   );
   const toItem = (s: (typeof game.skus)[number]): CheckoutItem => {
     const baseIcon = (s.groupId && groupIcon.get(s.groupId)) || { preset: "diamond" as const };
-    const icon: ItemIconSpec = s.iconKey
-      ? { ...baseIcon, imageUrl: mediaUrl(s.iconKey) ?? null }
-      : baseIcon;
+    const icon: ItemIconSpec = {
+      ...baseIcon,
+      theme: itemThemeFor(
+        `${s.nameId} ${s.nameEn}`,
+        `${game.nameId} ${game.nameEn}`,
+        s.baseQty + s.bonusQty,
+      ),
+      ...(s.iconKey && { imageUrl: mediaUrl(s.iconKey) ?? null }),
+    };
     const isBest = s.bestSeller && best < MAX_BEST_SELLER;
     if (isBest) best += 1;
     const tierPrice = s.prices[0]!.price;
@@ -185,6 +201,7 @@ export async function getProduct(
       }),
       delivery: s.deliveryType,
       bestSeller: isBest,
+      weeklyLimit: s.weeklyLimit,
       ...(s.tagId.trim() && { tag: l10n(s.tagId.trim(), s.tagEn.trim()) }),
       icon,
     };
@@ -194,7 +211,8 @@ export async function getProduct(
     .map((g) => ({
       id: g.id,
       name: l10n(g.nameId, g.nameEn),
-      items: game.skus.filter((s) => s.groupId === g.id).map(toItem),
+      // Termurah dulu, memakai harga yang tampil (termasuk flash sale) — D-062.
+      items: byPrice(game.skus.filter((s) => s.groupId === g.id).map(toItem), (i) => i.price),
       ...(g.noticeActive &&
         (g.noticeId.trim() || g.noticeImageKey) && {
           notice: {
@@ -206,7 +224,7 @@ export async function getProduct(
         }),
     }))
     .filter((g) => g.items.length > 0);
-  const loose = game.skus.filter((s) => !s.groupId).map(toItem);
+  const loose = byPrice(game.skus.filter((s) => !s.groupId).map(toItem), (i) => i.price);
   if (loose.length > 0) {
     groups.push({ id: "other", name: { id: "Lainnya", en: "Other" }, items: loose });
   }
@@ -262,7 +280,9 @@ export async function getProduct(
     coverUrl: mediaUrl(game.coverKey),
     region: game.region,
     regions,
+    regionGroup: game.regionGroup,
     category: game.category.slug,
+    pointRateBp: game.category.pointRateBp,
     ...(game.category.noticeActive &&
       (game.category.noticeId.trim() || game.category.noticeImageKey) && {
         categoryNotice: {
@@ -274,6 +294,7 @@ export async function getProduct(
       }),
     delivery: game.deliveryType,
     idCheck: game.supportsIdCheck,
+    loginViaWhatsapp: game.loginViaWhatsapp,
     fields,
     groups,
     howTo: l10n(game.howToId, game.howToEn),
@@ -295,23 +316,31 @@ export async function getProduct(
 export async function getRelatedProducts(
   slug: string,
   category: string,
+  regionGroup: string,
+  locale: Locale,
   limit = 6,
 ): Promise<Product[]> {
-  const rows = await db.game.findMany({
+  const found = await db.game.findMany({
     where: {
       status: "ACTIVE",
       slug: { not: slug },
       category: { active: true },
       skus: { some: { active: true } },
     },
-    orderBy: [{ sortOrder: "asc" }, { nameId: "asc" }],
     include: { category: { select: { slug: true } } },
   });
+  const rows = byDisplayName(found, locale, (g) => ({ id: g.nameId, en: g.nameEn }));
+  // Region lain dari game ini sudah ada di pemilih region; game lain satu kartu per grup (D-063).
+  const merged = onePerRegionGroup(
+    rows.filter((g) => !regionGroup.trim() || g.regionGroup.trim() !== regionGroup.trim()),
+    (g) => g,
+  );
   const sorted = [
-    ...rows.filter((g) => g.category.slug === category),
-    ...rows.filter((g) => g.category.slug !== category),
+    ...merged.filter((m) => m.item.category.slug === category),
+    ...merged.filter((m) => m.item.category.slug !== category),
   ];
-  return sorted.slice(0, limit).map((g) => ({
+  return sorted.slice(0, limit).map(({ item: g, variants }) => ({
+    regionCount: variants.length,
     slug: g.slug,
     name: g.nameId,
     nameEn: g.nameEn || undefined,

@@ -37,11 +37,12 @@ export async function syncSuppliersAction(locale: string): Promise<FormState> {
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
   try {
-    await runCmsSupplierSync(actor);
+    const summary = await runCmsSupplierSync(actor);
     const loc = safeLocale(locale);
     revalidatePath(`/${loc}/cms/suppliers`, "page");
     revalidatePath(`/${loc}/cms/suppliers/mappings`, "page");
     revalidatePath(`/${loc}/cms/catalog/skus`, "page");
+    if (summary.suppliersFailed > 0) return fail({ _form: "failed" });
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });

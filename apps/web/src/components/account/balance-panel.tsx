@@ -60,6 +60,7 @@ const FILTERS = ["ALL", "TOPUP", "PURCHASE", "REFUND", "ADJUST"] as const;
 export function BalancePanel({
   locale,
   balance,
+  initialFilter,
   emailVerified,
   topupMin,
   topupMax,
@@ -70,6 +71,8 @@ export function BalancePanel({
 }: {
   locale: Locale;
   balance: string;
+  /** Saringan awal riwayat (dari kotak "Total isi saldo"). */
+  initialFilter: (typeof FILTERS)[number];
   emailVerified: boolean;
   topupMin: string;
   topupMax: string;
@@ -88,7 +91,7 @@ export function BalancePanel({
   const [simulating, setSimulating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [activeTopup, setActiveTopup] = useState<PendingTopupItem | null>(pendingTopups[0] ?? null);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("ALL");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(initialFilter);
 
   const parsedMethods = useMemo<PayMethod[]>(
     () =>
@@ -331,7 +334,10 @@ export function BalancePanel({
       </Panel>
 
       <Panel labelledBy="bal-history">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div
+          id="wallet-history"
+          className="mb-3 scroll-mt-28 flex flex-wrap items-center justify-between gap-3"
+        >
           <h2 id="bal-history" className="t-h2">
             {t("account.balance.historyTitle")}
           </h2>
@@ -352,6 +358,7 @@ export function BalancePanel({
             <button
               key={f}
               type="button"
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cx(
                 "border px-3 py-1 text-[12px] font-medium transition-colors",

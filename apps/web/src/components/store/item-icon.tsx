@@ -1,32 +1,23 @@
+import { ITEM_ART } from "@/assets/items";
 import { cx } from "@/lib/cx";
-import { ICON_PRESETS, isIconPreset, type IconPreset, type ItemIconSpec } from "@/lib/item-icons";
+import {
+  ICON_PRESETS,
+  iconTheme,
+  isIconPreset,
+  type IconPreset,
+  type ItemIconSpec,
+} from "@/lib/item-icons";
+import { itemArtFor, type ItemTheme } from "@/lib/item-theme";
 
 /**
  * Ikon nominal di kartu katalog & detail order (D-046). Admin memilih preset per kategori
- * (SkuGroup) atau mengunggah PNG; tanpa pilihan = berlian bawaan (`.gem`, mockup).
+ * (SkuGroup) atau mengunggah PNG; tanpa pilihan = gambar 3D
+ * sesuai mata uang game (`itemThemeFor`), bertingkat menurut jumlah (`itemArtFor`).
  * Warna dari token (`--bone`, `--gold`, `--volt`, …) agar ikut tema terang/gelap.
  */
 export { ICON_PRESETS, isIconPreset, type IconPreset, type ItemIconSpec };
 
-const PATHS: Record<Exclude<IconPreset, "diamond">, React.ReactNode> = {
-  coin: (
-    <>
-      <circle cx="12" cy="12" r="9" fill="var(--gold)" />
-      <circle cx="12" cy="12" r="6" fill="none" stroke="var(--gold-ink)" strokeOpacity=".35" />
-      <path
-        d="M10 8.5h3a2 2 0 010 4h-3m0-4v7m0-3h3.5"
-        stroke="var(--gold-ink)"
-        strokeWidth="1.6"
-        fill="none"
-      />
-    </>
-  ),
-  crystal: (
-    <>
-      <path d="M12 2l6 6-6 14-6-14z" fill="var(--volt)" />
-      <path d="M6 8h12M12 2v20" stroke="var(--volt-ink)" strokeOpacity=".35" />
-    </>
-  ),
+const PATHS: Record<Exclude<IconPreset, "diamond" | ItemTheme>, React.ReactNode> = {
   star: (
     <path
       d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
@@ -62,21 +53,23 @@ const PATHS: Record<Exclude<IconPreset, "diamond">, React.ReactNode> = {
 
 export function ItemIcon({
   spec,
-  many = false,
+  qty,
   size = 26,
   className,
 }: {
   spec?: ItemIconSpec | null;
-  /** Nominal besar: berlian bawaan memakai tumpukan kecil (`.gem.many`). */
-  many?: boolean;
+  /** Jumlah total item → memilih besar wadahnya. */
+  qty?: number;
   size?: number;
   className?: string;
 }) {
-  if (spec?.imageUrl) {
+  const theme = iconTheme(spec);
+  const src = spec?.imageUrl ?? (theme ? ITEM_ART[theme][itemArtFor(qty ?? 2, theme)].src : null);
+  if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={spec.imageUrl}
+        src={src}
         alt=""
         aria-hidden="true"
         width={size}
@@ -87,10 +80,6 @@ export function ItemIcon({
       />
     );
   }
-  const preset = spec?.preset ?? "diamond";
-  if (preset === "diamond") {
-    return <span aria-hidden="true" className={cx("gem item-icon", many && "many", className)} />;
-  }
   return (
     <svg
       aria-hidden="true"
@@ -99,7 +88,7 @@ export function ItemIcon({
       height={size}
       className={cx("item-icon flex-none", className)}
     >
-      {PATHS[preset]}
+      {PATHS[spec!.preset as keyof typeof PATHS]}
     </svg>
   );
 }

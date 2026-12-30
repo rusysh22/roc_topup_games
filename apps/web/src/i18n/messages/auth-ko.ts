@@ -9,6 +9,7 @@ const authKo: AuthMessages = {
     forgot: "비밀번호 찾기",
     reset: "새 비밀번호 설정",
     twoFactor: "2단계 인증",
+    secure: "계정 보호",
   },
   showcase: {
     tag: "Maple TopUp 계정",
@@ -24,7 +25,7 @@ const authKo: AuthMessages = {
     hook2: "원하던 스킨까지 한 걸음.",
     hook3: "새 이벤트, 보상 받으세요.",
     hook4: "1분 충전, 더 즐겁게.",
-    hook5: "회원가로 더 저렴하게.",
+    hook5: "ID 저장하고 더 빠르게.",
     hook6: "QRIS 결제, 바로 전송.",
   },
   fields: {
@@ -103,6 +104,14 @@ const authKo: AuthMessages = {
     title: "새 비밀번호 설정",
     intro: "코드와 새 비밀번호를 입력하세요.",
     submit: "비밀번호 저장",
+  },
+  secure: {
+    title: "계정을 보호하세요",
+    intro:
+      "2단계 인증과 거래 PIN을 설정하면 잔액과 주문이 더 안전해집니다. 지금은 건너뛰고 나중에 설정에서 등록할 수 있습니다.",
+    pinNote: "잔액으로 결제할 때는 6자리 PIN이 필요합니다. 아직 없다면 그때 만들 수 있습니다.",
+    skip: "나중에 하기",
+    continue: "계속",
   },
   twoFactor: {
     title: "2단계 인증",

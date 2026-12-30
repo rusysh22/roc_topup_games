@@ -38,6 +38,8 @@ export type Product = {
   initials: string;
   art: ArtIndex;
   region?: string;
+  /** Jumlah varian region dalam satu kartu (≥2 → label "5 region", bukan bendera). */
+  regionCount?: number;
   /** Slug kategori. */
   category: string;
   coverUrl?: string;

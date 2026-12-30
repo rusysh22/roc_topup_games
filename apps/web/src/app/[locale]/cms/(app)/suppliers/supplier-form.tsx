@@ -20,7 +20,11 @@ export type SupplierValues = {
   active: boolean;
 };
 
-const ADAPTERS = [{ value: "SANDBOX_FAKE", label: "SANDBOX_FAKE (Dev)" }];
+const ADAPTERS = [
+  { value: "LAPAKGAMING", label: "Lapakgaming" },
+  { value: "JOSJIS", label: "JosJis Topup" },
+  { value: "SANDBOX_FAKE", label: "SANDBOX_FAKE (Dev)" },
+];
 
 export function SupplierForm({
   locale,

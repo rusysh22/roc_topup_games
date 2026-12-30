@@ -12,6 +12,7 @@ import { saveCmsPaymentMethod } from "@/server/cms/payment-methods";
 import { createFlashSale, savePromoCode } from "@/server/cms/promos";
 import { saveCmsSupplier } from "@/server/cms/suppliers";
 import { updateStoreContentConfig } from "@/server/content/service";
+import type { Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { setSandboxSupplierProducts } from "@/server/fulfillment/sandbox-fake";
 import { createOrder } from "@/server/orders/create";
@@ -20,6 +21,7 @@ import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 import { ForbiddenError } from "@/server/policy";
 import { postPointEntry } from "@/server/points/ledger";
+import { listHomePromos } from "@/server/promo/home-promos";
 import { validateAndQuotePromo } from "@/server/promo/promo";
 import { updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
@@ -50,11 +52,7 @@ const createdFlashIds: string[] = [];
 const createdPageIds: string[] = [];
 const createdFaqIds: string[] = [];
 
-async function makeUser(opts: {
-  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
-  balance?: bigint;
-  points?: number;
-}) {
+async function makeUser(opts: { tier?: Tier; balance?: bigint; points?: number }) {
   const id = `u-${uid()}`;
   const email = `${id}@example.test`;
   await db.user.create({
@@ -64,7 +62,7 @@ async function makeUser(opts: {
       email,
       emailVerified: true,
       phone: "6281234500001",
-      tier: opts.tier ?? "MEMBER",
+      tier: opts.tier ?? "COMMON",
       pointBalance: 0,
     },
   });
@@ -228,8 +226,7 @@ beforeAll(async () => {
     supplierCode: `${skuCode}-SP`,
     costPrice: "12000",
     tiers: [
-      { tier: "PUBLIC", price: "30000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "28000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "28000", markupBp: 0, markupFlat: "0" },
       { tier: "RESELLER", price: "25000", markupBp: 0, markupFlat: "0" },
     ],
   });
@@ -297,6 +294,38 @@ afterAll(async () => {
 });
 
 describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
+  it("kartu promo: gambar tersimpan & bisa dihapus, sisa stok ikut pilihan admin (D-065)", async () => {
+    const code = `CARD_${tag.toUpperCase()}`;
+    const input = {
+      code,
+      descriptionId: "Hemat Rp5.000",
+      type: "FLAT",
+      value: "5000",
+      quotaTotal: 20,
+      isPublic: true,
+      showStock: true,
+      active: true,
+    };
+    const card = async () => (await listHomePromos()).find((p) => p.code === code);
+
+    const made = await savePromoCode(ops, null, input, { imageKey: "promos/contoh.webp" });
+    if (!made.ok) throw new Error(JSON.stringify(made.errors));
+    createdPromoIds.push(made.id);
+    await db.promoCode.update({ where: { id: made.id }, data: { quotaUsed: 8 } });
+    expect((await card())?.stock).toEqual({ left: 12, total: 20 });
+    expect((await card())?.showCountdown).toBe(false);
+    expect((await card())?.imageUrl).toContain("promos/contoh.webp");
+
+    // Simpan tanpa gambar baru → gambar lama tetap; stok dimatikan → tidak dikirim ke toko.
+    await savePromoCode(ops, made.id, { ...input, showStock: false, showCountdown: true });
+    expect((await card())?.stock).toBeNull();
+    expect((await card())?.showCountdown).toBe(true);
+    expect((await card())?.imageUrl).toContain("promos/contoh.webp");
+
+    await savePromoCode(ops, made.id, { ...input, isPublic: false }, { imageKey: null });
+    expect((await db.promoCode.findUniqueOrThrow({ where: { id: made.id } })).imageKey).toBeNull();
+  });
+
   it("konkurensi promo: 10 checkout paralel untuk kuota 3 -> tepat 3 sukses, 7 ditolak PROMO_QUOTA_EXHAUSTED", async () => {
     const promoCode = `PAR3_${tag.toUpperCase()}`;
     const pRes = await savePromoCode(ops, null, {
@@ -474,7 +503,7 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     expect(red1.status).toBe("RELEASED");
 
     // 2. Klaim ulang setelah dilepas -> berhasil dengan Balance -> FAILED -> refund melepaskan lagi
-    const buyer = await makeUser({ tier: "MEMBER", balance: 50_000n });
+    const buyer = await makeUser({ tier: "COMMON", balance: 50_000n });
     const o2 = await createOrder({
       // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
       pin: TEST_PIN,
@@ -526,7 +555,7 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
       allowWithFlashSale: false,
       active: true,
       scopeMethodCodes: [qrisCode],
-      scopeTiers: ["MEMBER"],
+      scopeTiers: ["COMMON"],
     });
     if (!pRes.ok) throw new Error(JSON.stringify(pRes.errors));
     createdPromoIds.push(pRes.id);
@@ -538,7 +567,7 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
       gameId,
       skuId,
       methodCode: qrisCode,
-      tier: "MEMBER" as const,
+      tier: "COMMON" as const,
       phone: "6281234000011",
       hasFlashSale: false,
       now,
@@ -551,8 +580,8 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
 
     // Min subtotal
     expect((await validateAndQuotePromo(db, { ...baseInput, subtotal: 20_000n })).ok).toBe(false);
-    // Scope tier PUBLIC ditolak
-    expect(await validateAndQuotePromo(db, { ...baseInput, tier: "PUBLIC" })).toMatchObject({
+    // Level di luar cakupan ditolak
+    expect(await validateAndQuotePromo(db, { ...baseInput, tier: "RESELLER" })).toMatchObject({
       ok: false,
       code: "INVALID_SCOPE",
     });
@@ -568,7 +597,7 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     });
 
     // newUserOnly: user sudah punya 1 order PAID/SUCCESS -> ditolak
-    const uPaid = await makeUser({ tier: "MEMBER", balance: 100_000n });
+    const uPaid = await makeUser({ tier: "COMMON", balance: 100_000n });
     const firstOrder = await createOrder({
       // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
       pin: TEST_PIN,
@@ -589,7 +618,7 @@ describe("Batch 08 — Promo, Flash Sale, Search & Content", () => {
     });
 
     // quotaPerUser = 1 dengan WA sama
-    const uNew = await makeUser({ tier: "MEMBER", points: 1000 });
+    const uNew = await makeUser({ tier: "COMMON", points: 1000 });
     const promoOrder = await createOrder({
       // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
       pin: TEST_PIN,

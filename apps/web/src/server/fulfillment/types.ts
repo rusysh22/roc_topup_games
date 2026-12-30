@@ -6,6 +6,8 @@ export interface AccountChecker {
   readonly code: string;
   /** Adapter palsu (SANDBOX_FAKE): hasil ditandai di UI dan tidak aktif di production. */
   readonly sandbox: boolean;
+  /** `false` = supplier tidak punya cek akun; UI memakai konfirmasi manual. */
+  readonly supportsAccountCheck?: boolean;
   checkAccount(
     game: string,
     account: Record<string, string>,
@@ -27,6 +29,8 @@ export type PurchaseInput = {
   supplierCode: string;
   account: Record<string, string>;
   costPrice: bigint;
+  /** IP pembeli; diminta sebagian supplier untuk game tertentu. */
+  customerIp?: string;
 };
 
 export type PurchaseResult = {
@@ -51,9 +55,11 @@ export type SupplierCallbackEvent = {
 };
 
 export interface SupplierAdapter extends AccountChecker {
-  listProducts(): Promise<SupplierProduct[]>;
+  /** `codes` = kode yang dipetakan di toko; adapter boleh mengembalikan lebih banyak. */
+  listProducts(codes: readonly string[]): Promise<SupplierProduct[]>;
   purchase(input: PurchaseInput): Promise<PurchaseResult>;
-  getStatus(ref: string): Promise<PurchaseResult>;
+  /** `supplierRef` = nomor pesanan di supplier, bila sudah diketahui. */
+  getStatus(ref: string, supplierRef?: string): Promise<PurchaseResult>;
   verifyCallback(rawBody: Buffer, headers: Headers): Promise<SupplierCallbackEvent | null>;
   getBalance(): Promise<bigint>;
 }

@@ -10,7 +10,9 @@ import type {
 } from "@/generated/prisma/enums";
 import type { L10n } from "@/components/store/types";
 
+import { getStoreContentConfig } from "../content/service";
 import { db } from "../db";
+import { itemThemeFor } from "@/lib/item-theme";
 import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 
 import { mediaUrl } from "../storage";
@@ -26,6 +28,8 @@ export type PublicOrderView = {
   skuName: L10n;
   qty: number;
   deliveryType: DeliveryType;
+  /** Game login (D-055): nomor WhatsApp admin tujuan data login; `null` = bukan game login. */
+  loginWhatsapp: string | null;
   itemSummary: {
     baseQty: number;
     bonusQty: number;
@@ -117,10 +121,12 @@ export async function getPublicOrderByInvoiceAndToken(
       lines: {
         take: 1,
         include: {
-          game: { select: { slug: true } },
+          game: { select: { slug: true, nameId: true, nameEn: true, loginViaWhatsapp: true } },
           sku: {
             select: {
               deliveryType: true,
+              nameId: true,
+              nameEn: true,
               baseQty: true,
               bonusQty: true,
               iconKey: true,
@@ -190,6 +196,9 @@ export async function getPublicOrderByInvoiceAndToken(
     },
     qty: line?.qty ?? 1,
     deliveryType: line?.sku.deliveryType ?? "AUTO",
+    loginWhatsapp: line?.game.loginViaWhatsapp
+      ? (await getStoreContentConfig()).contactCs.whatsapp
+      : null,
     itemSummary: {
       baseQty: line?.sku.baseQty ?? 0,
       bonusQty: line?.sku.bonusQty ?? 0,
@@ -199,6 +208,13 @@ export async function getPublicOrderByInvoiceAndToken(
         line?.sku.group && isIconPreset(line.sku.group.iconPreset)
           ? line.sku.group.iconPreset
           : "diamond",
+      theme: line
+        ? itemThemeFor(
+            `${line.sku.nameId} ${line.sku.nameEn}`,
+            `${line.game.nameId} ${line.game.nameEn}`,
+            line.sku.baseQty + line.sku.bonusQty,
+          )
+        : undefined,
       imageUrl: mediaUrl(line?.sku.iconKey ?? line?.sku.group?.iconKey) ?? null,
     },
     accountSummary: formatAccountSummary(line?.accountData),

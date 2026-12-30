@@ -20,7 +20,7 @@ export default async function LocaleNotFound() {
         <p className="mt-2 text-[15px] leading-6 text-fog">{t("notFound.message")}</p>
         <Link
           href={`/${locale}`}
-          className="mt-6 min-h-[44px] w-fit rounded-sm bg-volt px-5 text-[15px] leading-[44px] font-semibold text-void"
+          className="mt-6 min-h-[44px] w-fit rounded-sm bg-volt px-5 text-[15px] leading-[44px] font-semibold text-volt-ink"
         >
           {t("common.backHome")}
         </Link>

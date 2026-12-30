@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { Route } from "next";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Combobox } from "@/components/cms/combobox";
 import { TextInput } from "@/components/cms/fields";
@@ -13,6 +13,7 @@ import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { fieldHelp, fieldLabel, type FieldKey } from "@/i18n/fields";
+import { useFormReset } from "@/lib/hooks";
 import { cx } from "@/lib/cx";
 
 export type AccountFieldRow = {
@@ -101,13 +102,7 @@ function FieldLines({ initial }: { initial: AccountFieldRow[] }) {
   const [rows, setRows] = useState<AccountFieldRow[]>(initial);
   const hiddenRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const form = hiddenRef.current?.form;
-    if (!form) return;
-    const onReset = () => setRows(initial);
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
-  }, [initial]);
+  useFormReset(hiddenRef, () => setRows(initial));
 
   function update(i: number, patch: Partial<AccountFieldRow>) {
     setRows((list) => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));

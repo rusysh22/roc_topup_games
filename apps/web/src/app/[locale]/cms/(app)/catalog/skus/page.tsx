@@ -90,7 +90,7 @@ export default async function SkusPage({
         {
           field: "sku.pricePublic",
           align: "right",
-          cell: (r) => <span className="font-semibold">{money(priceOf(r, "PUBLIC"))}</span>,
+          cell: (r) => <span className="font-semibold">{money(priceOf(r, "COMMON"))}</span>,
         },
         {
           field: "sku.pricingMode",

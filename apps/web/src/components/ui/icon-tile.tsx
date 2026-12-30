@@ -2,42 +2,32 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 
-/** Nada warna untuk ikon & chip (feedback klien R8: jangan monoton ungu). */
-export type Tone = "volt" | "teal" | "gold" | "success" | "orange" | "pink" | "info" | "peach";
+/** Ikon satu pola (D-060): ungu. Pengecualian hanya emas = poin dan merah = hapus. */
+export type IconTone = "volt" | "gold" | "danger";
 
-const TONE_TILE: Record<Tone, string> = {
+const TONE_TILE: Record<IconTone, string> = {
   volt: "bg-volt-tint text-volt",
-  teal: "bg-teal-tint text-teal",
   gold: "bg-gold-tint text-gold",
-  success: "bg-success-tint text-success",
-  orange: "bg-orange-tint text-orange",
-  pink: "bg-pink-tint text-pink",
-  info: "bg-info-tint text-info",
-  peach: "bg-peach-tint text-peach",
+  danger: "bg-danger-tint text-danger",
 };
 
-const TONE_CHIP: Record<Tone, string> = {
-  volt: "border-volt/50 bg-volt-tint text-volt",
-  teal: "border-teal/50 bg-teal-tint text-teal",
-  gold: "border-gold/50 bg-gold-tint text-gold",
+/** Status hanya dua warna: hijau = aktif/beres, merah = nonaktif/belum. */
+const TONE_CHIP = {
   success: "border-success/50 bg-success-tint text-success",
-  orange: "border-orange/50 bg-orange-tint text-orange",
-  pink: "border-pink/50 bg-pink-tint text-pink",
-  info: "border-info/50 bg-info-tint text-info",
-  peach: "border-peach/50 bg-peach-tint text-peach",
-};
+  danger: "border-danger/50 bg-danger-tint text-danger",
+} as const;
 
 /** Kotak ikon berwarna (chamfer kecil di sudut kanan atas, bukan pill). */
 export function IconTile({
-  tone,
+  tone = "volt",
   children,
   className,
   size = "md",
 }: {
-  tone: Tone;
+  tone?: IconTone;
   children: ReactNode;
   className?: string;
-  /** sm = 32px (baris dialog/ringkasan), md = 44px (40px di HP). */
+  /** sm = 28px (baris dialog/ringkasan), md = 36px. */
   size?: "sm" | "md";
 }) {
   return (
@@ -46,8 +36,8 @@ export function IconTile({
       className={cx(
         "grid shrink-0 place-items-center",
         size === "sm"
-          ? "size-8 [clip-path:polygon(0_0,calc(100%-6px)_0,100%_6px,100%_100%,0_100%)]"
-          : "size-11 [clip-path:polygon(0_0,calc(100%-8px)_0,100%_8px,100%_100%,0_100%)] max-[600px]:size-10",
+          ? "size-7 [&>svg]:size-[15px] [clip-path:polygon(0_0,calc(100%-6px)_0,100%_6px,100%_100%,0_100%)]"
+          : "size-9 [&>svg]:size-[18px] [clip-path:polygon(0_0,calc(100%-7px)_0,100%_7px,100%_100%,0_100%)]",
         TONE_TILE[tone],
         className,
       )}
@@ -63,7 +53,7 @@ export function StateChip({
   children,
   dot = true,
 }: {
-  tone: Tone;
+  tone: keyof typeof TONE_CHIP;
   children: ReactNode;
   dot?: boolean;
 }) {

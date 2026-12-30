@@ -66,6 +66,14 @@ describe("kamus id & en", () => {
     // Beberapa kunci memang sama di dua bahasa: nama merek, nama bahasa tujuan,
     // dan kata yang tidak diterjemahkan ("ok").
     const sharedByDesign = new Set([
+      // Nama mata uang game (D-064).
+      "cms.icon.presets.gem",
+      "cms.icon.presets.delta",
+      "cms.icon.presets.genesis",
+      "cms.icon.presets.oneiric",
+      "cms.icon.presets.token",
+      "cms.icon.presets.robux",
+      "cms.icon.presets.voucher",
       // Batch 12B: istilah sama di kedua bahasa (Top up, Reseller, Email, WhatsApp, PIN, Member).
       "header.navTopup",
       "header.navReseller",
@@ -76,7 +84,7 @@ describe("kamus id & en", () => {
       "cms.customer.fieldPhone",
       "checkout.pin.label",
       "auth.fields.phonePlaceholder",
-      "priceList.tiers.MEMBER",
+      "priceList.tiers.COMMON",
       "priceList.tiers.RESELLER",
       "brand.first",
       "brand.second",
@@ -106,7 +114,8 @@ describe("kamus id & en", () => {
       "cms.sku.margin",
       // Akun: istilah yang sama di kedua bahasa (Tier, Member, Reseller, Invoice, Email, WhatsApp, Password).
       "account.tier.label",
-      "account.tier.MEMBER",
+      "account.tier.COMMON",
+      "cms.customer.internal",
       "account.tier.RESELLER",
       "account.orders.invoice",
       "account.settings.email",

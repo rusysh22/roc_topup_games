@@ -1,12 +1,13 @@
 "use client";
 
 import { Coins, CreditCard, Mail, MessageCircle, TicketPercent, UserRound } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { IconTile } from "@/components/ui/icon-tile";
+import { buttonClasses } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
-import { PriceChip } from "@/components/ui/meta";
 import { PhoneField } from "@/components/ui/phone-field";
 import { TextField } from "@/components/ui/text-field";
 import { smartPhoneInput } from "@/lib/phone-input";
@@ -22,12 +23,14 @@ import {
   maxRedeemablePoints,
   PAYMENT_GROUPS,
   pointDiscountAmount,
+  pointsForNet,
   quoteMethods,
   type PaymentGroup,
   type PayMethod,
 } from "@/lib/checkout/totals";
 import { cx } from "@/lib/cx";
 import { formatInteger, formatMoney } from "@/lib/format";
+import { localePath } from "@/lib/routes";
 import type { CheckoutItem, ProductDetail } from "@/server/catalog/product";
 
 import { AccountStep, needsManualConfirm, type IdCheck } from "./account-step";
@@ -41,8 +44,9 @@ import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { NoticeQueue } from "./category-notice";
-import { AdvanceToast, Step, type AdvanceState } from "./step";
+import { Step } from "./step";
 import { contentLocale } from "@/i18n/config";
+import type { Tier } from "@/server/catalog/pricing";
 
 export type PublicPromoChip = {
   code: string;
@@ -55,7 +59,7 @@ export type CheckoutViewer = {
   whatsapp: string;
   email: string;
   emailVerified?: boolean;
-  tier?: "PUBLIC" | "MEMBER" | "RESELLER";
+  tier?: Tier;
   balance?: string;
   availablePoints?: number;
   /** Sudah punya PIN transaksi (bayar saldo wajib PIN, D-039). */
@@ -89,6 +93,16 @@ function newKey(): string {
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+/** Lebar tempat ringkasan berupa bar + sheet (sama dengan `max-[960px]` di bawah). */
+function isCompactCheckout() {
+  return window.matchMedia("(max-width: 960px)").matches;
+}
+
+function isTyping() {
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement && !["radio", "checkbox", "button"].includes(el.type);
+}
+
 function scrollToStep(id: string) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document
@@ -104,7 +118,7 @@ export function Checkout({
   initialSavedId,
   publicPromos = [],
   initialPromo,
-  pointsConfig = { maxBp: 5000, valueIdr: 1 },
+  pointsConfig = { maxBp: 5000, valueIdr: 1, earnBp: 0 },
   children,
 }: {
   product: ProductDetail;
@@ -116,7 +130,8 @@ export function Checkout({
   publicPromos?: PublicPromoChip[];
   /** `?promo=` dari kartu promo beranda → kode terisi & otomatis dipasang saat nominal dipilih. */
   initialPromo?: string;
-  pointsConfig?: { maxBp: number; valueIdr: number };
+  /** `earnBp` = poin yang didapat (basis poin dari harga bersih); 0 = tidak ada. */
+  pointsConfig?: { maxBp: number; valueIdr: number; earnBp: number };
   /** Tab info produk, dirender di bawah langkah (kolom kiri). */
   children?: ReactNode;
 }) {
@@ -220,6 +235,9 @@ export function Checkout({
     return null;
   }, [product.groups, itemId]);
   const subtotal = item ? item.price : null;
+  // Batas beli mingguan dihitung per akun (D-056): tamu harus masuk dulu.
+  const itemNeedsSignIn = item !== null && item.weeklyLimit > 0 && viewer === null;
+  const itemDone = item !== null && !itemNeedsSignIn;
 
   // ---------------------------------------------------------------- langkah 4: promo
   const [promo, setPromo] = useState(() =>
@@ -475,12 +493,19 @@ export function Checkout({
   const originalTotal = savings > 0n ? total + savings : null;
   const missing: MissingStep[] = [];
   if (!accountDone) missing.push({ id: STEP.account, label: t("checkout.steps.account") });
-  if (!item) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
+  if (!itemDone) missing.push({ id: STEP.item, label: t("checkout.steps.item") });
   if (!paymentDone) missing.push({ id: STEP.payment, label: t("checkout.steps.payment") });
   if (!contactDone) missing.push({ id: STEP.contact, label: t("checkout.steps.contact") });
   const ready = missing.length === 0;
+  /** Benar-benar semua terisi, termasuk yang opsional (kode promo & WhatsApp). */
+  const allFilled = ready && appliedPromo !== null && waNorm !== null;
   /** Langkah wajib pertama yang belum lengkap → disorot solid & tujuan gulir otomatis. */
   const nextStep = missing[0]?.id ?? null;
+  const stepLabels = {
+    done: t("checkout.stepDone"),
+    current: t("checkout.stepCurrent"),
+    todo: t("checkout.stepTodo"),
+  };
 
   const accountValues = product.fields.map((f) => validation.values[f.key]).filter(Boolean);
   const idText =
@@ -504,89 +529,85 @@ export function Checkout({
     highlightTimer.current = window.setTimeout(() => setHighlight(null), 600);
   }
 
-  // Gulir otomatis bertahap (feedback Maple R8): setelah satu langkah selesai lewat pilihan
-  // (ID ditemukan, nominal, metode, kode promo) tampil tanda berhasil + hitung mundur dulu,
-  // supaya pembeli sempat memastikan pilihannya (mis. nickname cocok). Pembeli bisa "Lanjut
-  // sekarang" atau "Tetap di sini". Mengubah langkah sebelumnya memicu jeda yang sama lalu
-  // membawa lagi ke langkah berikutnya. Tidak memicu saat mengetik.
-  const [advance, setAdvance] = useState<AdvanceState | null>(null);
+  // Gulir otomatis (feedback Maple R8): setelah satu langkah selesai lewat pilihan (ID ditemukan,
+  // nominal, metode, kode promo), halaman bergulir ke langkah berikutnya. Tanpa pop up (D-060):
+  // jeda singkat supaya tanda terpilih sempat terlihat, dan batal bila pembeli menggulir,
+  // mengetuk, atau mengetik sendiri. Tidak memicu saat mengetik.
   const nextStepRef = useRef(nextStep);
+  const allFilledRef = useRef(allFilled);
   useEffect(() => {
     nextStepRef.current = nextStep;
+    allFilledRef.current = allFilled;
   });
-  const advanceSeq = useRef(0);
-
-  /** Feedback R11: jeda singkat 1,5 detik sebelum gulir ke langkah berikutnya. */
-  const ADVANCE_MS = 1500;
-  function scheduleAdvance(from: string, title: string, detail: string | null, ms: number) {
-    advanceSeq.current += 1;
-    setAdvance({ from, title, detail, ms, key: advanceSeq.current });
+  const cancelAdvance = useRef<() => void>(() => {});
+  /** Sheet ringkasan HP sudah pernah terbuka sendiri untuk form yang lengkap ini. */
+  const sheetShown = useRef(false);
+  useEffect(() => () => cancelAdvance.current(), []);
+  function scheduleAdvance(ms: number) {
+    cancelAdvance.current();
+    const events = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+    };
+    const timer = window.setTimeout(() => {
+      stop();
+      // HP & semua terisi: sheet ringkasan yang akan muncul, halaman tidak perlu digulir.
+      if (allFilledRef.current && !sheetShown.current && isCompactCheckout()) return;
+      goToStep(nextStepRef.current ?? STEP.contact);
+    }, ms);
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    cancelAdvance.current = stop;
   }
-  function runAdvance() {
-    setAdvance(null);
-    goToStep(nextStepRef.current ?? STEP.contact);
-  }
-  useEffect(() => {
-    if (!advance) return;
-    const timer = window.setTimeout(runAdvance, advance.ms);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [advance?.key]);
 
   const accountSig =
     accountDone && check.status === "FOUND" ? `${accountKey}|${check.nickname}` : null;
-  const itemSig = item?.code ?? null;
+  const itemSig = itemDone ? (item?.code ?? null) : null;
   const methodSig = paymentDone ? (methodObj?.code ?? null) : null;
   const promoSig = appliedPromo?.code ?? null;
   const prevSigs = useRef({ accountSig, itemSig, methodSig, promoSig });
   useEffect(() => {
     const prev = prevSigs.current;
     prevSigs.current = { accountSig, itemSig, methodSig, promoSig };
-    if (promoSig && promoSig !== prev.promoSig) {
-      scheduleAdvance(STEP.promo, t("checkout.advance.titlePromo"), promoSig, ADVANCE_MS);
-    } else if (methodSig && methodSig !== prev.methodSig) {
-      scheduleAdvance(STEP.payment, t("checkout.advance.titlePayment"), methodName, ADVANCE_MS);
-    } else if (itemSig && itemSig !== prev.itemSig) {
-      scheduleAdvance(STEP.item, t("checkout.advance.titleItem"), itemLabel, ADVANCE_MS);
+    if (
+      (promoSig && promoSig !== prev.promoSig) ||
+      (methodSig && methodSig !== prev.methodSig) ||
+      (itemSig && itemSig !== prev.itemSig)
+    ) {
+      scheduleAdvance(450);
     } else if (accountSig && accountSig !== prev.accountSig) {
-      scheduleAdvance(
-        STEP.account,
-        nickname ? t("checkout.advance.titleAccount") : t("checkout.advance.titleAccountNoName"),
-        nickname,
-        ADVANCE_MS,
-      );
+      // Lebih lama: beri waktu membaca nickname yang ditemukan.
+      scheduleAdvance(1200);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountSig, itemSig, methodSig, promoSig]);
 
-  const advanceIcon = (from: string) => {
-    if (from === STEP.item && item)
-      return (
-        <span className="grid size-11 place-items-center bg-volt-tint">
-          <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
-        </span>
-      );
-    if (from === STEP.payment && methodObj)
-      return <PayLogo name={methodName ?? ""} logoUrl={methodObj.logoUrl} size="md" />;
-    const map = {
-      [STEP.account]: { tone: "teal", icon: <UserRound size={20} strokeWidth={1.75} /> },
-      [STEP.promo]: { tone: "success", icon: <TicketPercent size={20} strokeWidth={1.75} /> },
-    } as const;
-    const m = map[from as keyof typeof map] ?? map[STEP.account];
-    return <IconTile tone={m.tone}>{m.icon}</IconTile>;
-  };
-  const advanceToast = advance ? (
-    <AdvanceToast
-      state={advance}
-      icon={advanceIcon(advance.from)}
-      nextLabel={t("checkout.advance.now")}
-      stayLabel={t("checkout.advance.stay")}
-      onNext={runAdvance}
-      onStay={() => setAdvance(null)}
-    />
-  ) : null;
-
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  // HP: begitu semua terisi termasuk promo & WhatsApp, ringkasan terbuka sendiri — sekali saja,
+  // sampai form sempat tidak lengkap lagi. Saat masih mengetik ditunggu sampai berhenti, dan mengantre bila
+  // ada dialog lain yang terbuka.
+  useEffect(() => {
+    if (!allFilled) {
+      sheetShown.current = false;
+      return;
+    }
+    if (sheetShown.current || !isCompactCheckout()) return;
+    let timer = 0;
+    const tryOpen = () => {
+      if (sheetShown.current) return;
+      if (document.querySelector("dialog[open]")) {
+        timer = window.setTimeout(tryOpen, 600);
+        return;
+      }
+      sheetShown.current = true;
+      if (isTyping()) (document.activeElement as HTMLElement).blur();
+      setSheetOpen(true);
+    };
+    timer = window.setTimeout(tryOpen, isTyping() ? 1600 : 700);
+    return () => window.clearTimeout(timer);
+  }, [allFilled, accountKey, item?.code, methodObj?.code, wa, email]);
   const [agreed, setAgreed] = useState(false);
   const [submit, setSubmit] = useState<SubmitState>("idle");
   const [updatedTotal, setUpdatedTotal] = useState<bigint | null>(null);
@@ -610,6 +631,7 @@ export function Checkout({
       if (missing[0]) goToStep(missing[0].id);
       return;
     }
+    sheetShown.current = true;
     idemKey.current = newKey();
     setAgreed(true);
     setUpdatedTotal(null);
@@ -730,6 +752,10 @@ export function Checkout({
         setSubmit("blocked");
         return;
       }
+      if (data?.status === "WEEKLY_LIMIT" || data?.status === "LOGIN_REQUIRED") {
+        setSubmit(data.status === "WEEKLY_LIMIT" ? "weeklyLimit" : "loginRequired");
+        return;
+      }
       if (res.status === 429) {
         setSubmit("rateLimited");
         return;
@@ -775,10 +801,9 @@ export function Checkout({
             n={1}
             title={t("checkout.steps.account")}
             done={accountDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.account}
             current={nextStep === STEP.account}
-            currentLabel={t("checkout.nextStep")}
           >
             {viewer && viewer.saved.length > 0 && product.fields.length > 0 ? (
               <SavedIdPicker
@@ -794,6 +819,7 @@ export function Checkout({
               errors={validation.errors}
               touched={touched}
               idCheckSupported={product.idCheck}
+              loginViaWhatsapp={product.loginViaWhatsapp}
               check={check}
               manualConfirm={manualConfirm}
               locale={locale}
@@ -816,11 +842,10 @@ export function Checkout({
             id={STEP.item}
             n={2}
             title={t("checkout.steps.item")}
-            done={item !== null}
-            doneLabel={t("checkout.stepDone")}
+            done={itemDone}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.item}
             current={nextStep === STEP.item}
-            currentLabel={t("checkout.nextStep")}
           >
             <ItemGrid
               groups={product.groups}
@@ -835,6 +860,32 @@ export function Checkout({
                 }
               }}
             />
+            {item && item.weeklyLimit > 0 ? (
+              <div
+                role="status"
+                data-testid="weekly-limit-note"
+                className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-gold/40 bg-gold-tint px-4 py-3 text-[14px]"
+              >
+                <div>
+                  <p>{t("checkout.weeklyLimit.note", { count: item.weeklyLimit })}</p>
+                  {itemNeedsSignIn ? (
+                    <p className="mt-0.5 text-[13px] text-fog">
+                      {t("checkout.weeklyLimit.signInNote")}
+                    </p>
+                  ) : null}
+                </div>
+                {itemNeedsSignIn ? (
+                  <Link
+                    href={
+                      `${localePath(locale, "/auth/sign-in")}?next=${encodeURIComponent(`/${locale}/topup/${product.slug}`)}` as Route
+                    }
+                    className={buttonClasses({ variant: "secondary", size: "sm" })}
+                  >
+                    {t("checkout.weeklyLimit.signIn")}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
           </Step>
 
           <Step
@@ -842,10 +893,9 @@ export function Checkout({
             n={3}
             title={t("checkout.steps.payment")}
             done={paymentDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.payment}
             current={nextStep === STEP.payment}
-            currentLabel={t("checkout.nextStep")}
           >
             <PaymentGroups
               methods={methods}
@@ -855,6 +905,13 @@ export function Checkout({
               openGroups={openGroups}
               hasItem={item !== null}
               walletInfo={walletInfo}
+              savings={savings}
+              earnPoints={pointsForNet(
+                netSubtotal ?? 0n,
+                pointsConfig.earnBp,
+                pointsConfig.valueIdr,
+              )}
+              signedIn={viewer !== null}
               locale={locale}
               onToggleGroup={(g) =>
                 setOpenGroups((prev) => {
@@ -875,19 +932,24 @@ export function Checkout({
                     checked={usePoints}
                     disabled={maxPts <= 0}
                     onChange={(e) => setUsePoints(e.target.checked)}
-                    className="size-4 accent-gold"
+                    className="size-4 shrink-0 accent-gold"
                   />
-                  <Coins size={16} className="text-gold" aria-hidden="true" />
-                  <span className="font-medium">{t("checkout.points.use")}</span>
-                  <span className="num ml-auto text-[13px] text-gold">
-                    {t("checkout.points.available", {
-                      points: formatInteger(viewer.availablePoints ?? 0, locale),
-                    })}
-                    {maxPts > 0 ? (
-                      <PriceChip size="xs" tone="gold" className="ml-2">
-                        -{formatMoney(pointDiscountAmount(maxPts, pointsConfig.valueIdr), locale)}
-                      </PriceChip>
-                    ) : null}
+                  <Coins size={16} className="shrink-0 text-gold" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-5 font-medium max-[600px]:text-[13px]">
+                      {t("checkout.points.use")}
+                    </span>
+                    <span className="num block text-[12px] leading-4 text-gold">
+                      {/* Satu angka saja; "x dari y" hanya bila tidak semua poin bisa dipakai. */}
+                      {maxPts > 0 && maxPts < (viewer.availablePoints ?? 0)
+                        ? t("checkout.points.partial", {
+                            used: formatInteger(maxPts, locale),
+                            points: formatInteger(viewer.availablePoints ?? 0, locale),
+                          })
+                        : t("checkout.points.available", {
+                            points: formatInteger(viewer.availablePoints ?? 0, locale),
+                          })}
+                    </span>
                   </span>
                 </label>
               </div>
@@ -899,7 +961,7 @@ export function Checkout({
             n={4}
             title={t("checkout.steps.promo")}
             done={appliedPromo !== null}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             aside={t("checkout.optional")}
           >
             {appliedPromo ? (
@@ -1020,10 +1082,9 @@ export function Checkout({
             n={5}
             title={t("checkout.steps.contact")}
             done={contactDone}
-            doneLabel={t("checkout.stepDone")}
+            stateLabels={stepLabels}
             highlight={highlight === STEP.contact}
             current={nextStep === STEP.contact}
-            currentLabel={t("checkout.nextStep")}
           >
             <ContactFields
               wa={wa}
@@ -1052,6 +1113,8 @@ export function Checkout({
 
       {item ? (
         <MobileBar
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
           total={total}
           originalTotal={originalTotal}
           ready={ready}
@@ -1074,8 +1137,6 @@ export function Checkout({
         </MobileBar>
       ) : null}
 
-      {advanceToast}
-
       <ConfirmDialog
         open={confirmOpen}
         hero={
@@ -1094,7 +1155,7 @@ export function Checkout({
               <p className="truncate text-[13px] text-fog">{product.name[contentLocale(locale)]}</p>
               {item ? (
                 <p className="mt-0.5 flex items-center gap-2 text-[18px] leading-6 font-bold">
-                  <ItemIcon spec={item.icon} many={item.baseQty + item.bonusQty > 300} />
+                  <ItemIcon spec={item.icon} qty={item.baseQty + item.bonusQty} size={36} />
                   <span className="truncate">{itemLabel}</span>
                 </p>
               ) : null}
@@ -1115,7 +1176,6 @@ export function Checkout({
                   value: nickname ?? idText,
                   sub: nickname ? <span className="font-mono">{idText}</span> : undefined,
                   icon: <UserRound size={16} strokeWidth={1.75} />,
-                  tone: "teal" as const,
                 },
               ]
             : []),
@@ -1131,7 +1191,6 @@ export function Checkout({
               "–"
             ),
             icon: <CreditCard size={16} strokeWidth={1.75} />,
-            tone: "info" as const,
           },
           ...(promoDiscount > 0n
             ? [
@@ -1143,7 +1202,6 @@ export function Checkout({
                     <span className="font-mono">{appliedPromo.code}</span>
                   ) : undefined,
                   icon: <TicketPercent size={16} strokeWidth={1.75} />,
-                  tone: "success" as const,
                   positive: true,
                 },
               ]
@@ -1165,7 +1223,6 @@ export function Checkout({
             label: t("checkout.confirm.rows.email"),
             value: <span className="break-all">{email.trim()}</span>,
             icon: <Mail size={16} strokeWidth={1.75} />,
-            tone: "pink" as const,
           },
           {
             key: "wa",
@@ -1177,7 +1234,6 @@ export function Checkout({
                 })()
               : "–",
             icon: <MessageCircle size={16} strokeWidth={1.75} />,
-            tone: "success" as const,
           },
         ]}
         total={total}

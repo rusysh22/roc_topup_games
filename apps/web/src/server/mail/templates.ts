@@ -1,7 +1,7 @@
 /**
  * Template email auth (ACC-01). Murni (tanpa I/O) agar bisa diuji unit.
  * Teks sederhana + HTML minimal (tanpa gambar/tracking). Warna literal dari design/tokens.css
- * karena klien email tidak membaca CSS variable: --void #0B0A10, --bone #F3F1F8, --volt #A77BFF.
+ * karena klien email tidak membaca CSS variable: --void #000000, --bone #F5F5F5, --volt #9E82EB.
  */
 // Relatif (bukan alias): modul murni ini dimuat langsung oleh tes unit.
 import { contentLocale, type Locale } from "../../i18n/config";
@@ -77,11 +77,11 @@ export function otpMail(input: {
     c.ignore,
   ];
   const text = `${c.brand}\n\n${lines.join("\n")}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0B0A10;color:#F3F1F8;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Inter,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${c.brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.intro[input.purpose])}</p>
-<p style="margin:0 0 16px;font-family:'JetBrains Mono',monospace;font-size:32px;letter-spacing:8px;color:#A77BFF">${escapeHtml(input.otp)}</p>
+<p style="margin:0 0 16px;font-family:'JetBrains Mono',monospace;font-size:32px;letter-spacing:8px;color:#9E82EB">${escapeHtml(input.otp)}</p>
 <p style="margin:0 0 8px;font-size:13px">${escapeHtml(fill(c.expires, vars))}</p>
 <p style="margin:0 0 8px;font-size:13px">${escapeHtml(c.never)}</p>
 <p style="margin:0;font-size:13px">${escapeHtml(c.ignore)}</p>
@@ -118,12 +118,12 @@ export function cmsInviteMail(input: {
   const vars = { inviter: input.inviter, role: input.role };
   const intro = fill(c.intro, vars);
   const text = `${COPY[contentLocale(input.locale)].brand}\n\n${intro}\n\n${c.steps}\n${input.link}\n\n${c.ignore}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#0B0A10;color:#F3F1F8;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Inter,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${COPY[contentLocale(input.locale)].brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(intro)}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.steps)}</p>
-<p style="margin:0 0 24px;font-size:15px"><a href="${escapeHtml(input.link)}" style="color:#A77BFF">${escapeHtml(input.link)}</a></p>
+<p style="margin:0 0 24px;font-size:15px"><a href="${escapeHtml(input.link)}" style="color:#9E82EB">${escapeHtml(input.link)}</a></p>
 <p style="margin:0;font-size:13px">${escapeHtml(c.ignore)}</p>
 </div></body></html>`;
   return { to: input.to, subject: c.subject, text, html };

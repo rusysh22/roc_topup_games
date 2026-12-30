@@ -2,6 +2,8 @@ import { Bell, ChevronRight, Coins, Crown, ReceiptText, Wallet } from "lucide-re
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { NotificationList } from "@/components/account/notification-list";
+import { StatStrip } from "@/components/account/order-summary-panels";
 import { IconTile, OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,7 +12,7 @@ import { isLocale } from "@/i18n/config";
 import { formatDateTimeShortWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { listSavedIds } from "@/server/account/game-ids";
-import { listUserOrders } from "@/server/account/orders";
+import { getAccountTotals, listUserOrders } from "@/server/account/orders";
 import { db } from "@/server/db";
 import { listUserNotifications } from "@/server/notifications/service";
 import { getAvailablePoints } from "@/server/points/ledger";
@@ -31,13 +33,14 @@ export default async function AccountOverviewPage({
   const t = createTranslator(locale);
   const { user } = await requireUser(locale, `/${locale}/account`);
 
-  const [dbUser, ids, balance, points, recentOrders, notifications] = await Promise.all([
+  const [dbUser, ids, balance, points, recentOrders, notifications, totals] = await Promise.all([
     db.user.findUnique({ where: { id: user.id }, select: { tier: true } }),
     listSavedIds(user.id).then((list) => list.slice(0, 3)),
     getWalletBalance(user.id),
     getAvailablePoints(user.id),
     listUserOrders(user.id, locale, 5),
-    listUserNotifications(user.id, 10),
+    listUserNotifications(user.id, 20),
+    getAccountTotals(user.id),
   ]);
   const unreadCount = notifications.filter((n) => !n.readAt).length;
   const tier = dbUser?.tier ?? user.tier;
@@ -64,7 +67,7 @@ export default async function AccountOverviewPage({
           innerClassName="flex h-full flex-col"
         >
           <div className="flex items-center gap-2.5">
-            <IconTile tone="success" size="sm">
+            <IconTile size="sm">
               <Wallet size={18} strokeWidth={1.75} />
             </IconTile>
             <h2 id="ov-balance" className="text-[13px] leading-5 text-fog">
@@ -96,18 +99,18 @@ export default async function AccountOverviewPage({
 
         <Panel labelledBy="ov-tier" innerClassName="flex h-full flex-col">
           <div className="flex items-center gap-2.5">
-            <IconTile tone="teal" size="sm">
+            <IconTile size="sm">
               <Crown size={18} strokeWidth={1.75} />
             </IconTile>
             <h2 id="ov-tier" className="text-[13px] leading-5 text-fog">
               {t("account.tier.label")}
             </h2>
           </div>
-          <p className="t-num-xl mt-2 text-teal max-[600px]:text-[24px]">
+          <p className="t-num-xl mt-2 text-volt max-[600px]:text-[24px]">
             {t(`account.tier.${tier}`)}
           </p>
           <div className="mt-auto pt-4">
-            {RESELLER_ENABLED
+            {RESELLER_ENABLED || tier === "RESELLER"
               ? seeAll(
                   "/account/reseller",
                   tier === "RESELLER"
@@ -118,6 +121,24 @@ export default async function AccountOverviewPage({
           </div>
         </Panel>
       </div>
+
+      <StatStrip
+        items={[
+          {
+            key: "spent",
+            label: t("accountLive.stats.spent"),
+            value: formatMoney(totals.spent, locale),
+            href: `/${locale}/account/orders?status=success#order-list`,
+          },
+          {
+            key: "saved",
+            label: t("accountLive.stats.saved"),
+            value: formatMoney(totals.saved, locale),
+            href: `/${locale}/account/orders?status=success&saved=1#order-list`,
+            tone: "success",
+          },
+        ]}
+      />
 
       <Panel labelledBy="ov-notifications">
         <SectionHeader
@@ -143,24 +164,16 @@ export default async function AccountOverviewPage({
             <span>{t("accountLive.notifications.empty")}</span>
           </div>
         ) : (
-          <ul className="divide-y divide-steel">
-            {notifications.map((n) => (
-              <li
-                key={n.id}
-                className={n.readAt ? "py-3" : "border-l-2 border-volt bg-void/40 py-3 pl-3"}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-bone">
-                    {n.subject || n.event}
-                  </span>
-                  <time className="text-[12px] text-fog">
-                    {formatDateTimeShortWib(n.createdAt, locale)}
-                  </time>
-                </div>
-                <p className="mt-1 text-[13px] leading-5 text-fog">{n.body}</p>
-              </li>
-            ))}
-          </ul>
+          <NotificationList
+            locale={locale}
+            items={notifications.map((n) => ({
+              id: n.id,
+              title: n.subject || n.event,
+              body: n.body,
+              time: formatDateTimeShortWib(n.createdAt, locale),
+              unread: !n.readAt,
+            }))}
+          />
         )}
       </Panel>
 

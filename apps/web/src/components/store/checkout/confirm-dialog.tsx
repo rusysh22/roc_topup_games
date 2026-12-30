@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { IconTile, type Tone } from "@/components/ui/icon-tile";
+import { IconTile, type IconTone } from "@/components/ui/icon-tile";
 import { createTranslator, type Locale } from "@/i18n";
 import { contentLines } from "@/lib/checkout/content";
 import { formatMoney } from "@/lib/format";
@@ -26,6 +26,8 @@ export type SubmitState =
   | "promoInvalid"
   | "rateLimited"
   | "blocked"
+  | "weeklyLimit"
+  | "loginRequired"
   | "gatewayDown"
   | "pin"
   | "failed";
@@ -38,7 +40,7 @@ export type ConfirmRow = {
   /** Baris kecil di bawah nilai, mis. ID akun. */
   sub?: ReactNode;
   icon: ReactNode;
-  tone: Tone;
+  tone?: IconTone;
   /** Nilai berwarna hijau (potongan). */
   positive?: boolean;
 };
@@ -97,6 +99,8 @@ export function ConfirmDialog({
     submit === "promoInvalid" ||
     submit === "rateLimited" ||
     submit === "blocked" ||
+    submit === "weeklyLimit" ||
+    submit === "loginRequired" ||
     submit === "gatewayDown" ||
     submit === "pin" ||
     submit === "failed";
@@ -113,13 +117,15 @@ export function ConfirmDialog({
             ? t("checkout.confirm.rateLimited")
             : submit === "blocked"
               ? t("checkout.confirm.blocked")
-              : submit === "pin"
-                ? (pinErrorText ?? t("checkout.confirm.failed"))
-                : submit === "gatewayDown"
-                  ? t("checkout.confirm.gatewayDown")
-                  : submit === "failed"
-                    ? t("checkout.confirm.failed")
-                    : t("checkout.confirm.notReady");
+              : submit === "weeklyLimit" || submit === "loginRequired"
+                ? t(`checkout.confirm.${submit}`)
+                : submit === "pin"
+                  ? (pinErrorText ?? t("checkout.confirm.failed"))
+                  : submit === "gatewayDown"
+                    ? t("checkout.confirm.gatewayDown")
+                    : submit === "failed"
+                      ? t("checkout.confirm.failed")
+                      : t("checkout.confirm.notReady");
 
   return (
     <Dialog
@@ -152,7 +158,7 @@ export function ConfirmDialog({
         {rows.map((r) => (
           <div
             key={r.key}
-            className="grid grid-cols-[32px_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 py-2.5 text-[14px]"
+            className="grid grid-cols-[28px_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 py-2.5 text-[14px]"
           >
             <IconTile tone={r.tone} size="sm">
               {r.icon}

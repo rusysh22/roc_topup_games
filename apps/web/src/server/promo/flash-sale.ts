@@ -46,7 +46,7 @@ export async function listActiveFlashSales(now = new Date()): Promise<ActiveFlas
       sku: {
         include: {
           game: { select: { id: true, slug: true, nameId: true, nameEn: true } },
-          prices: { where: { tier: "PUBLIC" }, take: 1 },
+          prices: { where: { tier: "COMMON" }, take: 1 },
         },
       },
     },

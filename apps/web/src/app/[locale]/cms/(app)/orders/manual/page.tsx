@@ -53,7 +53,9 @@ export default async function ManualQueuePage({ params }: { params: Promise<{ lo
           gameName: locale === "en" ? r.gameNameEn : r.gameName,
           skuName: locale === "en" ? r.skuNameEn : r.skuName,
           qty: r.qty,
-          accountSummary: formatAccount(r.accountData),
+          accountSummary:
+            formatAccount(r.accountData) ||
+            (r.loginViaWhatsapp ? t("cms.customer.gameLoginNote") : ""),
           nickname: r.nickname,
         }))}
       />

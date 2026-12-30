@@ -75,9 +75,25 @@ interface Supplier {
    - `INVALID_TARGET` / `FINAL` → `FAILED` → refund otomatis ke saldo (bila setting aktif & pembeli punya akun/OTP) atau "Perlu tindakan".
 4. Setiap langkah menulis `OrderEvent`.
 
+**Proses ulang / ganti supplier:** bila percobaan terakhir masih berjalan, statusnya dicek dulu ke supplier. Masih diproses → tidak dibeli lagi. Bila supplier membatalkan setelah sukses, pesanan tidak diubah dan muncul alert `SUPPLIER_REVERSED`.
+
+### 2.3a JosJis Topup (D-057)
+
+- Adapter `JOSJIS`, kredensial `SUPPLIER_JOSJIS_API_KEY`, webhook `/api/webhooks/supplier/JOSJIS` (`X-Signature` = HMAC-SHA256 body mentah dengan API key).
+- `supplierCode` = `product_id` (angka). Field akun: zona/server → `zone_id`, sisanya → `user_id`.
+- Pesanan yang pasti tidak dibuat (kunci salah, IP ditolak, 429, perawatan, produk tutup) → `TEMPORARY`; saldo kurang → `BALANCE`; `refunded`/`canceled` → `FINAL`.
+- Timeout, 5xx, dan kode tak dikenal → `PENDING`, lalu dipastikan lewat webhook atau `/status`.
+
+### 2.3b Lapakgaming (D-058)
+
+- Adapter `LAPAKGAMING`, kredensial `SUPPLIER_LAPAKGAMING_SECRET_KEY`; `SUPPLIER_LAPAKGAMING_ENV=development` memakai server uji mereka.
+- `supplierCode` = `product_code`; akhiran negara (mis. `-ph`) menentukan `country_code`. Zona/server → `additional_id`, kolom ketiga → `additional_information`.
+- Callback `/api/webhooks/supplier/LAPAKGAMING` hanya pemicu; status diambil ulang lewat `/order_status`.
+- Harga: `/all-products` sekali sehari untuk mengetahui kategori, lalu `/product` per kategori. Denominasi bebas belum didukung.
+
 ### 2.4 Sinkron harga
 
-Cron tiap 30 menit `listProducts()` → update `costPrice`. SKU mode markup dihitung ulang. Bila `costPrice > price(tier mana pun)` → SKU nonaktif + alert. Riwayat perubahan harga disimpan.
+Cron tiap 30 menit `listProducts()` → update `costPrice`. SKU mode markup dihitung ulang. Bila `costPrice > price(tier mana pun)` → SKU nonaktif + alert. Riwayat perubahan harga disimpan. Satu supplier yang gagal disinkronkan memunculkan alert `SUPPLIER_SYNC_FAILED` dan tidak menghentikan supplier lain.
 
 ## 3. Refund
 

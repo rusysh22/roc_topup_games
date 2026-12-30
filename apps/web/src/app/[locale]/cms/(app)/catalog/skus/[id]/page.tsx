@@ -53,6 +53,8 @@ export default async function SkuPage({
     tagId: sku.tagId,
     tagEn: sku.tagEn,
     active: sku.active,
+    weeklyLimit: sku.weeklyLimit,
+    allowBelowCost: sku.allowBelowCost,
     pricingMode: sku.pricingMode,
     roundTo: sku.roundTo,
     sortOrder: sku.sortOrder,

@@ -10,8 +10,10 @@ import { listUserTopups } from "@/server/wallet/topup";
 
 export default async function AccountBalancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -19,7 +21,7 @@ export default async function AccountBalancePage({
 
   const [balance, entries, pendingTopups, settings, methodRows] = await Promise.all([
     getWalletBalance(user.id),
-    listWalletEntries(user.id, { take: 50 }),
+    listWalletEntries(user.id, { take: 200 }),
     listUserTopups(user.id, 5),
     getStoreSettings(),
     db.paymentMethod.findMany({
@@ -43,6 +45,7 @@ export default async function AccountBalancePage({
     <BalancePanel
       locale={locale}
       balance={balance.toString()}
+      initialFilter={(await searchParams).type === "TOPUP" ? "TOPUP" : "ALL"}
       emailVerified={user.emailVerified}
       topupMin={settings.walletTopupMin.toString()}
       topupMax={settings.walletTopupMax.toString()}

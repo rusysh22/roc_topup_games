@@ -2,15 +2,15 @@ import "server-only";
 
 import { normalizePhoneIntl } from "@/lib/checkout/account";
 import type { Prisma } from "@/generated/prisma/client";
-import type { PriceTier, ResellerAppStatus, WalletAdjustStatus } from "@/generated/prisma/enums";
+import type { ResellerAppStatus, WalletAdjustStatus } from "@/generated/prisma/enums";
 import { maskPhone } from "@/lib/orders/rules";
 
 import { writeAudit, type Actor } from "../audit";
 import { listResult, NotFoundError, paging, searchTerm, type ListQuery } from "../catalog/common";
+import { isTier } from "../catalog/pricing";
 import { db } from "../db";
 import { assertCan, can } from "../policy";
 
-const VALID_TIERS: readonly PriceTier[] = ["PUBLIC", "MEMBER", "RESELLER"];
 const VALID_ADJUST_STATUS: readonly WalletAdjustStatus[] = ["PENDING", "APPROVED", "REJECTED"];
 const VALID_RESELLER_STATUS: readonly ResellerAppStatus[] = [
   "PENDING",
@@ -26,8 +26,7 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
   const f = query.filters ?? {};
   const showFullPhone = can(actor.role, "orders.viewFullPhone");
 
-  const tierFilter =
-    f.tier && VALID_TIERS.includes(f.tier as PriceTier) ? (f.tier as PriceTier) : undefined;
+  const tierFilter = isTier(f.tier) ? f.tier : undefined;
 
   const where: Prisma.UserWhereInput = {
     ...(tierFilter && { tier: tierFilter }),
@@ -41,7 +40,7 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
     }),
   };
 
-  const [rows, total] = await Promise.all([
+  const [rows, total, sums] = await Promise.all([
     db.user.findMany({
       where,
       orderBy: [{ createdAt: "desc" }],
@@ -53,9 +52,10 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
       },
     }),
     db.user.count({ where }),
+    db.user.aggregate({ where, _sum: { pointBalance: true } }),
   ]);
 
-  return listResult(
+  const list = listResult(
     rows.map((u) => ({
       id: u.id,
       name: u.name,
@@ -63,6 +63,7 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
       emailVerified: u.emailVerified,
       phone: showFullPhone ? u.phone : maskPhone(u.phone),
       tier: u.tier,
+      internal: u.internal,
       balance: u.wallet?.balance ?? 0n,
       pointBalance: u.pointBalance,
       orderCount: u._count.orders,
@@ -71,6 +72,8 @@ export async function listCmsCustomers(actor: Actor, query: ListQuery = {}) {
     total,
     page,
   );
+  /** Jumlah poin semua pelanggan yang cocok dengan pencarian & filter (bukan hanya halaman ini). */
+  return { ...list, totalPoints: sums._sum.pointBalance ?? 0 };
 }
 
 export async function getCmsCustomer(actor: Actor, userId: string) {
@@ -287,8 +290,6 @@ export async function listCmsPromoRedemptions(actor: Actor, query: ListQuery = {
   return listResult(rows, total, page);
 }
 
-const VALID_TIER_EDIT: readonly PriceTier[] = ["PUBLIC", "MEMBER", "RESELLER"];
-
 export class CustomerConflictError extends Error {
   constructor(readonly field: "email" | "phone") {
     super(`conflict:${field}`);
@@ -305,8 +306,8 @@ export async function updateCmsCustomer(
   input: { name: string; email: string; phone: string; tier: string },
 ) {
   assertCan(actor.role, "customers.manage");
-  if (!VALID_TIER_EDIT.includes(input.tier as PriceTier)) throw new Error("tier");
-  const tier = input.tier as PriceTier;
+  if (!isTier(input.tier)) throw new Error("tier");
+  const tier = input.tier;
   return db.$transaction(async (tx) => {
     const before = await tx.user.findUnique({
       where: { id: userId },

@@ -7,7 +7,8 @@
  * Uang = bigint Rupiah (04 DON'T #1).
  */
 
-export type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
+export type { Tier } from "@/server/catalog/pricing";
+import type { Tier } from "@/server/catalog/pricing";
 export type OrderStatus = "success" | "processing" | "pending" | "failed";
 
 export type DemoUser = {
@@ -77,7 +78,7 @@ export const DEMO_USER: DemoUser = {
   name: "Raka Pratama",
   email: "raka.demo@contoh.id",
   whatsappMasked: "0812 •••• 4821",
-  tier: "MEMBER",
+  tier: "COMMON",
   memberSince: at("2026-03-14T03:00:00Z"),
   passwordChangedAt: at("2026-10-02T12:10:00Z"),
 };

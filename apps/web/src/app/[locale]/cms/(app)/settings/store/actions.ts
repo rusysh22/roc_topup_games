@@ -7,6 +7,7 @@ import { fail, safeLocale } from "@/server/cms-actions";
 import { actionActor } from "@/server/cms-auth";
 import { ForbiddenError } from "@/server/policy";
 import { isStoreEffect } from "@/lib/store-effects";
+import { isStoreFont } from "@/lib/store-fonts";
 import { updateBatch07Settings } from "@/server/settings";
 
 export async function saveStoreSettingsAction(
@@ -33,6 +34,8 @@ export async function saveStoreSettingsAction(
   const rawEffect = fd.get("storeEffect");
   const storeEffect = isStoreEffect(rawEffect) ? rawEffect : "none";
   const storeEffectUntil = String(fd.get("storeEffectUntil") ?? "").trim();
+  const storeFont = fd.get("storeFont");
+  if (!isStoreFont(storeFont)) return fail({ storeFont: "range" });
   if (storeEffectUntil && !/^\d{4}-\d{2}-\d{2}$/.test(storeEffectUntil)) {
     return fail({ storeEffectUntil: "range" });
   }
@@ -59,11 +62,13 @@ export async function saveStoreSettingsAction(
       homeTrustMinTransactions: rawTrustMin,
       storeEffect,
       storeEffectUntil,
+      storeFont,
     });
     const loc = safeLocale(locale);
     revalidatePath(`/${loc}/cms/settings/store`, "page");
     revalidatePath(`/${loc}/account/reseller`, "page");
-    revalidatePath(`/${loc}`, "layout");
+    // Font & efek dipasang di layout: semua bahasa ikut diperbarui.
+    revalidatePath("/", "layout");
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });

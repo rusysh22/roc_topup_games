@@ -11,6 +11,7 @@ import { createTranslator } from "@/i18n";
 import { OG_LOCALE, contentLocale, isLocale } from "@/i18n/config";
 import { localizedAlternates } from "@/lib/seo";
 import { countSavedIds, listSavedIds, MAX_GAME_IDS } from "@/server/account/game-ids";
+import type { Tier } from "@/server/catalog/pricing";
 import { getProduct, getRelatedProducts } from "@/server/catalog/product";
 import { listPaymentMethods } from "@/server/checkout/payment-methods";
 import { db } from "@/server/db";
@@ -22,19 +23,18 @@ import { getWalletBalance } from "@/server/wallet/ledger";
 
 /**
  * Halaman produk & checkout — 02 §6.3. Data dari DB (CMS):
- * harga mengikuti tier pengguna login (`PUBLIC`/`MEMBER`/`RESELLER`), saldo & poin nyata.
+ * harga mengikuti tier pengguna login (`TIERS`, D-049), saldo & poin nyata.
  */
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ locale: string; slug: string }>;
-type Tier = "PUBLIC" | "MEMBER" | "RESELLER";
 
 const loadProduct = cache((slug: string, tier: Tier) => getProduct(slug, tier));
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
-  const product = await loadProduct(slug, "PUBLIC");
+  const product = await loadProduct(slug, "COMMON");
   if (!product) return {};
   const t = createTranslator(locale);
   const game = product.name[contentLocale(locale)];
@@ -122,14 +122,14 @@ export default async function TopupPage({
           select: { tier: true },
         })
       )?.tier ?? sessionUser.tier)
-    : "PUBLIC";
+    : "COMMON";
 
   const product = await loadProduct(slug, dbTier);
   if (!product) notFound();
 
   const [methods, related, viewer, settings, rawPromos, sp] = await Promise.all([
     listPaymentMethods(),
-    getRelatedProducts(product.slug, product.category),
+    getRelatedProducts(product.slug, product.category, product.regionGroup, locale),
     loadViewer(
       product.slug,
       product.fields.map((f) => f.key),
@@ -199,10 +199,9 @@ export default async function TopupPage({
           publicPromos={publicPromos}
           initialPromo={initialPromo}
           pointsConfig={{
-            maxBp: settings.pointsEarnEnabled
-              ? settings.pointsRedeemMaxBp
-              : settings.pointsRedeemMaxBp,
+            maxBp: settings.pointsRedeemMaxBp,
             valueIdr: settings.pointsValueIdr,
+            earnBp: settings.pointsEarnEnabled ? product.pointRateBp : 0,
           }}
         >
           <InfoTabs

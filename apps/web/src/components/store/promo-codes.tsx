@@ -17,21 +17,17 @@ import { formatDateWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import type { HomePromo } from "@/server/promo/home-promos";
 
+import { PromoArt, promoNote, PromoStock, promoValue } from "./promo-art";
+
 /** URL top up dengan kode promo terbawa → di checkout terisi & terpasang otomatis (D-043). */
 function topupHref(locale: Locale, slug: string, code: string): Route {
   return `${localePath(locale, `topup/${slug}`)}?promo=${encodeURIComponent(code)}` as Route;
 }
 
-function valueLabel(p: HomePromo, locale: Locale): string {
-  if (p.type === "PERCENT") {
-    const pct = Number(p.value) / 100;
-    return `${formatInteger(Math.round(pct * 10) / 10, locale)}%`;
-  }
-  return formatMoney(p.value, locale);
-}
-
 /**
  * Kode promo beranda (feedback klien Maple, D-043) — menggantikan blok flash sale di beranda.
+ * Kartu: detail di kiri (30%), gambar di kanan (70%) memudar ke warna kartu; di bawah
+ * garis sobekan: sisa stok + "Pakai promo" (D-065).
  * Kartu → pop up S&K → tombol top up yang membawa kode ke checkout (terpasang otomatis setelah
  * nominal dipilih). Satu game = satu tombol langsung; banyak game = daftar pilih game.
  */
@@ -40,8 +36,9 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
   const [open, setOpen] = useState<string | null>(null);
   const active = promos.find((p) => p.code === open) ?? null;
   const lang = contentLocale(locale);
-  // Penanda merah ala flash sale: hitung mundur ke promo yang paling cepat berakhir (bila ada).
+  // Penanda merah ala flash sale: hitung mundur ke promo yang paling cepat berakhir (bila diaktifkan admin).
   const soonest = promos
+    .filter((p) => p.showCountdown)
     .map((p) => p.endsAt)
     .filter((e): e is string => Boolean(e))
     .sort()[0];
@@ -67,6 +64,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <Tag tone="peach">{t("home.promo.tag")}</Tag>
               <Countdown
+                size="sm"
                 deadline={{ at: soonest }}
                 locale={locale}
                 label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}
@@ -86,10 +84,10 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
       </div>
       {/* Satu baris berjalan KANAN → KIRI; berhenti saat kursor/fokus di atas kartu. */}
       <Marquee
-        minItems={10}
-        secondsPerItem={3.5}
+        minItems={8}
+        secondsPerItem={4.5}
         label={t("home.promo.title")}
-        itemClassName="mr-2.5 w-[268px] max-[600px]:w-[232px]"
+        itemClassName="mr-2.5 w-[340px] max-[600px]:w-[300px]"
         testId="promo-marquee"
         items={promos.map((p) => ({
           key: p.code,
@@ -99,37 +97,52 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
               onClick={() => setOpen(p.code)}
               data-testid={`home-promo-${p.code}`}
               aria-haspopup="dialog"
-              aria-label={`${p.code}: ${t("home.promo.seeTerms")}`}
-              className="cf cf-sm is-pickable group block h-full w-full text-left"
+              className="ticket group flex h-full w-full text-left"
             >
-              <span className="in flex h-full items-stretch">
-                <span className="flex w-[72px] shrink-0 flex-col items-center justify-center border-r border-dashed border-volt-ink/40 bg-volt px-1.5 py-2 text-volt-ink">
-                  <span className="text-[10px] leading-3 font-semibold uppercase">
-                    {t("home.promo.off")}
-                  </span>
-                  <span className="num text-center text-[17px] leading-6 font-bold tracking-[-0.01em]">
-                    {valueLabel(p, locale)}
-                  </span>
-                </span>
-                <span className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block w-fit border border-dashed border-volt px-1.5 font-mono text-[13px] leading-5 font-bold text-volt">
+              <span className="ticket-in flex min-w-0 flex-1 flex-col bg-carbon">
+                <PromoArt promo={p} covers={1} className="h-[132px] w-full shrink-0">
+                  <span className="promo-legible flex h-full w-[62%] flex-col items-start justify-between p-3">
+                    <span className="block">
+                      <span className="block text-[11px] leading-4 font-semibold uppercase">
+                        {t("home.promo.off")}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap">
+                        <span className="promo-hook num px-2 text-[22px] leading-8 font-bold tracking-[-0.02em]">
+                          {promoValue(p, locale)}
+                        </span>
+                        {p.type === "PERCENT" && p.maxDiscount > 0n ? (
+                          <span className="text-[11px] leading-4 font-semibold">
+                            {t("promoPage.ticketUpTo", {
+                              amount: formatMoney(p.maxDiscount, locale),
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="block w-full truncate text-[12.5px] leading-[18px] font-medium">
+                      {promoNote(p, locale) ||
+                        (p.minSubtotal > 0n
+                          ? t("promoPage.minTx", { amount: formatMoney(p.minSubtotal, locale) })
+                          : p.scoped && p.games.length
+                            ? p.games.map((g) => g.name[lang]).join(", ")
+                            : t("home.promo.allGames"))}
+                    </span>
+                    <span className="block max-w-full truncate border border-dashed border-volt bg-volt-tint px-2 font-mono text-[12.5px] leading-[22px] font-bold text-volt [text-shadow:none]">
                       {p.code}
                     </span>
-                    <span className="mt-1 block truncate text-[12px] leading-4 text-fog">
-                      {p.description[lang] ||
-                        (p.minSubtotal > 0n
-                          ? t("home.promo.terms.min", {
-                              amount: formatMoney(p.minSubtotal, locale),
-                            })
-                          : t("home.promo.allGames"))}
-                    </span>
                   </span>
-                  <ChevronRight
-                    size={16}
-                    className="shrink-0 text-fog transition-colors group-hover:text-volt"
-                    aria-hidden="true"
-                  />
+                </PromoArt>
+                <span aria-hidden="true" className="ticket-tear block" />
+                <span className="flex w-full flex-1 items-center justify-between gap-3 px-3 py-2.5">
+                  <PromoStock promo={p} locale={locale} inline />
+                  <span className="ml-auto flex shrink-0 items-center gap-1 text-[12.5px] leading-[18px] font-semibold text-volt">
+                    {t("home.promo.use")}
+                    <ArrowRight
+                      size={14}
+                      aria-hidden="true"
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
+                  </span>
                 </span>
               </span>
             </button>
@@ -192,13 +205,13 @@ function PromoDialog({
     <Dialog
       open
       onClose={onClose}
-      title={t("home.promo.dialogTitle", { value: valueLabel(p, locale) })}
+      title={t("home.promo.dialogTitle", { value: promoValue(p, locale) })}
       closeLabel={t("common.close")}
       footer={
         single ? (
           <Link
             href={topupHref(locale, single.slug, p.code)}
-            className="chamfer-btn inline-flex h-11 items-center gap-2 bg-volt px-5 font-semibold text-volt-ink transition-colors hover:bg-volt-press"
+            className="chamfer-btn inline-flex h-11 items-center gap-2 bg-volt px-5 font-semibold text-volt-ink"
             data-testid="promo-dialog-cta"
           >
             {t("home.promo.ctaOne", { game: single.name[lang] })}
@@ -220,10 +233,10 @@ function PromoDialog({
           {copied ? t("home.promo.copied") : t("home.promo.copy")}
         </button>
       </div>
-      {p.remaining !== null ? (
-        <p className="mt-2 text-[12px] text-peach">
-          {t("home.promo.remaining", { n: formatInteger(p.remaining, locale) })}
-        </p>
+      {p.stock ? (
+        <div className="mt-3">
+          <PromoStock promo={p} locale={locale} />
+        </div>
       ) : null}
 
       <h3 className="mt-5 text-[14px] font-semibold">{t("home.promo.termsTitle")}</h3>

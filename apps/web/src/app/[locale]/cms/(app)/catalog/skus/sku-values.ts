@@ -1,5 +1,5 @@
 import type { ComboOption } from "@/components/cms/combobox";
-import { TIERS, type Tier } from "@/server/catalog/pricing";
+import { DEFAULT_MARKUP_BP, TIERS, type Tier } from "@/server/catalog/pricing";
 
 /** Tipe & nilai awal SKU — modul biasa (bukan klien) agar bisa dipakai halaman server. */
 export type TierValues = { tier: Tier; price: bigint; markupBp: number; markupFlat: bigint };
@@ -17,6 +17,8 @@ export type SkuValues = {
   tagId: string;
   tagEn: string;
   active: boolean;
+  weeklyLimit: number;
+  allowBelowCost: boolean;
   pricingMode: "MANUAL" | "MARKUP";
   roundTo: number;
   sortOrder: number;
@@ -46,6 +48,8 @@ export function emptySku(gameId = ""): SkuValues {
     tagId: "",
     tagEn: "",
     active: true,
+    weeklyLimit: 0,
+    allowBelowCost: false,
     pricingMode: "MARKUP",
     roundTo: 100,
     sortOrder: 0,
@@ -55,7 +59,7 @@ export function emptySku(gameId = ""): SkuValues {
     tiers: TIERS.map((tier) => ({
       tier,
       price: 0n,
-      markupBp: tier === "PUBLIC" ? 800 : tier === "MEMBER" ? 600 : 300,
+      markupBp: DEFAULT_MARKUP_BP[tier],
       markupFlat: 0n,
     })),
   };

@@ -133,6 +133,7 @@ export function SkuStatusSection({ values }: { values: SkuValues }) {
         inputMode="numeric"
         defaultValue={values.sortOrder}
       />
+      <NumberInput field="sku.weeklyLimit" name="weeklyLimit" defaultValue={values.weeklyLimit} />
       <Toggle field="sku.active" name="active" defaultChecked={values.active} />
       <Toggle field="sku.bestSeller" name="bestSeller" defaultChecked={values.bestSeller} />
       <BilingualInput
@@ -358,6 +359,13 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
               })}
             </tbody>
           </table>
+        </div>
+        <div className="mt-4">
+          <Toggle
+            field="sku.allowBelowCost"
+            name="allowBelowCost"
+            defaultChecked={values.allowBelowCost}
+          />
         </div>
         {errors.costPrice === "noCost" ? (
           <p className="mt-2 text-[13px] text-peach">{errorText(locale, "noCost")}</p>

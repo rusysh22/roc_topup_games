@@ -18,6 +18,8 @@ import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
+import { BrandLogo } from "@/components/ui/brand-logo";
+
 import { Container } from "./container";
 import { LanguageMenu } from "./language-switcher";
 import { SearchPalette } from "./search-palette";
@@ -26,22 +28,12 @@ import { ThemeMenu } from "./theme-switcher";
 import { UserMenu } from "./user-menu";
 import { RESELLER_ENABLED } from "@/lib/features";
 
-/** Logo teks (mockup `.logo`): belah ketupat volt + "Maple" + "TopUp" berwarna aksen. */
+/** Logo merek; mengikuti tema (`BrandLogo`). */
 export function Logo({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   return (
-    <Link
-      href={localePath(locale)}
-      aria-label={t("header.home")}
-      className="flex items-center gap-2.5 text-[18px] font-bold tracking-[-0.01em] whitespace-nowrap max-[420px]:gap-1.5 max-[420px]:text-[15px]"
-    >
-      <i
-        aria-hidden="true"
-        className="inline-block size-3 rotate-45 bg-volt max-[420px]:size-2.5"
-      />
-      <span>
-        {t("brand.first")} <b className="font-bold text-volt">{t("brand.second")}</b>
-      </span>
+    <Link href={localePath(locale)} aria-label={t("header.home")} className="flex items-center">
+      <BrandLogo className="h-8 max-[420px]:h-7" />
     </Link>
   );
 }
@@ -156,7 +148,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          aria-label={t("header.searchToggle")}
           aria-haspopup="dialog"
           aria-expanded={searchOpen}
           data-testid="search-trigger"
@@ -168,7 +159,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             className="shrink-0 text-fog transition-colors group-hover:text-volt"
             aria-hidden="true"
           />
-          <span className="min-w-0 flex-1 truncate text-ash">{placeholder}</span>
+          {/* Contoh kata kunci berganti terus, jadi pembaca layar memakai label tetap. */}
+          <span className="sr-only">{t("header.searchToggle")}</span>
+          <span aria-hidden="true" className="min-w-0 flex-1 truncate text-fog">
+            {placeholder}
+          </span>
           <kbd className="shrink-0 border border-steel px-1.5 font-mono text-[11px] leading-5 text-fog max-[900px]:hidden">
             Ctrl K
           </kbd>

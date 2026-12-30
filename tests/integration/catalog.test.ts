@@ -8,6 +8,8 @@ import { listCategories, saveCategory } from "@/server/catalog/categories";
 import { saveGame } from "@/server/catalog/games";
 import { saveSkuGroup } from "@/server/catalog/sku-groups";
 import { applyCostChange, LOSS_GUARD, saveSku, setSkusActive } from "@/server/catalog/skus";
+import { getProduct, getRelatedProducts } from "@/server/catalog/product";
+import { searchStoreGames } from "@/server/catalog/search";
 import { getHomeData } from "@/server/catalog/storefront";
 import { db } from "@/server/db";
 import { ForbiddenError } from "@/server/policy";
@@ -28,8 +30,13 @@ const uid = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
 let categoryId = "";
 let supplierId = "";
 
-const tiers = (p: [string, string, string], bp: [number, number, number] = [0, 0, 0]) =>
-  (["PUBLIC", "MEMBER", "RESELLER"] as const).map((tier, i) => ({
+const tiers = (p: [string, string], bp: [number, number] = [0, 0]) =>
+  (
+    [
+      ["COMMON", 0],
+      ["RESELLER", 1],
+    ] as const
+  ).map(([tier, i]) => ({
     tier,
     price: p[i],
     markupBp: bp[i],
@@ -61,7 +68,7 @@ function skuInput(gameId: string, over: Record<string, unknown> = {}) {
     supplierId,
     supplierCode: "x-86",
     costPrice: "21.900",
-    tiers: tiers(["0", "0", "0"], [800, 600, 300]),
+    tiers: tiers(["0", "0"], [800, 300]),
     ...over,
   };
 }
@@ -194,26 +201,53 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     const res = await saveSku(
       owner,
       null,
-      skuInput(game.id, { tiers: tiers(["1", "1", "1"], [800, 600, 300]) }),
+      skuInput(game.id, { tiers: tiers(["1", "1"], [800, 300]) }),
     );
     if (!res.ok) throw new Error(JSON.stringify(res.errors));
     const prices = await db.skuPrice.findMany({ where: { skuId: res.id } });
     const by = Object.fromEntries(prices.map((p) => [p.tier, p.price]));
-    // 21.900 × 8% = 1.752 → 23.652 → 23.700 ; ×6% = 1.314 → 23.214 → 23.300 ; ×3% = 657 → 22.557 → 22.600
-    expect(by).toEqual({ PUBLIC: 23_700n, MEMBER: 23_300n, RESELLER: 22_600n });
+    // 21.900 × 8% = 1.752 → 23.652 → 23.700 ; ×3% = 657 → 22.557 → 22.600
+    expect(by).toEqual({
+      COMMON: 23_700n,
+      RESELLER: 22_600n,
+    });
     const link = await db.skuSupplier.findFirstOrThrow({ where: { skuId: res.id } });
     expect(link.costPrice).toBe(21_900n);
     expect(link.priority).toBe(1);
+  });
+
+  it("promo yang diizinkan di bawah modal tersimpan dan lolos guard saat modal naik (D-056)", async () => {
+    const game = await makeGame();
+    const res = await saveSku(
+      owner,
+      null,
+      skuInput(game.id, {
+        pricingMode: "MANUAL",
+        allowBelowCost: "on",
+        weeklyLimit: "1",
+        tiers: tiers(["20000", "20000"]),
+      }),
+    );
+    if (!res.ok) throw new Error(JSON.stringify(res.errors));
+    const off = await db.$transaction((tx) =>
+      applyCostChange(tx, owner, res.id, supplierId, 30_000n),
+    );
+    expect(off).toBe(false);
+    expect(await db.sku.findUniqueOrThrow({ where: { id: res.id } })).toMatchObject({
+      active: true,
+      weeklyLimit: 1,
+      allowBelowCost: true,
+    });
   });
 
   it("MANUAL di bawah modal ditolak per tier dan tidak tersimpan", async () => {
     const game = await makeGame();
     const input = skuInput(game.id, {
       pricingMode: "MANUAL",
-      tiers: tiers(["25.000", "24.000", "21.000"]),
+      tiers: tiers(["25.000", "21.000"]),
     });
     const res = await saveSku(owner, null, input);
-    expect(res).toEqual({ ok: false, errors: { "tiers.2.price": "belowCost" } });
+    expect(res).toEqual({ ok: false, errors: { "tiers.1.price": "belowCost" } });
     expect(await db.sku.count({ where: { code: input.code } })).toBe(0);
   });
 
@@ -222,7 +256,7 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     const res = await saveSku(
       owner,
       null,
-      skuInput(game.id, { pricingMode: "MANUAL", tiers: tiers(["25.000", "26.000", "23.000"]) }),
+      skuInput(game.id, { pricingMode: "MANUAL", tiers: tiers(["25.000", "26.000"]) }),
     );
     expect(res).toEqual({ ok: false, errors: { "tiers.1.price": "tierOrder" } });
   });
@@ -285,6 +319,46 @@ describe("storefront membaca DB (AC Batch 02)", () => {
     expect(slugs).not.toContain(draft.slug);
     expect(slugs).not.toContain(empty.slug);
     expect(home.hot.map((h) => h.slug)).toContain(live.slug);
+  });
+
+  it("varian region tampil satu kartu, nominal urut termurah (D-062, D-063)", async () => {
+    const tag = `rg${uid()}`;
+    const mk = async (region: string, nameId: string) => {
+      const res = await saveGame(owner, null, {
+        slug: `${tag}-${region.toLowerCase()}`,
+        nameId,
+        categoryId,
+        deliveryType: "AUTO",
+        status: "ACTIVE",
+        region,
+        regionGroup: tag,
+      });
+      if (!res.ok) throw new Error(JSON.stringify(res.errors));
+      await saveSku(owner, null, skuInput(res.id, { costPrice: "50.000", nameId: "Mahal" }));
+      await saveSku(owner, null, skuInput(res.id, { costPrice: "10.000", nameId: "Murah" }));
+    };
+    await mk("MY", `${tag} Malaysia`);
+    await mk("ID", `${tag} Utama`);
+
+    const cards = (await getHomeData()).products.filter((p) => p.slug.startsWith(tag));
+    expect(cards.map((p) => [p.slug, p.regionCount])).toEqual([[`${tag}-id`, 2]]);
+
+    const found = await searchStoreGames({ q: tag });
+    expect(found.items.map((p) => p.slug)).toEqual([`${tag}-id`]);
+    const exact = await searchStoreGames({ q: `${tag} malaysia` });
+    expect(exact.items[0]!.slug).toBe(`${tag}-my`);
+
+    const product = (await getProduct(`${tag}-id`, "COMMON"))!;
+    expect(product.regions).toHaveLength(2);
+    expect(product.groups[0]!.items.map((i) => i.name.id)).toEqual(["Murah", "Mahal"]);
+    const related = await getRelatedProducts(
+      product.slug,
+      product.category,
+      product.regionGroup,
+      "id",
+      500,
+    );
+    expect(related.some((p) => p.slug.startsWith(tag))).toBe(false);
   });
 
   it("banner hanya tampil bila ACTIVE dan dalam periode tayang", async () => {

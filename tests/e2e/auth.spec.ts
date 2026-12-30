@@ -6,6 +6,7 @@ import {
   PASSWORD,
   readOtp,
   signInPassword,
+  skipSecurityPrompt,
   signUpVerified,
   uniqueEmail,
   uniquePhone,
@@ -19,8 +20,9 @@ import {
 
 const isMobile = () => test.info().project.name.startsWith("mobile");
 
-async function axe(page: Page): Promise<string[]> {
+async function axe(page: Page, scope = "html"): Promise<string[]> {
   const result = await new AxeBuilder({ page })
+    .include(scope)
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   return result.violations.map(
@@ -74,6 +76,7 @@ test("daftar: validasi, OTP salah ditolak, OTP benar → masuk + menu profil →
 
   // D-042: masuk lagi memakai username (verifikasi & notifikasi tetap lewat email).
   await signInPassword(page, `@${username}`);
+  await skipSecurityPrompt(page);
   await expect(page).toHaveURL(/\/id\/account$/);
 });
 
@@ -89,7 +92,37 @@ test("masuk: password salah → pesan umum; benar → kembali ke ?next", async (
   ).toBeVisible();
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await skipSecurityPrompt(page);
   await expect(page).toHaveURL(/\/id\/account\/game-ids$/);
+});
+
+test("saran keamanan: PIN bisa dipasang di tempat, lalu tidak muncul lagi", async ({
+  page,
+}, info) => {
+  const { email } = await signUpVerified(page);
+  await page.context().clearCookies();
+  await signInPassword(page, email, PASSWORD, "/id/price-list");
+  await expect(page).toHaveURL(/\/auth\/secure\?next=/);
+  await expect(page.getByRole("heading", { level: 1, name: "Amankan akunmu" })).toBeVisible();
+  expect(await axe(page, "main")).toEqual([]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `design/screenshots/13-auth-secure-${info.project.name}.png` });
+
+  await page.getByRole("button", { name: "Buat PIN" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("input[name=password]").fill(PASSWORD);
+  await dialog.locator("input[name=pin]").fill("482915");
+  await dialog.locator("input[name=confirm]").fill("482915");
+  await dialog.locator("button[type=submit]").click();
+  await expect(page.getByRole("button", { name: "Ganti PIN" })).toBeVisible();
+
+  await skipSecurityPrompt(page);
+  await expect(page).toHaveURL(/\/id\/price-list$/);
+  await page.context().clearCookies();
+  await signInPassword(page, email);
+  await expect(page).toHaveURL(/\/id\/account$/);
 });
 
 test("masuk dengan kode email", async ({ page }) => {
@@ -102,6 +135,7 @@ test("masuk dengan kode email", async ({ page }) => {
   await page.locator("form button[type=submit]").click();
   await page.locator("input[name=otp]").fill(await readOtp(email, started));
   await page.locator("form button[type=submit]").click();
+  await skipSecurityPrompt(page);
   await expect(page).toHaveURL(/\/id\/account$/);
 });
 
@@ -112,6 +146,7 @@ test("?next tidak bisa dipakai untuk redirect ke situs lain", async ({ page }) =
   await page.locator("input[name=login]").fill(email);
   await page.locator("input[name=password]").fill(PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await skipSecurityPrompt(page);
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/id\/account$/);
 });
 

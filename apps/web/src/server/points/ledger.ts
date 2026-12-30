@@ -3,6 +3,8 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { PointEntryType } from "@/generated/prisma/enums";
 
+import { pointsForNet } from "@/lib/checkout/totals";
+
 import { db, type Tx } from "../db";
 import { getStoreSettings } from "../settings";
 
@@ -204,8 +206,7 @@ export async function earnPointsForOrder(
     order.subtotal > order.promoDiscount + order.pointsDiscount
       ? order.subtotal - order.promoDiscount - order.pointsDiscount
       : 0n;
-  const ptsBig = (netBase * BigInt(rateBp)) / (10_000n * BigInt(settings.pointsValueIdr));
-  const pts = Number(ptsBig);
+  const pts = pointsForNet(netBase, rateBp, settings.pointsValueIdr);
   if (!Number.isFinite(pts) || pts <= 0) return 0;
 
   const res = await postPointEntry(tx, {

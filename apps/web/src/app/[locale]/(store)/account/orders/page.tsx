@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarRange, ReceiptText, SlidersHorizontal } from "lucide-react";
 import { notFound } from "next/navigation";
 
+import { StatStrip, StatusTabs } from "@/components/account/order-summary-panels";
 import {
   OrderRow,
   Panel,
@@ -11,8 +12,14 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
-import { listUserOrderGameOptions, listUserOrders } from "@/server/account/orders";
+import {
+  countUserOrders,
+  getAccountTotals,
+  listUserOrderGameOptions,
+  listUserOrders,
+} from "@/server/account/orders";
 import { requireUser } from "@/server/user-session";
 
 const field =
@@ -46,45 +53,83 @@ export default async function AccountOrdersPage({
   const gameParam = typeof sp.game === "string" && sp.game.trim() ? sp.game.trim() : undefined;
   const fromParam = typeof sp.from === "string" && sp.from.trim() ? sp.from.trim() : undefined;
   const toParam = typeof sp.to === "string" && sp.to.trim() ? sp.to.trim() : undefined;
-  const hasFilters = Boolean(statusParam || gameParam || fromParam || toParam);
+  const savedOnly = sp.saved === "1";
+  const hasFilters = Boolean(savedOnly || statusParam || gameParam || fromParam || toParam);
 
-  const [orders, gameOptions] = await Promise.all([
+  const [orders, gameOptions, counts, totals] = await Promise.all([
     listUserOrders(user.id, locale, {
       status: statusParam,
       gameSlug: gameParam,
       from: fromParam,
       to: toParam,
+      savedOnly,
     }),
     listUserOrderGameOptions(user.id, locale),
+    countUserOrders(user.id, { gameSlug: gameParam, from: fromParam, to: toParam, savedOnly }),
+    getAccountTotals(user.id),
   ]);
+
+  const ordersPath = `/${locale}/account/orders`;
+  const tabHref = (status?: AccountOrderStatus) => {
+    const q = new URLSearchParams();
+    if (status) q.set("status", status);
+    if (gameParam) q.set("game", gameParam);
+    if (fromParam) q.set("from", fromParam);
+    if (toParam) q.set("to", toParam);
+    if (savedOnly) q.set("saved", "1");
+    const qs = q.toString();
+    return `${ordersPath}${qs ? `?${qs}` : ""}`;
+  };
+  // Tab refund hanya muncul bila ada isinya (atau sedang dipilih).
+  const tabs = (["all", "pending", "processing", "success", "failed", "refunded"] as const)
+    .filter((k) => k !== "refunded" || counts.refunded > 0 || statusParam === "refunded")
+    .map((k) => ({
+      key: k,
+      label: t(`accountLive.stats.tabs.${k}`),
+      count: formatInteger(counts[k], locale),
+      href: tabHref(k === "all" ? undefined : k),
+      active: k === (statusParam ?? "all"),
+    }));
+  const matching = counts[statusParam ?? "all"];
 
   return (
     <div className="space-y-4">
       <SectionHeader as="h1" title={t("account.orders.title")} />
 
+      <StatStrip
+        items={[
+          {
+            key: "spent",
+            label: t("accountLive.stats.spent"),
+            value: formatMoney(totals.spent, locale),
+            href: `${ordersPath}?status=success#order-list`,
+          },
+          {
+            key: "toppedUp",
+            label: t("accountLive.stats.toppedUp"),
+            value: formatMoney(totals.toppedUp, locale),
+            href: `/${locale}/account/balance?type=TOPUP#wallet-history`,
+          },
+          {
+            key: "completed",
+            label: t("accountLive.stats.completed"),
+            value: formatInteger(totals.completed, locale),
+            href: `${ordersPath}?status=success#order-list`,
+          },
+        ]}
+      />
+      <StatusTabs label={t("accountLive.ordersFilter.statusLabel")} tabs={tabs} />
+
       {/* Feedback R11: filter satu bilah ringkas (label hanya untuk pembaca layar, ikon sebagai
-          penanda); HP = 2 baris: status + game, lalu rentang tanggal + tombol. */}
+          penanda); HP = 2 baris: game, lalu rentang tanggal + tombol. */}
       <form
         method="GET"
         action={`/${locale}/account/orders`}
         className="flex flex-wrap items-center gap-2 border border-steel bg-graphite p-2.5"
       >
-        <label htmlFor="flt-status" className="sr-only">
-          {t("accountLive.ordersFilter.statusLabel")}
-        </label>
-        <select
-          id="flt-status"
-          name="status"
-          defaultValue={statusParam ?? ""}
-          className={`${field} min-w-[130px] flex-1`}
-        >
-          <option value="">{t("accountLive.ordersFilter.allStatuses")}</option>
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {t(`account.orders.status.${s}`)}
-            </option>
-          ))}
-        </select>
+        {/* Status dipilih lewat tab di atas; dibawa agar tidak hilang saat filter diterapkan. */}
+        {statusParam ? <input type="hidden" name="status" value={statusParam} /> : null}
+        {savedOnly ? <input type="hidden" name="saved" value="1" /> : null}
         <label htmlFor="flt-game" className="sr-only">
           {t("accountLive.ordersFilter.gameLabel")}
         </label>
@@ -143,36 +188,51 @@ export default async function AccountOrdersPage({
         </div>
       </form>
 
-      <Panel>
-        {orders.length === 0 ? (
-          <EmptyState
-            icon={ReceiptText}
-            title={t("accountLive.ordersEmptyTitle")}
-            description={t("accountLive.ordersEmptyMessage")}
-            action={
-              hasFilters ? (
-                <ButtonLink
-                  href={localePath(locale, "/account/orders")}
-                  variant="secondary"
-                  size="sm"
-                >
-                  {t("accountLive.ordersFilter.reset")}
-                </ButtonLink>
-              ) : (
-                <ButtonLink href={localePath(locale)} variant="secondary" size="sm">
-                  {t("accountLive.browseGames")}
-                </ButtonLink>
-              )
-            }
-          />
-        ) : (
-          <ul>
-            {orders.map((order) => (
-              <OrderRow key={order.invoice} order={order} locale={locale} />
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <div id="order-list" className="scroll-mt-28">
+        <Panel>
+          {savedOnly ? (
+            <p className="border-b border-steel pb-3 text-[13px] text-fog">
+              {t("accountLive.stats.savedOnly")}
+            </p>
+          ) : null}
+          {orders.length === 0 ? (
+            <EmptyState
+              icon={ReceiptText}
+              title={t("accountLive.ordersEmptyTitle")}
+              description={t("accountLive.ordersEmptyMessage")}
+              action={
+                hasFilters ? (
+                  <ButtonLink
+                    href={localePath(locale, "/account/orders")}
+                    variant="secondary"
+                    size="sm"
+                  >
+                    {t("accountLive.ordersFilter.reset")}
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink href={localePath(locale)} variant="secondary" size="sm">
+                    {t("accountLive.browseGames")}
+                  </ButtonLink>
+                )
+              }
+            />
+          ) : (
+            <ul>
+              {orders.map((order) => (
+                <OrderRow key={order.invoice} order={order} locale={locale} />
+              ))}
+            </ul>
+          )}
+          {matching > orders.length ? (
+            <p className="border-t border-steel pt-3 text-[13px] text-fog">
+              {t("accountLive.stats.latestOnly", {
+                shown: formatInteger(orders.length, locale),
+                total: formatInteger(matching, locale),
+              })}
+            </p>
+          ) : null}
+        </Panel>
+      </div>
     </div>
   );
 }

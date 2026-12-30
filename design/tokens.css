@@ -26,7 +26,8 @@
   --peach-tint: color-mix(in srgb, #ff6b5c 10%, #121412);
 
   /* Tipografi */
-  --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
+  /* Bawaan Inter; Owner bisa mengganti di CMS (D-067). */
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Bentuk */

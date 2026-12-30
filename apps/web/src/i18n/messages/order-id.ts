@@ -43,6 +43,15 @@ const orderId = {
     title: "Pembayaran diterima",
     message: "Pesanan sudah dibayar dan masuk antrean pengiriman otomatis.",
   },
+  gameLogin: {
+    title: "Kirim data login ke admin",
+    message:
+      "Pesanan ini membutuhkan login ke akun game. Kirim data login lewat WhatsApp bersama nomor pesanan agar bisa diproses. Jangan bagikan ke nomor lain.",
+    button: "Kirim lewat WhatsApp",
+    noNumber:
+      "Nomor WhatsApp admin belum tersedia. Hubungi kami lewat kontak di bagian bawah halaman.",
+    waText: "Halo admin, saya mau kirim data login untuk pesanan {invoice} ({item}).",
+  },
   manualQueue: {
     title: "Sedang diproses tim kami",
     message:
@@ -69,7 +78,8 @@ const orderId = {
     badge: "Transaksi berhasil",
     title: "Berhasil! Item sudah masuk",
     message: "Item telah dikirim ke akun tujuan.",
-    pointsEarned: "+{points} poin",
+    itemLabel: "Item diterima",
+    pointsLabel: "Poin didapat",
     completedAt: "Selesai pada {time}",
     serialLabel: "Nomor seri / referensi",
     proofLabel: "Bukti pengiriman",

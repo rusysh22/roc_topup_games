@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { listUserOrderGameOptions, listUserOrders } from "@/server/account/orders";
+import {
+  countUserOrders,
+  getAccountTotals,
+  listUserOrderGameOptions,
+  listUserOrders,
+} from "@/server/account/orders";
 import type { Actor } from "@/server/audit";
 import { saveAccountSchema } from "@/server/catalog/account-schemas";
 import { saveCategory } from "@/server/catalog/categories";
@@ -89,7 +94,7 @@ beforeAll(async () => {
       email: `${userId}@example.test`,
       emailVerified: true,
       phone: "6281299997890",
-      tier: "MEMBER",
+      tier: "COMMON",
     },
   });
   await db.$transaction((tx) =>
@@ -191,8 +196,7 @@ beforeAll(async () => {
     supplierCode: `${skuCode}-SP`,
     costPrice: "18000",
     tiers: [
-      { tier: "PUBLIC", price: "22000", markupBp: 0, markupFlat: "0" },
-      { tier: "MEMBER", price: "21000", markupBp: 0, markupFlat: "0" },
+      { tier: "COMMON", price: "21000", markupBp: 0, markupFlat: "0" },
       { tier: "RESELLER", price: "20000", markupBp: 0, markupFlat: "0" },
     ],
   });
@@ -430,7 +434,7 @@ describe("Batch 09 — Notifications, payment reminders, reviews & account filte
       }),
     ).rejects.toMatchObject({ code: "ALREADY_REVIEWED" });
 
-    const prodWithRev = await getProduct(gameSlug, "PUBLIC");
+    const prodWithRev = await getProduct(gameSlug, "COMMON");
     expect(prodWithRev?.rating).toEqual({ count: 1, averageX10: 50 });
     expect(prodWithRev?.reviews[0]?.authorMask).toBe("Bi***a");
 
@@ -507,6 +511,38 @@ describe("Batch 09 — Notifications, payment reminders, reviews & account filte
     });
     expect(successList.every((o) => o.status === "success")).toBe(true);
     expect(successList.some((o) => o.invoice === soonOrder.invoice)).toBe(false);
+
+    // Angka tab = isi daftar; total hanya dari pesanan berhasil.
+    const counts = await countUserOrders(userId, { gameSlug });
+    expect(counts.pending).toBe(pendingList.length);
+    expect(counts.success).toBe(successList.length);
+    expect(counts.all).toBe((await listUserOrders(userId, "id", { gameSlug })).length);
+    const before = await getAccountTotals(userId);
+    const soon = await db.order.findUniqueOrThrow({ where: { invoice: soonOrder.invoice } });
+    await db.order.update({
+      where: { id: soon.id },
+      data: { status: "SUCCESS", promoDiscount: 1_500n, pointsDiscount: 500n },
+    });
+    const after = await getAccountTotals(userId);
+    expect(after.spent - before.spent).toBe(soon.total);
+    expect(after.saved - before.saved).toBe(2_000n);
+    expect(after.completed - before.completed).toBe(1);
+    // Kotak ringkasan membuka daftar yang isinya sama dengan angkanya.
+    const savedRows = await listUserOrders(userId, "id", { status: "success", savedOnly: true });
+    expect(savedRows.reduce((sum, o) => sum + (o.saved ?? 0n), 0n)).toBe(after.saved);
+    const doneRows = await listUserOrders(userId, "id", { status: "success" });
+    expect(doneRows.reduce((sum, o) => sum + o.amount, 0n)).toBe(after.spent);
+    expect(
+      (await listUserOrders(userId, "id", { status: "pending", savedOnly: true })).length,
+    ).toBe(0);
+    await db.order.update({
+      where: { id: soon.id },
+      data: {
+        status: soon.status,
+        promoDiscount: soon.promoDiscount,
+        pointsDiscount: soon.pointsDiscount,
+      },
+    });
 
     const gamesOpts = await listUserOrderGameOptions(userId, "id");
     expect(gamesOpts.some((g) => g.slug === gameSlug)).toBe(true);

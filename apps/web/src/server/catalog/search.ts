@@ -2,6 +2,9 @@ import "server-only";
 
 import type { Product } from "@/components/store/types";
 
+import type { Locale } from "@/i18n/config";
+import { byDisplayName, onePerRegionGroup } from "@/lib/catalog-order";
+
 import { db } from "../db";
 import { mediaUrl } from "../storage";
 
@@ -66,6 +69,8 @@ export type GameSort = "popular" | "az" | "newest";
 export async function searchStoreGames(opts: {
   q?: string;
   category?: string;
+  /** Bahasa untuk urutan abjad (`az`). */
+  locale?: Locale;
   sort?: GameSort;
   limit?: number;
   offset?: number;
@@ -104,7 +109,8 @@ export async function searchStoreGames(opts: {
     },
   });
 
-  const scored = games
+  // Urut abjad dulu: sort di bawah stabil, jadi nilai yang sama tetap menurut abjad.
+  const scored = byDisplayName(games, opts.locale ?? "id", (g) => ({ id: g.nameId, en: g.nameEn }))
     .map((g) => {
       const candidates = [
         g.nameId.toLowerCase(),
@@ -118,24 +124,36 @@ export async function searchStoreGames(opts: {
     })
     .filter((x) => !qLower || x.score > 0);
 
-  scored.sort((a, b) => {
+  // Satu entri per game (D-063). Saat mencari, varian yang paling cocok yang mewakili, jadi
+  // "malaysia" langsung membuka region Malaysia.
+  const entries = onePerRegionGroup(scored, (x) => x.g).map(({ item, variants }) => {
+    const top = Math.max(...variants.map((v) => v.score));
+    const pick = item.score === top ? item : variants.find((v) => v.score === top)!;
+    const exact = qLower && variants.length > 1 && pick !== item;
+    return {
+      ...pick,
+      orders: variants.reduce((sum, v) => sum + v.g._count.orderLines, 0),
+      regionCount: exact ? 1 : variants.length,
+    };
+  });
+
+  entries.sort((a, b) => {
     if (qLower && b.score !== a.score) return b.score - a.score;
     const sort = opts.sort ?? "popular";
-    if (sort === "az") return a.g.nameId.localeCompare(b.g.nameId, "id");
+    if (sort === "az") return 0;
     if (sort === "newest") return b.g.createdAt.getTime() - a.g.createdAt.getTime();
-    if (b.g._count.orderLines !== a.g._count.orderLines) {
-      return b.g._count.orderLines - a.g._count.orderLines;
-    }
+    if (b.orders !== a.orders) return b.orders - a.orders;
     return a.g.sortOrder - b.g.sortOrder;
   });
 
   const offset = Math.max(0, opts.offset ?? 0);
-  const limit = Math.max(1, opts.limit ?? scored.length);
-  const sliced = scored.slice(offset, offset + limit);
+  const limit = Math.max(1, opts.limit ?? entries.length);
+  const sliced = entries.slice(offset, offset + limit);
 
   return {
-    total: scored.length,
-    items: sliced.map(({ g }) => ({
+    total: entries.length,
+    items: sliced.map(({ g, orders, regionCount }) => ({
+      regionCount,
       slug: g.slug,
       name: g.nameId,
       nameEn: g.nameEn || undefined,
@@ -146,7 +164,7 @@ export async function searchStoreGames(opts: {
       region: g.region || undefined,
       category: g.category.slug,
       categoryName: l10n(g.category.nameId, g.category.nameEn),
-      orderCount: g._count.orderLines,
+      orderCount: orders,
     })),
   };
 }

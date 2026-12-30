@@ -107,3 +107,42 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 | **OI-14** | **P1** | Keputusan implementasi PIN transaksi saldo (opsional fase 2 / sebelum rilis dompet besar) | Validasi UI/UX sudah siap jika diaktifkan. |
 | **OI-09 / OI-12** | **P2** | Domain, hosting, Cloud Storage S3/R2/MinIO (`STORAGE_DIR`), & reverse proxy HTTPS | Sesuai arsitektur `05_ARCHITECTURE.md`. |
 | **OI-16** | **P2** | Penyimpanan replay TOTP 30 detik (opsional penguatan 2FA lanjutan) | Rate limit 10/menit pada endpoint 2FA sudah aktif. |
+
+## Memasang supplier JosJis Topup
+
+1. Di josjistopup.com: aktifkan 2FA, buka Akun > API, nyalakan akses API, isi saldo.
+2. Simpan API key sebagai `SUPPLIER_JOSJIS_API_KEY` di server, lalu nyalakan ulang aplikasi. Jangan simpan di repo atau chat.
+3. Di halaman yang sama isi URL webhook `{APP_URL}/api/webhooks/supplier/JOSJIS` dan IP server produksi di whitelist.
+4. CMS > Supplier: buat supplier dengan adapter JosJis Topup, lalu petakan SKU ke `product_id` JosJis.
+5. Klik Sinkron harga: saldo harus terisi dan tidak ada peringatan gagal. SKU mode manual yang modalnya di atas harga jual akan dinonaktifkan otomatis.
+6. Uji satu pesanan nominal kecil sampai sukses sebelum dibuka untuk pelanggan. Cocokkan nilai pilihan server (mis. Genshin Impact) dengan `options` di `/categories`.
+7. Bila API key diganti di JosJis, ganti juga di server saat itu juga: tanda tangan webhook memakai kunci yang sama.
+
+## Memasang supplier Lapakgaming
+
+1. Daftarkan IP server produksi (IPv4 dan IPv6 bila ada) di dashboard Lapakgaming > Config Management.
+2. Simpan kunci sebagai `SUPPLIER_LAPAKGAMING_SECRET_KEY` di server, lalu nyalakan ulang aplikasi.
+3. CMS > Supplier: buka supplier Lapakgaming hasil migrasi, ganti adapter menjadi Lapakgaming, aktifkan. Kode produk lama langsung terpakai.
+4. Klik Sinkron harga dan periksa saldo serta SKU yang dinonaktifkan karena modal di atas harga jual.
+5. Uji satu pesanan nominal kecil. Pastikan juga cek status dengan `partner_reference_id` mengenali pesanan itu.
+6. Ganti Order Callback di profil Lapakgaming menjadi `{APP_URL}/api/webhooks/supplier/LAPAKGAMING` hanya saat hari pindah, karena situs lama memakai akun yang sama.
+
+## Migrasi data MapleCGG
+
+Skrip: `npm run migrate:maplecgg -- --dump <file.sql> [--exclude <id,id>] [--apply]`. Tanpa `--apply` skrip hanya membaca dump. Dump berisi data pribadi: simpan di luar repo.
+
+1. Tutup pemesanan di situs lama, tunggu pesanan berjalan selesai, matikan cron lama (`order_combo.php`, `service_combo.php`), lalu ekspor dump baru. Saldo BOT COMBO di situs lama jangan dinolkan sebelum langkah ini.
+2. Jalankan tanpa `--apply`. Bandingkan jumlah akun, saldo, poin, dan pesanan dengan situs lama.
+3. Cadangkan DB baru (`npm run db:verify-backup`), lalu jalankan dengan `--apply`. Hasil akhir harus `COCOK` untuk pengguna dan pesanan.
+4. Tinjau game berstatus draf di CMS: harga, sampul, panduan, dan supplier. Terbitkan satu per satu.
+5. Isi nomor WhatsApp CS di Pengaturan toko. Tanpa nomor itu, pembeli game login tidak mendapat tombol WhatsApp.
+6. Klien meninjau harga Reseller sebelum situs dibuka.
+
+Aturan yang dipakai skrip:
+
+- Aman diulang. Data yang sudah ada tidak ditimpa, termasuk perubahan admin. Saldo pengguna juga hanya dikreditkan sekali, jadi impor pengguna untuk produksi harus memakai dump terakhir.
+- Bila impor terhenti di tengah, jalankan ulang perintah yang sama dengan dump yang sama. Impor melanjutkan sisanya tanpa menggandakan.
+- Akun internal (ID lama 5 dan 20) masuk dengan saldo dan poin 0; pesanannya ditandai internal (D-054). `--exclude` hanya untuk menahan akun lain bila perlu.
+- Pesanan belum selesai, isi saldo, tukar poin, dan upgrade tidak masuk sebagai pesanan.
+- Kategori "Login" yang aktif masuk sebagai draf dan dikerjakan manual (D-055). Data akun game hanya disimpan bila pasti bukan kata sandi.
+- Supplier lama dicatat nonaktif: hanya membawa harga modal.

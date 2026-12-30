@@ -3,7 +3,7 @@ import { db } from "@/server/db";
 import { apiJson, withApiCaller } from "@/server/reseller/api-http";
 
 /**
- * GET /api/v1/reseller/products[?game=slug] — katalog harga tier RESELLER + field akun wajib.
+ * GET /api/v1/reseller/products[?game=slug] — katalog harga tier PRO + field akun wajib.
  */
 export async function GET(req: Request) {
   const auth = await withApiCaller(req);

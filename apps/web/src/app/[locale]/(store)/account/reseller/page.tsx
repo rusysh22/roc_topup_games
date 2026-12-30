@@ -17,8 +17,7 @@ export default async function AccountResellerPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  // Fitur reseller belum diaktifkan klien (D-045) → halaman tidak ada.
-  if (!isLocale(locale) || !RESELLER_ENABLED) notFound();
+  if (!isLocale(locale)) notFound();
   const { user } = await requireUser(locale, `/${locale}/account/reseller`);
 
   const [dbUser, settings, balance, methodRows, latestApp, apiKey] = await Promise.all([
@@ -48,6 +47,9 @@ export default async function AccountResellerPage({
     }),
   ]);
   const tier = dbUser?.tier ?? user.tier;
+  // Pengajuan reseller belum dibuka (D-045): halaman ini hanya untuk akun yang sudah Reseller,
+  // supaya mereka tetap bisa mengurus kunci API (D-053).
+  if (!RESELLER_ENABLED && tier !== "RESELLER") notFound();
 
   const methods: SerializedPayMethod[] = methodRows.map((m) => ({
     code: m.code,
