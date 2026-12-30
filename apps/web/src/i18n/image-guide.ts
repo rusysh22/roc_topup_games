@@ -22,6 +22,27 @@ export type ImageGuide = {
   covered?: Zone;
 };
 
+/** Gambar kartu nominal: sama untuk kategori, grup, dan satu nominal. */
+const ITEM_IMAGE: ImageGuide = {
+  width: 512,
+  height: 512,
+  ratio: "1:1",
+  shown: {
+    id: "Kartu nominal di halaman top up, ringkasan pesanan, dan halaman pesanan selesai.",
+    en: "Item cards on the top-up page, the order summary, and the completed order page.",
+  },
+  position: {
+    id: "Taruh benda tepat di tengah dan hampir memenuhi kotak, agar tidak terlihat kecil. Gambar tidak dipotong.",
+    en: "Centre the object and let it almost fill the square so it does not look small. The image is not cropped.",
+  },
+  tips: {
+    id: "Paling bagus PNG berlatar transparan. Bila latarnya polos, nyalakan pilihan hapus latar. Minimal 128 × 128 px.",
+    en: "A PNG with a transparent background works best. If the background is plain, turn on background removal. At least 128 × 128 px.",
+  },
+  uncropped: true,
+  subject: [8, 8, 84, 84],
+};
+
 /**
  * Panduan gambar untuk tombol "i" di CMS. Angka mengikuti cara gambar benar-benar tampil di toko:
  * bila rasio/letak di komponen toko berubah, perbarui juga di sini.
@@ -105,25 +126,8 @@ export const IMAGE_GUIDES: Partial<Record<FieldKey, ImageGuide>> = {
     subject: [42, 15, 50, 70],
     covered: [0, 0, 38, 100],
   },
-  "icon.image": {
-    width: 512,
-    height: 512,
-    ratio: "1:1",
-    shown: {
-      id: "Kartu nominal di halaman top up, ringkasan pesanan, dan halaman pesanan selesai.",
-      en: "Item cards on the top-up page, the order summary, and the completed order page.",
-    },
-    position: {
-      id: "Taruh benda tepat di tengah dan hampir memenuhi kotak, agar tidak terlihat kecil. Gambar tidak dipotong.",
-      en: "Centre the object and let it almost fill the square so it does not look small. The image is not cropped.",
-    },
-    tips: {
-      id: "Paling bagus PNG berlatar transparan. Bila latarnya polos, nyalakan pilihan hapus latar. Minimal 128 × 128 px.",
-      en: "A PNG with a transparent background works best. If the background is plain, turn on background removal. At least 128 × 128 px.",
-    },
-    uncropped: true,
-    subject: [8, 8, 84, 84],
-  },
+  "icon.image": ITEM_IMAGE,
+  "sku.image": ITEM_IMAGE,
   "notice.image": {
     width: 1200,
     height: 675,

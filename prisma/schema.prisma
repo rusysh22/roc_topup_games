@@ -73,6 +73,29 @@ enum OrderStatus {
   CANCELLED
 }
 
+/// Pengajuan refund pembeli (D-068): Diajukan → Ditinjau → Disetujui → Dana dikembalikan / Ditolak.
+enum RefundStatus {
+  REQUESTED
+  REVIEWING
+  APPROVED
+  REFUNDED
+  REJECTED
+}
+
+enum RefundReason {
+  NOT_RECEIVED
+  PARTIAL
+  WRONG_ID
+  TOO_LONG
+  OTHER
+}
+
+/// BALANCE = Saldo Maple (pemilik akun); TRANSFER = bank/e-wallet (pembeli tanpa akun).
+enum RefundDestination {
+  BALANCE
+  TRANSFER
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -441,6 +464,8 @@ model CmsUser {
   reviewedAdjustments  WalletAdjustRequest[] @relation("AdjustReviewer")
   reviewedResellers    ResellerApplication[]
   reviewReplies        Review[]
+  refundsReviewed      RefundRequest[]       @relation("RefundReviewer")
+  refundsPaid          RefundRequest[]       @relation("RefundPayer")
   blacklistEntries     BlacklistEntry[]
   reconciliationRuns   ReconciliationRun[]
 }
@@ -491,6 +516,7 @@ model User {
   resellerApplications ResellerApplication[]
   notifications        NotificationLog[]
   reviews              Review[]
+  refundRequests       RefundRequest[]
   resellerApiKey       ResellerApiKey?
 
   @@index([phoneHash])
@@ -639,6 +665,7 @@ model Order {
   events            OrderEvent[]
   promoRedemption   PromoRedemption?
   review            Review?
+  refundRequest     RefundRequest?
   notifications     NotificationLog[]
 
   @@unique([userId, externalRef])
@@ -1195,6 +1222,41 @@ model Review {
   updatedAt   DateTime  @updatedAt
 
   @@index([gameId, hidden, createdAt])
+}
+
+/// Pengajuan refund dari halaman pesanan (D-068). Satu pengajuan per pesanan; yang ditolak bisa
+/// dibuka lagi oleh admin. Nominal = total pesanan, dikunci saat diajukan.
+model RefundRequest {
+  id            String            @id @default(cuid())
+  orderId       String            @unique
+  order         Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status        RefundStatus      @default(REQUESTED)
+  reason        RefundReason
+  note          String            @default("")
+  evidenceKey   String?
+  amount        BigInt
+  destination   RefundDestination
+  /// Nama bank / e-wallet tujuan (hanya TRANSFER).
+  payoutChannel String            @default("")
+  payoutName    String            @default("")
+  /// Nomor rekening / e-wallet terenkripsi AES-256-GCM (`enc:v1:…`).
+  payoutNumber  String            @default("")
+  /// Alasan keputusan; tampil ke pembeli.
+  reviewNote    String            @default("")
+  reviewedById  String?
+  reviewedBy    CmsUser?          @relation("RefundReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt    DateTime?
+  paidById      String?
+  paidBy        CmsUser?          @relation("RefundPayer", fields: [paidById], references: [id], onDelete: SetNull)
+  proofKey      String?
+  refundedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 // ---------------------------------------------------------------- anti-fraud, blacklist & rekonsiliasi (Batch 10)

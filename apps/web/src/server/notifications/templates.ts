@@ -10,6 +10,7 @@ export const PRD_NOTIFICATION_EVENTS = [
   "MANUAL_UPDATE",
   "PAYMENT_REMINDER",
   "WALLET_MOVEMENT",
+  "REFUND_UPDATE",
 ] as const;
 
 export type NotificationEventName = (typeof PRD_NOTIFICATION_EVENTS)[number];

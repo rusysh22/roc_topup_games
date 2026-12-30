@@ -50,7 +50,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
       className="mt-8 border border-steel bg-carbon py-3.5 max-[600px]:py-3"
     >
       {/* Feedback R11: satu baris judul ringkas; petunjuk pindah ke ikon (i). */}
-      <div className="mb-3 flex items-center justify-between gap-3 px-4 max-[600px]:px-3">
+      <div className="mb-3 flex items-center justify-between gap-3 px-4 max-[600px]:mb-2.5 max-[600px]:px-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h2
             id="promo-codes-title"
@@ -71,7 +71,9 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
               />
             </span>
           ) : (
-            <Tag tone="peach">{t("home.promo.tag")}</Tag>
+            <span className="max-[600px]:hidden">
+              <Tag tone="peach">{t("home.promo.tag")}</Tag>
+            </span>
           )}
         </div>
         <Link
@@ -87,7 +89,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
         minItems={8}
         secondsPerItem={4.5}
         label={t("home.promo.title")}
-        itemClassName="mr-2.5 w-[340px] max-[600px]:w-[300px]"
+        itemClassName="mr-2.5 w-[340px] max-[600px]:w-[272px]"
         testId="promo-marquee"
         items={promos.map((p) => ({
           key: p.code,
@@ -97,17 +99,21 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
               onClick={() => setOpen(p.code)}
               data-testid={`home-promo-${p.code}`}
               aria-haspopup="dialog"
-              className="ticket group flex h-full w-full text-left"
+              className="ticket group flex h-full w-full text-left max-[600px]:[--art:100px]"
             >
               <span className="ticket-in flex min-w-0 flex-1 flex-col bg-carbon">
-                <PromoArt promo={p} covers={1} className="h-[132px] w-full shrink-0">
-                  <span className="promo-legible flex h-full w-[62%] flex-col items-start justify-between p-3">
+                <PromoArt
+                  promo={p}
+                  covers={1}
+                  className="h-[132px] w-full shrink-0 max-[600px]:h-[100px]"
+                >
+                  <span className="promo-legible flex h-full w-[62%] flex-col items-start justify-between p-3 max-[600px]:w-[70%] max-[600px]:p-2.5">
                     <span className="block">
-                      <span className="block text-[11px] leading-4 font-semibold uppercase">
+                      <span className="block text-[11px] leading-4 font-semibold uppercase max-[600px]:sr-only">
                         {t("home.promo.off")}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap">
-                        <span className="promo-hook num px-2 text-[22px] leading-8 font-bold tracking-[-0.02em]">
+                      <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap max-[600px]:mt-0">
+                        <span className="promo-hook num px-2 text-[22px] leading-8 font-bold tracking-[-0.02em] max-[600px]:px-1.5 max-[600px]:text-[18px] max-[600px]:leading-[26px]">
                           {promoValue(p, locale)}
                         </span>
                         {p.type === "PERCENT" && p.maxDiscount > 0n ? (
@@ -133,7 +139,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
                   </span>
                 </PromoArt>
                 <span aria-hidden="true" className="ticket-tear block" />
-                <span className="flex w-full flex-1 items-center justify-between gap-3 px-3 py-2.5">
+                <span className="flex w-full flex-1 items-center justify-between gap-3 px-3 py-2.5 max-[600px]:px-2.5 max-[600px]:py-1.5">
                   <PromoStock promo={p} locale={locale} inline />
                   <span className="ml-auto flex shrink-0 items-center gap-1 text-[12.5px] leading-[18px] font-semibold text-volt">
                     {t("home.promo.use")}

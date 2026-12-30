@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/format";
 import { markupPrice, TIERS } from "@/server/catalog/pricing";
 
 import {
+  SkuIconSection,
   SkuItemSection,
   SkuPricingSection,
   SkuStatusSection,
@@ -102,6 +103,7 @@ export function SkuWizard({
     >
       <FormTab id="item">
         <SkuItemSection values={values} options={options} state={state} />
+        <SkuIconSection values={values} options={options} state={state} />
         <SkuStatusSection values={values} />
       </FormTab>
       <FormTab id="supplier">

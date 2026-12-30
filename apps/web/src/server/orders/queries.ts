@@ -7,12 +7,17 @@ import type {
   OrderStatus,
   PaymentGroup,
   PaymentStatus,
+  RefundDestination,
+  RefundReason,
+  RefundStatus,
 } from "@/generated/prisma/enums";
 import type { L10n } from "@/components/store/types";
 
 import { getStoreContentConfig } from "../content/service";
 import { db } from "../db";
 import { itemThemeFor } from "@/lib/item-theme";
+import { canRequestRefund, maskPayoutNumber, refundDeadline } from "@/lib/orders/refund";
+import { decryptPii } from "@/lib/pii/crypto";
 import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
 
 import { mediaUrl } from "../storage";
@@ -86,6 +91,23 @@ export type PublicOrderView = {
     authorMask: string;
     createdAt: string;
   } | null;
+  /** Pengajuan refund pembeli (D-068); `null` = belum pernah diajukan. */
+  refund: {
+    status: RefundStatus;
+    reason: RefundReason;
+    destination: RefundDestination;
+    /** Tujuan transfer tersamar, mis. "BCA ••••1234". */
+    payout: string;
+    reviewNote: string;
+    proofUrl: string | null;
+    createdAt: string;
+    updatedAt: string;
+  } | null;
+  canRequestRefund: boolean;
+  /** Batas pengajuan untuk pesanan selesai. */
+  refundUntil: string | null;
+  /** Ke mana dana kembali bila mengajukan: akun → saldo, tanpa akun → bank/e-wallet. */
+  refundDestination: RefundDestination;
 };
 
 function formatAccountSummary(accountData: unknown): string {
@@ -158,6 +180,7 @@ export async function getPublicOrderByInvoiceAndToken(
           createdAt: true,
         },
       },
+      refundRequest: true,
     },
   });
   if (!order) return null;
@@ -165,6 +188,7 @@ export async function getPublicOrderByInvoiceAndToken(
 
   const line = order.lines[0];
   const pay = order.payments[0];
+  const refund = order.refundRequest;
   const latestFulfillment = line?.fulfillments[0] ?? null;
   const task = line?.manualTask ?? null;
 
@@ -277,5 +301,22 @@ export async function getPublicOrderByInvoiceAndToken(
           createdAt: order.review.createdAt.toISOString(),
         }
       : null,
+    refund: refund
+      ? {
+          status: refund.status,
+          reason: refund.reason,
+          destination: refund.destination,
+          payout: refund.payoutNumber
+            ? `${refund.payoutChannel} ${maskPayoutNumber(decryptPii(refund.payoutNumber))}`
+            : "",
+          reviewNote: refund.reviewNote,
+          proofUrl: mediaUrl(refund.proofKey) ?? null,
+          createdAt: refund.createdAt.toISOString(),
+          updatedAt: (refund.refundedAt ?? refund.reviewedAt ?? refund.updatedAt).toISOString(),
+        }
+      : null,
+    canRequestRefund: !refund && canRequestRefund(order),
+    refundUntil: refundDeadline(order)?.toISOString() ?? null,
+    refundDestination: order.userId ? "BALANCE" : "TRANSFER",
   };
 }

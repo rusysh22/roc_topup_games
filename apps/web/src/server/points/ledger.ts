@@ -250,6 +250,36 @@ export async function releaseOrderPoints(
   return res.duplicate ? 0 : order.pointsUsed;
 }
 
+/**
+ * Tarik poin hadiah pesanan yang dananya dikembalikan (D-068). Saldo poin tidak boleh minus,
+ * jadi poin yang sudah terpakai tidak ditagih.
+ */
+export async function revokeEarnedPoints(
+  tx: Tx,
+  orderId: string,
+  now = new Date(),
+): Promise<number> {
+  const order = await tx.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, invoice: true, userId: true, pointsEarned: true },
+  });
+  if (!order || !order.userId || order.pointsEarned <= 0) return 0;
+
+  const { balanceAfter } = await expireDuePointsForUserTx(tx, order.userId, now);
+  const take = Math.min(balanceAfter, order.pointsEarned);
+  if (take <= 0) return 0;
+  const res = await postPointEntry(tx, {
+    userId: order.userId,
+    type: "ADJUST",
+    points: -take,
+    refType: "ORDER_REFUND",
+    refId: order.id,
+    note: order.invoice,
+    now,
+  });
+  return res.duplicate ? 0 : take;
+}
+
 /** Cron job kedaluwarsa poin FIFO untuk semua pengguna dengan batch lewat tenggat. */
 export async function expireDuePoints(
   now = new Date(),

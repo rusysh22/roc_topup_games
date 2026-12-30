@@ -2,6 +2,22 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Gambar per nominal, rapikan checkout HP
+
+- CMS › SKU: unggah gambar khusus per nominal lengkap dengan hapus latar dan pratinjau; kosong = gambar grup (D-069).
+- Halaman game: region satu baris yang bisa digeser; sampul, nama, dan rating sejajar tanpa ruang kosong di atasnya.
+- Kode promo publik satu baris dengan tombol "+N lainnya".
+- Cahaya putih logo QRIS lebih tipis dan lembut.
+- Nominal dan metode bayar terpilih jauh lebih menonjol; kartu promo beranda di HP lebih pendek; halaman Pesanan di HP lebih ringkas, semua status terlihat (D-070).
+- HP: isian yang sedang diketik otomatis digeser ke atas keyboard; bilah total disembunyikan selama mengetik.
+
+## 2026-12-30 — Pengajuan refund & daftar harga
+
+- Pembeli mengajukan refund di halaman pesanan dan memantau statusnya; member ke saldo, tamu ke rekening/e-wallet (D-068). Perlu migrasi `20261230110000_refund_request`.
+- CMS › Pesanan › Refund: antrean, setujui, tolak dengan alasan, catat transfer dengan bukti; jumlah yang menunggu tampil di menu.
+- Akun: tab Refund dan total refund; pesanan yang tidak dibayar kini berlabel kedaluwarsa, bukan gagal.
+- Daftar harga: harga Common dan Reseller tampil untuk semua pengunjung dengan warna yang sama.
+
 ## 2026-12-30 — Pilihan font
 
 - Perbaikan CMS: setelah Simpan, pilihan (mis. efek musiman) tampak kembali ke nilai lama padahal nilai baru tersimpan; kini langsung menampilkan nilai baru di semua form.

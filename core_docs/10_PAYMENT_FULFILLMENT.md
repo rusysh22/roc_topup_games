@@ -104,6 +104,8 @@ Cron tiap 30 menit `listProducts()` → update `costPrice`. SKU mode markup dihi
 | Ke rekening / e-wallet | Finance | Dicatat (bukti transfer diunggah), tidak menyentuh saldo |
 | Via gateway | Finance (bila adapter mendukung) | `refund()` + catat |
 
+**Pengajuan pembeli (D-068).** `RefundRequest` (satu per order): `REQUESTED → REVIEWING → REFUNDED` (saldo) atau `REQUESTED → REVIEWING → APPROVED → REFUNDED` (transfer, bukti wajib); `REJECTED` beralasan dan bisa dibuka lagi. Uang dan status order hanya berubah lewat `settleRefundTx`; `SUCCESS → REFUNDED` hanya dari jalur ini. Selama `APPROVED`, kirim ulang dan tandai sukses ditolak.
+
 ## 4. Rekonsiliasi harian (CMS wizard)
 
 1. Pilih tanggal.

@@ -350,3 +350,23 @@ test.describe("aksesibilitas (axe, WCAG 2.1 AA)", () => {
     });
   }
 });
+
+test("HP: isian yang diketik tidak tertutup keyboard, bilah bawah disembunyikan (D-069)", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("mobile"), "hanya layar sentuh");
+  await page.goto("/id/topup/arena-legends", { waitUntil: "networkidle" });
+  const input = page.locator("#promo");
+  await input.scrollIntoViewIfNeeded();
+  await input.focus();
+  await page.setViewportSize({ width: 390, height: 420 }); // keyboard naik
+  await expect(page.locator("html")).toHaveAttribute("data-keyboard", "open");
+  await expect
+    .poll(async () => {
+      const box = (await input.boundingBox())!;
+      return box.y >= 64 && box.y + box.height <= 420;
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("html")).not.toHaveAttribute("data-keyboard", "open");
+});

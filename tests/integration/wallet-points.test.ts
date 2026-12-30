@@ -12,6 +12,7 @@ import { saveCmsSupplier } from "@/server/cms/suppliers";
 import type { Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { fulfillOrder } from "@/server/fulfillment/engine";
+import { retryCmsOrderFulfillment } from "@/server/cms/fulfillment-actions";
 import { setSandboxSupplierProducts } from "@/server/fulfillment/sandbox-fake";
 import { createOrder } from "@/server/orders/create";
 import { expireDueOrders } from "@/server/orders/jobs";
@@ -19,6 +20,19 @@ import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 import { expireDuePoints, getAvailablePoints, postPointEntry } from "@/server/points/ledger";
 import { ForbiddenError } from "@/server/policy";
+import { getPublicOrderByInvoiceAndToken } from "@/server/orders/queries";
+import { deriveOrderToken, hashOrderToken } from "@/server/orders/tokens";
+import { RefundApprovedError } from "@/server/refunds/settle";
+import {
+  approveRefundRequest,
+  getCmsRefund,
+  getRefundSummary,
+  payRefundRequest,
+  rejectRefundRequest,
+  startRefundReview,
+  submitRefundRequest,
+} from "@/server/refunds/service";
+import { countUserOrders, getAccountTotals, listUserOrders } from "@/server/account/orders";
 import { applyForReseller, reviewResellerApplication } from "@/server/reseller/service";
 import { updateBatch07Settings } from "@/server/settings";
 import {
@@ -396,12 +410,12 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     const user = await makeUser({ balance: 15_000n, points: 100 });
     await expect(
       db.$executeRawUnsafe(
-        `UPDATE "WalletEntry" SET "amount" = 999999 WHERE "userId" = '${user.id}'`,
+        `UPDATE rd_test."WalletEntry" SET "amount" = 999999 WHERE "userId" = '${user.id}'`,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/append-only/);
     await expect(
-      db.$executeRawUnsafe(`DELETE FROM "PointEntry" WHERE "userId" = '${user.id}'`),
-    ).rejects.toThrow();
+      db.$executeRawUnsafe(`DELETE FROM rd_test."PointEntry" WHERE "userId" = '${user.id}'`),
+    ).rejects.toThrow(/append-only/);
   });
 
   it("topup saldo via gateway SANDBOX_FAKE & webhook bertanda tangan idempoten", async () => {
@@ -765,5 +779,219 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     });
     const dbManUser = await db.user.findUniqueOrThrow({ where: { id: uMan.id } });
     expect(dbManUser.tier).toBe("RESELLER");
+  });
+});
+
+describe("Pengajuan refund (D-068)", () => {
+  async function paidOrder(opts: {
+    status: "SUCCESS" | "FAILED" | "MANUAL_QUEUE" | "PROCESSING" | "EXPIRED";
+    userId?: string;
+    total?: bigint;
+    pointsEarned?: number;
+    completedAt?: Date;
+  }) {
+    const key = randomUUID();
+    const token = deriveOrderToken(key);
+    const total = opts.total ?? 28_000n;
+    const sku = await db.sku.findUniqueOrThrow({ where: { code: sku30kCode } });
+    const paid = opts.status !== "EXPIRED";
+    const row = await db.order.create({
+      data: {
+        invoice: `INV-${uid().toUpperCase()}`,
+        publicTokenHash: hashOrderToken(token),
+        idempotencyKey: key,
+        userId: opts.userId ?? null,
+        phone: "6281234567890",
+        status: opts.status,
+        subtotal: total,
+        fee: 0n,
+        total,
+        pointsEarned: opts.pointsEarned ?? 0,
+        expiresAt: new Date(Date.now() + 3600_000),
+        paidAt: paid ? new Date(Date.now() - 60_000) : null,
+        completedAt: opts.status === "SUCCESS" ? (opts.completedAt ?? new Date()) : null,
+        lines: {
+          create: {
+            skuId: sku.id,
+            gameId,
+            unitPrice: total,
+            accountData: { userId: "123456" },
+            skuNameId: "Paket 30K",
+            gameNameId: "Game Uji B7",
+            ...(opts.status === "MANUAL_QUEUE" && {
+              manualTask: { create: { slaDueAt: new Date(Date.now() + 86_400_000) } },
+            }),
+          },
+        },
+      },
+    });
+    createdOrderIds.push(row.id);
+    return { ...row, token };
+  }
+  const payout = {
+    payoutChannel: "BCA",
+    payoutName: "Pembeli Uji",
+    payoutNumber: "123 456 7890",
+    phone: "081234567890",
+  };
+  const statusOf = async (id: string) =>
+    (await db.order.findUniqueOrThrow({ where: { id }, select: { status: true } })).status;
+
+  it("akun: ajukan → tinjau → setujui (dua admin serentak) = saldo kembali tepat sekali, poin ditarik", async () => {
+    const user = await makeUser({ points: 30 });
+    const order = await paidOrder({ status: "SUCCESS", userId: user.id, pointsEarned: 50 });
+    const req = await submitRefundRequest({
+      invoice: order.invoice,
+      token: order.token,
+      reason: "NOT_RECEIVED",
+      note: "Belum masuk",
+    });
+    await expect(
+      submitRefundRequest({
+        invoice: order.invoice,
+        token: order.token,
+        reason: "PARTIAL",
+        note: "",
+      }),
+    ).rejects.toMatchObject({ code: "ALREADY_REQUESTED" });
+
+    // Akun: terhitung di Selesai dan di Refund; total refund masih nol, 1 menunggu.
+    const counts = await countUserOrders(user.id);
+    expect(counts).toMatchObject({ all: 1, success: 1, refunded: 1 });
+    expect(await getAccountTotals(user.id)).toMatchObject({ refunded: 0n, refundsOpen: 1 });
+
+    await startRefundReview(cs, req.id);
+    const results = await Promise.allSettled([
+      approveRefundRequest(owner, req.id),
+      approveRefundRequest(owner2, req.id),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+
+    expect(await getWalletBalance(user.id)).toBe(28_000n);
+    expect(await statusOf(order.id)).toBe("REFUNDED");
+    // Poin hadiah 50 ditarik, tapi saldo poin (30) tidak boleh minus.
+    expect(await getAvailablePoints(user.id)).toBe(0);
+    expect(await getAccountTotals(user.id)).toMatchObject({ refunded: 28_000n, refundsOpen: 0 });
+    const view = await getPublicOrderByInvoiceAndToken(order.invoice, order.token);
+    expect(view?.refund).toMatchObject({ status: "REFUNDED", destination: "BALANCE" });
+    expect(view?.canRequestRefund).toBe(false);
+    expect(await db.adminAlert.count({ where: { entityId: req.id, resolvedAt: null } })).toBe(0);
+    const jobs = await db.outboxJob.findMany({
+      where: { idempotencyKey: { contains: `refund:${req.id}:` } },
+    });
+    expect(jobs.length).toBeGreaterThanOrEqual(3); // diajukan, ditinjau, dana kembali
+  });
+
+  it("tamu: wajib nomor WA pesanan; disetujui → tidak bisa dikirim ulang → Finance unggah bukti", async () => {
+    const order = await paidOrder({ status: "MANUAL_QUEUE" });
+    const base = { invoice: order.invoice, token: order.token, reason: "TOO_LONG", note: "" };
+    await expect(submitRefundRequest(base)).rejects.toMatchObject({ code: "PHONE_MISMATCH" });
+    await expect(
+      submitRefundRequest({ ...base, ...payout, phone: "081299999999" }),
+    ).rejects.toMatchObject({ code: "PHONE_MISMATCH" });
+    await expect(
+      submitRefundRequest({ ...base, ...payout, payoutNumber: "BCA-12" }),
+    ).rejects.toMatchObject({ code: "PAYOUT_NUMBER" });
+    const req = await submitRefundRequest({ ...base, ...payout });
+
+    // Nomor rekening terenkripsi di DB; CS melihat tersamar, Finance lengkap.
+    const raw = await db.refundRequest.findUniqueOrThrow({ where: { id: req.id } });
+    expect(raw.payoutNumber).toMatch(/^enc:v1:/);
+    expect((await getCmsRefund(cs, req.id))?.payoutNumber).toBe("••••7890");
+    expect((await getCmsRefund(finance, req.id))?.payoutNumber).toBe("1234567890");
+
+    await expect(payRefundRequest(finance, req.id, "proofs/a.png")).rejects.toMatchObject({
+      code: "STALE",
+    });
+    expect(await approveRefundRequest(ops, req.id)).toEqual({ status: "APPROVED" });
+    expect(await statusOf(order.id)).toBe("MANUAL_QUEUE");
+    const task = await db.manualTask.findFirstOrThrow({
+      where: { orderLine: { orderId: order.id } },
+    });
+    expect(task.status).toBe("FAILED");
+    await expect(retryCmsOrderFulfillment(ops, order.id)).rejects.toBeInstanceOf(
+      RefundApprovedError,
+    );
+
+    await expect(payRefundRequest(ops, req.id, "proofs/a.png")).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    await expect(payRefundRequest(finance, req.id, " ")).rejects.toMatchObject({
+      code: "PROOF_REQUIRED",
+    });
+    await payRefundRequest(finance, req.id, "proofs/a.png");
+    expect(await statusOf(order.id)).toBe("REFUNDED");
+    const view = await getPublicOrderByInvoiceAndToken(order.invoice, order.token);
+    expect(view?.refund).toMatchObject({ status: "REFUNDED", payout: "BCA ••••7890" });
+    expect(view?.refund?.proofUrl).toContain("proofs/a.png");
+  });
+
+  it("tolak wajib alasan & bisa dibuka lagi; batas CS dan pesanan yang sedang dikirim dijaga", async () => {
+    const user = await makeUser({});
+    const order = await paidOrder({ status: "FAILED", userId: user.id, total: 150_000n });
+    const send = { invoice: order.invoice, token: order.token };
+    await expect(
+      submitRefundRequest({ ...send, reason: "OTHER", note: " " }),
+    ).rejects.toMatchObject({ code: "NOTE_REQUIRED" });
+    await expect(
+      submitRefundRequest({ ...send, reason: "TOO_LONG", note: "" }),
+    ).rejects.toMatchObject({ code: "INVALID_REASON" });
+    await expect(
+      submitRefundRequest({ ...send, token: "salah", reason: "NOT_RECEIVED", note: "" }),
+    ).rejects.toMatchObject({ code: "ORDER_NOT_FOUND" });
+    const req = await submitRefundRequest({ ...send, reason: "NOT_RECEIVED", note: "" });
+
+    await expect(approveRefundRequest(cs, req.id)).rejects.toBeInstanceOf(RefundThresholdError);
+    await expect(rejectRefundRequest(cs, req.id, "")).rejects.toMatchObject({
+      code: "NOTE_REQUIRED",
+    });
+    await rejectRefundRequest(cs, req.id, "Bukti kurang jelas");
+    await expect(approveRefundRequest(owner, req.id)).rejects.toMatchObject({ code: "STALE" });
+    await startRefundReview(cs, req.id);
+
+    await db.order.update({ where: { id: order.id }, data: { status: "PROCESSING" } });
+    await expect(approveRefundRequest(owner, req.id)).rejects.toMatchObject({
+      code: "ORDER_BUSY",
+    });
+    expect((await db.refundRequest.findUniqueOrThrow({ where: { id: req.id } })).status).toBe(
+      "REVIEWING",
+    ); // seluruh transaksi batal
+    expect(await getWalletBalance(user.id)).toBe(0n);
+    await db.order.update({ where: { id: order.id }, data: { status: "FAILED" } });
+
+    // Refund langsung dari halaman pesanan ikut menutup pengajuan yang terbuka.
+    await refundOrderToBalance(owner, order.id, "Langsung");
+    const closed = await db.refundRequest.findUniqueOrThrow({ where: { id: req.id } });
+    expect(closed).toMatchObject({ status: "REFUNDED", paidById: owner.id });
+    await expect(approveRefundRequest(owner2, req.id)).rejects.toMatchObject({ code: "STALE" });
+    expect(await getWalletBalance(user.id)).toBe(150_000n);
+  });
+
+  it("lewat 3 hari ditolak; pesanan kedaluwarsa berlabel sendiri & belum dibayar; ringkasan Owner", async () => {
+    const user = await makeUser({});
+    const old = await paidOrder({
+      status: "SUCCESS",
+      userId: user.id,
+      completedAt: new Date(Date.now() - 4 * 86_400_000),
+    });
+    await expect(
+      submitRefundRequest({
+        invoice: old.invoice,
+        token: old.token,
+        reason: "NOT_RECEIVED",
+        note: "",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_ELIGIBLE" });
+
+    const expired = await paidOrder({ status: "EXPIRED", userId: user.id });
+    const rows = await listUserOrders(user.id, "id", { status: "failed" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ invoice: expired.invoice, status: "expired", unpaid: true });
+
+    const summary = await getRefundSummary(owner);
+    expect(summary.balance).toBeGreaterThanOrEqual(178_000n);
+    expect(summary.transfer).toBeGreaterThanOrEqual(28_000n);
+    expect(summary.monthAmount).toBe(summary.balance + summary.transfer);
+    expect(summary.reasons.length).toBeGreaterThan(0);
   });
 });

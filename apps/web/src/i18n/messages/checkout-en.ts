@@ -8,6 +8,8 @@ const checkoutEn = {
   },
   region: {
     label: "Choose region",
+    prev: "Scroll left",
+    next: "Scroll right",
   },
   guarantee: {
     label: "Guarantees",
@@ -109,7 +111,9 @@ const checkoutEn = {
     apply: "Apply",
     checking: "Checking…",
     remove: "Remove",
-    publicTitle: "Available promos:",
+    publicTitle: "Available promos",
+    more: "+{count} more",
+    less: "Show less",
     applied: "Promo {code} applied (−{amount}).",
     pendingItem: "Code {code} is ready — it applies automatically once you pick an amount.",
     selectItemFirst: "Select an item before applying a promo code.",

@@ -42,6 +42,7 @@ import { ItemGrid } from "./item-grid";
 import { MobileBar } from "./mobile-bar";
 import { OrderSummary, type MissingStep } from "./order-summary";
 import { PaymentGroups } from "./payment-groups";
+import { PromoChips } from "./promo-chips";
 import { SavedIdPicker, SaveIdOption, type SavedOption } from "./saved-ids";
 import { NoticeQueue } from "./category-notice";
 import { Step } from "./step";
@@ -1008,7 +1009,7 @@ export function Checkout({
                   <label htmlFor="promo" className="sr-only">
                     {t("checkout.promo.label")}
                   </label>
-                  <div className="flex h-12 flex-1 items-center border border-steel bg-graphite transition-colors duration-[140ms] focus-within:border-bone">
+                  <div className="flex h-12 min-w-0 flex-1 items-center border border-steel bg-graphite transition-colors duration-[140ms] focus-within:border-bone">
                     <input
                       id="promo"
                       value={promo}
@@ -1025,30 +1026,20 @@ export function Checkout({
                   <button
                     type="submit"
                     disabled={promoChecking}
-                    className="h-12 border border-steel px-5 font-semibold transition-colors duration-[140ms] hover:border-bone disabled:opacity-50"
+                    className="h-12 flex-none border border-steel px-5 font-semibold max-[600px]:px-4 transition-colors duration-[140ms] hover:border-bone disabled:opacity-50"
                   >
                     {promoChecking ? t("checkout.promo.checking") : t("checkout.promo.apply")}
                   </button>
                 </form>
                 {publicPromos.length > 0 ? (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    <span className="text-[12px] text-fog">{t("checkout.promo.publicTitle")}</span>
-                    {publicPromos.map((p) => (
-                      <button
-                        key={p.code}
-                        type="button"
-                        data-testid={`promo-chip-${p.code}`}
-                        onClick={() => {
-                          setPromo(p.code);
-                          void applyPromoCode(p.code);
-                        }}
-                        className="border border-steel bg-carbon px-2.5 py-1 font-mono text-[12px] font-semibold text-bone transition-colors duration-[140ms] hover:border-volt hover:text-volt"
-                        title={p.description[contentLocale(locale)]}
-                      >
-                        {p.code}
-                      </button>
-                    ))}
-                  </div>
+                  <PromoChips
+                    promos={publicPromos}
+                    locale={locale}
+                    onPick={(code) => {
+                      setPromo(code);
+                      void applyPromoCode(code);
+                    }}
+                  />
                 ) : null}
               </>
             )}

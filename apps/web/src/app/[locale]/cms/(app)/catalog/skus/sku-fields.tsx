@@ -13,12 +13,14 @@ import {
   TextInput,
   Toggle,
 } from "@/components/cms/fields";
+import { IconImageFields } from "@/components/cms/icon-fields";
 import { errorText, FormSection, useFormCtx } from "@/components/cms/form-page";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
+import { itemThemeFor } from "@/lib/item-theme";
 import { markupPrice, ROUND_OPTIONS, TIERS, type Tier } from "@/server/catalog/pricing";
 
 import type { SkuOptions, SkuValues } from "./sku-values";
@@ -110,6 +112,37 @@ export function SkuItemSection({
       />
       <NumberInput field="sku.baseQty" name="baseQty" defaultValue={values.baseQty} />
       <NumberInput field="sku.bonusQty" name="bonusQty" defaultValue={values.bonusQty} />
+    </FormSection>
+  );
+}
+
+/** Gambar khusus satu nominal; tanpa unggahan kartu memakai gambar grup / gambar otomatis. */
+export function SkuIconSection({
+  values,
+  options,
+  state,
+}: {
+  values: SkuValues;
+  options: SkuOptions;
+  state: SkuState;
+}) {
+  const { locale } = useFormCtx();
+  const t = createTranslator(locale);
+  const group = options.groups.find((g) => g.value === state.groupId);
+  const game = options.games.find((g) => g.value === state.gameId);
+  const qty = values.baseQty + values.bonusQty;
+  return (
+    <FormSection title={t("cms.sku.sections.image")} intro={t("cms.sku.sections.imageIntro")}>
+      <IconImageFields
+        field="sku.image"
+        currentUrl={values.iconImageUrl}
+        fallback={{
+          ...(group?.icon ?? { preset: "diamond" }),
+          theme: itemThemeFor(`${values.nameId} ${values.nameEn}`, game?.label ?? "", qty),
+        }}
+        qty={qty || undefined}
+        removeLabel={t("cms.sku.removeImage")}
+      />
     </FormSection>
   );
 }

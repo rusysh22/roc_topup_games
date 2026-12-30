@@ -72,7 +72,10 @@ export async function recordHistory(actor: Actor, entity: string, entityId: stri
             ? "reports.view"
             : entity === "PaymentMethod" || entity === "Supplier" || entity === "SkuSupplier"
               ? "suppliers.manage"
-              : entity === "Order" || entity === "ManualTask" || entity === "User"
+              : entity === "Order" ||
+                  entity === "RefundRequest" ||
+                  entity === "ManualTask" ||
+                  entity === "User"
                 ? "orders.view"
                 : entity === "WalletAdjustRequest"
                   ? "wallet.adjust.request"

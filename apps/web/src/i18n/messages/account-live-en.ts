@@ -172,8 +172,11 @@ const accountLiveEn: AccountLiveMessages = {
   stats: {
     spent: "Total spent",
     saved: "Total saved",
-    toppedUp: "Total balance added",
+    toppedUp: "Balance added",
     completed: "Completed orders",
+    refunded: "Total refunded",
+    refundsOpen: "{count} in progress",
+    refundStatus: "Refund: {status}",
     savedOn: "Saved {amount}",
     savedOnly: "Only completed orders that used a promo code or points.",
     latestOnly: "Showing the latest {shown} of {total} orders. Use the date filter for older ones.",
@@ -183,7 +186,7 @@ const accountLiveEn: AccountLiveMessages = {
       processing: "Processing",
       success: "Completed",
       failed: "Canceled & failed",
-      refunded: "Refunded",
+      refunded: "Refund",
     },
   },
   ordersFilter: {

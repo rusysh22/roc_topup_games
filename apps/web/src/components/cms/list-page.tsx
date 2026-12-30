@@ -186,7 +186,7 @@ export function ListPage<R>({
           {intro ? <p className="mt-1 max-w-[70ch] text-[14px] text-fog">{intro}</p> : null}
           {summary ? <div className="mt-2">{summary}</div> : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
           {exportHref ? (
             <a
               href={withFilters(exportHref, params)}

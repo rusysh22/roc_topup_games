@@ -18,7 +18,7 @@ const cmsEn = {
   homeIntro: "Pick a module to start working.",
   modules: {
     dashboard: { label: "Dashboard overview", hint: "Revenue, profit, orders & supplier balances" },
-    orders: { label: "Orders", hint: "All orders, needs action & manual queue" },
+    orders: { label: "Orders", hint: "All orders, needs action, manual & refunds" },
     customers: { label: "Customers", hint: "Customers, wallet adjustments, resellers & blocks" },
     payments: { label: "Payments", hint: "Payment methods, fees & reconciliation" },
     suppliers: { label: "Suppliers", hint: "Suppliers, balances & SKU mappings" },
@@ -37,6 +37,7 @@ const cmsEn = {
     ordersAll: "All orders",
     ordersAction: "Needs action",
     ordersManual: "Manual queue",
+    ordersRefunds: "Refund requests",
     customersList: "Customers",
     walletAdjustments: "Wallet adjustments",
     resellerApps: "Reseller applications",
@@ -81,6 +82,8 @@ const cmsEn = {
     ordersAll: "All customer orders with line items and payment details.",
     ordersAction: "Orders on hold (amount mismatch) or failed that need review.",
     ordersManual: "Manual fulfillment board sorted by SLA with mandatory delivery proof.",
+    ordersRefunds:
+      "Refund requests from buyers: check the evidence and supplier status, then approve or reject.",
     customersList: "Customer accounts with active pricing tier, wallet balance, and points.",
     walletAdjustments: "Two-step wallet balance adjustment requests and approvals.",
     resellerApps: "Review customer Reseller tier upgrade requests.",
@@ -303,9 +306,13 @@ const cmsEn = {
     skuCount: "{count} SKUs",
   },
   sku: {
+    removeImage: "Remove the image on save (back to the group image)",
     sections: {
       item: "Item",
       itemIntro: "Item name and the amount the buyer receives.",
+      image: "Item image",
+      imageIntro:
+        "Upload an image just for this item. It shows on the store card, the summary, and the order page.",
       supplier: "Supplier & cost",
       supplierIntro:
         "Primary supplier and cost price. Backups & price sync arrive with the Supplier module.",
@@ -416,6 +423,53 @@ const cmsEn = {
     },
     noFulfillments: "No supplier delivery attempts yet.",
     noEvents: "No events yet.",
+  },
+  refund: {
+    summary: {
+      open: "Waiting for the store",
+      month: "Refunded this month",
+      monthCount: "{count} orders, automatic ones included",
+      split: "Balance and transfer this month",
+      reasons: "Top reasons this month",
+    },
+    requestTitle: "Buyer's request",
+    orderTitle: "Order",
+    openOrder: "Open order",
+    decisionTitle: "Decision",
+    deliveryProof: "Manual delivery proof",
+    noEvidence: "No image.",
+    guest: "No account",
+    hintDelivered:
+      "This order is marked as completed. Compare the buyer's evidence with the supplier SN before approving.",
+    hintWrongId:
+      "The item was delivered to the ID the buyer entered. We suggest rejecting, unless the supplier can take it back.",
+    review: "Start review",
+    approve: "Approve",
+    reject: "Reject",
+    reopen: "Reopen",
+    approveBalance: "{amount} goes straight to the buyer's balance and cannot be undone.",
+    approveTransfer:
+      "Once approved, Finance transfers {amount} and uploads the receipt. The order can no longer be resent.",
+    approveSubmit: "Approve refund",
+    rejectSubmit: "Reject refund",
+    noteOptional: "Note to the buyer (optional)",
+    noteRequired: "Reason for rejecting, shown to the buyer (required)",
+    payTitle: "Transfer {amount} to the buyer",
+    payHint: "Transfer to the target shown here first, then upload the receipt. The buyer sees it.",
+    proof: "Transfer receipt (PNG/JPG/WebP, max 2 MB)",
+    paySubmit: "Money has been transferred",
+    waitFinance: "Approved. Waiting for Finance or Owner to transfer the money.",
+    errors: {
+      forbidden: "Your role is not allowed to do this.",
+      threshold: "The amount is above the support limit. Ask Finance or Owner.",
+      stale: "Another admin already handled this request. Reload the page.",
+      noteRequired: "Enter the reason for rejecting.",
+      orderBusy: "The order is being delivered or on hold. Wait for the result first.",
+      alreadyRefunded: "This order was already refunded.",
+      proofRequired: "Upload the transfer receipt first.",
+      image: "The image must be PNG, JPG or WebP, up to 2 MB.",
+      failed: "Could not be processed. Try again.",
+    },
   },
   manual: {
     completeTitle: "Complete manual queue task",

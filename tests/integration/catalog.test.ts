@@ -240,6 +240,21 @@ describe("SKU: harga per tier & guard rugi (D-015)", () => {
     });
   });
 
+  it("gambar per nominal tersimpan, tetap ada saat form disimpan ulang, dan bisa dihapus (D-069)", async () => {
+    const game = await makeGame();
+    const input = skuInput(game.id);
+    const res = await saveSku(owner, null, input, { iconKey: "icons/satu.png" });
+    if (!res.ok) throw new Error("SKU gagal dibuat");
+    const icon = async () =>
+      (await db.sku.findUniqueOrThrow({ where: { id: res.id }, select: { iconKey: true } }))
+        .iconKey;
+    expect(await icon()).toBe("icons/satu.png");
+    await saveSku(owner, res.id, input);
+    expect(await icon()).toBe("icons/satu.png");
+    await saveSku(owner, res.id, input, { iconKey: null });
+    expect(await icon()).toBeNull();
+  });
+
   it("MANUAL di bawah modal ditolak per tier dan tidak tersimpan", async () => {
     const game = await makeGame();
     const input = skuInput(game.id, {

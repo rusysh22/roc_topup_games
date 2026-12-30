@@ -63,6 +63,7 @@ export function CmsShell({
   actorName,
   roleLabel,
   allowedItems,
+  badges = {},
   signOut,
   children,
 }: {
@@ -70,6 +71,8 @@ export function CmsShell({
   actorName: string;
   roleLabel: string;
   allowedItems: readonly CmsItemId[];
+  /** Jumlah yang menunggu tindakan per item menu; 0 tidak ditampilkan. */
+  badges?: Partial<Record<CmsItemId, number>>;
   signOut: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -132,6 +135,17 @@ export function CmsShell({
             {collapsed ? (
               <span aria-hidden="true" className="hidden text-[12px] font-bold min-[961px]:inline">
                 {t(`cms.items.${i.id}`).slice(0, 2).toUpperCase()}
+              </span>
+            ) : null}
+            {badges[i.id] ? (
+              <span
+                data-testid={`cms-badge-${i.id}`}
+                className={cx(
+                  "num ml-auto min-w-5 bg-peach px-1.5 text-center text-[12px] leading-5 font-bold text-void",
+                  collapsed && "min-[961px]:hidden",
+                )}
+              >
+                {badges[i.id]}
               </span>
             ) : null}
           </Link>

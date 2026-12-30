@@ -168,6 +168,8 @@ test.describe("akun: data asli", () => {
     await setup.locator("input[name=code]").fill("000000");
     await setup.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
     await expect(setup.getByText("Kode tidak cocok")).toBeVisible();
+    // React mengosongkan form setelah server action; tunggu supaya kode baru tidak ikut terhapus.
+    await expect(setup.locator("input[name=code]")).toHaveValue("");
     await setup.locator("input[name=code]").fill(totp(secret));
     await setup.getByRole("button", { name: "Verifikasi & aktifkan" }).click();
     await expect(page.getByRole("heading", { name: "Simpan kode cadangan" })).toBeVisible();

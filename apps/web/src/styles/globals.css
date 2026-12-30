@@ -36,8 +36,9 @@
   /* Merah status nonaktif / hapus (D-060): lebih merah dari peach supaya tidak terbaca oranye. */
   --danger: #ff5a5f;
   --danger-tint: color-mix(in srgb, #ff5a5f 12%, #0d0d0d);
-  --logo-glow: drop-shadow(0.7px 0 0 #fff) drop-shadow(-0.7px 0 0 #fff) drop-shadow(0 0.7px 0 #fff)
-    drop-shadow(0 -0.7px 0 #fff) drop-shadow(0 0 3px rgb(255 255 255 / 0.35));
+  /* Cahaya logo hitam: tipis & menyebar, tanpa garis tepi keras (D-069). */
+  --logo-glow: drop-shadow(0 0 1px rgb(255 255 255 / 0.8))
+    drop-shadow(0 0 4px rgb(255 255 255 / 0.4));
   /* Status admin (feedback klien Maple, D-044): warna semantik khusus label status CMS. */
   --success: #4ade80;
   --success-tint: color-mix(in srgb, #4ade80 12%, #0d0d0d);
@@ -436,6 +437,29 @@ body {
   }
 }
 
+/* Baris geser (ScrollStrip): tepi memudar hanya di arah yang masih ada isinya. */
+.scroll-strip {
+  --l: 0px;
+  --r: 0px;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--l),
+    #000 calc(100% - var(--r)),
+    transparent
+  ); /* design-allow: memudarkan tepi baris, bukan gradien dekoratif */
+}
+.scroll-strip[data-more-left] {
+  --l: 40px;
+}
+.scroll-strip[data-more-right] {
+  --r: 40px;
+}
+/* Keyboard HP terbuka (KeyboardFocus): bilah bawah minggir supaya isian tidak tertutup. */
+html[data-keyboard] .hide-on-keyboard {
+  display: none;
+}
+
 /* Pita label kartu sempit (R12): kata berganti, arah geser bergantian.
    r = kata baru masuk dari kanan (lama keluar ke kiri); l = sebaliknya. */
 .ribbon-in-r {
@@ -582,10 +606,11 @@ body {
     radial-gradient(80% 100% at 0% 100%, var(--pink-tint), transparent 70%), var(--volt-tint);
 }
 /* Tiket promo: takik V benar-benar memotong tepi kiri & kanan (bukan bentuk yang ditempel), tepat
-   di garis sobekan. Bingkai = lapisan luar 1px dengan potongan yang sama. Seni tiket 132px. */
+   di garis sobekan. Bingkai = lapisan luar 1px dengan potongan yang sama. Tinggi gambar tiket lewat `--art`
+   (bawaan 132px). */
 .ticket,
 .ticket-in {
-  --y: 134px;
+  --y: calc(var(--art, 132px) + 2px);
   --d: 8px;
   clip-path: polygon(
     0 0,
@@ -610,7 +635,7 @@ body {
   background: var(--volt);
 }
 .ticket-in {
-  --y: 133px;
+  --y: calc(var(--art, 132px) + 1px);
   --d: 8.4px;
 }
 .ticket-tear {
@@ -634,7 +659,7 @@ body {
 .game-hero-empty {
   background: radial-gradient(120% 90% at 85% 0%, var(--volt-tint), transparent 70%);
 }
-/* Logo metode bayar yang hitam: tepinya bercahaya putih di latar hitam (D-060). */
+/* Logo metode bayar yang hitam: bercahaya putih lembut di latar hitam (D-060, D-069). */
 .logo-glow {
   filter: var(--logo-glow);
 }
@@ -653,6 +678,23 @@ body {
 .item-frame.has-beam {
   --frame: 2.5px;
   overflow: hidden;
+}
+/* Terpilih (D-070): bingkai 3px, latar ungu penuh, centang besar, dan cahaya di luar kartu
+   (di pembungkus, karena kartu memakai clip-path). Tanpa lampu berjalan supaya tidak bersaing. */
+.item-frame.is-selected {
+  --frame: 3px;
+}
+.item-frame.is-selected > .in {
+  background: color-mix(in srgb, var(--volt) 30%, var(--carbon));
+}
+.item-frame.is-selected .item-art {
+  background: none;
+}
+.item-wrap {
+  transition: filter var(--dur-base) var(--ease-out);
+}
+.item-wrap:has(.is-selected) {
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--volt) 65%, transparent));
 }
 .item-frame:not(.is-selected) {
   background: color-mix(in srgb, var(--volt) 45%, var(--steel));

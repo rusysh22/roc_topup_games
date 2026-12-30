@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 
 import type { FormState } from "@/components/cms/form-state";
 import { TIERS } from "@/server/catalog/pricing";
+import { fieldErrors, skuInput } from "@/server/catalog/schemas";
 import { saveSku, setSkusActive } from "@/server/catalog/skus";
 import { actionActor } from "@/server/cms-auth";
-import { fail, finish, formObject, safeLocale } from "@/server/cms-actions";
+import { fail, finish, formObject, iconImage, safeLocale } from "@/server/cms-actions";
 
 /** "7,5" / "7.5" → 750 bp. Teks tidak valid diteruskan apa adanya agar Zod menolaknya. */
 function pctToBp(text: string | undefined): string | number {
@@ -38,7 +39,15 @@ export async function saveSkuAction(
 ): Promise<FormState> {
   const actor = await actionActor();
   if (!actor) return fail({ _form: "forbidden" });
-  const result = await saveSku(actor, id, skuRaw(fd));
+  const raw = skuRaw(fd);
+  // Validasi dulu agar gambar tidak tersimpan untuk isian yang ditolak.
+  const pre = skuInput.safeParse(raw);
+  if (!pre.success) return fail(fieldErrors(pre.error));
+  const icon = await iconImage(fd);
+  if (icon.error) return fail({ iconImage: icon.error });
+  const result = await saveSku(actor, id, raw, {
+    ...(icon.key !== undefined && { iconKey: icon.key }),
+  });
   return finish(result, safeLocale(locale), id, "/cms/catalog/skus");
 }
 

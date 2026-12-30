@@ -200,7 +200,10 @@ function PayOption({
       onClick={onSelect}
       className={cx(
         "block min-h-16 w-full border-t border-steel px-4 py-3 text-left transition-colors duration-[140ms]",
-        "enabled:hover:bg-graphite disabled:cursor-not-allowed disabled:opacity-45 max-[600px]:px-3",
+        "disabled:cursor-not-allowed disabled:opacity-45 max-[600px]:px-3",
+        selected
+          ? "bg-[color-mix(in_srgb,var(--volt)_18%,var(--carbon))] shadow-[inset_3px_0_0_var(--volt)]"
+          : "enabled:hover:bg-graphite",
       )}
     >
       <span className="flex items-center gap-3.5 max-[600px]:gap-2.5">
@@ -221,6 +224,7 @@ function PayOption({
         <PayLogo
           name={name}
           logoUrl={method.logoUrl}
+          wallet={method.group === "BALANCE"}
           className={cx(
             "max-[600px]:h-6 max-[600px]:w-14",
             !method.logoUrl && selected && "border-bone",

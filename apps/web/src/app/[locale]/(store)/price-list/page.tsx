@@ -1,4 +1,4 @@
-import { Crown, ListChecks } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { byDisplayName } from "@/lib/catalog-order";
-import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { localizedAlternates } from "@/lib/seo";
@@ -18,17 +17,8 @@ import { TIERS, type Tier } from "@/server/catalog/pricing";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/user-session";
 import { contentLocale } from "@/i18n/config";
-import { RESELLER_ENABLED } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
-
-/**
- * Kolom Reseller disembunyikan selama fitur reseller belum aktif (D-045), kecuali untuk
- * pengunjung yang memang Reseller (D-053).
- */
-function visibleTiers(viewerTier: Tier): Tier[] {
-  return TIERS.filter((tier) => RESELLER_ENABLED || tier === "COMMON" || tier === viewerTier);
-}
 
 export async function generateMetadata({
   params,
@@ -48,14 +38,10 @@ export async function generateMetadata({
   };
 }
 
-/** Feedback R12: harga tier yang lebih murah dari harga umum → mahkota emas. */
-function cheaper(prices: Partial<Record<string, bigint>>, tier: string): boolean {
-  const base = prices.COMMON;
-  const price = prices[tier];
-  return tier !== "COMMON" && base !== undefined && price !== undefined && price < base;
-}
-
-/** Daftar harga publik per game & tier (feedback klien, OI-18). */
+/**
+ * Daftar harga publik per game & tier (feedback klien, OI-18). Semua tier tampil untuk siapa
+ * pun, termasuk yang belum masuk, dengan gaya yang sama (D-068).
+ */
 export default async function PriceListPage({
   params,
   searchParams,
@@ -78,7 +64,6 @@ export default async function PriceListPage({
     ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { tier: true } }))?.tier ??
       "COMMON")
     : "COMMON";
-  const tiers = visibleTiers(viewerTier);
 
   return (
     <main className="py-10">
@@ -116,51 +101,29 @@ export default async function PriceListPage({
               {/* HP: kartu per nominal (tabel 3 kolom harga terpotong di 390px). */}
               <ul className="min-[601px]:hidden" data-testid="price-list-mobile">
                 {list.rows.map((r) => {
-                  const mine = r.prices[viewerTier];
-                  const others = tiers.filter(
-                    (tier) => tier !== viewerTier && r.prices[tier] !== undefined,
-                  );
                   return (
                     <li
                       key={r.code}
-                      className="flex items-start justify-between gap-3 border-b border-steel px-4 py-3 last:border-b-0"
+                      className="flex items-center justify-between gap-3 border-b border-steel px-4 py-3 last:border-b-0"
                     >
                       <div className="min-w-0">
                         <p className="font-semibold">{r.name[contentLocale(locale)]}</p>
                         {r.group[contentLocale(locale)] ? (
                           <p className="text-[12px] text-fog">{r.group[contentLocale(locale)]}</p>
                         ) : null}
-                        {others.length ? (
-                          <p className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-fog">
-                            {others.map((tier) =>
-                              cheaper(r.prices, tier) ? (
-                                <span
-                                  key={tier}
-                                  data-testid="price-crown"
-                                  className="num inline-flex items-center gap-1 border border-gold/50 bg-gold-tint px-1.5 font-semibold whitespace-nowrap text-gold"
-                                >
-                                  <Crown size={12} strokeWidth={2.25} aria-hidden="true" />
-                                  {t(`priceList.tiers.${tier}`)}{" "}
-                                  {formatMoney(r.prices[tier]!, locale)}
-                                </span>
-                              ) : (
-                                <span key={tier} className="num whitespace-nowrap">
-                                  {t(`priceList.tiers.${tier}`)}{" "}
-                                  {formatMoney(r.prices[tier]!, locale)}
-                                </span>
-                              ),
-                            )}
-                          </p>
-                        ) : null}
                       </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-[11px] font-semibold text-volt uppercase">
-                          {t(`priceList.tiers.${viewerTier}`)}
-                        </p>
-                        <p className="num text-[15px] font-semibold whitespace-nowrap">
-                          {mine !== undefined ? formatMoney(mine, locale) : "–"}
-                        </p>
-                      </div>
+                      <dl className="shrink-0 space-y-0.5">
+                        {TIERS.map((tier) => (
+                          <div key={tier} className="flex items-baseline justify-end gap-2.5">
+                            <dt className="text-[12px] text-fog">{t(`priceList.tiers.${tier}`)}</dt>
+                            <dd className="num min-w-[92px] text-right text-[14px] font-semibold whitespace-nowrap">
+                              {r.prices[tier] !== undefined
+                                ? formatMoney(r.prices[tier], locale)
+                                : "–"}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
                     </li>
                   );
                 })}
@@ -172,21 +135,13 @@ export default async function PriceListPage({
                       <th scope="col" className="px-4 py-2.5 font-medium">
                         {t("priceList.item")}
                       </th>
-                      {tiers.map((tier) => (
+                      {TIERS.map((tier) => (
                         <th
                           key={tier}
                           scope="col"
-                          className={cx(
-                            "px-4 py-2.5 text-right font-medium whitespace-nowrap",
-                            tier === viewerTier && "text-volt",
-                          )}
+                          className="px-4 py-2.5 text-right font-medium whitespace-nowrap"
                         >
-                          <span className="inline-flex items-center gap-1">
-                            {tier !== "COMMON" ? (
-                              <Crown size={13} className="text-gold" aria-hidden="true" />
-                            ) : null}
-                            {t(`priceList.tiers.${tier}`)}
-                          </span>
+                          {t(`priceList.tiers.${tier}`)}
                         </th>
                       ))}
                     </tr>
@@ -202,33 +157,16 @@ export default async function PriceListPage({
                             </span>
                           ) : null}
                         </th>
-                        {tiers.map((tier) => {
-                          const price = r.prices[tier];
-                          return (
-                            <td
-                              key={tier}
-                              className={cx(
-                                "num px-4 py-2.5 text-right whitespace-nowrap",
-                                tier === viewerTier ? "font-semibold text-bone" : "text-fog",
-                              )}
-                            >
-                              {price !== undefined && cheaper(r.prices, tier) ? (
-                                <span
-                                  data-testid="price-crown"
-                                  className="inline-flex items-center gap-1 border border-gold/50 bg-gold-tint px-1.5 py-0.5 font-semibold text-gold"
-                                  title={t("priceList.cheaperHint")}
-                                >
-                                  <Crown size={13} strokeWidth={2.25} aria-hidden="true" />
-                                  {formatMoney(price, locale)}
-                                </span>
-                              ) : price !== undefined ? (
-                                formatMoney(price, locale)
-                              ) : (
-                                "–"
-                              )}
-                            </td>
-                          );
-                        })}
+                        {TIERS.map((tier) => (
+                          <td
+                            key={tier}
+                            className="num px-4 py-2.5 text-right font-semibold whitespace-nowrap text-bone"
+                          >
+                            {r.prices[tier] !== undefined
+                              ? formatMoney(r.prices[tier], locale)
+                              : "–"}
+                          </td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>

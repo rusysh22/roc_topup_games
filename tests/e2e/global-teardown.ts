@@ -33,6 +33,9 @@ export default async function teardown() {
       `DELETE FROM "${schema}"."Review" r USING "${schema}"."Order" o WHERE r."orderId" = o.id AND o.email LIKE 'e2e-%@example.test'`,
     );
     await client.query(
+      `DELETE FROM "${schema}"."RefundRequest" r USING "${schema}"."Order" o WHERE r."orderId" = o.id AND o.email LIKE 'e2e-%@example.test'`,
+    );
+    await client.query(
       `DELETE FROM "${schema}"."NotificationLog" n USING "${schema}"."Order" o WHERE n."orderId" = o.id AND o.email LIKE 'e2e-%@example.test'`,
     );
     // Anonimkan akun uji yang sudah punya ledger append-only (WalletEntry/PointEntry); sisanya hapus.

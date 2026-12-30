@@ -1123,6 +1123,40 @@ async function main() {
       bodyId: "Pergerakan saldo {amount} ({status}). Saldo saat ini {balance}.",
       bodyEn: "Wallet movement of {amount} ({status}). Current balance {balance}.",
     },
+    {
+      event: "REFUND_UPDATE",
+      channel: "WHATSAPP" as const,
+      nameId: "Status refund (WhatsApp)",
+      nameEn: "Refund status (WhatsApp)",
+      subjectId: "",
+      subjectEn: "",
+      bodyId:
+        "Refund pesanan {invoice} ({game} — {item}) sebesar {total}: {status}. {note} Cek statusnya di {payUrl}.",
+      bodyEn:
+        "Refund for order {invoice} ({game} — {item}), {total}: {status}. {note} Check the status at {payUrl}.",
+    },
+    {
+      event: "REFUND_UPDATE",
+      channel: "EMAIL" as const,
+      nameId: "Status refund (Email)",
+      nameEn: "Refund status (Email)",
+      subjectId: "Refund {invoice}: {status}",
+      subjectEn: "Refund {invoice}: {status}",
+      bodyId:
+        "Refund pesanan {invoice} ({game} — {item}) sebesar {total}: {status}.\n{note}\nDetail: {payUrl}",
+      bodyEn:
+        "Refund for order {invoice} ({game} — {item}), {total}: {status}.\n{note}\nDetails: {payUrl}",
+    },
+    {
+      event: "REFUND_UPDATE",
+      channel: "IN_APP" as const,
+      nameId: "Status refund (In-App)",
+      nameEn: "Refund status (In-App)",
+      subjectId: "Refund {invoice}: {status}",
+      subjectEn: "Refund {invoice}: {status}",
+      bodyId: "Refund {total} untuk {game} ({item}): {status}. {note}",
+      bodyEn: "Refund of {total} for {game} ({item}): {status}. {note}",
+    },
   ];
 
   for (const tpl of NOTIFICATION_TEMPLATES) {

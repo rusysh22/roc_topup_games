@@ -2,12 +2,7 @@ import { ArrowRight, CalendarRange, ReceiptText, SlidersHorizontal } from "lucid
 import { notFound } from "next/navigation";
 
 import { StatStrip, StatusTabs } from "@/components/account/order-summary-panels";
-import {
-  OrderRow,
-  Panel,
-  SectionHeader,
-  type AccountOrderStatus,
-} from "@/components/account/parts";
+import { OrderRow, Panel, SectionHeader } from "@/components/account/parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
@@ -19,13 +14,14 @@ import {
   getAccountTotals,
   listUserOrderGameOptions,
   listUserOrders,
+  type AccountOrderTab,
 } from "@/server/account/orders";
 import { requireUser } from "@/server/user-session";
 
 const field =
   "h-9 border border-steel bg-void px-2.5 text-[13px] text-bone outline-none focus:border-volt";
 
-const STATUS_OPTIONS: AccountOrderStatus[] = [
+const STATUS_OPTIONS: AccountOrderTab[] = [
   "success",
   "processing",
   "pending",
@@ -47,8 +43,8 @@ export default async function AccountOrdersPage({
   const sp = await searchParams;
 
   const statusParam =
-    typeof sp.status === "string" && STATUS_OPTIONS.includes(sp.status as AccountOrderStatus)
-      ? (sp.status as AccountOrderStatus)
+    typeof sp.status === "string" && STATUS_OPTIONS.includes(sp.status as AccountOrderTab)
+      ? (sp.status as AccountOrderTab)
       : undefined;
   const gameParam = typeof sp.game === "string" && sp.game.trim() ? sp.game.trim() : undefined;
   const fromParam = typeof sp.from === "string" && sp.from.trim() ? sp.from.trim() : undefined;
@@ -70,7 +66,7 @@ export default async function AccountOrdersPage({
   ]);
 
   const ordersPath = `/${locale}/account/orders`;
-  const tabHref = (status?: AccountOrderStatus) => {
+  const tabHref = (status?: AccountOrderTab) => {
     const q = new URLSearchParams();
     if (status) q.set("status", status);
     if (gameParam) q.set("game", gameParam);
@@ -80,16 +76,15 @@ export default async function AccountOrdersPage({
     const qs = q.toString();
     return `${ordersPath}${qs ? `?${qs}` : ""}`;
   };
-  // Tab refund hanya muncul bila ada isinya (atau sedang dipilih).
-  const tabs = (["all", "pending", "processing", "success", "failed", "refunded"] as const)
-    .filter((k) => k !== "refunded" || counts.refunded > 0 || statusParam === "refunded")
-    .map((k) => ({
+  const tabs = (["all", "pending", "processing", "success", "failed", "refunded"] as const).map(
+    (k) => ({
       key: k,
       label: t(`accountLive.stats.tabs.${k}`),
       count: formatInteger(counts[k], locale),
       href: tabHref(k === "all" ? undefined : k),
       active: k === (statusParam ?? "all"),
-    }));
+    }),
+  );
   const matching = counts[statusParam ?? "all"];
 
   return (
@@ -116,12 +111,24 @@ export default async function AccountOrdersPage({
             value: formatInteger(totals.completed, locale),
             href: `${ordersPath}?status=success#order-list`,
           },
+          {
+            key: "refunded",
+            label: t("accountLive.stats.refunded"),
+            value: formatMoney(totals.refunded, locale),
+            href: `${ordersPath}?status=refunded#order-list`,
+            hint:
+              totals.refundsOpen > 0
+                ? t("accountLive.stats.refundsOpen", {
+                    count: formatInteger(totals.refundsOpen, locale),
+                  })
+                : undefined,
+          },
         ]}
       />
       <StatusTabs label={t("accountLive.ordersFilter.statusLabel")} tabs={tabs} />
 
       {/* Feedback R11: filter satu bilah ringkas (label hanya untuk pembaca layar, ikon sebagai
-          penanda); HP = 2 baris: game, lalu rentang tanggal + tombol. */}
+          penanda); HP = 2 baris: rentang tanggal, lalu game + tombol. */}
       <form
         method="GET"
         action={`/${locale}/account/orders`}
@@ -137,7 +144,7 @@ export default async function AccountOrdersPage({
           id="flt-game"
           name="game"
           defaultValue={gameParam ?? ""}
-          className={`${field} min-w-[130px] flex-1`}
+          className={`${field} min-w-[110px] flex-1`}
         >
           <option value="">{t("accountLive.ordersFilter.allGames")}</option>
           {gameOptions.map((g) => (
@@ -146,7 +153,7 @@ export default async function AccountOrdersPage({
             </option>
           ))}
         </select>
-        <div className="flex h-9 min-w-[270px] flex-[2] items-center gap-1.5 border border-steel bg-void pl-2.5 focus-within:border-volt">
+        <div className="flex h-9 min-w-[270px] flex-[2] items-center max-[600px]:order-first max-[600px]:basis-full gap-1.5 border border-steel bg-void pl-2.5 focus-within:border-volt">
           <CalendarRange
             size={15}
             strokeWidth={1.75}
@@ -175,8 +182,8 @@ export default async function AccountOrdersPage({
             className="h-full min-w-0 flex-1 bg-transparent pr-2 text-[13px] text-bone outline-none"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 max-[600px]:w-full">
-          <Button type="submit" size="sm" className="max-[600px]:flex-1">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button type="submit" size="sm">
             <SlidersHorizontal size={15} aria-hidden="true" />
             {t("accountLive.ordersFilter.apply")}
           </Button>

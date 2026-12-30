@@ -19,7 +19,7 @@ const cmsId = {
   homeIntro: "Pilih modul untuk mulai bekerja.",
   modules: {
     dashboard: { label: "Dashboard", hint: "Ringkasan omzet, laba, pesanan & saldo supplier" },
-    orders: { label: "Pesanan", hint: "Semua pesanan, perlu tindakan & manual" },
+    orders: { label: "Pesanan", hint: "Semua pesanan, perlu tindakan, manual & refund" },
     customers: { label: "Pelanggan", hint: "Pelanggan, penyesuaian saldo, reseller & blokir" },
     payments: { label: "Pembayaran", hint: "Metode bayar, biaya & rekonsiliasi" },
     suppliers: { label: "Supplier", hint: "Supplier, stok saldo & pemetaan SKU" },
@@ -38,6 +38,7 @@ const cmsId = {
     ordersAll: "Semua pesanan",
     ordersAction: "Perlu tindakan",
     ordersManual: "Antrean manual",
+    ordersRefunds: "Permintaan refund",
     customersList: "Daftar pelanggan",
     walletAdjustments: "Penyesuaian saldo",
     resellerApps: "Pengajuan reseller",
@@ -82,6 +83,8 @@ const cmsId = {
     ordersAll: "Semua pesanan pelanggan beserta rincian item dan pembayaran.",
     ordersAction: "Pesanan yang tertahan (nominal berbeda) atau gagal yang butuh perhatian tim.",
     ordersManual: "Antrean pengerjaan manual berdasarkan SLA beserta bukti screenshot pengiriman.",
+    ordersRefunds:
+      "Pengajuan refund dari pembeli: cek bukti dan status supplier, lalu setujui atau tolak.",
     customersList: "Daftar akun pelanggan beserta tier harga, saldo dompet, dan poin.",
     walletAdjustments: "Pengajuan penyesuaian saldo dompet dan persetujuan dua tahap.",
     resellerApps: "Tinjau pengajuan kemitraan Reseller dari pelanggan.",
@@ -310,9 +313,13 @@ const cmsId = {
     skuCount: "{count} SKU",
   },
   sku: {
+    removeImage: "Hapus gambar saat disimpan (kembali ke gambar grup)",
     sections: {
       item: "Item",
       itemIntro: "Nama nominal dan jumlah yang diterima pembeli.",
+      image: "Gambar nominal",
+      imageIntro:
+        "Unggah gambar khusus untuk nominal ini. Tampil di kartu toko, ringkasan, dan halaman pesanan.",
       supplier: "Supplier & modal",
       supplierIntro:
         "Supplier utama dan harga modal. Cadangan & sinkron harga hadir bersama modul Supplier.",
@@ -422,6 +429,53 @@ const cmsId = {
     },
     noFulfillments: "Belum ada percobaan pengiriman ke supplier.",
     noEvents: "Belum ada peristiwa.",
+  },
+  refund: {
+    summary: {
+      open: "Menunggu toko",
+      month: "Dana kembali bulan ini",
+      monthCount: "{count} pesanan, termasuk otomatis",
+      split: "Saldo dan transfer bulan ini",
+      reasons: "Alasan terbanyak bulan ini",
+    },
+    requestTitle: "Pengajuan pembeli",
+    orderTitle: "Pesanan",
+    openOrder: "Buka pesanan",
+    decisionTitle: "Keputusan",
+    deliveryProof: "Bukti pengiriman manual",
+    noEvidence: "Tidak ada gambar.",
+    guest: "Tanpa akun",
+    hintDelivered:
+      "Pesanan ini tercatat selesai. Cocokkan bukti pembeli dengan SN supplier sebelum menyetujui.",
+    hintWrongId:
+      "Item sudah terkirim ke ID yang diisi pembeli. Sarannya ditolak, kecuali supplier bisa menariknya kembali.",
+    review: "Mulai tinjau",
+    approve: "Setujui",
+    reject: "Tolak",
+    reopen: "Buka lagi",
+    approveBalance: "{amount} langsung masuk ke saldo pembeli dan tidak bisa dibatalkan.",
+    approveTransfer:
+      "Setelah disetujui, Finance mentransfer {amount} dan mengunggah buktinya. Pesanan tidak bisa dikirim ulang.",
+    approveSubmit: "Setujui refund",
+    rejectSubmit: "Tolak refund",
+    noteOptional: "Catatan untuk pembeli (opsional)",
+    noteRequired: "Alasan penolakan, tampil ke pembeli (wajib)",
+    payTitle: "Transfer {amount} ke pembeli",
+    payHint: "Transfer dulu ke tujuan di samping, lalu unggah buktinya. Bukti tampil ke pembeli.",
+    proof: "Bukti transfer (PNG/JPG/WebP, maks 2 MB)",
+    paySubmit: "Dana sudah ditransfer",
+    waitFinance: "Sudah disetujui. Menunggu Finance atau Owner mentransfer dana.",
+    errors: {
+      forbidden: "Peranmu tidak punya izin untuk ini.",
+      threshold: "Nominal melebihi batas CS. Minta Finance atau Owner.",
+      stale: "Pengajuan ini sudah diproses admin lain. Muat ulang halaman.",
+      noteRequired: "Isi alasan penolakan.",
+      orderBusy: "Pesanan sedang dikirim atau ditahan. Tunggu hasilnya dulu.",
+      alreadyRefunded: "Dana pesanan ini sudah pernah dikembalikan.",
+      proofRequired: "Unggah bukti transfer dulu.",
+      image: "Gambar harus PNG, JPG, atau WebP, maksimal 2 MB.",
+      failed: "Gagal diproses. Coba lagi.",
+    },
   },
   manual: {
     completeTitle: "Selesaikan antrean manual",

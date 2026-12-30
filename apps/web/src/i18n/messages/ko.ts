@@ -219,6 +219,7 @@ const ko = {
       invoice: "인보이스",
       payWith: "{method}(으)로 결제",
       paidWith: "{method}(으)로 결제함",
+      notPaid: "결제 안 됨",
       emptyTitle: "이 필터에 맞는 주문이 없습니다",
       emptyMessage: "필터에 맞는 주문이 여기에 표시됩니다.",
       status: {
@@ -226,7 +227,9 @@ const ko = {
         processing: "처리 중",
         pending: "결제 대기",
         failed: "실패",
-        refunded: "잔액으로 환불됨",
+        refunded: "환불 완료",
+        expired: "만료됨",
+        cancelled: "취소됨",
       },
       filterLabel: {
         success: "성공",
@@ -397,7 +400,6 @@ const ko = {
     contactHours: "운영 시간",
   },
   priceList: {
-    cheaperHint: "일반 가격보다 저렴",
     title: "가격표",
     subtitle:
       "일반 구매자와 리셀러를 위한 게임별 모든 상품의 가격입니다. 가격에는 세금이 포함되어 있으며 결제 수단 수수료는 결제 시 표시됩니다.",

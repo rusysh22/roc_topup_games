@@ -8,6 +8,8 @@ const checkoutKo = {
   },
   region: {
     label: "지역 선택",
+    prev: "왼쪽으로 이동",
+    next: "오른쪽으로 이동",
   },
   guarantee: {
     label: "보장",
@@ -109,7 +111,9 @@ const checkoutKo = {
     apply: "적용",
     checking: "확인 중…",
     remove: "삭제",
-    publicTitle: "사용 가능한 프로모션:",
+    publicTitle: "사용 가능한 프로모션",
+    more: "+{count}개 더 보기",
+    less: "접기",
     applied: "프로모션 {code} 적용됨 (−{amount}).",
     pendingItem: "{code} 코드가 준비되었습니다 — 금액을 선택하면 자동으로 적용됩니다.",
     selectItemFirst: "프로모션 코드를 적용하기 전에 상품을 선택하세요.",

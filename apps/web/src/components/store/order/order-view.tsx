@@ -28,6 +28,7 @@ import { localePath } from "@/lib/routes";
 import { waLink } from "@/lib/wa";
 import type { PublicOrderView } from "@/server/orders/queries";
 
+import { RefundBox } from "./refund-box";
 import { CountUpInt, SuccessBurst } from "./success-burst";
 import { ItemIcon } from "../item-icon";
 import { PayLogo } from "../pay-logo";
@@ -872,6 +873,8 @@ export function OrderView({
               </div>
             </section>
           )}
+
+          <RefundBox order={order} token={token} locale={locale} onSubmitted={setOrder} />
 
           {/* Mode Uji Sandbox (hanya non-production + SANDBOX_FAKE) */}
           {sandboxSimAllowed &&

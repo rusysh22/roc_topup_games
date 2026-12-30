@@ -20,7 +20,8 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatusCode, readonly OrderStatusCo
   MANUAL_QUEUE: ["PROCESSING", "SUCCESS", "FAILED", "ON_HOLD", "REFUNDED"],
   ON_HOLD: ["PAID", "PROCESSING", "MANUAL_QUEUE", "SUCCESS", "FAILED", "REFUNDED", "CANCELLED"],
   FAILED: ["REFUNDED", "PROCESSING", "MANUAL_QUEUE", "SUCCESS"],
-  SUCCESS: [],
+  // Hanya lewat pengajuan refund yang disetujui (D-068).
+  SUCCESS: ["REFUNDED"],
   REFUNDED: [],
   EXPIRED: [],
   CANCELLED: [],

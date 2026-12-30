@@ -10,6 +10,7 @@ import { getSku } from "@/server/catalog/skus";
 import { neighbors } from "@/server/cms-actions";
 import { actorWith } from "@/server/cms-auth";
 import { db } from "@/server/db";
+import { mediaUrl } from "@/server/storage";
 
 import { saveSkuAction } from "../actions";
 import { skuFormOptions } from "../options";
@@ -46,6 +47,7 @@ export default async function SkuPage({
     groupId: sku.groupId,
     nameId: sku.nameId,
     nameEn: sku.nameEn,
+    iconImageUrl: mediaUrl(sku.iconKey),
     baseQty: sku.baseQty,
     bonusQty: sku.bonusQty,
     deliveryType: sku.deliveryType,

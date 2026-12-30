@@ -17,7 +17,7 @@ import { ItemIcon } from "../item-icon";
 
 /**
  * Langkah 2 — pilih nominal (02 CHK-06/07/10), mockup `.subtabs` + `.items`. Kartu chamfer:
- * hover bingkai fog + ikon naik (C6), pilih bingkai volt + latar volt-tint + centang (C7).
+ * hover bingkai fog + ikon naik (C6), pilih bingkai tebal + latar ungu + centang besar (C7, D-070).
  * Grid mengikuti lebar panel: 2 kolom, 3 mulai 480px, 4 mulai 640px. Tombol `aria-pressed`: satu nominal terpilih.
  * Feedback klien Maple: alur = pilih game → pilih KATEGORI (ubin besar berlatar solid, berisi
  * jumlah nominal & harga mulai) → pilih nominal. Memilih kategori memicu pop up kategori (D-041).
@@ -174,7 +174,7 @@ function ItemCard({
     // lebih dari satu, katanya bergantian (`LabelRibbon`). Pita bonus emas dihapus.
     // Pita duduk di garis atas bingkai: separuh di luar, separuh di dalam kartu.
     <div
-      className={cx("card-in @container relative", labelRow && "pt-[9px]")}
+      className={cx("item-wrap card-in @container relative", labelRow && "pt-[9px]")}
       style={{ "--i": index } as CSSProperties}
     >
       {words.length > 0 ? (
@@ -272,14 +272,16 @@ function ItemCard({
               ) : null}
             </span>
           </span>
+          {/* Di sudut kanan atas gambar: tidak pernah menutup harga atau persen diskon. */}
           <span
             aria-hidden="true"
+            data-testid="item-check"
             className={cx(
-              "absolute right-0 bottom-0 grid size-4 origin-bottom-right place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
+              "absolute top-3 right-2.5 grid size-7 place-items-center bg-volt text-volt-ink transition-transform duration-[220ms] ease-[var(--ease-snap)]",
               selected ? "scale-100" : "scale-0",
             )}
           >
-            <Check size={12} strokeWidth={3} />
+            <Check size={18} strokeWidth={3.25} />
           </span>
         </span>
       </button>

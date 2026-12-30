@@ -1,3 +1,5 @@
+import { Wallet } from "lucide-react";
+
 import { cx } from "@/lib/cx";
 
 import { PayLogoImage } from "./pay-logo-image";
@@ -24,11 +26,14 @@ export function PayLogo({
   name,
   logoUrl,
   size = "sm",
+  wallet = false,
   className,
 }: {
   name: string;
   logoUrl?: string | null;
   size?: keyof typeof SIZE;
+  /** Saldo toko: tanpa logo merek, jadi memakai ikon dompet. */
+  wallet?: boolean;
   className?: string;
 }) {
   return (
@@ -42,6 +47,8 @@ export function PayLogo({
     >
       {logoUrl ? (
         <PayLogoImage key={logoUrl} src={logoUrl} name={name} />
+      ) : wallet ? (
+        <Wallet size={16} strokeWidth={1.75} className="text-volt" aria-hidden="true" />
       ) : (
         <span
           aria-label={name}

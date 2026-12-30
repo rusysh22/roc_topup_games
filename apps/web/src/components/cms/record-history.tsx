@@ -23,6 +23,7 @@ const ENTITY_PREFIX: Record<string, string> = {
   Supplier: "supplier",
   SkuSupplier: "skuSupplier",
   Order: "order",
+  RefundRequest: "refund",
   ManualTask: "manualTask",
   User: "customer",
   WalletAdjustRequest: "walletAdjust",
