@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Container } from "@/components/layout/container";
-import { Countdown } from "@/components/ui/countdown";
+import { ItemIcon } from "@/components/store/item-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
@@ -51,19 +51,9 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
         <p className="mt-2 text-[14px] text-fog">{t("promoPage.subtitle")}</p>
 
         <section aria-labelledby="promo-flash-title" className="mt-8">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 id="promo-flash-title" className="t-h2">
-              {t("promoPage.flashTitle")}
-            </h2>
-            {flashSales[0] ? (
-              <Countdown
-                size="sm"
-                deadline={{ at: flashSales[0].endsAt.toISOString() }}
-                locale={locale}
-                label={t("home.flashSale")}
-              />
-            ) : null}
-          </div>
+          <h2 id="promo-flash-title" className="t-h2 mb-4">
+            {t("promoPage.flashTitle")}
+          </h2>
 
           {flashSales.length === 0 ? (
             <EmptyState
@@ -82,11 +72,16 @@ export default async function PromoPage({ params }: { params: Promise<{ locale: 
                       href={localePath(locale, `topup/${item.gameSlug}`)}
                       className="in group block p-4"
                     >
-                      <span className="block text-[13px] text-fog">
-                        {item.gameName[contentLocale(locale)]}
-                      </span>
-                      <span className="mt-0.5 block font-semibold transition-colors group-hover:text-volt">
-                        {item.skuName[contentLocale(locale)]}
+                      <span className="flex items-center gap-3">
+                        <ItemIcon spec={item.icon} qty={item.qty || undefined} size={56} />
+                        <span className="min-w-0">
+                          <span className="block text-[13px] text-fog">
+                            {item.gameName[contentLocale(locale)]}
+                          </span>
+                          <span className="mt-0.5 block font-semibold transition-colors group-hover:text-volt">
+                            {item.skuName[contentLocale(locale)]}
+                          </span>
+                        </span>
                       </span>
                       <span className="mt-2 flex flex-wrap items-baseline gap-2 text-[18px] font-bold">
                         {formatMoney(item.price, locale)}

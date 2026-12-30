@@ -1,8 +1,11 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
+import { isIconPreset, type ItemIconSpec } from "@/lib/item-icons";
+import { itemThemeFor } from "@/lib/item-theme";
 
 import { db, type Tx } from "../db";
+import { mediaUrl } from "../storage";
 
 function safeSchema(): string {
   const schema = process.env.DATABASE_SCHEMA || "public";
@@ -27,6 +30,9 @@ export type ActiveFlashSaleItem = {
   startsAt: Date;
   endsAt: Date;
   allowPromo: boolean;
+  /** Gambar nominal, sama dengan kartu di halaman top up: SKU → grup → otomatis per mata uang. */
+  icon: ItemIconSpec;
+  qty: number;
 };
 
 /** Daftar flash sale aktif yang masih memiliki kuota (untuk strip beranda & halaman /promo). */
@@ -47,6 +53,7 @@ export async function listActiveFlashSales(now = new Date()): Promise<ActiveFlas
         include: {
           game: { select: { id: true, slug: true, nameId: true, nameEn: true } },
           prices: { where: { tier: "COMMON" }, take: 1 },
+          group: { select: { iconPreset: true, iconKey: true } },
         },
       },
     },
@@ -71,6 +78,17 @@ export async function listActiveFlashSales(now = new Date()): Promise<ActiveFlas
       startsAt: r.startsAt,
       endsAt: r.endsAt,
       allowPromo: r.allowPromo,
+      icon: {
+        preset:
+          r.sku.group && isIconPreset(r.sku.group.iconPreset) ? r.sku.group.iconPreset : "diamond",
+        theme: itemThemeFor(
+          `${r.sku.nameId} ${r.sku.nameEn}`,
+          `${r.sku.game.nameId} ${r.sku.game.nameEn}`,
+          r.sku.baseQty + r.sku.bonusQty,
+        ),
+        imageUrl: mediaUrl(r.sku.iconKey ?? r.sku.group?.iconKey) ?? null,
+      },
+      qty: r.sku.baseQty + r.sku.bonusQty,
     }));
 }
 
