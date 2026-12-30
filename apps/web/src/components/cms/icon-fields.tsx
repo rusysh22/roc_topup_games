@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ItemIcon } from "@/components/store/item-icon";
 import { createTranslator } from "@/i18n";
 import { cx } from "@/lib/cx";
+import { useFormReset } from "@/lib/hooks";
 import { ICON_PRESETS, isIconPreset, type IconPreset } from "@/lib/item-icons";
 
 import { FormField, ImageInput } from "./fields";
@@ -38,18 +39,16 @@ export function IconFields({ values }: { values: IconValues }) {
       setImage(objectUrl ?? (removed ? undefined : values.iconImageUrl));
     };
     form.addEventListener("change", read);
-    const onReset = () =>
-      window.setTimeout(() => {
-        setPreset(initial);
-        read();
-      }, 0);
-    form.addEventListener("reset", onReset);
     return () => {
       form.removeEventListener("change", read);
-      form.removeEventListener("reset", onReset);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [initial, values.iconImageUrl]);
+  }, [values.iconImageUrl]);
+
+  useFormReset(ref, () => {
+    setPreset(initial);
+    setImage(values.iconImageUrl);
+  });
 
   return (
     <FormSection title={t("cms.icon.section")} intro={t("cms.icon.intro")}>

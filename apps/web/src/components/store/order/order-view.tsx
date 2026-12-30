@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Countdown } from "@/components/ui/countdown";
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -267,8 +268,19 @@ export function OrderView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-[13px] text-fog">{t("order.invoice")}</div>
-          <div data-testid="order-invoice" className="font-mono text-[20px] font-medium">
-            {order.invoice}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div
+              data-testid="order-invoice"
+              className="font-mono text-[20px] font-medium max-[600px]:text-[18px]"
+            >
+              {order.invoice}
+            </div>
+            <CopyButton
+              value={order.invoice}
+              label={t("order.invoice")}
+              locale={locale}
+              testId="copy-invoice"
+            />
           </div>
         </div>
         {order.status === "AWAITING_PAYMENT" ? (
@@ -700,19 +712,11 @@ export function OrderView({
                             {order.serial}
                           </code>
                         </div>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="shrink-0"
-                          onClick={() => copyCode(order.serial)}
-                        >
-                          {copied ? (
-                            <Check size={14} className="text-volt" aria-hidden="true" />
-                          ) : (
-                            <Copy size={14} aria-hidden="true" />
-                          )}
-                          <span>{copied ? t("common.copied") : t("common.copy")}</span>
-                        </Button>
+                        <CopyButton
+                          value={order.serial}
+                          label={t("order.success.serialLabel")}
+                          locale={locale}
+                        />
                       </div>
                     ) : null}
                     {order.proofUrl ? (

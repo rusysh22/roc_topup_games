@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 /* ------------------------------------------------------------------
    Jam bersama (detik). Satu interval untuk semua Countdown di halaman.
@@ -48,4 +48,31 @@ export function usePrefersReducedMotion(): boolean {
     () => window.matchMedia(REDUCED_QUERY).matches,
     () => false,
   );
+}
+
+/**
+ * Menjalankan `onReset` saat form di-reset (tombol Buang, atau React sesudah server action).
+ * React me-reset form SEBELUM effect komponen memakai nilai baru dari server, jadi callback
+ * ditunda sampai commit selesai dan selalu versi terbaru. Tanpa ini pilihan yang baru disimpan
+ * tampak kembali ke nilai lama.
+ */
+export function useFormReset(ref: RefObject<HTMLElement | null>, onReset: () => void): void {
+  const latest = useRef(onReset);
+  useLayoutEffect(() => {
+    latest.current = onReset;
+  });
+  useEffect(() => {
+    const form = ref.current?.closest("form");
+    if (!form) return;
+    let timer = 0;
+    const handle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => latest.current(), 0);
+    };
+    form.addEventListener("reset", handle);
+    return () => {
+      window.clearTimeout(timer);
+      form.removeEventListener("reset", handle);
+    };
+  }, [ref]);
 }

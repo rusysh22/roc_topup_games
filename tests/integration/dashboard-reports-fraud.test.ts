@@ -28,7 +28,7 @@ import { createOrder } from "@/server/orders/create";
 import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
 import { ForbiddenError } from "@/server/policy";
-import { getStoreSettings, updateBatch07Settings } from "@/server/settings";
+import { getStoreFont, getStoreSettings, updateBatch07Settings } from "@/server/settings";
 import { postWalletEntry } from "@/server/wallet/ledger";
 
 const TEST_PIN = "482915";
@@ -530,6 +530,19 @@ describe("Batch 10 — Dashboard, Reports, Reconciliation, Blacklist & Antifraud
     expect(homeHidden.trust).toBeNull();
 
     await updateBatch07Settings(owner, { homeTrustMinTransactions: origTrustMin });
+  });
+
+  it("font tampilan: bawaan Inter, pilihan Owner tersimpan, peran lain ditolak (D-067)", async () => {
+    const orig = await db.setting.findUnique({ where: { key: "appearance.font" } });
+    await db.setting.deleteMany({ where: { key: "appearance.font" } });
+    expect(await getStoreFont()).toBe("inter");
+    await updateBatch07Settings(owner, { storeFont: "jakarta" });
+    expect(await getStoreFont()).toBe("jakarta");
+    await expect(updateBatch07Settings(content, { storeFont: "lexend" })).rejects.toThrow(
+      ForbiddenError,
+    );
+    await db.setting.deleteMany({ where: { key: "appearance.font" } });
+    if (orig) await updateBatch07Settings(owner, { storeFont: orig.value as "inter" });
   });
 
   it("enforces strict RBAC across CONTENT, OPS, and FINANCE roles", async () => {

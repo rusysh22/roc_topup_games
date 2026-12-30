@@ -559,6 +559,10 @@ const cmsId = {
     },
   },
   storeSettings: {
+    fontSection: "Font tampilan",
+    fontHelp: "Berlaku untuk seluruh halaman toko dan CMS segera setelah disimpan.",
+    fontSample: "Top up cepat dan aman",
+    fontDefault: "Bawaan",
     effectSection: "Efek tampilan toko",
     effect: "Efek musiman / tema",
     effectHelp:

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { NotificationList } from "@/components/account/notification-list";
+import { StatStrip } from "@/components/account/order-summary-panels";
 import { IconTile, OrderRow, Panel, SectionHeader, Thumb } from "@/components/account/parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +12,7 @@ import { isLocale } from "@/i18n/config";
 import { formatDateTimeShortWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { listSavedIds } from "@/server/account/game-ids";
-import { listUserOrders } from "@/server/account/orders";
+import { getAccountTotals, listUserOrders } from "@/server/account/orders";
 import { db } from "@/server/db";
 import { listUserNotifications } from "@/server/notifications/service";
 import { getAvailablePoints } from "@/server/points/ledger";
@@ -32,13 +33,14 @@ export default async function AccountOverviewPage({
   const t = createTranslator(locale);
   const { user } = await requireUser(locale, `/${locale}/account`);
 
-  const [dbUser, ids, balance, points, recentOrders, notifications] = await Promise.all([
+  const [dbUser, ids, balance, points, recentOrders, notifications, totals] = await Promise.all([
     db.user.findUnique({ where: { id: user.id }, select: { tier: true } }),
     listSavedIds(user.id).then((list) => list.slice(0, 3)),
     getWalletBalance(user.id),
     getAvailablePoints(user.id),
     listUserOrders(user.id, locale, 5),
     listUserNotifications(user.id, 20),
+    getAccountTotals(user.id),
   ]);
   const unreadCount = notifications.filter((n) => !n.readAt).length;
   const tier = dbUser?.tier ?? user.tier;
@@ -119,6 +121,24 @@ export default async function AccountOverviewPage({
           </div>
         </Panel>
       </div>
+
+      <StatStrip
+        items={[
+          {
+            key: "spent",
+            label: t("accountLive.stats.spent"),
+            value: formatMoney(totals.spent, locale),
+            href: `/${locale}/account/orders?status=success#order-list`,
+          },
+          {
+            key: "saved",
+            label: t("accountLive.stats.saved"),
+            value: formatMoney(totals.saved, locale),
+            href: `/${locale}/account/orders?status=success&saved=1#order-list`,
+            tone: "success",
+          },
+        ]}
+      />
 
       <Panel labelledBy="ov-notifications">
         <SectionHeader

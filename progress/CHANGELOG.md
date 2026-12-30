@@ -2,6 +2,17 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-30 — Pilihan font
+
+- Perbaikan CMS: setelah Simpan, pilihan (mis. efek musiman) tampak kembali ke nilai lama padahal nilai baru tersimpan; kini langsung menampilkan nilai baru di semua form.
+- CMS › Setelan toko: font tampilan Inter (bawaan), Plus Jakarta Sans, atau Lexend, lengkap dengan pratinjau; berlaku ke semua halaman setelah disimpan (D-067).
+
+## 2026-12-30 — Ringkasan akun & pesanan
+
+- Setiap kotak ringkasan bisa diklik: total belanja & pesanan selesai → pesanan berhasil, total hemat → pesanan yang memakai promo/poin (jumlah hemat tampil per baris), total isi saldo → riwayat isi saldo.
+- Akun: total belanja dan total hemat. Pesanan: total belanja, total isi saldo, pesanan selesai, dan tab status dengan jumlahnya (menggantikan pilihan status di filter). Belanja dan hemat hanya dari pesanan berhasil; hemat = kode promo + poin.
+- Foto profil bawaan (huruf pertama nama) dan angka peringkat Terlaris tepat di tengah; tombol salin di nomor invoice.
+
 ## 2026-12-30 — Panduan gambar CMS, tanda langkah, menu header
 
 - Tombol "i" pada unggahan gambar CMS berisi ukuran terbaik, tempat tampil, posisi objek, dan sketsa area aman; ukuran terbaik juga tertulis di bawah tombol pilih file. Bantuan beberapa field lain dilengkapi (D-066).

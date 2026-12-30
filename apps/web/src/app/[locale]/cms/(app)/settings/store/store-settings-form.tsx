@@ -8,6 +8,12 @@ import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state"
 import { Button } from "@/components/ui/button";
 import { createTranslator, type Locale } from "@/i18n";
 import { STORE_EFFECTS, type StoreEffect } from "@/lib/store-effects";
+import {
+  DEFAULT_STORE_FONT,
+  STORE_FONTS,
+  STORE_FONT_NAMES,
+  type StoreFont,
+} from "@/lib/store-fonts";
 
 export function StoreSettingsForm({
   locale,
@@ -26,6 +32,7 @@ export function StoreSettingsForm({
     homeTrustMinTransactions: number;
     storeEffect: StoreEffect;
     storeEffectUntil: string;
+    storeFont: StoreFont;
   };
   action: (state: FormState, fd: FormData) => Promise<FormState>;
 }) {
@@ -199,6 +206,40 @@ export function StoreSettingsForm({
               defaultValue={values.storeEffectUntil}
               className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
             />
+          </div>
+        </fieldset>
+
+        <fieldset className="border-t border-steel pt-5" data-testid="store-font">
+          <legend className="float-left mb-1.5 text-[14px] font-semibold text-bone">
+            {t("cms.storeSettings.fontSection")}
+          </legend>
+          <p className="clear-both mb-3 text-[12px] text-fog">{t("cms.storeSettings.fontHelp")}</p>
+          <div className="grid grid-cols-3 gap-2.5 max-[600px]:grid-cols-1">
+            {STORE_FONTS.map((font) => (
+              <label
+                key={font}
+                data-font={font}
+                className="flex cursor-pointer flex-col gap-2 border border-steel bg-graphite p-3 font-sans transition-colors hover:border-fog has-checked:border-volt has-focus-visible:outline-2 has-focus-visible:outline-volt"
+              >
+                <span className="flex items-center gap-2 text-[14px] font-semibold text-bone">
+                  <input
+                    type="radio"
+                    name="storeFont"
+                    value={font}
+                    defaultChecked={values.storeFont === font}
+                    className="size-4 shrink-0 accent-volt"
+                  />
+                  {STORE_FONT_NAMES[font]}
+                </span>
+                <span className="text-[13px] text-bone">
+                  {t("cms.storeSettings.fontSample")}
+                  <b className="mt-0.5 block text-[17px]">Rp 1.234.567</b>
+                </span>
+                {font === DEFAULT_STORE_FONT ? (
+                  <span className="text-[12px] text-fog">{t("cms.storeSettings.fontDefault")}</span>
+                ) : null}
+              </label>
+            ))}
           </div>
         </fieldset>
 

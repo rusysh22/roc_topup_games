@@ -3,6 +3,7 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useFormReset } from "@/lib/hooks";
 import { cx } from "@/lib/cx";
 
 export type ComboOption = { value: string; label: string; hint?: string };
@@ -78,16 +79,10 @@ export function Combobox({
   }
 
   // Reset form → kembali ke nilai awal.
-  useEffect(() => {
-    const form = hiddenRef.current?.form;
-    if (!form) return;
-    const onReset = () => {
-      setInner(defaultValue);
-      onValueChange?.(defaultValue);
-    };
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
-  }, [defaultValue, onValueChange]);
+  useFormReset(hiddenRef, () => {
+    setInner(defaultValue);
+    onValueChange?.(defaultValue);
+  });
 
   useEffect(() => {
     if (!open) return;

@@ -18,6 +18,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { MetaRow } from "@/components/ui/meta";
 import { useToast } from "@/components/ui/toast";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { createTranslator, type MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -139,7 +140,6 @@ export function UserMenu({ locale }: { locale: Locale }) {
     );
   }
 
-  const initial = user.name.trim().charAt(0).toUpperCase() || "?";
   const tierKey = isTier(user.tier) ? user.tier : "COMMON";
 
   return (
@@ -157,13 +157,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
           className: "px-2 min-[601px]:px-3",
         })}
       >
-        {/* Avatar bulat = pengecualian sah aturan tanpa-pill (07 §2, allow-list guard). */}
-        <i
-          aria-hidden="true"
-          className="avatar grid size-6 place-items-center rounded-full border border-steel bg-graphite text-[12px] font-semibold text-volt not-italic"
-        >
-          {initial}
-        </i>
+        <UserAvatar name={user.name} size={24} />
         {/* Nama aksesibel dari isi (bukan aria-label) dan memuat teks yang terlihat (WCAG 2.5.3).
             `.sr-only` global tidak bisa dibatalkan varian responsif → dua span terpisah. */}
         <span className="sr-only">
@@ -183,12 +177,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
           className="absolute top-[calc(100%+8px)] right-0 z-[60] w-[260px] max-w-[calc(100vw-24px)] animate-[rise_160ms_var(--ease-out)] border border-steel bg-carbon"
         >
           <div className="flex items-center gap-3 border-b border-steel px-4 py-3">
-            <i
-              aria-hidden="true"
-              className="avatar grid size-9 shrink-0 place-items-center rounded-full border border-steel bg-graphite text-[14px] font-semibold text-volt not-italic"
-            >
-              {initial}
-            </i>
+            <UserAvatar name={user.name} size={40} />
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
               <MetaRow gap="sm" className="text-[12px] text-fog">

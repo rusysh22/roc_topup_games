@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 // Font self-host (07 §4, D-003): tanpa request ke server font luar.
+// Browser hanya mengunduh font yang dipakai halaman (pilihan Owner, D-067).
+import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/lexend/wght.css";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "@fontsource/jetbrains-mono/500.css";
 // Bendera negara (flag-icons, MIT): nomor WhatsApp & pemilih region.
 import "flag-icons/css/flag-icons.min.css";
@@ -13,6 +16,7 @@ import { createTranslator } from "@/i18n";
 import { LOCALES, OG_LOCALE, isLocale } from "@/i18n/config";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { localizedAlternates, siteBaseUrl } from "@/lib/seo";
+import { getStoreFont } from "@/server/settings";
 import "@/styles/globals.css";
 
 export function generateStaticParams() {
@@ -75,10 +79,11 @@ export default async function LocaleRootLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const font = await getStoreFont();
 
   return (
     // `data-theme` dipasang skrip sebelum hidrasi (cookie `rd_theme`), jadi atributnya boleh beda.
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-font={font} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>

@@ -187,7 +187,7 @@ export function HotProducts({ items, locale }: { items: readonly HotItem[]; loca
                 <span
                   aria-hidden="true"
                   className={cx(
-                    "absolute -top-1 -left-1 grid size-5 place-items-center text-[11px] font-bold",
+                    "absolute -top-1 -left-1 grid size-5 place-items-center text-center text-[11px] leading-none font-bold tabular-nums",
                     index < 3 ? `medal medal-${index + 1}` : "bg-volt text-volt-ink",
                   )}
                 >

@@ -102,7 +102,7 @@ export function UiShowcase({ locale }: { locale: Locale }) {
             <p className="t-h1">H1 28/36 Mobile Legends</p>
             <p className="t-h2">H2 20/28 Pilih nominal</p>
             <p className="t-h3">H3 16/24 Judul kartu</p>
-            <p className="t-body">Body 15/24 — Lexend untuk semua teks.</p>
+            <p className="t-body">Body 15/24 — satu font untuk semua teks.</p>
             <p className="t-small text-fog">Small 13/20 — hint & meta.</p>
             <p className="t-micro">Micro 11/14 otomatis</p>
             <p className="t-num-xl">Rp 1.248.310</p>

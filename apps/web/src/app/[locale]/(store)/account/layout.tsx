@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { AccountNav } from "@/components/account/account-nav";
 import { Container } from "@/components/layout/container";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
@@ -41,12 +42,7 @@ export default async function AccountLayout({
       <Container className="grid gap-6 py-6 min-[961px]:grid-cols-[240px_1fr] min-[961px]:gap-8 min-[961px]:py-10">
         <aside className="min-w-0">
           <div className="mb-4 flex items-center gap-3 min-[961px]:mb-5">
-            <span
-              aria-hidden="true"
-              className="avatar grid size-11 shrink-0 place-items-center rounded-full bg-graphite text-[15px] font-bold text-volt"
-            >
-              {user.name.slice(0, 1).toUpperCase()}
-            </span>
+            <UserAvatar name={user.name} size={44} />
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
               <p className="flex flex-wrap items-center gap-2 text-[13px] leading-5 text-fog">

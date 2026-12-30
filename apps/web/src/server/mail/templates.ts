@@ -77,7 +77,7 @@ export function otpMail(input: {
     c.ignore,
   ];
   const text = `${c.brand}\n\n${lines.join("\n")}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Inter,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${c.brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(c.intro[input.purpose])}</p>
@@ -118,7 +118,7 @@ export function cmsInviteMail(input: {
   const vars = { inviter: input.inviter, role: input.role };
   const intro = fill(c.intro, vars);
   const text = `${COPY[contentLocale(input.locale)].brand}\n\n${intro}\n\n${c.steps}\n${input.link}\n\n${c.ignore}\n`;
-  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Lexend,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;background:#000000;color:#F5F5F5;font-family:Inter,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
 <p style="margin:0 0 24px;font-weight:700;font-size:18px">${COPY[contentLocale(input.locale)].brand}</p>
 <p style="margin:0 0 16px;font-size:15px">${escapeHtml(intro)}</p>

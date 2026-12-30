@@ -35,6 +35,7 @@ export default async function CmsStoreSettingsPage({
         homeTrustMinTransactions: settings.homeTrustMinTransactions,
         storeEffect: settings.storeEffect,
         storeEffectUntil: settings.storeEffectUntil,
+        storeFont: settings.storeFont,
       }}
     />
   );

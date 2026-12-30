@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createTranslator } from "@/i18n";
 import { fieldHelp, fieldLabel, type FieldKey } from "@/i18n/fields";
 import { IMAGE_GUIDES } from "@/i18n/image-guide";
+import { useFormReset } from "@/lib/hooks";
 import { cx } from "@/lib/cx";
 
 import { Combobox, type ComboOption } from "./combobox";
@@ -431,13 +432,7 @@ export function BilingualInput({
   const errorCode = errors[names[0]] ?? errors[names[1]];
   const error = errorText(locale, errorCode);
 
-  useEffect(() => {
-    const form = enRef.current?.form;
-    if (!form) return;
-    const onReset = () => setEnFilled(Boolean(values[1]));
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
-  }, [values]);
+  useFormReset(enRef, () => setEnFilled(Boolean(values[1])));
 
   // Error di salah satu bahasa → tampilkan tab bahasa itu.
   const [lastError, setLastError] = useState(errorCode);

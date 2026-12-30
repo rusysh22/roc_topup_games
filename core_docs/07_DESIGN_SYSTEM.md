@@ -70,7 +70,7 @@ Tidak ada kuning/amber/biru di storefront. Status "menunggu" dibedakan dengan an
 
 ## 4. Tipografi
 
-Satu keluarga untuk semua teks: **Lexend** (keputusan pengguna 2026-12-11). Bersih, sangat mudah dibaca, bentuknya lebar dan tegas sehingga cocok untuk angka harga & jumlah diamond. Self-host via `@fontsource-variable/lexend` (variable font, axis `wght` 100–900, subset latin, `font-display: swap`) — tidak ada request font ke server luar. Mono hanya untuk nomor VA / invoice / kode voucher: **JetBrains Mono** (`@fontsource/jetbrains-mono`).
+**Sejak D-067 (2026-12-30) font bawaan adalah Inter; Owner bisa memilih Inter, Plus Jakarta Sans, atau Lexend di CMS › Setelan toko.** Selalu pakai `var(--font-sans)`; "Lexend" di tabel berarti font terpilih. Keputusan awal: satu keluarga untuk semua teks, **Lexend** (2026-12-11). Bersih, sangat mudah dibaca, bentuknya lebar dan tegas sehingga cocok untuk angka harga & jumlah diamond. Self-host via `@fontsource-variable/lexend` (variable font, axis `wght` 100–900, subset latin, `font-display: swap`) — tidak ada request font ke server luar. Mono hanya untuk nomor VA / invoice / kode voucher: **JetBrains Mono** (`@fontsource/jetbrains-mono`).
 
 | Token | Font | Ukuran / tinggi baris | Berat | Letter-spacing | Pakai untuk |
 |---|---|---|---|---|---|

@@ -105,6 +105,8 @@ export type AccountOrderItem = Omit<DemoOrder, "status"> & {
   status: AccountOrderStatus;
   coverUrl?: string;
   href?: string;
+  /** Potongan kode promo + poin pada pesanan berhasil. */
+  saved?: bigint;
 };
 
 /** Baris pesanan: game + item + akun, invoice mono, total & status di kanan. */
@@ -121,6 +123,11 @@ export function OrderRow({ order, locale }: { order: AccountOrderItem; locale: L
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] leading-5 text-fog">
           <span className="font-mono text-[12px] text-bone">{order.invoice}</span>
           <span>{formatDateTimeShortWib(order.createdAt, locale)}</span>
+          {order.saved ? (
+            <span className="text-success">
+              {t("accountLive.stats.savedOn", { amount: formatMoney(order.saved, locale) })}
+            </span>
+          ) : null}
         </p>
       </div>
       <div className="shrink-0 text-right max-[600px]:flex max-[600px]:w-full max-[600px]:items-center max-[600px]:justify-between max-[600px]:pl-[52px] max-[600px]:text-left">

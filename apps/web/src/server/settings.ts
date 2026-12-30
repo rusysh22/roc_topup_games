@@ -6,6 +6,7 @@ import { writeAudit, type Actor } from "./audit";
 import { db } from "./db";
 import { assertCan } from "./policy";
 import { activeEffect, isStoreEffect, type StoreEffect } from "@/lib/store-effects";
+import { DEFAULT_STORE_FONT, toStoreFont, type StoreFont } from "@/lib/store-fonts";
 
 export type ResellerMode = "FEE" | "MANUAL";
 
@@ -25,6 +26,8 @@ export type StoreSettings = {
   /** Efek dekoratif toko (D-048) + tanggal mati otomatis (YYYY-MM-DD, kosong = tanpa batas). */
   storeEffect: StoreEffect;
   storeEffectUntil: string;
+  /** Font tampilan seluruh situs (D-067). */
+  storeFont: StoreFont;
 };
 
 function asBigInt(v: unknown, fallback: bigint): bigint {
@@ -63,6 +66,7 @@ const KEYS = [
   "home.trustMinTransactions",
   "appearance.effect",
   "appearance.effectUntil",
+  "appearance.font",
 ] as const;
 
 export async function getStoreSettings(
@@ -89,6 +93,7 @@ export async function getStoreSettings(
       ? (map.get("appearance.effect") as StoreEffect)
       : "none",
     storeEffectUntil: asDate(map.get("appearance.effectUntil")),
+    storeFont: toStoreFont(map.get("appearance.font")),
   };
 }
 
@@ -113,6 +118,16 @@ export async function getActiveStoreEffect(): Promise<StoreEffect> {
   }
 }
 
+/** Font tampilan untuk `<html data-font>`. Gagal baca → font bawaan. */
+export async function getStoreFont(): Promise<StoreFont> {
+  try {
+    const row = await db.setting.findUnique({ where: { key: "appearance.font" } });
+    return toStoreFont(row?.value);
+  } catch {
+    return DEFAULT_STORE_FONT;
+  }
+}
+
 export async function updateBatch07Settings(
   actor: Actor,
   input: Partial<{
@@ -126,6 +141,7 @@ export async function updateBatch07Settings(
     homeTrustMinTransactions: number;
     storeEffect: StoreEffect;
     storeEffectUntil: string;
+    storeFont: StoreFont;
   }>,
 ): Promise<void> {
   assertCan(actor.role, "cms.users.manage");
@@ -160,6 +176,8 @@ export async function updateBatch07Settings(
   if (input.storeEffectUntil !== undefined) {
     updates.push(["appearance.effectUntil", asDate(input.storeEffectUntil)]);
   }
+
+  if (input.storeFont !== undefined) updates.push(["appearance.font", input.storeFont]);
 
   await db.$transaction(async (tx) => {
     for (const [key, value] of updates) {

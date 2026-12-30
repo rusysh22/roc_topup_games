@@ -54,14 +54,14 @@ export const RULES: Rule[] = [
   },
   {
     id: "font-family",
-    re: /font-family\s*:(?![^;]*(Lexend|JetBrains|var\(--font))/i,
-    message: "Font hanya Lexend; JetBrains Mono untuk kode (07 §4).",
+    re: /font-family\s*:(?![^;]*(Inter|Plus Jakarta Sans|Lexend|JetBrains|var\(--font))/i,
+    message: "Font hanya Inter / Plus Jakarta Sans / Lexend; JetBrains Mono untuk kode (07 §4).",
     skip: isTokenFile,
   },
   {
     id: "font-utility",
     re: /\bfont-(serif|\[)/,
-    message: "Font hanya Lexend / JetBrains Mono lewat token (07 §4).",
+    message: "Font hanya lewat token (07 §4).",
   },
   {
     id: "no-hex-in-ui",

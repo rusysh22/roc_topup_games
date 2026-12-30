@@ -198,14 +198,27 @@ test.describe("Batch 09 — Notifikasi, lacak pesanan, ulasan & filter akun", ()
 
     // Cek filter riwayat pesanan /id/account/orders
     await page.goto("/id/account/orders");
-    await page.locator("select[name='status']").selectOption("success");
+    await expect(page.getByTestId("account-stats")).toBeVisible();
+    await page.getByTestId("stat-toppedUp").click();
+    await expect(page).toHaveURL(/account\/balance\?type=TOPUP/);
+    await expect(page.getByRole("button", { name: "Isi saldo", pressed: true })).toBeVisible();
+    await page.goto("/id/account");
+    await page.getByTestId("stat-saved").click();
+    await expect(page).toHaveURL(/status=success&saved=1/);
+    await expect(page.getByTestId("orders-tab-success")).toHaveAttribute("aria-current", "page");
+    await page.goto("/id/account/orders");
+    await page.getByTestId("stat-completed").click();
+    await expect(page).toHaveURL(/status=success/);
+    await page.goto("/id/account/orders");
+    await page.getByTestId("orders-tab-success").click();
+    await expect(page).toHaveURL(/status=success/);
     await page.locator("select[name='game']").selectOption("arena-legends");
     await page.getByRole("button", { name: "Terapkan" }).click();
     await expect(page).toHaveURL(/status=success/);
     await expect(page.getByRole("link", { name: /Arena Legends/i }).first()).toBeVisible();
 
-    await page.locator("select[name='status']").selectOption("failed");
-    await page.getByRole("button", { name: "Terapkan" }).click();
+    await page.getByTestId("orders-tab-failed").click();
+    await expect(page.getByTestId("orders-tab-failed")).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Belum ada pesanan")).toBeVisible();
     await checkA11yAndOverflow(page);
   });

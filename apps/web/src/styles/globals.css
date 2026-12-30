@@ -63,7 +63,8 @@
   --gold-tint: color-mix(in srgb, #f5c542 12%, #0d0d0d);
 
   /* Tipografi */
-  --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
+  /* Bawaan Inter; Owner bisa mengganti di CMS (D-067). */
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Bentuk */
@@ -295,11 +296,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Font pilihan Owner (D-067): dipasang di <html>, juga di kartu pratinjau CMS. */
+[data-font="inter"] {
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --digit-w: 0.65em; /* angka Inter lebih lebar */
+}
+[data-font="jakarta"] {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+[data-font="lexend"] {
+  --font-sans: "Lexend Variable", "Lexend", system-ui, sans-serif;
+}
+
 /* Sel digit lebar tetap (D-013): Lexend tidak punya `tnum`; digit terlebar = 0,62em.
    Dipakai RollingNumber & Countdown agar angka tidak bergeser saat berubah. */
 .digit-cell {
   display: inline-block;
-  width: 0.62em;
+  width: var(--digit-w, 0.62em);
   text-align: center;
   /* Tepi kolom memudar: digit yang sedang bergulir tidak terpotong garis tajam. */
   mask-image: linear-gradient(

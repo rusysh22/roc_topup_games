@@ -170,9 +170,26 @@ const accountLiveId = {
     markAllRead: "Tandai semua dibaca",
     empty: "Belum ada notifikasi masuk.",
   },
+  stats: {
+    spent: "Total belanja",
+    saved: "Total hemat",
+    toppedUp: "Total isi saldo",
+    completed: "Pesanan selesai",
+    savedOn: "Hemat {amount}",
+    savedOnly: "Hanya pesanan berhasil yang memakai kode promo atau poin.",
+    latestOnly:
+      "Menampilkan {shown} pesanan terbaru dari {total}. Pakai filter tanggal untuk yang lebih lama.",
+    tabs: {
+      all: "Semua",
+      pending: "Belum dibayar",
+      processing: "Diproses",
+      success: "Selesai",
+      failed: "Batal & gagal",
+      refunded: "Dikembalikan",
+    },
+  },
   ordersFilter: {
     statusLabel: "Status pesanan",
-    allStatuses: "Semua status",
     gameLabel: "Produk / game",
     allGames: "Semua game",
     fromLabel: "Dari tanggal",

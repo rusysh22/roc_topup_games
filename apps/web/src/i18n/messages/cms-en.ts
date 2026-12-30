@@ -553,6 +553,10 @@ const cmsEn = {
     },
   },
   storeSettings: {
+    fontSection: "Display font",
+    fontHelp: "Applies to every store and CMS page as soon as you save.",
+    fontSample: "Fast and safe top up",
+    fontDefault: "Default",
     effectSection: "Store visual effect",
     effect: "Seasonal effect / theme",
     effectHelp:
