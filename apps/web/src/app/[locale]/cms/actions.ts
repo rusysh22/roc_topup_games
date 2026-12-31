@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { cms2faExempt } from "@/lib/auth/cms-exempt";
 import type { Locale } from "@/i18n/config";
 import { fieldErrors, signInSchema } from "@/lib/auth/schemas";
 import { localePath, toRoute } from "@/lib/routes";
@@ -48,14 +49,25 @@ function withNewCookies(base: Headers, setCookies: string[]): Headers {
  * diarahkan ke `/cms/setup-2fa` yang langsung menampilkan QR + kunci — tanpa klik
  * "Aktifkan" dan tanpa mengetik password lagi.
  */
+/** Isian tanpa "@" dianggap username; yang tidak dikenal diteruskan apa adanya (gagal validasi). */
+async function cmsLoginEmail(login: string): Promise<string> {
+  const value = login.trim();
+  if (!value || value.includes("@")) return login;
+  const user = await db.user.findUnique({
+    where: { username: value.toLowerCase() },
+    select: { email: true },
+  });
+  return user?.email ?? login;
+}
+
 export async function cmsSignInAction(
   locale: Locale,
   _prev: AuthFormState,
   form: FormData,
 ): Promise<AuthFormState> {
-  const raw = { email: str(form, "email"), password: str(form, "password") };
+  const raw = { email: await cmsLoginEmail(str(form, "email")), password: str(form, "password") };
   const parsed = signInSchema.safeParse(raw);
-  const values = { email: raw.email };
+  const values = { email: str(form, "email") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const limited = await limitAuth("sign-in", parsed.data.email, 10);
   if (limited) return { ...limited, values };
@@ -85,7 +97,7 @@ export async function cmsSignInAction(
           select: { id: true },
         }),
       ]);
-      if (cms && !user?.twoFactorEnabled) {
+      if (cms && !user?.twoFactorEnabled && !cms2faExempt(parsed.data.email)) {
         try {
           await auth.api.enableTwoFactor({
             body: { password: parsed.data.password, method: "totp" },

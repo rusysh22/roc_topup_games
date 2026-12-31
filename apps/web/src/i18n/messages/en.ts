@@ -97,7 +97,7 @@ const en = {
   home: {
     promo: {
       tag: "Limited promo",
-      title: "Promo codes",
+      title: "Limited promo codes",
       subtitle: "Tap a card to see the terms, then top up — the code is applied for you.",
       off: "Save",
       seeTerms: "See terms & use",
@@ -360,6 +360,7 @@ const en = {
   },
   gamesPage: {
     regionCount: "{n} regions",
+    successTotal: "{n} successful orders",
     title: "All games & vouchers",
     subtitle: "Pick a category or sort order to find your favorite product.",
     allCategories: "All categories",

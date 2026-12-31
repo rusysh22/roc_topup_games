@@ -100,7 +100,7 @@ const id = {
   home: {
     promo: {
       tag: "Promo terbatas",
-      title: "Kode promo",
+      title: "Kode promo terbatas",
       subtitle: "Ketuk kartu untuk lihat S&K, lalu top up — kodenya langsung terpasang.",
       off: "Hemat",
       seeTerms: "Lihat S&K & pakai",
@@ -361,6 +361,7 @@ const id = {
   },
   gamesPage: {
     regionCount: "{n} region",
+    successTotal: "{n} transaksi sukses",
     title: "Semua game & voucher",
     subtitle: "Pilih kategori atau urutkan untuk menemukan produk favoritmu.",
     allCategories: "Semua kategori",

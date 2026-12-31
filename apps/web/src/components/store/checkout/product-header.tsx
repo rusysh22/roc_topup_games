@@ -8,6 +8,7 @@ import { cx } from "@/lib/cx";
 import { formatInteger, formatScaled } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { Flag, regionName } from "@/components/ui/flag";
+import { HotBadge } from "@/components/ui/hot-badge";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
@@ -16,7 +17,7 @@ import { contentLocale } from "@/i18n/config";
 /**
  * Header produk — 02 §6.3, mockup `.ph`. Sampul 96px (3:4) terbuka dari kiri (C1, 360ms),
  * nama h1 28/36, publisher + badge pengiriman, 2 jaminan bergaris di kanan (disembunyikan
- * ≤960px seperti mockup). Rating & angka terjual belum ada sumber data → tidak ditampilkan.
+ * ≤960px seperti mockup). Rating dan badge total pesanan sukses hanya tampil bila ada datanya.
  */
 export function ProductHeader({ product, locale }: { product: ProductDetail; locale: Locale }) {
   const t = createTranslator(locale);
@@ -99,6 +100,14 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
               </span>
             ) : null}
           </MetaRow>
+          {product.successCount > 0 ? (
+            <HotBadge
+              label={t("gamesPage.successTotal", {
+                n: formatInteger(product.successCount, locale),
+              })}
+              className="mt-2"
+            />
+          ) : null}
         </div>
         <ul
           aria-label={t("checkout.guarantee.label")}

@@ -37,7 +37,10 @@ type TransportName = "smtp" | "dev-outbox";
 
 export function mailTransportName(env: NodeJS.ProcessEnv = process.env): TransportName {
   const wanted = env.MAIL_TRANSPORT?.trim();
-  if (env.NODE_ENV === "production") return "smtp";
+  // SEMENTARA (uji pendaftaran tanpa SMTP): production boleh memakai dev-outbox hanya bila
+  // MAIL_TRANSPORT=dev-outbox diset eksplisit. Surat ditulis ke disk server, tidak ditampilkan
+  // di web (/dev/mail tetap 404). Cabut env itu begitu SMTP_HOST tersedia.
+  if (env.NODE_ENV === "production") return wanted === "dev-outbox" ? "dev-outbox" : "smtp";
   return wanted === "smtp" ? "smtp" : "dev-outbox";
 }
 

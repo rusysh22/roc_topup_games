@@ -49,7 +49,7 @@ export default async function TrackPage({
         <div
           className={
             recent.length > 0
-              ? "grid items-start gap-8 min-[961px]:grid-cols-[minmax(0,1fr)_400px]"
+              ? "grid grid-cols-1 items-start gap-8 min-[961px]:grid-cols-[minmax(0,1fr)_400px]"
               : "mx-auto max-w-lg"
           }
         >

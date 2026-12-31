@@ -594,10 +594,15 @@ html[data-keyboard] .hide-on-keyboard {
     0 0 6px var(--carbon),
     0 0 10px var(--carbon);
 }
-/* Nilai promo: blok merah, teks putih (kontras 4,8:1), sama di mode gelap dan terang. */
+/* Merah-oranye untuk badge transaksi & bingkai nilai promo. */
+:root {
+  --flame: #f4511e;
+}
+/* Nilai promo: bingkai merah-oranye, isi mengikuti tema (terang/gelap) agar terbaca di atas gambar. */
 .promo-hook {
-  background: #d92d20;
-  color: #ffffff;
+  border: 2px solid var(--flame);
+  background: var(--carbon);
+  color: color-mix(in srgb, var(--flame) 80%, var(--bone));
   text-shadow: none;
 }
 .promo-ticket-empty {
@@ -1326,5 +1331,33 @@ html[data-keyboard] .hide-on-keyboard {
   .success-shine::after,
   .success-glow {
     animation: none;
+  }
+}
+
+/* ---------- Badge transaksi sukses: kilauan menyapu tiap 3,6 detik ---------- */
+/* Di layer components agar `absolute` dari utilitas tetap menang (badge di atas sampul). */
+@layer components {
+  .hot-badge {
+    position: relative;
+    isolation: isolate;
+  }
+}
+.hot-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 70%
+  ); /* design-allow: kilauan bergerak, bukan gradien dekoratif */
+  transform: translateX(-120%);
+  animation: tag-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hot-badge::after {
+    display: none;
   }
 }

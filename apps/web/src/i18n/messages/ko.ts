@@ -97,7 +97,7 @@ const ko = {
   home: {
     promo: {
       tag: "기간 한정",
-      title: "프로모션 코드",
+      title: "한정 프로모 코드",
       subtitle: "카드를 눌러 약관을 확인하고 충전하세요 — 코드가 자동으로 적용됩니다.",
       off: "할인",
       seeTerms: "약관 보기 및 사용",
@@ -358,6 +358,7 @@ const ko = {
   },
   gamesPage: {
     regionCount: "{n}개 지역",
+    successTotal: "성공 주문 {n}건",
     title: "모든 게임 & 상품권",
     subtitle: "카테고리나 정렬 순서를 선택해 원하는 상품을 찾으세요.",
     allCategories: "모든 카테고리",

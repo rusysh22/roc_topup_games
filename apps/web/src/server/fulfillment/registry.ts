@@ -5,6 +5,8 @@ import { lapakgaming } from "./lapakgaming";
 import { sandboxFake } from "./sandbox-fake";
 import type { SupplierAdapter } from "./types";
 
+import { sandboxMode } from "../sandbox";
+
 const ADAPTERS: Record<string, SupplierAdapter> = {
   SANDBOX_FAKE: sandboxFake,
   JOSJIS: josjis,
@@ -18,6 +20,6 @@ const ADAPTERS: Record<string, SupplierAdapter> = {
 export function getSupplierAdapter(code: string): SupplierAdapter | null {
   const adapter = ADAPTERS[code];
   if (!adapter) return null;
-  if (adapter.sandbox && process.env.NODE_ENV === "production") return null;
+  if (adapter.sandbox && process.env.NODE_ENV === "production" && !sandboxMode()) return null;
   return adapter;
 }
