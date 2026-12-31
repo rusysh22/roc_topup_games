@@ -391,7 +391,7 @@ export function OrderView({
               <div className="in p-7 max-[600px]:p-5">
                 {pay.group === "QRIS" || pay.group === "EWALLET" ? (
                   <div className="grid grid-cols-[auto_1fr] items-center gap-7 max-[960px]:grid-cols-1 max-[960px]:justify-items-center max-[960px]:text-center">
-                    <div className="relative size-[260px] bg-bone p-3.5 max-[600px]:size-[220px]">
+                    <div className="relative size-[260px] bg-bone p-3.5 max-[600px]:size-[220px] max-[600px]:mt-3">
                       {qrMatrix ? (
                         <svg
                           viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
@@ -455,14 +455,14 @@ export function OrderView({
                     <div className="mt-2 flex items-center gap-3 border border-steel bg-graphite px-3.5 py-3">
                       <span
                         data-testid="va-number"
-                        className="font-mono text-[18px] tracking-wider"
+                        className="min-w-0 font-mono text-[18px] tracking-wider [overflow-wrap:anywhere] max-[600px]:text-[16px] max-[600px]:tracking-normal"
                       >
                         {pay.vaNumber}
                       </span>
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="ml-auto"
+                        className="ml-auto flex-none"
                         onClick={() => copyCode(pay.vaNumber)}
                       >
                         {copied ? (
@@ -515,11 +515,13 @@ export function OrderView({
                     </div>
                     <div className="text-[13px] text-fog">{t("order.retail.codeLabel")}</div>
                     <div className="mt-2 flex items-center gap-3 border border-steel bg-graphite px-3.5 py-3">
-                      <span className="font-mono text-[18px] tracking-wider">{pay.payCode}</span>
+                      <span className="min-w-0 font-mono text-[18px] tracking-wider [overflow-wrap:anywhere] max-[600px]:text-[16px] max-[600px]:tracking-normal">
+                        {pay.payCode}
+                      </span>
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="ml-auto"
+                        className="ml-auto flex-none"
                         onClick={() => copyCode(pay.payCode)}
                       >
                         {copied ? (

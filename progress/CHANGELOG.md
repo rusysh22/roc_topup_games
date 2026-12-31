@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2026-12-31 — Gabung ke master: mode sandbox demo, badge transaksi sukses
+
+- Badge jumlah transaksi sukses di halaman game; gambar panduan User ID di `static/notices`; judul promo beranda "Kode promo terbatas".
+- CMS bisa dimasuki dengan username. `CMS_2FA_EXEMPT_EMAILS` (sementara): akun uji masuk CMS tanpa 2FA; kosong = semua wajib 2FA.
+- `SANDBOX_MODE=1` (sementara): simulasi bayar dan supplier tiruan di server demo. Jangan aktif bila supplier asli sudah terpasang, karena pesanan yang "dibayar" simulasi bisa memicu pembelian asli.
+- `MAIL_TRANSPORT=dev-outbox` kini juga berlaku di production bila diset eksplisit (sementara, sebelum SMTP siap).
+- Halaman pembayaran di HP: batas bayar satu baris, tombol salin VA tidak lagi keluar kotak (D-071).
+
 ## 2026-12-30 — Gambar per nominal, rapikan checkout HP
 
 - CMS › SKU: unggah gambar khusus per nominal lengkap dengan hapus latar dan pratinjau; kosong = gambar grup (D-069).
