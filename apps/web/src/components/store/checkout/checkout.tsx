@@ -1240,6 +1240,7 @@ export function Checkout({
           <>
             {needsPin ? (
               <PinFields
+                open={confirmOpen}
                 creating={creatingPin}
                 pin={pin}
                 pinConfirm={pinConfirm}
@@ -1271,6 +1272,7 @@ export function Checkout({
 
 /** PIN transaksi 6 digit di dialog konfirmasi (D-039). Belum punya PIN → buat sekaligus. */
 function PinFields({
+  open,
   creating,
   pin,
   pinConfirm,
@@ -1278,6 +1280,7 @@ function PinFields({
   onPinConfirm,
   locale,
 }: {
+  open: boolean;
   creating: boolean;
   pin: string;
   pinConfirm: string;
@@ -1287,8 +1290,18 @@ function PinFields({
 }) {
   const t = createTranslator(locale);
   const digits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Di HP isian PIN ada di bawah lipatan dialog → gulir ke sana begitu dialog konfirmasi terbuka.
+  useEffect(() => {
+    if (!open || !window.matchMedia("(max-width: 960px)").matches) return;
+    const timer = window.setTimeout(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      boxRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [open]);
   return (
-    <div className="mt-4 border border-steel bg-graphite p-3.5">
+    <div ref={boxRef} className="mt-4 border border-steel bg-graphite p-3.5">
       <p className="text-[14px] font-medium">
         {creating ? t("checkout.pin.createTitle") : t("checkout.pin.title")}
         <InfoTip className="ml-1 -my-1">

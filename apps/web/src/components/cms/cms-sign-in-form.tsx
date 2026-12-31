@@ -26,7 +26,7 @@ export function CmsSignInForm({ locale, action }: { locale: Locale; action: Acti
       <TextField
         label={t("auth.fields.email")}
         name="email"
-        type="email"
+        type="text"
         autoComplete="username"
         placeholder={t("auth.fields.emailPlaceholder")}
         defaultValue={state.values?.email ?? ""}

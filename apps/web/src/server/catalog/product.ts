@@ -89,6 +89,8 @@ export type ProductDetail = {
   initials: string;
   art: ArtIndex;
   coverUrl?: string;
+  /** Total pesanan sukses, semua region dalam satu grup (sama dengan kartu katalog). */
+  successCount: number;
   region: string;
   /** Pemilih region (≥2 varian aktif dengan `regionGroup` sama), kosong bila tidak ada. */
   regions: RegionVariant[];
@@ -155,6 +157,12 @@ export async function getProduct(
   if (!game) return null;
 
   const fsMap = await getActiveFlashSalesByGame(game.id);
+  const successCount = await db.orderLine.count({
+    where: {
+      order: { internal: false, status: "SUCCESS" },
+      game: game.regionGroup.trim() ? { regionGroup: game.regionGroup } : { id: game.id },
+    },
+  });
 
   let best = 0;
   const groupIcon = new Map<string, ItemIconSpec>(
@@ -278,6 +286,7 @@ export async function getProduct(
     initials: game.initials,
     art: artFor(game.slug),
     coverUrl: mediaUrl(game.coverKey),
+    successCount,
     region: game.region,
     regions,
     regionGroup: game.regionGroup,

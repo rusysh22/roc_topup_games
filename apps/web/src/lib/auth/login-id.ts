@@ -1,6 +1,9 @@
 import { normalizeWhatsApp } from "../checkout/account";
 
-import { isValidUsername, normalizeUsername } from "./username";
+import { normalizeUsername, usernameProblem } from "./username";
+
+/** Saat MASUK, kata terpesan (mis. "admin") sah; larangannya hanya berlaku saat memilih username. */
+const canSignInAs = (v: string) => [null, "reserved"].includes(usernameProblem(v));
 
 /**
  * Identitas masuk (OI-19, D-040, D-042): email, nomor WhatsApp, **atau** username. Fungsi murni.
@@ -18,7 +21,7 @@ export function parseLoginId(raw: string): LoginId | null {
   if (!v || v.length > 254) return null;
   // "@nama" = username (gaya media sosial), bukan email.
   if (v.startsWith("@") && !v.slice(1).includes("@")) {
-    return isValidUsername(v) ? { kind: "username", value: normalizeUsername(v) } : null;
+    return canSignInAs(v) ? { kind: "username", value: normalizeUsername(v) } : null;
   }
   if (v.includes("@")) {
     const email = v.toLowerCase();
@@ -31,6 +34,6 @@ export function parseLoginId(raw: string): LoginId | null {
     return { kind: "phone", value: compact.slice(1) };
   }
   // Username wajib punya huruf → tidak pernah tertukar dengan nomor WA.
-  if (isValidUsername(v)) return { kind: "username", value: normalizeUsername(v) };
+  if (canSignInAs(v)) return { kind: "username", value: normalizeUsername(v) };
   return null;
 }

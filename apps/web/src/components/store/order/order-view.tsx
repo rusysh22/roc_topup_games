@@ -58,12 +58,14 @@ export function OrderView({
   locale,
   qrMatrix,
   sandboxSimAllowed,
+  sandboxFulfillAllowed,
 }: {
   initialOrder: PublicOrderView;
   token: string;
   locale: Locale;
   qrMatrix: QrMatrix | null;
   sandboxSimAllowed: boolean;
+  sandboxFulfillAllowed: boolean;
 }) {
   const t = createTranslator(locale);
   const [order, setOrder] = useState<PublicOrderView>(initialOrder);
@@ -285,8 +287,11 @@ export function OrderView({
           </div>
         </div>
         {order.status === "AWAITING_PAYMENT" ? (
-          <div className="text-right">
-            <div className="mb-1 text-[13px] text-fog">{t("order.payBefore")}</div>
+          // HP: satu baris selebar layar (label kiri, hitung mundur kanan) agar tidak menggantung.
+          <div className="text-right max-[600px]:flex max-[600px]:w-full max-[600px]:items-center max-[600px]:justify-between max-[600px]:gap-3 max-[600px]:border max-[600px]:border-steel max-[600px]:bg-carbon max-[600px]:px-3.5 max-[600px]:py-2.5">
+            <div className="mb-1 text-[13px] text-fog max-[600px]:mb-0 max-[600px]:text-left">
+              {t("order.payBefore")}
+            </div>
             <Countdown
               deadline={{ at: order.expiresAt }}
               locale={locale}
@@ -927,7 +932,7 @@ export function OrderView({
             </section>
           ) : null}
 
-          {sandboxSimAllowed &&
+          {sandboxFulfillAllowed &&
           (order.status === "PAID" ||
             (order.status === "PROCESSING" && order.fulfillmentStatus === "SENT")) ? (
             <section

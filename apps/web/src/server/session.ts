@@ -2,6 +2,7 @@ import "server-only";
 
 import { headers } from "next/headers";
 
+import { cms2faExempt } from "@/lib/auth/cms-exempt";
 import { cmsSessionExpired } from "@/lib/auth/cms-session";
 
 import type { Actor } from "./audit";
@@ -46,7 +47,7 @@ export async function resolveCmsAccess(nowMs = Date.now()): Promise<CmsAccess> {
   if (!s) return { status: "signedOut" };
   const cms = await findCmsUser(s.user.id, s.user.email, s.user.emailVerified);
   if (!cms || !cms.active) return { status: "noAccess", email: s.user.email };
-  if (!s.user.twoFactorEnabled) return { status: "needs2fa" };
+  if (!s.user.twoFactorEnabled && !cms2faExempt(s.user.email)) return { status: "needs2fa" };
   if (cmsSessionExpired(s.session.createdAt, nowMs)) return { status: "expired" };
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";

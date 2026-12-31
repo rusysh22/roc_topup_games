@@ -9,7 +9,6 @@ import { Countdown } from "@/components/ui/countdown";
 import { Dialog } from "@/components/ui/dialog";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Marquee } from "@/components/ui/marquee";
-import { Tag } from "@/components/ui/tag";
 import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -36,7 +35,7 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
   const [open, setOpen] = useState<string | null>(null);
   const active = promos.find((p) => p.code === open) ?? null;
   const lang = contentLocale(locale);
-  // Penanda merah ala flash sale: hitung mundur ke promo yang paling cepat berakhir (bila diaktifkan admin).
+  // Hitung mundur ke promo yang paling cepat berakhir (bila diaktifkan admin).
   const soonest = promos
     .filter((p) => p.showCountdown)
     .map((p) => p.endsAt)
@@ -52,17 +51,18 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
       {/* Feedback R11: satu baris judul ringkas; petunjuk pindah ke ikon (i). */}
       <div className="mb-3 flex items-center justify-between gap-3 px-4 max-[600px]:mb-2.5 max-[600px]:px-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2
-            id="promo-codes-title"
-            className="flex items-center gap-2 text-[18px] leading-6 font-semibold tracking-[-0.01em]"
-          >
-            <TicketPercent size={19} className="text-volt" aria-hidden="true" />
-            {t("home.promo.title")}
-          </h2>
-          <InfoTip label={t("home.promo.title")}>{t("home.promo.subtitle")}</InfoTip>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <h2
+              id="promo-codes-title"
+              className="flex items-center gap-2 text-[18px] leading-6 font-semibold tracking-[-0.01em] max-[600px]:text-[16px]"
+            >
+              <TicketPercent size={19} className="text-volt" aria-hidden="true" />
+              {t("home.promo.title")}
+            </h2>
+            <InfoTip label={t("home.promo.title")}>{t("home.promo.subtitle")}</InfoTip>
+          </span>
           {soonest ? (
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <Tag tone="peach">{t("home.promo.tag")}</Tag>
+            <span className="flex items-center text-[13px] font-semibold">
               <Countdown
                 size="sm"
                 deadline={{ at: soonest }}
@@ -70,17 +70,13 @@ export function PromoCodes({ promos, locale }: { promos: HomePromo[]; locale: Lo
                 label={`${t("home.promo.title")} ${t("home.endsIn").toLowerCase()}`}
               />
             </span>
-          ) : (
-            <span className="max-[600px]:hidden">
-              <Tag tone="peach">{t("home.promo.tag")}</Tag>
-            </span>
-          )}
+          ) : null}
         </div>
         <Link
           href={localePath(locale, "promo")}
           className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-fog transition-colors hover:text-volt"
         >
-          {t("home.seeAll")}
+          <span className="max-[359px]:sr-only">{t("home.seeAll")}</span>
           <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </div>

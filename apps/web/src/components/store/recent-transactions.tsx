@@ -59,8 +59,8 @@ export function RecentTransactions({
                 </Link>
               </span>
               <span className="flex max-w-[55%] shrink-0 flex-col items-end gap-1">
-                <PriceChip tone="volt" size="xs" className="max-w-full truncate">
-                  {item.skuName[lang]}
+                <PriceChip tone="volt" size="xs" className="max-w-full">
+                  <span className="truncate">{item.skuName[lang]}</span>
                 </PriceChip>
                 <span className="inline-flex items-center gap-1 text-[11.5px] leading-4 text-fog">
                   <Clock size={11} strokeWidth={2} aria-hidden="true" />

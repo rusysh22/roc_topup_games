@@ -7,6 +7,7 @@ import { OrderView, type QrMatrix } from "@/components/store/order/order-view";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { getPublicOrderByInvoiceAndToken } from "@/server/orders/queries";
+import { sandboxMode } from "@/server/sandbox";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (!order) notFound();
 
   const qrMatrix = order.payment?.qrString ? buildQrMatrix(order.payment.qrString) : null;
-  const sandboxSimAllowed = process.env.NODE_ENV !== "production";
+  const sandboxFulfillAllowed = process.env.NODE_ENV !== "production";
+  const sandboxSimAllowed = sandboxFulfillAllowed || sandboxMode();
 
   return (
     <main className="pb-16">
@@ -55,6 +57,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           locale={locale}
           qrMatrix={qrMatrix}
           sandboxSimAllowed={sandboxSimAllowed}
+          sandboxFulfillAllowed={sandboxFulfillAllowed}
         />
       </Container>
     </main>

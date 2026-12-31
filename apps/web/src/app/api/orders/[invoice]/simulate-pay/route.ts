@@ -7,10 +7,11 @@ import { verifyOrderToken } from "@/server/orders/tokens";
 import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { processPaymentWebhook } from "@/server/orders/webhook";
 import { signSandboxWebhook } from "@/server/payments/sandbox-fake";
+import { sandboxMode } from "@/server/sandbox";
 
 /**
  * Simulasi pembayaran SANDBOX_FAKE — 10 §1.2, 12 BATCH 05.
- * HANYA aktif di luar production (`NODE_ENV !== "production"`).
+ * HANYA aktif di luar production (`NODE_ENV !== "production"`) atau `SANDBOX_MODE=1`.
  * Mengirim payload bertanda tangan ke alur webhook nyata agar seluruh jalur terverifikasi.
  */
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ const bodySchema = z.object({
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: string }> }) {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && !sandboxMode()) {
     return NextResponse.json({ status: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
   }
 
