@@ -85,7 +85,8 @@ export function ListPage<R>({
   columns: readonly Column<R>[];
   rowKey: (row: R) => string;
   rowLabel: (row: R) => string;
-  rowHref: (row: R) => Route;
+  /** Kosong = daftar tanpa halaman rincian. */
+  rowHref?: (row: R) => Route;
   newHref?: Route;
   facets?: readonly Facet[];
   groupBy?: readonly GroupBy<R>[];
@@ -161,7 +162,7 @@ export function ListPage<R>({
             className="whitespace-nowrap"
           >
             <div className="cms-cell">
-              {i === 0 ? (
+              {i === 0 && rowHref ? (
                 <Link
                   href={rowHref(row)}
                   aria-label={t("cms.list.open", { name: rowLabel(row) })}

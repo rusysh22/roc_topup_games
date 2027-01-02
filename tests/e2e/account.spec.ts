@@ -213,6 +213,7 @@ test.describe("akun: tata letak & aksesibilitas", () => {
   test("semua halaman: tanpa overflow horizontal dan tanpa pelanggaran axe serius", async ({
     page,
   }) => {
+    test.setTimeout(120_000); // banyak halaman diperiksa berurutan dalam satu tes
     await signUpVerified(page);
     for (const path of PAGES) {
       await page.goto(path);

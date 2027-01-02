@@ -7,6 +7,7 @@ import type { ManualTaskStatus } from "@/generated/prisma/enums";
 import { fail, safeLocale, uploadImage } from "@/server/cms-actions";
 import { actionActor } from "@/server/cms-auth";
 import { updateCmsManualTaskStatus } from "@/server/cms/fulfillment-actions";
+import { PaymentIncompleteError } from "@/server/orders/paid";
 import { ForbiddenError } from "@/server/policy";
 
 const VALID_STATUSES: readonly ManualTaskStatus[] = [
@@ -51,6 +52,7 @@ export async function moveManualTaskAction(
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
+    if (err instanceof PaymentIncompleteError) return fail({ _form: "paymentIncomplete" });
     return fail({ _form: "failed" });
   }
 }

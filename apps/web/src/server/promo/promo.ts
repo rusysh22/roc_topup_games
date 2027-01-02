@@ -9,7 +9,7 @@ import { db, type Tx } from "../db";
 
 type DbOrTx = Pick<
   typeof db,
-  "promoCode" | "promoRedemption" | "order" | "$queryRaw" | "$executeRaw"
+  "promoCode" | "promoRedemption" | "order" | "user" | "$queryRaw" | "$executeRaw"
 >;
 
 export type PromoErrorCode =
@@ -81,6 +81,28 @@ export function promoUserKey(userId?: string, phone?: string, email?: string): s
   return null;
 }
 
+/** Semua pesanan pembeli yang sama: akun, nomor WhatsApp, atau email (form maupun akunnya). */
+async function buyerOrders(
+  client: DbOrTx,
+  input: { userId?: string; phone?: string; email?: string },
+): Promise<Prisma.OrderWhereInput[]> {
+  const user = input.userId
+    ? await client.user.findUnique({
+        where: { id: input.userId },
+        select: { email: true, phone: true },
+      })
+    : null;
+  const phones = [input.phone, user?.phone].map((v) => v?.trim()).filter(Boolean) as string[];
+  const emails = [input.email, user?.email].map((v) => v?.trim()).filter(Boolean) as string[];
+  return [
+    ...(input.userId ? [{ userId: input.userId }] : []),
+    ...[...new Set(phones)].map((phone) => ({ phoneHash: phoneLookupHash(phone) })),
+    ...[...new Set(emails)].map((email) => ({
+      email: { equals: email, mode: "insensitive" as const },
+    })),
+  ];
+}
+
 /** Validasi aturan PRD §7.7 & hitung diskon promo (dipakai pratinjau checkout & saat createOrder). */
 export async function validateAndQuotePromo(
   client: DbOrTx,
@@ -142,20 +164,7 @@ export async function validateAndQuotePromo(
     return { ok: false, code: "QUOTA_EXHAUSTED" };
   }
 
-  if (promo.newUserOnly) {
-    const priorWhere: Prisma.OrderWhereInput[] = [];
-    if (input.userId) priorWhere.push({ userId: input.userId });
-    if (input.phone && input.phone.trim()) priorWhere.push({ phone: input.phone.trim() });
-    if (priorWhere.length > 0) {
-      const priorCount = await client.order.count({
-        where: {
-          OR: priorWhere,
-          status: { in: ["PAID", "PROCESSING", "MANUAL_QUEUE", "ON_HOLD", "SUCCESS"] },
-        },
-      });
-      if (priorCount > 0) return { ok: false, code: "NEW_USER_ONLY" };
-    }
-  }
+  const buyer = promo.newUserOnly || promo.quotaPerUser > 0 ? await buyerOrders(client, input) : [];
 
   if (promo.quotaPerUser > 0) {
     const uKey = promoUserKey(input.userId, input.phone, input.email);
@@ -163,13 +172,38 @@ export async function validateAndQuotePromo(
       const usedCount = await client.promoRedemption.count({
         where: {
           promoId: promo.id,
-          userKey: uKey,
+          // Keluar akun atau mengganti salah satu kontak tidak menambah jatah.
+          OR: [{ userKey: uKey }, ...buyer.map((order) => ({ order }))],
           status: { in: ["RESERVED", "USED"] },
         },
       });
       if (usedCount >= promo.quotaPerUser) {
         return { ok: false, code: "USER_QUOTA_EXHAUSTED" };
       }
+    }
+  }
+
+  if (promo.newUserOnly) {
+    if (buyer.length > 0) {
+      const priorCount = await client.order.count({
+        where: {
+          AND: [
+            { OR: buyer },
+            {
+              OR: [
+                { status: { in: ["PAID", "PROCESSING", "MANUAL_QUEUE", "ON_HOLD", "SUCCESS"] } },
+                // Beberapa pesanan belum dibayar tidak boleh memakai promo yang sama sekaligus.
+                {
+                  status: "AWAITING_PAYMENT",
+                  promoCodeId: promo.id,
+                  promoRedemption: { status: { in: ["RESERVED", "USED"] } },
+                },
+              ],
+            },
+          ],
+        },
+      });
+      if (priorCount > 0) return { ok: false, code: "NEW_USER_ONLY" };
     }
   }
 

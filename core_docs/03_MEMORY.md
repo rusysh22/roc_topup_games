@@ -19,6 +19,8 @@
 - Password akun hasil migrasi (bcrypt lama) diterima saat masuk lalu di-hash ulang (D-051). PIN boleh dilewati saat masuk, wajib saat bayar pakai saldo (D-052).
 - Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
 - Pesanan yang memakai poin tidak mendapat poin; satu rumus `pointsForNet` untuk tampilan dan server (D-073).
+- Kirim dan refund memakai uang yang benar-benar diterima (`Payment.paidAmount`), bukan `order.total`. Pembelian yang hasilnya belum pasti tidak dibeli ulang (D-075).
+- Tabel keuangan dikunci trigger dan disegel HMAC (D-076). Jangan mengubahnya dengan SQL langsung: pemeriksaan keutuhan akan melaporkannya. Tes memakai `tests/integration/guards.ts`.
 - Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
 - Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
 - Gateway & supplier lewat adapter; gateway belum dipilih → `SANDBOX_FAKE` non-production. Supplier: `LAPAKGAMING` (D-058) dan `JOSJIS` (D-057), belum diuji dengan kunci asli. Adapter supplier nyata tidak boleh mengembalikan `FAILED` bila hasilnya tidak pasti.
@@ -51,6 +53,7 @@
 
 - 2026-12-31: CMS dirapikan ke satu fondasi (D-072). Layar CMS baru wajib memakai komponen di 09 §2.6 dan aturan data pelanggan di 09 §2.7.
 - 2027-01-02: Feedback klien (D-073): label terjual, garis kartu nominal seragam, pesanan yang memakai poin tidak mendapat poin.
+- 2027-01-02: Alur negatif, segel data, analitik web, riwayat serangan (D-075..D-077). Cakupan keamanan hanya aplikasi; pemantauan VPS belum ada.
 - 2027-01-02: Skeleton tahap 1 (D-074). Tahap 2 belum: beranda, daftar harga, promo, berita.
 
 ### Batch selesai

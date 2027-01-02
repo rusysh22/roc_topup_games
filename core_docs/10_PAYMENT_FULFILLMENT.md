@@ -35,7 +35,9 @@ Adapter `SANDBOX_FAKE` (lokal) mensimulasikan bayar lewat tombol di halaman orde
 
 - Order dibuat → `Payment(PENDING)` → panggil `createCharge` **di luar** transaksi DB (simpan order dulu, lalu charge, lalu update `gatewayRef`). Bila charge gagal → order `CANCELLED` dengan pesan "Metode ini sedang gangguan, pilih metode lain".
 - Webhook: balas 2xx < 2 detik; proses berat via job.
-- Nominal dibayar ≠ total → `ON_HOLD`.
+- Nominal dibayar ≠ total → `ON_HOLD` + peringatan. Nominal yang diterima disimpan di `Payment.paidAmount` (D-075).
+- Pembayaran setelah pesanan ditutup: member → saldo; tamu → peringatan untuk refund manual.
+- Sebelum kedaluwarsa, gateway ditanya dulu; bila tidak menjawab, pesanan ditahan paling lama 30 menit.
 - Job rekonsiliasi tiap 5 menit: order `AWAITING_PAYMENT` berusia > 2 menit → `getStatus`.
 - Pembayaran dengan **saldo**: tanpa gateway; debit `WalletEntry(PURCHASE)` + `Order=PAID` dalam satu transaksi.
 - Isi saldo: order khusus tipe `TOPUP_BALANCE`, saat `PAID` → `WalletEntry(TOPUP)`.
@@ -75,6 +77,8 @@ interface Supplier {
    - `INVALID_TARGET` / `FINAL` → `FAILED` → refund otomatis ke saldo (bila setting aktif & pembeli punya akun/OTP) atau "Perlu tindakan".
 4. Setiap langkah menulis `OrderEvent`.
 
+**Gangguan internal (database, server):** tugas pengiriman diulang setelah 15 detik, 1, 4, dan 9 menit. Pesanan lunas yang tetap tidak bergerak 10 menit dijalankan lagi oleh job `recover-orders` (tiap 5 menit). Keduanya tidak membeli dobel karena percobaan yang masih berjalan dikenali (D-075).
+
 **Proses ulang / ganti supplier:** bila percobaan terakhir masih berjalan, statusnya dicek dulu ke supplier. Masih diproses → tidak dibeli lagi. Bila supplier membatalkan setelah sukses, pesanan tidak diubah dan muncul alert `SUPPLIER_REVERSED`.
 
 ### 2.3a JosJis Topup (D-057)
@@ -103,6 +107,8 @@ Cron tiap 30 menit `listProducts()` → update `costPrice`. SKU mode markup dihi
 | Ke saldo (manual) | Ops / CS ≤ ambang / Finance | Sama, dengan alasan wajib + audit |
 | Ke rekening / e-wallet | Finance | Dicatat (bukti transfer diunggah), tidak menyentuh saldo |
 | Via gateway | Finance (bila adapter mendukung) | `refund()` + catat |
+
+**Nominal (D-075).** Refund senilai uang yang diterima. Bila gateway tidak menyebut nominalnya, refund ke saldo ditolak dan Finance menyelesaikannya secara manual.
 
 **Pengajuan pembeli (D-068).** `RefundRequest` (satu per order): `REQUESTED → REVIEWING → REFUNDED` (saldo) atau `REQUESTED → REVIEWING → APPROVED → REFUNDED` (transfer, bukti wajib); `REJECTED` beralasan dan bisa dibuka lagi. Uang dan status order hanya berubah lewat `settleRefundTx`; `SUCCESS → REFUNDED` hanya dari jalur ini. Selama `APPROVED`, kirim ulang dan tandai sukses ditolak.
 

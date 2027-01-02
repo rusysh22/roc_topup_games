@@ -152,6 +152,7 @@ export default async function OrderDetailPage({
           methodCode: p.methodCode,
           gateway: p.gateway,
           gatewayRef: p.gatewayRef ?? "",
+          paidAmount: p.paidAmount?.toString() ?? null,
           amount: p.amount.toString(),
           status: p.status,
           createdAt: p.createdAt.toISOString(),

@@ -23,6 +23,8 @@ export const PERMISSIONS = [
   "reports.view",
   "cms.users.manage",
   "audit.view",
+  "analytics.view",
+  "security.view",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -43,6 +45,7 @@ const MATRIX: Record<CmsRole, ReadonlySet<Permission>> = {
     "catalog.manage",
     "promos.manage",
     "fraud.manage",
+    "analytics.view",
   ]),
   CS: new Set<Permission>([
     "dashboard.view",

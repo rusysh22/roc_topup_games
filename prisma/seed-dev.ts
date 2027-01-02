@@ -1266,6 +1266,7 @@ async function main() {
         gateway: pm.gateway,
         gatewayRef: `DEMO-GW-${i + 1}`,
         amount: total,
+        paidAmount: total,
         status: "PAID",
         expiresAt: ord.expiresAt,
         paidAt,

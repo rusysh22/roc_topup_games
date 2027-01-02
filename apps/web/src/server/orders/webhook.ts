@@ -2,17 +2,24 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/generated/prisma/enums";
+import { formatMoney } from "@/lib/format";
 
-import { db } from "../db";
+import { ensureAdminAlert } from "../alerts";
+import { db, type Tx } from "../db";
 import { isNewAccountLargeOrder } from "../fraud/check";
-import { enqueueOrderNotificationTx } from "../notifications/order-events";
+import {
+  enqueueOrderNotificationTx,
+  enqueueWalletNotificationTx,
+} from "../notifications/order-events";
 import { getPaymentGateway } from "../payments/registry";
 import type { VerifiedWebhookEvent } from "../payments/types";
 import { releaseOrderPoints } from "../points/ledger";
 import { markPromoUsedTx, releasePromoAndFlashSaleTx } from "../promo/promo";
 import { applyResellerWebhookTx } from "../reseller/service";
 import { getStoreSettings } from "../settings";
+import { postWalletEntry } from "../wallet/ledger";
 import { applyWalletTopupWebhookTx } from "../wallet/topup";
 
 import { transitionOrder } from "./state-machine";
@@ -27,33 +34,131 @@ export type WebhookProcessResult =
   | { ok: true; duplicate: boolean; status?: string }
   | { ok: false; httpStatus: 401 | 404; code: "UNKNOWN_GATEWAY" | "INVALID_SIGNATURE" };
 
+/** `paidAmount: null` = gateway menyatakan lunas tanpa menyebut nominal (hanya dari `getStatus`). */
+export type PaymentEvent = Omit<VerifiedWebhookEvent, "paidAmount"> & { paidAmount: bigint | null };
+
+async function lockPaymentOrder(tx: Tx, orderId: string): Promise<OrderStatus> {
+  const schema = process.env.DATABASE_SCHEMA || "public";
+  if (!/^[a-zA-Z0-9_]+$/.test(schema)) throw new Error("DATABASE_SCHEMA tidak valid");
+  const rows = await tx.$queryRaw<{ status: OrderStatus }[]>(
+    Prisma.sql`SELECT status FROM ${Prisma.raw(`"${schema}"."Order"`)} WHERE id = ${orderId} FOR UPDATE`,
+  );
+  return rows[0]!.status;
+}
+
+/**
+ * Dana masuk saat pesanan sudah kedaluwarsa/dibatalkan, atau pembayaran kedua untuk pesanan yang
+ * sama (D-075). Status akhir pesanan tidak dihidupkan lagi (harga & kuota sudah dilepas), tetapi
+ * uangnya tidak boleh hilang: dicatat, lalu dikembalikan ke Saldo Maple atau diteruskan ke admin.
+ */
+async function recordLatePayment(
+  tx: Tx,
+  input: {
+    paymentId: string;
+    order: { id: string; invoice: string; userId: string | null };
+    status: OrderStatus;
+    event: PaymentEvent;
+    actor: string;
+  },
+): Promise<{ result: string }> {
+  const { order, event, status } = input;
+  await tx.payment.update({
+    where: { id: input.paymentId },
+    data: { status: "PAID", paidAt: event.paidAt, paidAmount: event.paidAmount },
+  });
+  const settings = await getStoreSettings(tx);
+  const amount = event.paidAmount ?? 0n;
+  const credit = Boolean(order.userId) && settings.autoRefundFailed && amount > 0n;
+  if (credit) {
+    const posted = await postWalletEntry(tx, {
+      userId: order.userId!,
+      type: "REFUND",
+      amount,
+      refType: "LATE_PAYMENT",
+      refId: input.paymentId,
+      note: order.invoice,
+    });
+    if (!posted.duplicate) {
+      await enqueueWalletNotificationTx(tx, {
+        userId: order.userId!,
+        jobKey: `wallet:late-payment:${input.paymentId}`,
+        status: "REFUND",
+        amount,
+        balanceAfter: posted.balanceAfter,
+      });
+    }
+  }
+  await tx.orderEvent.create({
+    data: {
+      orderId: order.id,
+      type: credit ? "LATE_PAYMENT_CREDITED" : "LATE_PAYMENT",
+      fromStatus: status,
+      toStatus: status,
+      actor: input.actor,
+      data: { gatewayRef: event.gatewayRef, paid: event.paidAmount?.toString() ?? "" },
+    },
+  });
+  await ensureAdminAlert(tx, {
+    type: "LATE_PAYMENT",
+    severity: credit ? "WARNING" : "CRITICAL",
+    entity: "Order",
+    entityId: order.id,
+    title: `Pembayaran masuk terlambat: ${order.invoice}`,
+    message: credit
+      ? `${formatMoney(amount, "id")} sudah dimasukkan ke Saldo Maple pembeli.`
+      : `${formatMoney(amount, "id")} diterima setelah pesanan ditutup. Kembalikan dana ke pembeli.`,
+  });
+  return { result: credit ? "LATE_PAYMENT_CREDITED" : "LATE_PAYMENT" };
+}
+
 /**
  * Terapkan event pembayaran terverifikasi secara idempoten ke Payment + Order.
  * Dipakai oleh endpoint webhook DAN job rekonsiliasi `getStatus`.
  */
 export async function applyVerifiedPaymentEvent(
   source: string,
-  event: VerifiedWebhookEvent,
+  event: PaymentEvent,
   actor: string,
 ): Promise<{ result: string }> {
   return db.$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
+    const found = await tx.payment.findUnique({
       where: { gatewayRef: event.gatewayRef },
       include: {
-        order: { select: { id: true, status: true, total: true, userId: true, phone: true } },
+        order: {
+          select: { id: true, invoice: true, total: true, userId: true, phone: true },
+        },
       },
     });
-    if (!payment) {
+    if (!found) {
       const topup = await applyWalletTopupWebhookTx(tx, event);
       if (topup) return topup;
       const reseller = await applyResellerWebhookTx(tx, event);
       if (reseller) return reseller;
+      if (event.status === "PAID") {
+        // Dana masuk tanpa tagihan yang dikenal (mis. balasan pembuatan tagihan terputus).
+        await ensureAdminAlert(tx, {
+          type: "PAYMENT_UNMATCHED",
+          severity: "CRITICAL",
+          entity: "Payment",
+          entityId: event.gatewayRef,
+          title: "Pembayaran tanpa pesanan",
+          message: `Ref ${event.gatewayRef}: ${formatMoney(event.paidAmount ?? 0n, "id")} tidak cocok dengan pesanan mana pun.`,
+        });
+      }
       return { result: "PAYMENT_NOT_FOUND" };
     }
 
-    const order = payment.order;
-    if (order.status !== "AWAITING_PAYMENT") {
-      return { result: `IGNORED_STATUS_${order.status}` };
+    // Kunci pesanan dulu, baru baca status: webhook, rekonsiliasi, dan kedaluwarsa bisa bersamaan.
+    const order = found.order;
+    const status = await lockPaymentOrder(tx, order.id);
+    const payment = await tx.payment.findUniqueOrThrow({
+      where: { id: found.id },
+      select: { id: true, status: true },
+    });
+    if (payment.status === "PAID") return { result: `IGNORED_STATUS_${status}` };
+    if (status !== "AWAITING_PAYMENT") {
+      if (event.status !== "PAID") return { result: `IGNORED_STATUS_${status}` };
+      return recordLatePayment(tx, { paymentId: payment.id, order, status, event, actor });
     }
 
     if (event.status === "PAID") {
@@ -61,22 +166,31 @@ export async function applyVerifiedPaymentEvent(
         // 10 §1.3: nominal dibayar berbeda dari total order → ON_HOLD untuk investigasi.
         await tx.payment.update({
           where: { id: payment.id },
-          data: { status: "PAID", paidAt: event.paidAt },
+          data: { status: "PAID", paidAt: event.paidAt, paidAmount: event.paidAmount },
         });
         await transitionOrder(tx, order.id, "ON_HOLD", actor, {
           type: "PAYMENT_MISMATCH",
+          paidAt: event.paidAt,
           data: {
             expected: order.total.toString(),
-            paid: event.paidAmount.toString(),
+            paid: event.paidAmount?.toString() ?? "",
             gatewayRef: event.gatewayRef,
           },
+        });
+        await ensureAdminAlert(tx, {
+          type: "PAYMENT_MISMATCH",
+          severity: "CRITICAL",
+          entity: "Order",
+          entityId: order.id,
+          title: `Jumlah bayar tidak cocok: ${order.invoice}`,
+          message: `Tagihan ${formatMoney(order.total, "id")}, diterima ${event.paidAmount === null ? "belum diketahui" : formatMoney(event.paidAmount, "id")}.`,
         });
         return { result: "ON_HOLD_AMOUNT_MISMATCH" };
       }
 
       await tx.payment.update({
         where: { id: payment.id },
-        data: { status: "PAID", paidAt: event.paidAt },
+        data: { status: "PAID", paidAt: event.paidAt, paidAmount: event.paidAmount },
       });
       await markPromoUsedTx(tx, order.id);
 
@@ -199,10 +313,15 @@ export async function processPaymentWebhook(
     });
     webhookRowId = created.id;
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      return { ok: true, duplicate: true };
-    }
-    throw err;
+    if (!isUniqueViolation(err)) throw err;
+    // Kiriman ulang. Bila percobaan pertama gagal di tengah jalan (server mati, DB sibuk),
+    // `processedAt` masih kosong: proses lagi, jangan dianggap selesai. Mutasinya idempoten.
+    const seen = await db.webhookEvent.findUnique({
+      where: { source_eventId: { source: gateway.code, eventId: verified.eventId } },
+      select: { id: true, processedAt: true },
+    });
+    if (!seen || seen.processedAt) return { ok: true, duplicate: true };
+    webhookRowId = seen.id;
   }
 
   const outcome = await applyVerifiedPaymentEvent(
@@ -210,8 +329,8 @@ export async function processPaymentWebhook(
     verified,
     `webhook:${gateway.code}`,
   );
-  await db.webhookEvent.update({
-    where: { id: webhookRowId },
+  await db.webhookEvent.updateMany({
+    where: { id: webhookRowId, processedAt: null },
     data: {
       processedAt: new Date(),
       result: outcome.result,

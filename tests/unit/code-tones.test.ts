@@ -8,9 +8,23 @@ import { CODES } from "../../apps/web/src/i18n/codes";
  * - auditEntity: nama tabel, bukan status → netral.
  * - auditAction: 20+ aksi > jumlah warna; dikelompokkan per makna (lihat codes.ts).
  * - orderEvent: isi linimasa pesanan (18 kejadian), bukan status; dikelompokkan per makna.
+ * - securityType & integrityIssue: jenis kejadian, bukan status; warnanya mengikuti tingkat bahaya.
+ * - securityTarget, period, sealSource, trailActor, pageKind, device: nama pilihan/kategori → netral.
  * - announcementTone volt/fog: kode lama (sebelum R9) yang dibaca sebagai "info", tidak ditawarkan lagi.
  */
-const EXEMPT = new Set(["auditEntity", "auditAction", "orderEvent"]);
+const EXEMPT = new Set([
+  "auditEntity",
+  "auditAction",
+  "orderEvent",
+  "securityType",
+  "securityTarget",
+  "integrityIssue",
+  "period",
+  "sealSource",
+  "trailActor",
+  "pageKind",
+  "device",
+]);
 const LEGACY: Record<string, string[]> = { announcementTone: ["volt", "fog"] };
 
 describe("nada label status (D-044 rev.)", () => {

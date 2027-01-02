@@ -204,6 +204,7 @@ export async function importOrders(
                 methodGroup: m.group,
                 gateway: "LEGACY",
                 amount: o.total,
+                paidAmount: paid(o) ? o.total : null,
                 status: paid(o) ? ("PAID" as const) : ("EXPIRED" as const),
                 expiresAt: o.createdAt,
                 createdAt: o.createdAt,

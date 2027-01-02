@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 import { currentSession } from "@/server/user-session";
 import { createWalletTopup } from "@/server/wallet/topup";
 
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: "UNAUTHORIZED" }, { status: 401, headers: NO_STORE });
   }
 
-  const limit = rateLimit(`wallet-topup:${session.user.id}:${clientIp(req.headers)}`, 15, 60_000);
+  const limit = limitRequest(req, "wallet-topup", 15, 60_000, session.user.id);
   if (!limit.ok) {
     return NextResponse.json({ status: "RATE_LIMITED" }, { status: 429, headers: NO_STORE });
   }

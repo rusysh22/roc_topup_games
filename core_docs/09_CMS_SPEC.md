@@ -131,6 +131,8 @@ Mode light: latar `#F6F7F4`, permukaan putih, teks `#0A0B0A`; hijau aksi diganti
 | **Konten** | Halaman · FAQ · Teks SEO beranda · Template notifikasi · Footer | Rich text ID/EN, pratinjau, jadwal tayang. Template WA/email dengan variabel `{invoice}`, `{nickname}`, uji kirim |
 | **Ulasan** | Semua ulasan | Moderasi: tampil/sembunyikan, balas |
 | **Laporan** | Penjualan · Laba per produk · Per metode bayar · Per supplier · Kinerja antrean manual | Filter periode, group-by, ekspor CSV |
+| **Analitik** | Analitik web | Pengunjung, halaman dilihat, corong datang → produk → pesanan → bayar, halaman terpopuler, asal, perangkat, jam ramai (D-077) |
+| **Keamanan** | Ringkasan · Riwayat serangan · Keutuhan data · Jejak pesanan & pembayaran | Percobaan serangan per jenis dan IP, login CMS, hasil cek segel + tombol "Periksa sekarang", jejak semua pesanan dengan keadaan segelnya. Semua hanya baca (D-076, D-077) |
 | **Pengaturan** | Umum · Pengguna CMS & peran · Keamanan · Log audit · Integrasi | Nama toko, kontak CS, jam operasional, aturan poin, aturan fraud, batas order, masa berlaku default. Peran & izin dirender dari `policy.ts` |
 
 ## 5. Peran & izin
@@ -151,7 +153,9 @@ Mode light: latar `#F6F7F4`, permukaan putih, teks `#0A0B0A`; hijau aksi diganti
 | Kelola konten & FAQ | ✓ | – | – | – | ✓ |
 | Laporan & rekonsiliasi | ✓ | – | – | ✓ | – |
 | Pengguna CMS & peran | ✓ | – | – | – | – |
-| Log audit | ✓ | – | – | ✓ | – |
+| Log audit, jejak pesanan & pembayaran | ✓ | – | – | ✓ | – |
+| Analitik web | ✓ | ✓ | – | – | – |
+| Keamanan & keutuhan data | ✓ | – | – | – | – |
 
 Semua pengguna CMS wajib 2FA. Aksi uang (refund, penyesuaian saldo, tandai sukses) tercatat di audit append-only dengan alasan wajib.
 

@@ -405,6 +405,7 @@ export function Checkout({
           sku: item.code,
           method: methodObj?.code,
           whatsapp: waNorm ?? undefined,
+          email: emailOk ? email.trim() : undefined,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -446,6 +447,7 @@ export function Checkout({
         sku: item.code,
         method: methodObj?.code,
         whatsapp: waNorm ?? undefined,
+        email: emailOk ? email.trim() : undefined,
       }),
       signal: ctrl.signal,
     })

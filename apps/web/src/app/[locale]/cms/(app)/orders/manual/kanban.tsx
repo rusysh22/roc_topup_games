@@ -78,7 +78,9 @@ export function ManualKanban({
         >
           {state.errors.proof
             ? t("cms.order.actions.proofRequiredError")
-            : t("cms.order.actions.actionFailed")}
+            : state.errors._form === "paymentIncomplete"
+              ? t("cms.order.actions.paymentIncomplete")
+              : t("cms.order.actions.actionFailed")}
         </div>
       ) : null}
 

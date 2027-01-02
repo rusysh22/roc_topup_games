@@ -108,6 +108,8 @@ export type PublicOrderView = {
   refundUntil: string | null;
   /** Ke mana dana kembali bila mengajukan: akun → saldo, tanpa akun → bank/e-wallet. */
   refundDestination: RefundDestination;
+  /** Bukti pembeli tanpa akun: nomor WhatsApp, atau email bila nomornya tidak diisi. */
+  refundProof: "PHONE" | "EMAIL";
 };
 
 function formatAccountSummary(accountData: unknown): string {
@@ -318,5 +320,6 @@ export async function getPublicOrderByInvoiceAndToken(
     canRequestRefund: !refund && canRequestRefund(order),
     refundUntil: refundDeadline(order)?.toISOString() ?? null,
     refundDestination: order.userId ? "BALANCE" : "TRANSFER",
+    refundProof: order.phone ? "PHONE" : "EMAIL",
   };
 }

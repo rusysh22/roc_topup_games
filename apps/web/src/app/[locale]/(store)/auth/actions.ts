@@ -24,6 +24,7 @@ import { auth, googleConfigured } from "@/server/auth";
 import {
   apiErrorCode,
   authFailure,
+  reportAuth,
   authHeaders,
   checkCaptcha,
   limitAuth,
@@ -84,6 +85,7 @@ export async function signInPasswordAction(
       // `sendOnSignIn` sudah mengirim OTP baru → lanjut ke halaman verifikasi.
       redirect(withQuery(localePath(locale, "/auth/verify"), { email, next }));
     }
+    await reportAuth("LOGIN_FAILED", "sign-in", raw.login);
     return authFailure(error, values);
   }
   const target = safeNext(next, home(locale));
@@ -159,6 +161,7 @@ export async function signInOtpAction(
     twoFactor = "twoFactorRedirect" in res && Boolean(res.twoFactorRedirect);
     if ("user" in res) userId = res.user?.id;
   } catch (error) {
+    await reportAuth("LOGIN_FAILED", "sign-in-otp", values.email ?? "");
     return { ...authFailure(error, values), step: "otp" };
   }
   const target = safeNext(next, home(locale));
@@ -368,16 +371,20 @@ export async function twoFactorAction(
   const limited = await limitAuth("2fa", await twoFactorKey(), 10);
   if (limited) return limited;
   const trustDevice = str(form, "trust") === "on";
+  let email = "";
   try {
     const headers = await authHeaders(locale);
-    if (mode === "totp") {
-      await auth.api.verifyTOTP({ body: { code: parsed.data.code, trustDevice }, headers });
-    } else {
-      await auth.api.verifyBackupCode({ body: { code: parsed.data.code, trustDevice }, headers });
-    }
+    const body = { code: parsed.data.code, trustDevice };
+    const res =
+      mode === "totp"
+        ? await auth.api.verifyTOTP({ body, headers })
+        : await auth.api.verifyBackupCode({ body, headers });
+    email = res.user.email;
   } catch (error) {
+    await reportAuth("TWO_FACTOR_FAILED", next.includes("/cms") ? "cms-2fa" : "2fa");
     return authFailure(error);
   }
+  if (next.includes("/cms")) await reportAuth("CMS_LOGIN", "cms-2fa", email);
   redirect(toRoute(safeNext(next, home(locale))));
 }
 

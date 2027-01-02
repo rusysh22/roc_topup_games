@@ -6,7 +6,8 @@ import { isValidEmail } from "@/lib/checkout/account";
 import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { createOrder } from "@/server/orders/create";
 import { checkOrderRateLimits } from "@/server/orders/rate-limit";
-import { clientIp } from "@/server/rate-limit";
+import { clientIp } from "@/server/client-ip";
+import { reportRequest } from "@/server/security/events";
 import { currentUser } from "@/server/user-session";
 
 /**
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
   const ip = clientIp(req.headers);
   const ipLimit = checkOrderRateLimits(ip);
   if (!ipLimit.ok) {
+    reportRequest("RATE_LIMITED", req.headers, "orders");
     return NextResponse.json(
       { status: "RATE_LIMITED" },
       { status: 429, headers: { ...NO_STORE, "retry-after": String(ipLimit.retryAfterSec) } },
@@ -61,6 +63,7 @@ export async function POST(req: NextRequest) {
 
   const waLimit = checkOrderRateLimits(ip, parsed.data.whatsapp ?? parsed.data.email.toLowerCase());
   if (!waLimit.ok) {
+    reportRequest("RATE_LIMITED", req.headers, "orders");
     return NextResponse.json(
       { status: "RATE_LIMITED" },
       { status: 429, headers: { ...NO_STORE, "retry-after": String(waLimit.retryAfterSec) } },
@@ -88,6 +91,14 @@ export async function POST(req: NextRequest) {
     pinConfirm: parsed.data.pinConfirm,
   });
 
+  if (!result.ok) {
+    if (result.code === "BLOCKED") reportRequest("BLACKLIST_BLOCKED", req.headers, "orders");
+    if (result.code === "PIN_WRONG") reportRequest("PIN_FAILED", req.headers, "orders");
+    if (result.code === "PIN_LOCKED") reportRequest("PIN_LOCKED", req.headers, "orders");
+    if (result.code.startsWith("TURNSTILE") || result.code.startsWith("CAPTCHA")) {
+      reportRequest("CAPTCHA_FAILED", req.headers, "orders");
+    }
+  }
   if (!result.ok) {
     return NextResponse.json(
       {

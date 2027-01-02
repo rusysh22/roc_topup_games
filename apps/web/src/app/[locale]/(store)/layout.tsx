@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { LiveChat } from "@/components/layout/live-chat";
+import { PageBeacon } from "@/components/layout/page-beacon";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SeasonalEffect } from "@/components/layout/seasonal-effect";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -39,6 +40,7 @@ export default async function StoreLayout({
       <SiteFooter locale={locale} />
       {liveChat ? <LiveChat config={liveChat} locale={locale} /> : null}
       <SeasonalEffect effect={effect} />
+      <PageBeacon />
     </div>
   );
 }

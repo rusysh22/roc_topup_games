@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getPublicOrderByInvoiceAndToken } from "@/server/orders/queries";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 import { RefundRequestError, submitRefundRequest } from "@/server/refunds/service";
 import { UploadError } from "@/server/storage";
 
@@ -23,7 +23,7 @@ function reply(code: string, status: number, headers: Record<string, string> = {
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: string }> }) {
-  const limit = rateLimit(`refund:${clientIp(req.headers)}`, 10, 3600_000);
+  const limit = limitRequest(req, "refund", 10, 3600_000);
   if (!limit.ok) return reply("RATE_LIMITED", 429, { "retry-after": String(limit.retryAfterSec) });
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
     return reply("TOO_LARGE", 413);
@@ -50,6 +50,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: s
       payoutName: text("payoutName"),
       payoutNumber: text("payoutNumber"),
       phone: text("phone"),
+      email: text("email"),
     });
   } catch (err) {
     if (err instanceof RefundRequestError) return reply(err.code, HTTP_STATUS[err.code] ?? 400);

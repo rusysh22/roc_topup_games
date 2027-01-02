@@ -10,18 +10,23 @@ import { BlacklistForm } from "../blacklist-form";
 
 export default async function NewBlacklistPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ ip?: string | string[] }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const actor = await actorWith(locale, "fraud.manage");
   if (!actor) return <Forbidden locale={locale} />;
 
+  const { ip } = await searchParams;
+
   return (
     <BlacklistForm
       locale={locale}
       values={null}
+      initial={typeof ip === "string" && ip ? { kind: "IP", value: ip.slice(0, 64) } : undefined}
       action={saveBlacklistAction.bind(null, null, locale)}
       backHref={localePath(locale, "/cms/customers/blacklist")}
     />

@@ -105,7 +105,7 @@ export async function runDailyReconciliation(
     const gwRef = pay?.gatewayRef ?? "";
     if (gwRef) seenRefs.add(gwRef);
     const csvHit = gwRef ? csvMap.get(gwRef) : undefined;
-    const gwAmt = csvHit ? csvHit.amount : pay ? pay.amount : null;
+    const gwAmt = csvHit ? csvHit.amount : pay ? (pay.paidAmount ?? pay.amount) : null;
     const gwSt = csvHit ? csvHit.status : pay ? pay.status : "NONE";
 
     const supplierOk = isManual ? mt?.status === "DONE" : f?.status === "SUCCESS";

@@ -67,6 +67,8 @@ export type OrderDetailData = {
     gateway: string;
     gatewayRef: string;
     amount: string;
+    /** `null` = belum dibayar / nominal belum diketahui. */
+    paidAmount: string | null;
     status: string;
     createdAt: string;
   }[];
@@ -114,6 +116,19 @@ export type OrderDetailData = {
 };
 
 const STEPS = ["AWAITING_PAYMENT", "PAID", "PROCESSING", "SUCCESS"] as const;
+
+function actionErrorKey(state: FormState) {
+  const messages = {
+    stillProcessing: "cms.order.actions.stillProcessing",
+    paymentIncomplete: "cms.order.actions.paymentIncomplete",
+    refundThreshold: "cms.order.actions.refundOverThreshold",
+    amount_unknown: "cms.order.actions.amountUnknown",
+  } as const;
+  const code = state.errors._form;
+  return code && code in messages
+    ? messages[code as keyof typeof messages]
+    : "cms.order.actions.actionFailed";
+}
 
 export function OrderDetail({
   locale,
@@ -380,11 +395,7 @@ export function OrderDetail({
 
       {retryState.status === "error" ? (
         <p role="alert" className="border border-peach bg-carbon px-3 py-2 text-[13px] text-peach">
-          {t(
-            retryState.errors._form === "stillProcessing"
-              ? "cms.order.actions.stillProcessing"
-              : "cms.order.actions.actionFailed",
-          )}
+          {t(actionErrorKey(retryState))}
         </p>
       ) : null}
 
@@ -423,13 +434,7 @@ export function OrderDetail({
             {t("cms.order.actions.confirmSwitch")}
           </Button>
           {switchState.status === "error" ? (
-            <p className="w-full text-[13px] text-peach">
-              {t(
-                switchState.errors._form === "stillProcessing"
-                  ? "cms.order.actions.stillProcessing"
-                  : "cms.order.actions.actionFailed",
-              )}
-            </p>
+            <p className="w-full text-[13px] text-peach">{t(actionErrorKey(switchState))}</p>
           ) : null}
         </form>
       ) : null}
@@ -470,6 +475,9 @@ export function OrderDetail({
               className={inputCls(false, "h-11")}
             />
           </LabeledField>
+          {manualState.errors._form ? (
+            <p className="text-[13px] text-peach">{t(actionErrorKey(manualState))}</p>
+          ) : null}
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -523,11 +531,7 @@ export function OrderDetail({
             />
           </LabeledField>
           {refundBalState.status === "error" ? (
-            <p className="text-[13px] text-peach">
-              {refundBalState.errors._form === "refundThreshold"
-                ? t("cms.order.actions.refundOverThreshold")
-                : t("cms.order.actions.actionFailed")}
-            </p>
+            <p className="text-[13px] text-peach">{t(actionErrorKey(refundBalState))}</p>
           ) : null}
           <div className="flex gap-2">
             <Button
@@ -584,7 +588,7 @@ export function OrderDetail({
             />
           </LabeledField>
           {refundManState.status === "error" ? (
-            <p className="text-[13px] text-peach">{t("cms.order.actions.actionFailed")}</p>
+            <p className="text-[13px] text-peach">{t(actionErrorKey(refundManState))}</p>
           ) : null}
           <div className="flex gap-2">
             <Button
@@ -842,6 +846,16 @@ export function OrderDetail({
                 label: fieldLabel("order.total", locale),
                 align: "right",
                 cell: (p) => formatMoney(BigInt(p.amount), locale),
+              },
+              {
+                key: "paidAmount",
+                label: t("cms.order.paidAmount"),
+                align: "right",
+                cell: (p) => (
+                  <span className={p.paidAmount && p.paidAmount !== p.amount ? "text-peach" : ""}>
+                    {p.paidAmount ? formatMoney(BigInt(p.paidAmount), locale) : "–"}
+                  </span>
+                ),
               },
             ]}
           />

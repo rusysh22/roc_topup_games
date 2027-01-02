@@ -8,8 +8,8 @@ import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
-import { inputCls } from "./control";
-import { CmsPage, LabeledField, PageHeader, StatGrid, StatTile } from "./page";
+import { DateRangeFilter } from "./date-range-filter";
+import { CmsPage, PageHeader, StatGrid, StatTile } from "./page";
 
 export type ReportTabId = "sales" | "profit" | "methods" | "suppliers" | "manual";
 
@@ -107,36 +107,7 @@ export function ReportShell({
         })}
       </nav>
 
-      {/* Filter rentang tanggal */}
-      <form
-        method="GET"
-        className="flex flex-wrap items-end gap-3 border border-steel bg-carbon p-4"
-      >
-        {(
-          [
-            ["from", from, t("cms.reports.fromDate")],
-            ["to", to, t("cms.reports.toDate")],
-          ] as const
-        ).map(([name, value, label]) => (
-          <LabeledField
-            key={name}
-            label={label}
-            htmlFor={`rep-${name}`}
-            className="w-[180px] max-[480px]:w-full"
-          >
-            <input
-              id={`rep-${name}`}
-              name={name}
-              type="date"
-              defaultValue={value}
-              className={inputCls(false, "h-11")}
-            />
-          </LabeledField>
-        ))}
-        <button type="submit" className={buttonClasses({ className: "max-[480px]:w-full" })}>
-          {t("cms.reports.applyFilter")}
-        </button>
-      </form>
+      <DateRangeFilter locale={locale} from={from} to={to} />
 
       {summary.length > 0 ? (
         <StatGrid>

@@ -14,6 +14,8 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 | **IDOR Protection** | ✅ Terverifikasi | Order publik (`/api/orders/[invoice]`, `/stream`, `/review`) mensyaratkan token acak 32-byte (`sha256` + `timingSafeEqual`) atau kepemilikan `userId` sesi; akun ID game (`/api/account/game-ids`), topup saldo, & reseller memeriksa `currentSession()` + `sameOrigin()`; seluruh CMS list/action/export memeriksa `assertCan(actor.role, permission)`. |
 | **Webhook Integrity** | ✅ Terverifikasi | Gateway & supplier webhook (`/api/webhooks/payment/[gw]`, `/api/webhooks/supplier/[sp]`) memverifikasi signature HMAC dari `rawBody` (`arrayBuffer`) dan menjaga idempotensi via `WebhookEvent` unik (`gw`/`sp` + `eventId`). Endpoint internal `/api/internal/jobs` dikunci header `x-worker-secret` dengan `timingSafeEqual`. |
 | **CSV Formula Injection** | ✅ Diterapkan | Seluruh ekspor CSV CMS & saldo akun melewati `toCsv()` (`lib/cms-url.ts`), menetralkan awalan `=`, `+`, `-`, `@`, `\t`, `\r` dengan prefiks `'`. |
+| **Kunci & segel data keuangan** | ✅ Diterapkan | Trigger pada `Order`, `OrderLine`, `Payment`, `WalletTopup`, `WebhookEvent`, `SecurityEvent`, plus segel HMAC berantai yang diperiksa tiap hari (D-076). |
+| **Riwayat serangan** | ✅ Diterapkan | CMS › Keamanan. Hanya mencakup aplikasi; VPS belum dipantau (D-077). |
 | **Database Trigger** | ✅ Terapkan | Tabel `AuditLog`, `OrderEvent`, `WalletEntry`, `PointEntry` dilindungi trigger PostgreSQL `rd_reject_mutation()` yang menolak `UPDATE`, `DELETE`, dan `TRUNCATE` di tingkat DB. |
 
 ---
@@ -82,6 +84,21 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
   2. Jika sah → klik **Lepas tahanan** pada detail order (`/id/cms/orders/[id]`).
   3. Jika terbukti penyalahgunaan → tambahkan WA/Email/ID/IP ke **Pelanggan › Daftar hitam** (`/id/cms/customers/blacklist/new`) lalu proses **Refund manual** jika diperlukan.
 
+### E. Keutuhan data: "Ada perbedaan"
+- **Gejala**: peringatan "Data keuangan tidak cocok dengan segelnya" di CMS › Keamanan.
+- **Tindakan cepat**:
+  1. Jangan perbaiki datanya dulu. Buka **Keamanan › Keutuhan data** dan catat baris yang dilaporkan.
+  2. `Isi baris berubah`, `Baris dihapus`, `Rantai segel rusak`, atau `Segel terpotong`: ada yang mengubah database di luar aplikasi. Ganti kata sandi database, periksa siapa yang punya akses, lalu bandingkan dengan backup terakhir.
+  3. `Status tanpa jejak`, `Lunas tanpa pembayaran`, atau angka saldo/poin tidak cocok: cocokkan pesanan itu dengan catatan gateway sebelum mengubah apa pun.
+  4. Bila semua baris dilaporkan berubah sekaligus, periksa apakah `PII_ENCRYPTION_KEY` terganti.
+
+### F. Lonjakan serangan dari satu IP
+- **Gejala**: peringatan "Aktivitas mencurigakan dari …".
+- **Tindakan cepat**:
+  1. Buka **Keamanan › Riwayat serangan** dan saring IP itu. Lihat jenis dan sasarannya.
+  2. **Blokir IP** di CMS hanya menolak pesanan. Untuk menutup akses sepenuhnya, blokir di Cloudflare atau firewall server.
+  3. Bila banyak kegagalan masuk CMS, ganti kata sandi akun yang dituju dan periksa daftar **Login CMS terakhir**.
+
 ---
 
 ## 5. Checklist Rilis Produksi & Open Items Legal
@@ -94,6 +111,9 @@ Dokumen kesiapan rilis (**Batch 11**) untuk **Rusydani Diamond**, mencakup audit
 - [ ] `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET` aktif untuk proteksi bot checkout (`OI-09`).
 - [ ] Worker `@rd/worker` berjalan sebagai service terpisah (`npm run start -w @rd/worker`) dan cron backup DB aktif.
 - [ ] Server dijalankan dari standalone build (`node .next/standalone/apps/web/server.js`) dengan `public/` & `.next/static/` disalin (`OI-12`) dan reverse proxy menimpa `x-forwarded-for`.
+- [ ] `TRUSTED_PROXY_HOPS` diisi sesuai jumlah proxy di depan aplikasi (1 = Nginx/Caddy saja, 2 = Cloudflare + Nginx). Tanpa ini pengunjung bisa memalsukan IP dan menghindari batas percobaan.
+- [ ] `PII_ENCRYPTION_KEY` diisi dan dicadangkan terpisah dari database: kunci ini membuka data pribadi sekaligus memeriksa segel.
+- [ ] Log worker disimpan: kepala rantai segel tercatat di sana tiap pukul 03.00 WIB.
 
 ### Open Items Pemilik / Legal Sebelum Rilis Publik
 | ID | Prioritas | Item Terbuka | Catatan |

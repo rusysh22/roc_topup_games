@@ -16,6 +16,8 @@ import { InvalidTransitionError, transitionOrder } from "@/server/orders/state-m
 import { processPaymentWebhook } from "@/server/orders/webhook";
 import { setSandboxGatewayStatus, signSandboxWebhook } from "@/server/payments/sandbox-fake";
 
+import { withoutGuard } from "./guards";
+
 /**
  * Integrasi Batch 05 (12 §BATCH 05):
  * - 10 order paralel idempoten → tepat 1 order dibuat
@@ -341,13 +343,9 @@ describe("webhook, ON_HOLD, kedaluwarsa, rekonsiliasi", () => {
       include: { payments: true },
     });
     const gwRef = order.payments[0]!.gatewayRef!;
-    await db.order.update({
-      where: { id: order.id },
-      data: { createdAt: new Date(Date.now() - 5 * 60_000) },
-    });
     setSandboxGatewayStatus(gwRef, { status: "PAID", paidAmount: order.total, paidAt: new Date() });
     try {
-      const rec = await reconcilePendingPayments();
+      const rec = await reconcilePendingPayments(new Date(Date.now() + 5 * 60_000));
       expect(rec.updated).toBeGreaterThanOrEqual(1);
       const after = await db.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(after.status).toBe("PAID");
@@ -440,10 +438,12 @@ describe("batas beli mingguan & game login (D-055, D-056)", () => {
     const second = await buy(user.id, "70000011");
     if (!second.ok) throw new Error("unexpected");
     expect(await buy(user.id, "70000011")).toMatchObject({ code: "WEEKLY_LIMIT" });
-    await db.order.update({
-      where: { invoice: second.invoice },
-      data: { createdAt: new Date(Date.now() - 8 * 86_400_000) },
-    });
+    await withoutGuard("Order", (tx) =>
+      tx.order.update({
+        where: { invoice: second.invoice },
+        data: { createdAt: new Date(Date.now() - 8 * 86_400_000) },
+      }),
+    );
     expect((await buy(user.id, "70000011")).ok).toBe(true);
   });
 

@@ -5,11 +5,15 @@ import { randomBytes } from "node:crypto";
 import type { PaymentStatus } from "@/generated/prisma/enums";
 import { quoteMethod, type PayMethod } from "@/lib/checkout/totals";
 
+import { formatMoney } from "@/lib/format";
+
+import { ensureAdminAlert } from "../alerts";
 import { db, type Tx } from "../db";
 import { enqueueWalletNotificationTx } from "../notifications/order-events";
 import { getPaymentGateway } from "../payments/registry";
-import type { VerifiedWebhookEvent } from "../payments/types";
 import { getStoreSettings } from "../settings";
+
+import type { PaymentEvent } from "../orders/webhook";
 
 import { postWalletEntry } from "./ledger";
 
@@ -159,22 +163,37 @@ export async function createWalletTopup(input: {
 /** Dipanggil di dalam `applyVerifiedPaymentEvent` saat `gatewayRef` merujuk ke `WalletTopup`. */
 export async function applyWalletTopupWebhookTx(
   tx: Tx,
-  event: VerifiedWebhookEvent,
+  event: PaymentEvent,
 ): Promise<{ result: string } | null> {
   const topup = await tx.walletTopup.findUnique({
     where: { gatewayRef: event.gatewayRef },
   });
   if (!topup) return null;
-  if (topup.status !== "PENDING") return { result: `IGNORED_TOPUP_${topup.status}` };
+  if (topup.status === "PAID") return { result: "IGNORED_TOPUP_PAID" };
+  if (topup.status !== "PENDING" && event.status !== "PAID") {
+    return { result: `IGNORED_TOPUP_${topup.status}` };
+  }
 
   if (event.status === "PAID") {
+    // Uang yang sudah masuk tidak boleh hilang diam-diam (D-075): nominal pas dikreditkan walau
+    // tagihannya sudah lewat waktu; nominal berbeda diteruskan ke admin.
     if (event.paidAmount !== topup.total) {
-      return { result: "IGNORED_TOPUP_AMOUNT_MISMATCH" };
+      await ensureAdminAlert(tx, {
+        type: "TOPUP_MISMATCH",
+        severity: "CRITICAL",
+        entity: "WalletTopup",
+        entityId: topup.id,
+        title: `Jumlah isi saldo tidak cocok: ${topup.invoice}`,
+        message: `Tagihan ${formatMoney(topup.total, "id")}, diterima ${event.paidAmount === null ? "belum diketahui" : formatMoney(event.paidAmount, "id")}. Saldo belum ditambahkan.`,
+      });
+      return { result: "TOPUP_AMOUNT_MISMATCH" };
     }
-    await tx.walletTopup.update({
-      where: { id: topup.id },
+    // Compare-and-set: webhook dan rekonsiliasi bisa datang bersamaan.
+    const claimed = await tx.walletTopup.updateMany({
+      where: { id: topup.id, status: { not: "PAID" } },
       data: { status: "PAID", paidAt: event.paidAt },
     });
+    if (claimed.count !== 1) return { result: "IGNORED_TOPUP_PAID" };
     const posted = await postWalletEntry(tx, {
       userId: topup.userId,
       type: "TOPUP",

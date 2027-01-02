@@ -1,4 +1,4 @@
-import { codeLabel } from "@/i18n/codes";
+import { codeLabel, securityTarget } from "@/i18n/codes";
 import { isLocale, type Locale } from "@/i18n/config";
 import { fieldLabel, type FieldKey } from "@/i18n/fields";
 import { toCsv } from "@/lib/cms-url";
@@ -22,6 +22,7 @@ import {
   getSalesReport,
   getSupplierReport,
 } from "@/server/cms/reports";
+import { listOrderTrail, listSecurityEvents } from "@/server/cms/security";
 import { listCmsSuppliers } from "@/server/cms/suppliers";
 import { currentActor } from "@/server/cms-auth";
 import { db } from "@/server/db";
@@ -309,6 +310,48 @@ const EXPORTERS: Record<string, Exporter> = {
       r.reason,
     ],
   },
+  "security-events": {
+    columns: [
+      "security.lastSeen",
+      "security.type",
+      "security.severity",
+      "security.ip",
+      "security.path",
+      "security.count",
+      "security.detail",
+    ],
+    fetch: (actor, page, filters, q) => listSecurityEvents(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listSecurityEvents>>["rows"][number], locale) => [
+      r.lastSeen.toISOString(),
+      codeLabel("securityType", r.type, locale),
+      codeLabel("severity", r.severity, locale),
+      r.ip,
+      securityTarget(r.path, locale),
+      r.count,
+      r.detail,
+    ],
+  },
+  "order-trail": {
+    columns: [
+      "trail.createdAt",
+      "trail.invoice",
+      "trail.type",
+      "trail.status",
+      "trail.actor",
+      "trail.total",
+      "trail.seal",
+    ],
+    fetch: (actor, page, filters, q) => listOrderTrail(actor, { page, filters, q }),
+    row: (r: Awaited<ReturnType<typeof listOrderTrail>>["rows"][number], locale) => [
+      r.createdAt.toISOString(),
+      r.order.invoice,
+      codeLabel("orderEvent", r.type, locale),
+      codeLabel("orderStatus", r.toStatus, locale),
+      r.actorName || codeLabel("trailActor", r.actorKind, locale),
+      r.order.total,
+      codeLabel("sealState", r.seal, locale),
+    ],
+  },
 };
 
 /**
@@ -319,6 +362,8 @@ const AUDITED: Record<string, string> = {
   orders: "Order",
   customers: "User",
   blacklist: "BlacklistEntry",
+  "security-events": "SecurityEvent",
+  "order-trail": "OrderEvent",
   audit: "AuditLog",
   reconciliation: "ReconciliationRun",
   "report-sales": "Report",

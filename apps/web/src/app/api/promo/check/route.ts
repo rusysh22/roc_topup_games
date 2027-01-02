@@ -5,7 +5,7 @@ import type { PriceTier } from "@/generated/prisma/enums";
 import { db } from "@/server/db";
 import { getActiveFlashSalesByGame } from "@/server/promo/flash-sale";
 import { validateAndQuotePromo } from "@/server/promo/promo";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 import { currentUser } from "@/server/user-session";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +16,13 @@ const bodySchema = z.object({
   sku: z.string().trim().min(1).max(64),
   method: z.string().trim().max(32).optional(),
   whatsapp: z.string().trim().max(24).optional(),
+  email: z.string().trim().max(254).optional(),
 });
 
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest) {
-  const ip = clientIp(req.headers);
-  const limit = rateLimit(`promo-check:${ip}`, 30, 60_000);
+  const limit = limitRequest(req, "promo-check", 30, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { ok: false, code: "RATE_LIMITED" },
@@ -81,6 +81,7 @@ export async function POST(req: NextRequest) {
     tier,
     userId: viewer?.id,
     phone: parsed.data.whatsapp || undefined,
+    email: parsed.data.email || undefined,
     hasFlashSale,
     now,
   });

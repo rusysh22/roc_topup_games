@@ -470,6 +470,73 @@ export const FIELDS = {
     "Recorded reason, if any.",
   ),
 
+  // Keamanan & jejak pesanan (D-076, D-077)
+  "security.lastSeen": f(
+    "Terakhir",
+    "Waktu kejadian terakhir (WIB).",
+    "Last seen",
+    "Time of the last occurrence (WIB).",
+  ),
+  "security.type": f("Jenis", "Jenis kejadian.", "Type", "Kind of event."),
+  "security.severity": f(
+    "Tingkat",
+    "Seberapa serius kejadian ini.",
+    "Severity",
+    "How serious the event is.",
+  ),
+  "security.ip": f(
+    "Alamat IP",
+    "Asal permintaan. Satu IP bisa dipakai banyak orang (misalnya jaringan seluler).",
+    "IP address",
+    "Where the request came from. Many people can share one IP (e.g. mobile networks).",
+  ),
+  "security.path": f(
+    "Sasaran",
+    "Halaman atau layanan yang dituju.",
+    "Target",
+    "Page or service that was targeted.",
+  ),
+  "security.count": f(
+    "Jumlah",
+    "Banyaknya percobaan yang sama dalam satu jam.",
+    "Count",
+    "Number of identical attempts within one hour.",
+  ),
+  "security.detail": f(
+    "Keterangan",
+    "Keterangan tambahan. Nama akun disamarkan.",
+    "Detail",
+    "Extra detail. Account names are masked.",
+  ),
+  "security.period": f("Periode", "Rentang waktu kejadian.", "Period", "Time range of the events."),
+  "trail.createdAt": f("Waktu", "Waktu kejadian (WIB).", "Time", "Time of the event (WIB)."),
+  "trail.invoice": f("Invoice", "Nomor pesanan.", "Invoice", "Order number."),
+  "trail.type": f(
+    "Kejadian",
+    "Apa yang terjadi pada pesanan.",
+    "Event",
+    "What happened to the order.",
+  ),
+  "trail.status": f(
+    "Status sesudahnya",
+    "Status pesanan setelah kejadian ini.",
+    "Status after",
+    "Order status after this event.",
+  ),
+  "trail.total": f("Total", "Total pesanan.", "Total", "Order total."),
+  "trail.actor": f(
+    "Pelaku",
+    "Siapa atau apa yang menyebabkan kejadian ini.",
+    "Actor",
+    "Who or what caused this event.",
+  ),
+  "trail.seal": f(
+    "Segel",
+    "Apakah baris ini masih sama seperti saat dicatat.",
+    "Seal",
+    "Whether this row is still the same as when it was recorded.",
+  ),
+
   // Metode bayar
   "paymentMethod.code": f(
     "Kode",

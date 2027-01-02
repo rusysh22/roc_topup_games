@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { checkAccount } from "@/server/fulfillment/account-check";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 
 /**
  * POST /api/account-check — cek nickname akun game (02 CHK-03).
@@ -21,7 +21,7 @@ const body = z.object({
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest) {
-  const limit = rateLimit(`account-check:${clientIp(req.headers)}`, 20, 60_000);
+  const limit = limitRequest(req, "account-check", 20, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { status: "RATE_LIMITED" },

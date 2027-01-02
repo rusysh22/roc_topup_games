@@ -4,7 +4,8 @@ import { z } from "zod";
 
 import { db } from "@/server/db";
 import { deriveOrderToken, verifyOrderToken } from "@/server/orders/tokens";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
+import { reportRequest } from "@/server/security/events";
 
 /**
  * POST /api/track — lacak pesanan tamu lewat nomor invoice + 4 digit akhir WhatsApp atau email
@@ -29,8 +30,7 @@ const bodySchema = z.object({
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(req: NextRequest) {
-  const ip = clientIp(req.headers);
-  const limit = rateLimit(`track:${ip}`, 10, 3_600_000);
+  const limit = limitRequest(req, "track", 10, 3_600_000);
   if (!limit.ok) {
     return NextResponse.json(
       { ok: false, code: "RATE_LIMITED" },
@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
       ? order.email.trim().toLowerCase() === proof
       : last4Phone.length === 4 && last4Phone === proof);
   if (!order || !matches) {
+    reportRequest("ORDER_TOKEN_INVALID", req.headers, "track");
     return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
   }
 

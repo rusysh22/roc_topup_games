@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { addSavedId } from "@/server/account/game-ids";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 import { currentSession } from "@/server/user-session";
 
 /**
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   const session = await currentSession();
   if (!session) return json(401, { status: "UNAUTHORIZED" });
 
-  const limit = rateLimit(`game-ids:${session.user.id}:${clientIp(req.headers)}`, 20, 60_000);
+  const limit = limitRequest(req, "game-ids", 20, 60_000, session.user.id);
   if (!limit.ok) return json(429, { status: "RATE_LIMITED" });
 
   const parsed = body.safeParse(await req.json().catch(() => null));

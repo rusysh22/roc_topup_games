@@ -4,7 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 
 import type { Actor } from "../audit";
 import { db } from "../db";
-import { assertCan } from "../policy";
+import { assertCan, can } from "../policy";
 
 const WIB_MS = 7 * 3600_000;
 const DAY_MS = 24 * 3600_000;
@@ -139,7 +139,11 @@ export async function getCmsDashboardData(actor: Actor, now = new Date()) {
         select: { id: true, code: true, name: true, balance: true, lowBalanceThreshold: true },
       }),
       db.adminAlert.findMany({
-        where: { resolvedAt: null },
+        where: {
+          resolvedAt: null,
+          // Serangan & keutuhan data hanya untuk Owner (D-077).
+          ...(!can(actor.role, "security.view") && { entity: { notIn: ["Ip", "Integrity"] } }),
+        },
         orderBy: [{ createdAt: "desc" }],
         take: 6,
       }),

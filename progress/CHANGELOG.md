@@ -2,6 +2,14 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2027-01-02 — Alur negatif pesanan, segel data, analitik & keamanan di CMS
+
+- Pembayaran telat, kurang, lebih, atau tanpa pesanan tidak lagi hilang; refund hanya senilai uang yang diterima; item tidak terbeli dua kali saat supplier lambat (D-075).
+- Nominal pesanan, pembayaran lunas, dan jejaknya terkunci di database, disegel tiap menit, dan diperiksa tiap hari (D-076).
+- CMS baru: Analitik web; Keamanan berisi ringkasan, riwayat serangan, keutuhan data, serta jejak pesanan & pembayaran (D-077).
+- PIN saldo: tebakan serentak tidak bisa lagi melewati batas 5 kali.
+- Setelan baru `TRUSTED_PROXY_HOPS` agar alamat IP tidak bisa dipalsukan.
+
 ## 2027-01-02 — Skeleton saat pindah halaman
 
 - Toko: halaman game, semua game, pencarian, dan akun menampilkan kerangka halaman begitu diklik. CMS: tiga pola untuk semua layar (D-074).

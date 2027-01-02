@@ -178,7 +178,8 @@ function UsernameField({
             {hint}
           </span>
         }
-        error={error}
+        // Pesan server hanya berlaku untuk isi yang dikirim; begitu diganti, status baru yang tampil.
+        error={value === defaultValue ? error : undefined}
         required
         leading={<span className="pl-3.5 text-[15px] font-semibold text-fog">@</span>}
         suffix={

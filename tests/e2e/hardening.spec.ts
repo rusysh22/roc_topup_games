@@ -80,6 +80,7 @@ test.describe("Batch 11 — Hardening, Security, SEO & Accessibility", () => {
   test("skip-to-content link fokus dengan keyboard & halaman utama bebas pelanggaran axe", async ({
     page,
   }) => {
+    test.setTimeout(120_000); // banyak halaman diperiksa berurutan dalam satu tes
     await page.goto("/id");
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Lewati ke konten utama" });
