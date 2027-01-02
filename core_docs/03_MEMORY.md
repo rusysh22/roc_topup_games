@@ -18,6 +18,7 @@
 - Batas beli mingguan per SKU dihitung per akun dan per ID game, reset Minggu 00.00 WIB (D-056).
 - Password akun hasil migrasi (bcrypt lama) diterima saat masuk lalu di-hash ulang (D-051). PIN boleh dilewati saat masuk, wajib saat bayar pakai saldo (D-052).
 - Status order hanya via `transitionOrder()` + `OrderEvent` append-only.
+- Pesanan yang memakai poin tidak mendapat poin; satu rumus `pointsForNet` untuk tampilan dan server (D-073).
 - Saldo & poin hanya via ledger append-only dengan row lock; refund default ke saldo.
 - Webhook gateway/supplier: verifikasi signature dari raw body + idempotensi `WebhookEvent`.
 - Gateway & supplier lewat adapter; gateway belum dipilih → `SANDBOX_FAKE` non-production. Supplier: `LAPAKGAMING` (D-058) dan `JOSJIS` (D-057), belum diuji dengan kunci asli. Adapter supplier nyata tidak boleh mengembalikan `FAILED` bila hasilnya tidak pasti.
@@ -47,6 +48,10 @@
 - 2026-12-19: Batch 06 selesai — Fulfillment & antrean manual (`SANDBOX_FAKE` 5 skenario, retry backoff `30s/2m/10m`, fallback supplier cadangan, callback webhook, sinkron harga + `LOSS_GUARD`, Kanban `/cms/orders/manual` wajib bukti, aksi Pesanan CMS, CRUD Supplier & Pemetaan SKU, layar P7/P8/PAY-09). Belum ada saldo/poin/auto-refund (Batch 07).
 
 - 2026-12-28: Batch 13 berjalan — level Common/Reseller, akun internal, game login, batas beli, total poin di CMS; migrasi MapleCGG lolos gladi penuh (1.987 akun, 115.976 pesanan). Menunggu dump terakhir dan peninjauan harga Reseller oleh klien.
+
+- 2026-12-31: CMS dirapikan ke satu fondasi (D-072). Layar CMS baru wajib memakai komponen di 09 §2.6 dan aturan data pelanggan di 09 §2.7.
+- 2027-01-02: Feedback klien (D-073): label terjual, garis kartu nominal seragam, pesanan yang memakai poin tidak mendapat poin.
+- 2027-01-02: Skeleton tahap 1 (D-074). Tahap 2 belum: beranda, daftar harga, promo, berita.
 
 ### Batch selesai
 

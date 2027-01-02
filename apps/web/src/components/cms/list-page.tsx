@@ -16,6 +16,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { NavPending } from "@/components/ui/nav-pending";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { fieldHelp, fieldLabel, type FieldKey } from "@/i18n/fields";
@@ -24,6 +25,7 @@ import { cx } from "@/lib/cx";
 import { formatInteger } from "@/lib/format";
 import type { ListResult } from "@/server/catalog/common";
 
+import { PAGE_CLS, PageHeader } from "./page";
 import { BulkBar, BulkSubmit, SelectAll, ToolbarMenu } from "./list-select";
 
 export type Column<R> = {
@@ -136,12 +138,9 @@ export function ListPage<R>({
   const renderRow = (row: R) => {
     const key = rowKey(row);
     return (
-      <tr
-        key={key}
-        className="border-b border-steel transition-colors duration-[140ms] last:border-b-0 hover:bg-graphite"
-      >
+      <tr key={key} role="row">
         {selectable ? (
-          <td className="w-10 px-3">
+          <td role="cell" data-select="" className="w-10">
             <input
               type="checkbox"
               name="ids"
@@ -155,22 +154,25 @@ export function ListPage<R>({
         {columns.map((col, i) => (
           <td
             key={col.field}
-            className={cx(
-              "px-3 py-2 align-middle whitespace-nowrap",
-              col.align === "right" && "text-right",
-            )}
+            role="cell"
+            data-label={fieldLabel(col.field, locale)}
+            data-align={col.align}
+            data-primary={i === 0 ? "" : undefined}
+            className="whitespace-nowrap"
           >
-            {i === 0 ? (
-              <Link
-                href={rowHref(row)}
-                aria-label={t("cms.list.open", { name: rowLabel(row) })}
-                className="font-semibold hover:text-volt"
-              >
-                {col.cell(row)}
-              </Link>
-            ) : (
-              col.cell(row)
-            )}
+            <div className="cms-cell">
+              {i === 0 ? (
+                <Link
+                  href={rowHref(row)}
+                  aria-label={t("cms.list.open", { name: rowLabel(row) })}
+                  className="font-semibold hover:text-volt"
+                >
+                  {col.cell(row)}
+                </Link>
+              ) : (
+                col.cell(row)
+              )}
+            </div>
           </td>
         ))}
       </tr>
@@ -178,32 +180,31 @@ export function ListPage<R>({
   };
 
   return (
-    <main className="px-6 py-5 max-[600px]:px-3">
-      {/* Control panel */}
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="t-h1">{title}</h1>
-          {intro ? <p className="mt-1 max-w-[70ch] text-[14px] text-fog">{intro}</p> : null}
-          {summary ? <div className="mt-2">{summary}</div> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 empty:hidden">
-          {exportHref ? (
-            <a
-              href={withFilters(exportHref, params)}
-              className={buttonClasses({ variant: "secondary", size: "sm" })}
-            >
-              <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-              {t("cms.list.exportCsv")}
-            </a>
-          ) : null}
-          {newHref ? (
-            <Link href={newHref} className={buttonClasses({ size: "sm" })}>
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              {t("cms.list.new")}
-            </Link>
-          ) : null}
-        </div>
-      </div>
+    <main className={PAGE_CLS}>
+      <PageHeader
+        title={title}
+        intro={intro}
+        actions={
+          <>
+            {exportHref ? (
+              <a
+                href={withFilters(exportHref, params)}
+                className={buttonClasses({ variant: "secondary", size: "sm" })}
+              >
+                <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+                {t("cms.list.exportCsv")}
+              </a>
+            ) : null}
+            {newHref ? (
+              <Link href={newHref} className={buttonClasses({ size: "sm" })}>
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                {t("cms.list.new")}
+              </Link>
+            ) : null}
+          </>
+        }
+      />
+      {summary ? <div className="mt-4 text-[14px]">{summary}</div> : null}
 
       {/* Toolbar (09 §2.1, gaya control panel Odoo): cari + chip filter aktif di dalam kotak,
           menu Filter & Kelompokkan, rentang + pager di kanan. */}
@@ -232,6 +233,7 @@ export function ListPage<R>({
                 aria-hidden="true"
                 className="shrink-0 text-fog group-hover:text-peach"
               />
+              <NavPending />
             </Link>
           ))}
           <input
@@ -308,6 +310,7 @@ export function ListPage<R>({
           >
             <X size={14} aria-hidden="true" />
             {t("cms.list.clearFilters")}
+            <NavPending />
           </Link>
         ) : null}
 
@@ -360,12 +363,18 @@ export function ListPage<R>({
           className="mt-6"
         />
       ) : (
-        <div className="mt-4 max-h-[calc(100dvh-250px)] min-h-[240px] overflow-auto border border-steel">
-          <table className="w-full border-collapse text-[13.5px]">
-            <thead className="sticky top-0 z-10 bg-carbon">
-              <tr className="border-b border-steel text-left">
+        <div
+          data-nav-dim=""
+          className="cms-table-wrap mt-4 max-h-[calc(100dvh-250px)] min-h-[240px]"
+          tabIndex={0}
+          role="region"
+          aria-label={title}
+        >
+          <table role="table" aria-label={title} className="cms-table">
+            <thead role="rowgroup">
+              <tr role="row">
                 {selectable ? (
-                  <th scope="col" className="w-10 px-3 py-2">
+                  <th role="columnheader" scope="col" data-select="" className="w-10">
                     <SelectAll formId={formId} label={t("cms.list.selectAll")} />
                   </th>
                 ) : null}
@@ -373,27 +382,21 @@ export function ListPage<R>({
                   <th
                     key={col.field}
                     scope="col"
+                    role="columnheader"
                     title={fieldHelp(col.field, locale)}
-                    className={cx(
-                      "t-micro px-3 py-2 font-semibold whitespace-nowrap text-fog",
-                      col.align === "right" && "text-right",
-                    )}
+                    data-align={col.align}
                   >
                     {fieldLabel(col.field, locale)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {activeGroup
                 ? groups.map((g) => (
                     <Fragment key={g.key}>
-                      <tr className="border-b border-steel bg-graphite">
-                        <th
-                          scope="rowgroup"
-                          colSpan={selectable ? 2 : 1}
-                          className="px-3 py-2 text-left font-bold"
-                        >
+                      <tr role="row" data-group="">
+                        <th role="rowheader" scope="rowgroup" colSpan={selectable ? 2 : 1}>
                           {g.label}{" "}
                           <span className="font-normal text-fog">
                             ({formatInteger(g.rows.length, locale)})
@@ -402,10 +405,10 @@ export function ListPage<R>({
                         {columns.slice(1).map((col) => (
                           <td
                             key={col.field}
-                            className={cx(
-                              "px-3 py-2 font-bold whitespace-nowrap",
-                              col.align === "right" && "text-right",
-                            )}
+                            role="cell"
+                            data-label={fieldLabel(col.field, locale)}
+                            data-align={col.align}
+                            className="font-bold whitespace-nowrap"
                           >
                             {col.aggregate ? col.aggregate(g.rows) : null}
                           </td>
@@ -417,22 +420,18 @@ export function ListPage<R>({
                 : rows.map(renderRow)}
             </tbody>
             {hasAggregate ? (
-              <tfoot className="sticky bottom-0 z-10">
-                <tr className="bg-carbon shadow-[0_-1px_0_var(--steel)]">
-                  <th
-                    scope="row"
-                    colSpan={selectable ? 2 : 1}
-                    className="px-3 py-2.5 text-left font-bold"
-                  >
+              <tfoot role="rowgroup">
+                <tr role="row">
+                  <th role="rowheader" scope="row" colSpan={selectable ? 2 : 1}>
                     {t("cms.list.total")}
                   </th>
                   {columns.slice(1).map((col) => (
                     <td
                       key={col.field}
-                      className={cx(
-                        "px-3 py-2.5 font-bold whitespace-nowrap",
-                        col.align === "right" && "text-right",
-                      )}
+                      role="cell"
+                      data-label={fieldLabel(col.field, locale)}
+                      data-align={col.align}
+                      className="whitespace-nowrap"
                     >
                       {col.aggregate ? col.aggregate(rows) : null}
                     </td>
@@ -514,6 +513,7 @@ function MenuItem({
           className={cx("shrink-0", active ? "opacity-100" : "opacity-0")}
         />
         <span className="min-w-0 truncate">{children}</span>
+        <NavPending />
       </Link>
     </li>
   );
@@ -560,6 +560,7 @@ function PagerLink({
   return href ? (
     <Link href={href} aria-label={label} className={cx(cls, "text-bone hover:border-bone")}>
       {children}
+      <NavPending />
     </Link>
   ) : (
     <span aria-hidden="true" className={cx(cls, "text-ash")}>

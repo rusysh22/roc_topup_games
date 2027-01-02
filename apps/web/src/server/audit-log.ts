@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { openAuditData } from "@/lib/audit-data";
 
 import type { Actor } from "./audit";
 import { listResult, paging, searchTerm, type ListQuery } from "./catalog/common";
@@ -47,7 +48,14 @@ export async function listAudit(actor: Actor, query: ListQuery = {}) {
 
 export async function getAuditEntry(actor: Actor, id: string) {
   assertCan(actor.role, "audit.view");
-  return db.auditLog.findUnique({ where: { id } });
+  const row = await db.auditLog.findUnique({ where: { id } });
+  if (!row) return null;
+  const full = can(actor.role, "orders.viewFullPhone");
+  return {
+    ...row,
+    before: openAuditData(row.before, row.entity, full),
+    after: openAuditData(row.after, row.entity, full),
+  };
 }
 
 /**
@@ -83,9 +91,15 @@ export async function recordHistory(actor: Actor, entity: string, entityId: stri
                     ? "cms.users.manage"
                     : "catalog.manage";
   if (!can(actor.role, permission) && !can(actor.role, "audit.view")) return [];
-  return db.auditLog.findMany({
+  const rows = await db.auditLog.findMany({
     where: { entity, entityId },
     orderBy: { createdAt: "desc" },
     take: 30,
   });
+  // Dibuka penuh agar "kolom yang berubah" dibandingkan dari nilai asli; nilainya tidak ditampilkan.
+  return rows.map((r) => ({
+    ...r,
+    before: openAuditData(r.before, entity, true),
+    after: openAuditData(r.after, entity, true),
+  }));
 }

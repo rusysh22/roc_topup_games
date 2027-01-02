@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { CmsRole } from "@/generated/prisma/enums";
+import { sealAuditData } from "@/lib/audit-data";
 
 import type { Tx } from "./db";
 
@@ -19,6 +20,11 @@ export function toAuditJson(value: unknown): Prisma.InputJsonValue | undefined {
   return JSON.parse(
     JSON.stringify(value, (_key, v) => (typeof v === "bigint" ? v.toString() : v)),
   ) as Prisma.InputJsonValue;
+}
+
+/** Jadikan JSON dulu (tanggal & bigint → teks), baru enkripsi nomor HP di dalamnya. */
+function sealedJson(value: unknown): Prisma.InputJsonValue | undefined {
+  return sealAuditData(toAuditJson(value)) as Prisma.InputJsonValue | undefined;
 }
 
 /**
@@ -44,8 +50,8 @@ export async function writeAudit(
       action: entry.action,
       entity: entry.entity,
       entityId: entry.entityId,
-      before: toAuditJson(entry.before),
-      after: toAuditJson(entry.after),
+      before: sealedJson(entry.before),
+      after: sealedJson(entry.after),
       reason: entry.reason ?? "",
       ip: actor.ip ?? "",
     },

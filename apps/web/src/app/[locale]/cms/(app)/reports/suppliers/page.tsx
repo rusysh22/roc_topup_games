@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ReportShell } from "@/components/cms/report-shell";
 import { createTranslator } from "@/i18n";
@@ -54,49 +55,65 @@ export default async function SuppliersReportPage({
         { label: t("cms.reports.totalCost"), value: formatMoney(totalCost, locale) },
       ]}
     >
-      {data.rows.length === 0 ? (
-        <p className="text-[13px] text-fog">{t("cms.reports.empty")}</p>
-      ) : (
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-steel text-fog">
-            <tr>
-              <th className="py-2 pr-3 font-medium">Supplier</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colStatus")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colBalance")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colAttempts")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colSuccess")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colFailed")}</th>
-              <th className="py-2 text-right font-medium">{t("cms.reports.colCost")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-steel">
-            {data.rows.map((r) => (
-              <tr key={r.id} className="hover:bg-graphite">
-                <td className="py-2.5 pr-3">
-                  <span className="font-semibold">{r.name}</span>{" "}
-                  <span className="font-mono text-[12px] text-fog">{r.code}</span>
-                </td>
-                <td className="py-2.5 pr-3">
-                  <CodeLabel domain="active" code={r.active ? "yes" : "no"} locale={locale} />
-                </td>
-                <td className="num py-2.5 pr-3 text-right">{formatMoney(r.balance, locale)}</td>
-                <td className="num py-2.5 pr-3 text-right">
-                  {formatInteger(r.totalAttempts, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right text-volt">
-                  {formatInteger(r.successCount, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right text-peach">
-                  {formatInteger(r.failedCount, locale)}
-                </td>
-                <td className="num py-2.5 text-right font-semibold">
-                  {formatMoney(r.totalCost, locale)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        label={t("cms.items.reportsSuppliers")}
+        rows={data.rows}
+        rowKey={(r) => r.id}
+        empty={t("cms.reports.empty")}
+        columns={[
+          {
+            key: "supplier",
+            label: t("cms.order.supplier"),
+            cell: (r) => (
+              <>
+                <span className="font-semibold">{r.name}</span>{" "}
+                <span className="font-mono text-[12px] text-fog">{r.code}</span>
+              </>
+            ),
+          },
+          {
+            key: "status",
+            label: t("cms.dashboard.colStatus"),
+            cell: (r) => (
+              <CodeLabel domain="active" code={r.active ? "yes" : "no"} locale={locale} />
+            ),
+          },
+          {
+            key: "balance",
+            label: t("cms.reports.colBalance"),
+            align: "right",
+            cell: (r) => formatMoney(r.balance, locale),
+          },
+          {
+            key: "attempts",
+            label: t("cms.reports.colAttempts"),
+            align: "right",
+            cell: (r) => formatInteger(r.totalAttempts, locale),
+          },
+          {
+            key: "success",
+            label: t("cms.reports.colSuccess"),
+            align: "right",
+            cell: (r) => <span className="text-volt">{formatInteger(r.successCount, locale)}</span>,
+          },
+          {
+            key: "failed",
+            label: t("cms.reports.colFailed"),
+            align: "right",
+            cell: (r) => (
+              <span className={r.failedCount > 0 ? "text-peach" : "text-fog"}>
+                {formatInteger(r.failedCount, locale)}
+              </span>
+            ),
+          },
+          {
+            key: "cost",
+            label: t("cms.reports.colCost"),
+            align: "right",
+            cell: (r) => <b className="font-semibold">{formatMoney(r.totalCost, locale)}</b>,
+          },
+        ]}
+      />
     </ReportShell>
   );
 }

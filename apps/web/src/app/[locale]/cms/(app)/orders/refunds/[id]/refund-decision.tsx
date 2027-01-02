@@ -3,6 +3,7 @@
 import { Check, RotateCcw, Search, X } from "lucide-react";
 import { useActionState, useState } from "react";
 
+import { fileCls, inputCls } from "@/components/cms/control";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
@@ -64,7 +65,7 @@ export function RefundDecision({
   const [rejectState, reject, rejecting] = useActionState(onReject, INITIAL_FORM_STATE);
   const [payState, pay, paying] = useActionState(onPay, INITIAL_FORM_STATE);
   const saving = t("cms.form.saving");
-  const input = "w-full border border-steel bg-carbon px-3 py-2 text-[14px] text-bone";
+  const input = inputCls(false, "py-2.5 leading-6");
 
   if (status === "REFUNDED") return null;
   if (status === "APPROVED") {
@@ -74,15 +75,15 @@ export function RefundDecision({
         data-testid="refund-pay-form"
         className="space-y-3 border border-volt bg-graphite p-4"
       >
-        <h2 className="font-semibold">{t("cms.refund.payTitle", { amount })}</h2>
+        <h3 className="font-semibold">{t("cms.refund.payTitle", { amount })}</h3>
         <p className="text-[13px] text-fog">{t("cms.refund.payHint")}</p>
         <label className="block text-[13px]">
-          <span className="mb-1 block">{t("cms.refund.proof")}</span>
+          <span className="mb-1.5 block font-medium">{t("cms.refund.proof")}</span>
           <input
             type="file"
             name="proof"
             accept="image/png,image/jpeg,image/webp"
-            className={input}
+            className={fileCls}
           />
         </label>
         <DecisionError state={payState} locale={locale} />
@@ -153,7 +154,7 @@ export function RefundDecision({
             {t(transfer ? "cms.refund.approveTransfer" : "cms.refund.approveBalance", { amount })}
           </p>
           <label className="block text-[13px]">
-            <span className="mb-1 block">{t("cms.refund.noteOptional")}</span>
+            <span className="mb-1.5 block font-medium">{t("cms.refund.noteOptional")}</span>
             <textarea name="note" rows={2} maxLength={500} className={input} />
           </label>
           <DecisionError state={approveState} locale={locale} />
@@ -175,7 +176,7 @@ export function RefundDecision({
           className="space-y-3 border border-peach bg-graphite p-4"
         >
           <label className="block text-[13px]">
-            <span className="mb-1 block">{t("cms.refund.noteRequired")}</span>
+            <span className="mb-1.5 block font-medium">{t("cms.refund.noteRequired")}</span>
             <textarea name="note" rows={2} maxLength={500} required className={input} />
           </label>
           <DecisionError state={rejectState} locale={locale} />

@@ -361,7 +361,6 @@ const id = {
   },
   gamesPage: {
     regionCount: "{n} region",
-    successTotal: "{n} transaksi sukses",
     title: "Semua game & voucher",
     subtitle: "Pilih kategori atau urutkan untuk menemukan produk favoritmu.",
     allCategories: "Semua kategori",

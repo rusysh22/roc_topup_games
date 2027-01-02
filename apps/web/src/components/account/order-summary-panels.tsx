@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { NavPending } from "@/components/ui/nav-pending";
 import { cx } from "@/lib/cx";
 
 /**
@@ -96,6 +97,7 @@ export function StatusTabs({
                 {tab.count}
               </b>
               <span className="text-[12px] leading-4">{tab.label}</span>
+              <NavPending />
             </Link>
           </li>
         ))}

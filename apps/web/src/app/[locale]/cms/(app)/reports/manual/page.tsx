@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ReportShell } from "@/components/cms/report-shell";
 import { createTranslator } from "@/i18n";
@@ -56,51 +57,57 @@ export default async function ManualReportPage({
         },
       ]}
     >
-      {data.rows.length === 0 ? (
-        <p className="text-[13px] text-fog">{t("cms.reports.empty")}</p>
-      ) : (
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-steel text-fog">
-            <tr>
-              <th className="py-2 pr-3 font-medium">Invoice</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colProduct")}</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.reports.colAssignee")}</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colStatus")}</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.reports.colSla")}</th>
-              <th className="py-2 text-right font-medium">{t("cms.reports.colDuration")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-steel">
-            {data.rows.map((r) => (
-              <tr key={r.id} className="hover:bg-graphite">
-                <td className="py-2.5 pr-3 font-mono">
-                  <Link
-                    href={localePath(locale, `/cms/orders/${r.orderId}`)}
-                    className="text-volt hover:underline"
-                  >
-                    {r.invoice}
-                  </Link>
-                </td>
-                <td className="py-2.5 pr-3">
-                  {r.gameName} · <span className="text-fog">{r.skuName}</span>
-                </td>
-                <td className="py-2.5 pr-3">{r.assignee}</td>
-                <td className="py-2.5 pr-3">
-                  <CodeLabel domain="manualStatus" code={r.status} locale={locale} />
-                </td>
-                <td className="py-2.5 pr-3">
-                  <span className={r.onTime ? "text-volt" : "text-peach"}>
-                    {r.onTime ? t("cms.reports.slaOnTime") : t("cms.reports.slaOverdue")}
-                  </span>
-                </td>
-                <td className="num py-2.5 text-right">
-                  {r.durationMin !== null ? `${r.durationMin} m` : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        label={t("cms.items.reportsManual")}
+        rows={data.rows}
+        rowKey={(r) => r.id}
+        empty={t("cms.reports.empty")}
+        columns={[
+          {
+            key: "invoice",
+            label: t("cms.dashboard.colInvoice"),
+            cell: (r) => (
+              <Link
+                href={localePath(locale, `/cms/orders/${r.orderId}`)}
+                className="font-mono text-[13px] font-semibold hover:text-volt"
+              >
+                {r.invoice}
+              </Link>
+            ),
+          },
+          {
+            key: "product",
+            label: t("cms.dashboard.colProduct"),
+            wrap: true,
+            cell: (r) => (
+              <span>
+                {r.gameName} · <span className="text-fog">{r.skuName}</span>
+              </span>
+            ),
+          },
+          { key: "assignee", label: t("cms.reports.colAssignee"), cell: (r) => r.assignee },
+          {
+            key: "status",
+            label: t("cms.dashboard.colStatus"),
+            cell: (r) => <CodeLabel domain="manualStatus" code={r.status} locale={locale} />,
+          },
+          {
+            key: "sla",
+            label: t("cms.reports.colSla"),
+            cell: (r) => (
+              <span className={r.onTime ? "text-volt" : "text-peach"}>
+                {r.onTime ? t("cms.reports.slaOnTime") : t("cms.reports.slaOverdue")}
+              </span>
+            ),
+          },
+          {
+            key: "duration",
+            label: t("cms.reports.colDuration"),
+            align: "right",
+            cell: (r) => (r.durationMin !== null ? `${r.durationMin} m` : "—"),
+          },
+        ]}
+      />
     </ReportShell>
   );
 }

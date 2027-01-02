@@ -195,7 +195,7 @@ export default async function AccountOrdersPage({
         </div>
       </form>
 
-      <div id="order-list" className="scroll-mt-28">
+      <div id="order-list" data-nav-dim="" className="scroll-mt-28">
         <Panel>
           {savedOnly ? (
             <p className="border-b border-steel pb-3 text-[13px] text-fog">

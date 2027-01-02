@@ -2,6 +2,26 @@
 
 Format: `## YYYY-MM-DD — Batch NN / jenis` lalu poin singkat. Terbaru di atas.
 
+## 2027-01-02 — Skeleton saat pindah halaman
+
+- Toko: halaman game, semua game, pencarian, dan akun menampilkan kerangka halaman begitu diklik. CMS: tiga pola untuk semua layar (D-074).
+- Ganti filter, tab, atau halaman tabel: isi lama diredupkan sampai data baru datang.
+- Game yang tidak ada tetap berstatus 404.
+
+## 2027-01-02 — Feedback klien: label terjual, bingkai kartu, aturan poin
+
+- Halaman game: badge transaksi sukses diganti teks oranye "393 terjual" di sebelah rating; mulai 1.000 menjadi 1k+, 11k+, 45k+ (D-073).
+- Kartu nominal bertag memakai garis setipis kartu biasa; pembedanya cahaya yang mengelilingi bingkai.
+- Pesanan yang memakai poin tidak mendapat poin baru; checkout menyembunyikan cashback dan menampilkan keterangannya.
+
+## 2026-12-31 — Rapikan CMS: sidebar, layar kecil, form, keamanan data
+
+- Sidebar menampilkan semua menu, bisa ditutup/dibuka per modul atau sekaligus, dan bisa dicari (D-072).
+- Semua layar CMS memakai fondasi yang sama; tabel menjadi kartu di layar sempit; form dan isiannya tidak lagi melebar.
+- Batas pemakaian poin (setelan toko) dan nilai kode promo diisi dalam persen biasa, bukan basis poin.
+- Bukti kirim dan bukti refund hanya bisa dibuka lewat tautan sementara bertanda tangan.
+- Log audit: nomor HP dienkripsi dan disamarkan untuk peran tanpa izin; unduhan CSV data pelanggan dan laporan tercatat.
+
 ## 2026-12-31 — Gabung ke master: mode sandbox demo, badge transaksi sukses
 
 - Badge jumlah transaksi sukses di halaman game; gambar panduan User ID di `static/notices`; judul promo beranda "Kode promo terbatas".

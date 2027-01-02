@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { Forbidden } from "@/components/cms/forbidden";
+import { CmsPage, PageHeader } from "@/components/cms/page";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { actorWith } from "@/server/cms-auth";
@@ -27,11 +28,8 @@ export default async function ManualQueuePage({ params }: { params: Promise<{ lo
   const rows = await listCmsManualTasks(actor);
 
   return (
-    <main className="px-6 py-5 max-[600px]:px-3">
-      <div className="border-b border-steel pb-4">
-        <h1 className="t-h2">{t("cms.items.ordersManual")}</h1>
-        <p className="mt-1 text-[14px] text-fog">{t("cms.intro.ordersManual")}</p>
-      </div>
+    <CmsPage>
+      <PageHeader title={t("cms.items.ordersManual")} intro={t("cms.intro.ordersManual")} />
       <ManualKanban
         locale={locale}
         canRetry={can(actor.role, "orders.retry")}
@@ -59,6 +57,6 @@ export default async function ManualQueuePage({ params }: { params: Promise<{ lo
           nickname: r.nickname,
         }))}
       />
-    </main>
+    </CmsPage>
   );
 }

@@ -2,7 +2,7 @@ import { codeLabel } from "@/i18n/codes";
 import { isLocale, type Locale } from "@/i18n/config";
 import { fieldLabel, type FieldKey } from "@/i18n/fields";
 import { toCsv } from "@/lib/cms-url";
-import type { Actor } from "@/server/audit";
+import { writeAudit, type Actor } from "@/server/audit";
 import { listCategories } from "@/server/catalog/categories";
 import type { ListResult } from "@/server/catalog/common";
 import { listGames } from "@/server/catalog/games";
@@ -24,6 +24,7 @@ import {
 } from "@/server/cms/reports";
 import { listCmsSuppliers } from "@/server/cms/suppliers";
 import { currentActor } from "@/server/cms-auth";
+import { db } from "@/server/db";
 import { ForbiddenError } from "@/server/policy";
 import { listCmsReviews } from "@/server/reviews/service";
 
@@ -310,6 +311,53 @@ const EXPORTERS: Record<string, Exporter> = {
   },
 };
 
+/**
+ * Unduhan berisi data pelanggan atau keuangan dicatat di log audit (D-072): siapa, kapan, saringan
+ * apa, berapa baris. Kata kunci pencarian tidak dicatat karena bisa berisi nomor HP/email.
+ */
+const AUDITED: Record<string, string> = {
+  orders: "Order",
+  customers: "User",
+  blacklist: "BlacklistEntry",
+  audit: "AuditLog",
+  reconciliation: "ReconciliationRun",
+  "report-sales": "Report",
+  "report-profit": "Report",
+  "report-methods": "Report",
+  "report-suppliers": "Report",
+  "report-manual": "Report",
+};
+
+async function csvResponse(
+  actor: Actor,
+  resource: string,
+  url: URL,
+  headers: string[],
+  rows: Cell[][],
+): Promise<Response> {
+  const entity = AUDITED[resource];
+  if (entity) {
+    const { q, locale: _locale, ...filters } = Object.fromEntries(url.searchParams);
+    await db.$transaction((tx) =>
+      writeAudit(tx, actor, {
+        action: "export",
+        entity,
+        entityId: "",
+        after: { file: resource, rows: rows.length, searched: Boolean(q), filters },
+      }),
+    );
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  return new Response(toCsv(headers, rows), {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="${resource}-${date}.csv"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
 type DirectExporter = (
   actor: Actor,
   url: URL,
@@ -461,19 +509,11 @@ export async function GET(request: Request, ctx: { params: Promise<{ resource: s
   const url = new URL(request.url);
   const localeParam = url.searchParams.get("locale");
   const locale: Locale = isLocale(localeParam) ? localeParam : "id";
-  const date = new Date().toISOString().slice(0, 10);
 
   if (direct) {
     try {
       const result = await direct(actor, url, locale);
-      const csv = toCsv(result.headers, result.rows);
-      return new Response(csv, {
-        headers: {
-          "content-type": "text/csv; charset=utf-8",
-          "content-disposition": `attachment; filename="${resource}-${date}.csv"`,
-          "cache-control": "no-store",
-        },
-      });
+      return await csvResponse(actor, resource, url, result.headers, result.rows);
     } catch (error) {
       if (error instanceof ForbiddenError) return new Response("Forbidden", { status: 403 });
       throw error;
@@ -496,15 +536,11 @@ export async function GET(request: Request, ctx: { params: Promise<{ resource: s
     throw error;
   }
 
-  const csv = toCsv(
+  return csvResponse(
+    actor,
+    resource,
+    url,
     exporter!.columns.map((c) => fieldLabel(c, locale)),
     rows,
   );
-  return new Response(csv, {
-    headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="${resource}-${date}.csv"`,
-      "cache-control": "no-store",
-    },
-  });
 }

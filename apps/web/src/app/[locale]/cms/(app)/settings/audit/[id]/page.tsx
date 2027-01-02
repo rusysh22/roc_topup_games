@@ -1,11 +1,12 @@
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CodeLabel } from "@/components/cms/code-label";
 import { Forbidden } from "@/components/cms/forbidden";
+import { BackLink, CmsPage, DetailList, PageHeader, Panel } from "@/components/cms/page";
 import { buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
+import { codeLabel } from "@/i18n/codes";
 import { isLocale } from "@/i18n/config";
 import { formatDateTimeWib } from "@/lib/format";
 import { localePath } from "@/lib/routes";
@@ -58,72 +59,56 @@ export default async function AuditDetailPage({
   const targetBase = ENTITY_PATH[row.entity];
 
   return (
-    <div className="min-w-0 px-6 py-5 max-[600px]:px-3">
-      <div className="flex flex-wrap items-center gap-3 border-b border-steel pb-4">
-        <Link
-          href={localePath(locale, "/cms/settings/audit")}
-          className={buttonClasses({ variant: "secondary", size: "sm" })}
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          {t("cms.form.back")}
-        </Link>
-        <h1 className="min-w-0 break-all font-mono text-[18px] font-semibold">{row.id}</h1>
-        <CodeLabel domain="auditAction" code={row.action} locale={locale} />
-        <CodeLabel domain="auditEntity" code={row.entity} locale={locale} />
-        {targetBase && row.entityId ? (
-          <Link
-            href={localePath(locale, `${targetBase}/${row.entityId}`)}
-            className={buttonClasses({ variant: "secondary", size: "sm" })}
-          >
-            <ExternalLink size={14} aria-hidden="true" />
-            {t("cms.auditDetail.openRecord")}
-          </Link>
-        ) : null}
+    <CmsPage width="detail">
+      <div className="border-b border-steel pb-4">
+        <BackLink href={localePath(locale, "/cms/settings/audit")}>{t("cms.form.back")}</BackLink>
+        <PageHeader
+          title={`${codeLabel("auditEntity", row.entity, locale)} · ${codeLabel("auditAction", row.action, locale)}`}
+          intro={formatDateTimeWib(row.createdAt)}
+          actions={
+            targetBase && row.entityId ? (
+              <Link
+                href={localePath(locale, `${targetBase}/${row.entityId}`)}
+                className={buttonClasses({ variant: "secondary", size: "sm" })}
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                {t("cms.auditDetail.openRecord")}
+              </Link>
+            ) : null
+          }
+        />
       </div>
 
-      <dl className="mt-5 grid gap-4 border border-steel bg-carbon p-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
-          <dt className="t-micro text-fog">{t("cms.auditDetail.timestamp")}</dt>
-          <dd className="mt-1 text-[14px]">{formatDateTimeWib(row.createdAt)}</dd>
-        </div>
-        <div>
-          <dt className="t-micro text-fog">{t("cms.auditDetail.actor")}</dt>
-          <dd className="mt-1 text-[14px]">{row.actorName || "—"}</dd>
-        </div>
-        <div>
-          <dt className="t-micro text-fog">{t("cms.auditDetail.ip")}</dt>
-          <dd className="mt-1 font-mono text-[13px]">{row.ip || "—"}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="t-micro text-fog">{t("cms.auditDetail.entityId")}</dt>
-          <dd className="mt-1 break-all font-mono text-[13px]">{row.entityId || "—"}</dd>
-        </div>
-        <div className="sm:col-span-2">
-          <dt className="t-micro text-fog">{t("cms.auditDetail.reason")}</dt>
-          <dd className="mt-1 text-[14px]">{row.reason || "—"}</dd>
-        </div>
-      </dl>
+      <Panel>
+        <DetailList
+          items={[
+            { label: t("cms.auditDetail.timestamp"), value: formatDateTimeWib(row.createdAt) },
+            { label: t("cms.auditDetail.actor"), value: row.actorName || "—" },
+            { label: t("cms.auditDetail.ip"), value: row.ip || "—", mono: true },
+            { label: t("cms.auditDetail.entityId"), value: row.entityId || "—", mono: true },
+            { label: t("cms.auditDetail.logId"), value: row.id, mono: true },
+            { label: t("cms.auditDetail.reason"), value: row.reason || "—" },
+          ]}
+        />
+      </Panel>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <section className="min-w-0 border border-steel bg-carbon p-4">
-          <h2 className="t-micro text-fog">{t("cms.auditDetail.before")}</h2>
-          <pre
-            tabIndex={0}
-            className="mt-3 max-h-[380px] overflow-auto border border-steel bg-void p-3 font-mono text-[12px] leading-5 text-bone"
-          >
-            {formatSnapshot(row.before)}
-          </pre>
-        </section>
-        <section className="min-w-0 border border-steel bg-carbon p-4">
-          <h2 className="t-micro text-volt">{t("cms.auditDetail.after")}</h2>
-          <pre
-            tabIndex={0}
-            className="mt-3 max-h-[380px] overflow-auto border border-steel bg-void p-3 font-mono text-[12px] leading-5 text-bone"
-          >
-            {formatSnapshot(row.after)}
-          </pre>
-        </section>
+      <div className="grid gap-4 min-[1180px]:grid-cols-2">
+        {(
+          [
+            ["before", t("cms.auditDetail.before"), row.before],
+            ["after", t("cms.auditDetail.after"), row.after],
+          ] as const
+        ).map(([key, title, value]) => (
+          <Panel key={key} title={title}>
+            <pre
+              tabIndex={0}
+              className="max-h-[420px] overflow-auto border border-steel bg-void p-3 font-mono text-[12px] leading-5 [overflow-wrap:anywhere] whitespace-pre-wrap text-bone"
+            >
+              {formatSnapshot(value)}
+            </pre>
+          </Panel>
+        ))}
       </div>
-    </div>
+    </CmsPage>
   );
 }

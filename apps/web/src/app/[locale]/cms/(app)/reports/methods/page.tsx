@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ReportShell } from "@/components/cms/report-shell";
 import { createTranslator } from "@/i18n";
@@ -48,45 +49,53 @@ export default async function MethodsReportPage({
         },
       ]}
     >
-      {data.rows.length === 0 ? (
-        <p className="text-[13px] text-fog">{t("cms.reports.empty")}</p>
-      ) : (
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-steel text-fog">
-            <tr>
-              <th className="py-2 pr-3 font-medium">{t("cms.reports.colMethod")}</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.reports.colGroup")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colTxCount")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colPaidCount")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colFee")}</th>
-              <th className="py-2 text-right font-medium">{t("cms.reports.colPaidAmount")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-steel">
-            {data.rows.map((r) => (
-              <tr key={r.methodCode} className="hover:bg-graphite">
-                <td className="py-2.5 pr-3">
-                  <span className="font-semibold">{r.methodName}</span>{" "}
-                  <span className="font-mono text-[12px] text-fog">{r.methodCode}</span>
-                </td>
-                <td className="py-2.5 pr-3">
-                  <CodeLabel domain="paymentGroup" code={r.group} locale={locale} />
-                </td>
-                <td className="num py-2.5 pr-3 text-right">{formatInteger(r.txCount, locale)}</td>
-                <td className="num py-2.5 pr-3 text-right text-volt">
-                  {formatInteger(r.paidCount, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right text-fog">
-                  {formatMoney(r.feeAmount, locale)}
-                </td>
-                <td className="num py-2.5 text-right font-semibold">
-                  {formatMoney(r.paidAmount, locale)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        label={t("cms.items.reportsMethods")}
+        rows={data.rows}
+        rowKey={(r) => r.methodCode}
+        empty={t("cms.reports.empty")}
+        columns={[
+          {
+            key: "method",
+            label: t("cms.reports.colMethod"),
+            cell: (r) => (
+              <>
+                <span className="font-semibold">{r.methodName}</span>{" "}
+                <span className="font-mono text-[12px] text-fog">{r.methodCode}</span>
+              </>
+            ),
+          },
+          {
+            key: "group",
+            label: t("cms.reports.colGroup"),
+            cell: (r) => <CodeLabel domain="paymentGroup" code={r.group} locale={locale} />,
+          },
+          {
+            key: "tx",
+            label: t("cms.reports.colTxCount"),
+            align: "right",
+            cell: (r) => formatInteger(r.txCount, locale),
+          },
+          {
+            key: "paid",
+            label: t("cms.reports.colPaidCount"),
+            align: "right",
+            cell: (r) => <span className="text-volt">{formatInteger(r.paidCount, locale)}</span>,
+          },
+          {
+            key: "fee",
+            label: t("cms.reports.colFee"),
+            align: "right",
+            cell: (r) => <span className="text-fog">{formatMoney(r.feeAmount, locale)}</span>,
+          },
+          {
+            key: "amount",
+            label: t("cms.reports.colPaidAmount"),
+            align: "right",
+            cell: (r) => <b className="font-semibold">{formatMoney(r.paidAmount, locale)}</b>,
+          },
+        ]}
+      />
     </ReportShell>
   );
 }

@@ -672,7 +672,7 @@ html[data-keyboard] .hide-on-keyboard {
 .cf.is-pickable:hover:not(.is-selected) {
   background: var(--fog);
 }
-/* Bingkai kartu nominal (D-061): tanpa tag = ungu tipis; bertag = lebih tebal + lampu berjalan
+/* Bingkai kartu nominal (D-061): semua kartu = garis ungu 1px yang sama; bertag = + lampu berjalan, D-073
    (dua berkas mengelilingi kartu di belakang `.in`, jadi hanya terlihat di tepi; warna dari tag
    lewat `--beam`/`--beam-2`; hanya `transform` yang bergerak). Tebal bingkai dikurangkan dari
    jarak isi, supaya harga tetap sejajar di semua kartu. Reduced motion = bingkai berwarna diam. */
@@ -681,7 +681,6 @@ html[data-keyboard] .hide-on-keyboard {
   padding: var(--frame);
 }
 .item-frame.has-beam {
-  --frame: 2.5px;
   overflow: hidden;
 }
 /* Terpilih (D-070): bingkai 3px, latar ungu penuh, centang besar, dan cahaya di luar kartu
@@ -717,9 +716,6 @@ html[data-keyboard] .hide-on-keyboard {
     transparent
   );
 }
-.cf.has-beam:not(.is-selected) {
-  background: color-mix(in srgb, var(--beam) 50%, var(--steel));
-}
 .cf.has-beam:not(.is-selected) > .in {
   box-shadow: inset 0 0 16px color-mix(in srgb, var(--beam) 18%, transparent);
 }
@@ -731,10 +727,10 @@ html[data-keyboard] .hide-on-keyboard {
   width: 250%;
   aspect-ratio: 1;
   background: conic-gradient(
-    transparent 0 32%,
+    transparent 0 22%,
     var(--beam) 46%,
     var(--white) 49%,
-    transparent 50% 82%,
+    transparent 50% 72%,
     var(--beam-2) 96%,
     var(--white) 99%,
     transparent
@@ -901,6 +897,19 @@ html[data-keyboard] .hide-on-keyboard {
     transparent 70%
   ); /* design-allow: sapuan shimmer G7 */
   animation: shimmer 1.4s linear infinite;
+}
+
+/* Skeleton satu halaman (D-074): muncul setelah 150ms, jadi halaman cepat tidak berkedip. */
+.page-skeleton {
+  animation: fade-in var(--dur-fast) var(--ease-out) 150ms backwards;
+}
+/* Ganti filter/halaman tabel (D-074): isi lama diredupkan, tidak diganti skeleton. */
+[data-nav-dim] {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+main:has([data-nav-pending]) [data-nav-dim] {
+  opacity: 0.45;
+  transition-delay: 150ms;
 }
 
 /* ---------- Dialog (07 §7, C16) ---------- */
@@ -1334,30 +1343,226 @@ html[data-keyboard] .hide-on-keyboard {
   }
 }
 
-/* ---------- Badge transaksi sukses: kilauan menyapu tiap 3,6 detik ---------- */
-/* Di layer components agar `absolute` dari utilitas tetap menang (badge di atas sampul). */
-@layer components {
-  .hot-badge {
-    position: relative;
-    isolation: isolate;
+/* ---------- Fondasi CMS (D-072) ----------
+   Satu gaya tabel untuk semua layar CMS. Bila WADAHNYA sempit (bukan layarnya), setiap baris
+   berubah menjadi kartu: kolom pertama jadi judul, kolom lain jadi pasangan label dan nilai
+   (`data-label`). DOM tetap satu, jadi pilihan baris, tautan, dan form tidak terduplikasi. */
+.cms-table-wrap {
+  container: cms-table / inline-size;
+  overflow: auto;
+  border: 1px solid var(--steel);
+  background: var(--carbon);
+}
+.cms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 20px;
+  text-align: left;
+}
+.cms-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--carbon);
+}
+.cms-table :is(th, td) {
+  padding: 9px 12px;
+  vertical-align: middle;
+}
+.cms-table thead tr,
+.cms-table tbody tr:not(:last-child) {
+  border-bottom: 1px solid var(--steel);
+}
+.cms-table thead th {
+  font: 600 11px/14px var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fog);
+}
+.cms-table [data-align="right"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cms-table tbody tr {
+  transition: background-color 140ms;
+}
+.cms-table tbody tr:hover,
+.cms-table tr[data-group] {
+  background: var(--graphite);
+}
+.cms-table tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  font-weight: 700;
+  background: var(--carbon);
+  box-shadow: 0 -1px 0 var(--steel);
+}
+/* Baris berisi kotak isian: jarak sel lebih rapat. */
+.cms-table-tight :is(th, td) {
+  padding-inline: 6px;
+}
+.cms-select-text {
+  display: none;
+}
+@media (max-width: 760px) {
+  /* Di HP halaman yang menggulir, bukan kotak di dalam halaman. */
+  .cms-table-wrap {
+    max-height: none !important;
+    min-height: 0 !important;
   }
 }
-.hot-badge::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.65) 50%,
-    transparent 70%
-  ); /* design-allow: kilauan bergerak, bukan gradien dekoratif */
-  transform: translateX(-120%);
-  animation: tag-shine 3.6s ease-in-out infinite;
-  pointer-events: none;
+/* Wadah sedang (tablet, laptop dengan sidebar): teks boleh dua baris daripada tabel digeser. */
+@container cms-table (max-width: 1000px) {
+  .cms-table td:not([data-align="right"]),
+  .cms-table thead th {
+    white-space: normal;
+  }
+  .cms-table :is(th, td) {
+    padding-inline: 9px;
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hot-badge::after {
+@container cms-table (max-width: 760px) {
+  .cms-table,
+  .cms-table :is(thead, tbody, tfoot, tr, th, td) {
+    display: block;
+  }
+  .cms-table :is(thead, tfoot) {
+    position: static;
+  }
+  .cms-table thead tr {
+    border: 0;
+  }
+  /* Judul kolom sudah ikut di tiap kartu; yang tersisa hanya "pilih semua". */
+  .cms-table thead th:not([data-select]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cms-table thead th[data-select] {
+    border-bottom: 1px solid var(--steel);
+    padding: 10px 14px;
+    width: auto;
+  }
+  .cms-table thead th[data-select] label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cms-select-text {
+    display: inline;
+    font: 500 13px/20px var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .cms-table :is(tbody, tfoot) tr {
+    position: relative;
+    padding: 12px 14px;
+  }
+  .cms-table :is(tbody, tfoot) :is(td, th) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    width: auto;
+    padding: 3px 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .cms-table td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+    color: var(--fog);
+  }
+  .cms-table td > .cms-cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cms-table :is(td[data-primary], tr > th) {
+    display: block;
+    padding-bottom: 6px;
+    text-align: left;
+    font-size: 14.5px;
+  }
+  .cms-table td:is([data-primary], [data-select], [data-block])::before {
+    content: none;
+  }
+  .cms-table td[data-select] {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 0;
+  }
+  .cms-table td[data-select] ~ td[data-primary] {
+    padding-right: 36px;
+  }
+  .cms-table td[data-block] {
+    display: block;
+    padding-top: 8px;
+    text-align: left;
+  }
+  /* Isian di dalam baris: label di atas kotaknya, bukan di sampingnya. */
+  .cms-table td[data-block-label]::before {
+    content: attr(data-block-label);
+    display: block;
+    max-width: none;
+    margin-bottom: 4px;
+  }
+  .cms-table :is(td, th)[hidden],
+  .cms-table :is(td, th):empty,
+  .cms-table td:has(> .cms-cell:empty) {
     display: none;
   }
+}
+
+/* Tablet: kartu dua kolom, supaya baris tidak terlalu lebar untuk isinya. */
+@container cms-table (min-width: 560px) and (max-width: 760px) {
+  .cms-table tbody {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cms-table tbody tr:nth-child(odd):not(:last-child) {
+    border-right: 1px solid var(--steel);
+  }
+  .cms-table tbody tr:is([data-group], :has(> td[colspan])) {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+}
+
+/* iOS memperbesar halaman bila teks isian < 16px. */
+@media (max-width: 600px) {
+  .cms-root :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"])) {
+    font-size: 16px;
+  }
+}
+/* Deretan yang boleh digeser ke samping di layar sempit (tab, langkah status). */
+.cms-scroll-x {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cms-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+.cms-mono-title {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 32px;
+  letter-spacing: 0;
+}
+/* Papan kanban antrean manual: jumlah kolom mengikuti lebar wadah, tanpa geser ke samping. */
+.cms-board {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }

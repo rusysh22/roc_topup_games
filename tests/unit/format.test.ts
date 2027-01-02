@@ -5,6 +5,7 @@ import {
   formatDateWib,
   discountPercent,
   formatInteger,
+  formatSoldCount,
   formatMoney,
   formatScaled,
   splitDuration,
@@ -42,6 +43,19 @@ describe("formatInteger & formatScaled", () => {
     expect(formatScaled(49, 1, "id")).toBe("4,9");
     expect(formatScaled(49, 1, "en")).toBe("4.9");
     expect(formatScaled(50, 1, "id")).toBe("5,0");
+  });
+});
+
+describe("formatSoldCount", () => {
+  it("angka asli di bawah 1.000, lalu ringkas dan dibulatkan ke bawah", () => {
+    expect(formatSoldCount(126)).toBe("126");
+    expect(formatSoldCount(999)).toBe("999");
+    expect(formatSoldCount(1_000)).toBe("1k+");
+    expect(formatSoldCount(1_999)).toBe("1k+");
+    expect(formatSoldCount(11_000)).toBe("11k+");
+    expect(formatSoldCount(45_000)).toBe("45k+");
+    expect(formatSoldCount(999_999)).toBe("999k+");
+    expect(formatSoldCount(1_000_000)).toBe("1M+");
   });
 });
 

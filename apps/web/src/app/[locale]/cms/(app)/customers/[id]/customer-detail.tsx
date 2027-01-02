@@ -1,17 +1,26 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 
 import { Combobox } from "@/components/cms/combobox";
 import { CodeLabel } from "@/components/cms/code-label";
+import { inputCls } from "@/components/cms/control";
+import { DataTable } from "@/components/cms/data-table";
+import {
+  BackLink,
+  CmsPage,
+  LabeledField,
+  PageHeader,
+  Panel,
+  SignedMoney,
+  StatTile,
+} from "@/components/cms/page";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Tag } from "@/components/ui/tag";
+import { Button } from "@/components/ui/button";
 import { createTranslator, type Locale } from "@/i18n";
-import { codeOptions } from "@/i18n/codes";
+import { codeLabel, codeOptions } from "@/i18n/codes";
 import { COUNTRY_CODES, countryCodeOf } from "@/lib/checkout/account";
 import { formatDateTimeWib, formatInteger, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
@@ -91,21 +100,33 @@ export function CustomerDetail({
   };
 
   return (
-    <div className="px-6 py-5 max-[600px]:px-3">
-      <div className="flex flex-wrap items-center gap-3 border-b border-steel pb-4">
-        <Link href={backHref} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-          <ArrowLeft size={15} aria-hidden="true" />
-          {t("cms.form.back")}
-        </Link>
-        <h1 className="t-h2">{customer.name || customer.email}</h1>
-        <CodeLabel domain="priceTier" code={customer.tier} locale={locale} />
+    <CmsPage width="detail">
+      <div className="border-b border-steel pb-4">
+        <BackLink href={backHref}>{t("cms.form.back")}</BackLink>
+        <PageHeader
+          title={customer.name || customer.email}
+          badge={<CodeLabel domain="priceTier" code={customer.tier} locale={locale} />}
+          actions={
+            canEdit ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing((v) => !v)}
+                aria-expanded={editing}
+                data-testid="cms-customer-edit-toggle"
+              >
+                {t("cms.customer.edit")}
+              </Button>
+            ) : null
+          }
+        />
       </div>
 
-      <div className="mt-5 grid gap-4 min-[721px]:grid-cols-3">
-        <section className="border border-steel bg-carbon p-4">
-          <div className="text-[12px] text-fog">{t("cms.customer.profile")}</div>
-          <p className="mt-1 font-mono text-[13px]">{customer.email}</p>
-          <p className="mt-0.5 font-mono text-[13px] text-fog">
+      <div className="grid gap-3 min-[721px]:grid-cols-3">
+        <section className="min-w-0 border border-steel bg-carbon p-4">
+          <h2 className="text-[12px] leading-4 text-fog">{t("cms.customer.profile")}</h2>
+          <p className="mt-1.5 text-[14px] [overflow-wrap:anywhere]">{customer.email}</p>
+          <p className="num mt-0.5 text-[14px] text-fog">
             {customer.phone ? `+${customer.phone}` : "–"}
           </p>
           <p className="mt-2 text-[12px] text-fog">
@@ -113,39 +134,29 @@ export function CustomerDetail({
               date: formatDateTimeWib(new Date(customer.createdAt)),
             })}
           </p>
-          {canEdit ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3"
-              onClick={() => setEditing((v) => !v)}
-              aria-expanded={editing}
-              data-testid="cms-customer-edit-toggle"
-            >
-              {t("cms.customer.edit")}
-            </Button>
-          ) : null}
         </section>
-        <section className="border border-steel bg-carbon p-4">
-          <div className="text-[12px] text-fog">{t("cms.customer.balance")}</div>
-          <p data-testid="cms-customer-balance" className="t-num-xl mt-1 text-volt">
-            {formatMoney(BigInt(customer.balance), locale)}
-          </p>
-        </section>
-        <section className="border border-steel bg-carbon p-4">
-          <div className="text-[12px] text-fog">{t("cms.customer.points")}</div>
-          <p className="t-num-xl mt-1">{formatInteger(customer.pointBalance, locale)}</p>
-        </section>
+        <StatTile
+          label={t("cms.customer.balance")}
+          value={formatMoney(BigInt(customer.balance), locale)}
+          tone="volt"
+          testId="cms-customer-balance"
+        />
+        <StatTile
+          label={t("cms.customer.points")}
+          value={formatInteger(customer.pointBalance, locale)}
+        />
       </div>
 
       {canEdit && editing ? (
-        <section className="mt-5 border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-1">{t("cms.customer.editTitle")}</h2>
-          <p className="mb-3 text-[13px] text-fog">{t("cms.customer.editNote")}</p>
+        <Panel
+          title={t("cms.customer.editTitle")}
+          intro={t("cms.customer.editNote")}
+          className="max-w-[960px]"
+        >
           <form
             action={editAction}
             data-testid="cms-customer-edit-form"
-            className="grid gap-3 min-[721px]:grid-cols-2"
+            className="grid gap-x-6 gap-y-5 min-[721px]:grid-cols-2"
           >
             {(
               [
@@ -153,33 +164,34 @@ export function CustomerDetail({
                 ["email", "email", customer.email, t("cms.customer.fieldEmail")],
               ] as const
             ).map(([name, type, value, label]) => (
-              <div key={name}>
-                <label htmlFor={`ce-${name}`} className="mb-1 block text-[12px] text-fog">
-                  {label}
-                </label>
+              <LabeledField
+                key={name}
+                label={label}
+                htmlFor={`ce-${name}`}
+                required
+                error={editErr(name)}
+              >
                 <input
                   id={`ce-${name}`}
                   name={name}
                   type={type}
                   defaultValue={value}
                   required
-                  className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+                  className={inputCls(Boolean(editErr(name)), "h-11")}
                 />
-                {editErr(name) ? (
-                  <p className="mt-1 text-[12px] text-peach">{editErr(name)}</p>
-                ) : null}
-              </div>
+              </LabeledField>
             ))}
-            <div>
-              <label htmlFor="ce-phone" className="mb-1 block text-[12px] text-fog">
-                {t("cms.customer.fieldPhone")}
-              </label>
-              <div className="flex h-10 border border-steel bg-graphite">
+            <LabeledField
+              label={t("cms.customer.fieldPhone")}
+              htmlFor="ce-phone"
+              error={editErr("phone")}
+            >
+              <div className="flex h-11 rounded-xs border border-steel bg-graphite focus-within:border-bone">
                 <select
                   name="cc"
                   aria-label={t("cms.customer.countryCode")}
                   defaultValue={countryCodeOf(customer.phone)}
-                  className="num border-r border-steel bg-transparent px-2 text-[13px] text-bone"
+                  className="num border-r border-steel bg-transparent px-2 text-[14px] text-bone"
                 >
                   {COUNTRY_CODES.map((c) => (
                     <option key={c.code} value={c.code} className="bg-graphite">
@@ -192,33 +204,30 @@ export function CustomerDetail({
                   name="phone"
                   type="tel"
                   defaultValue={localPhone(customer.phone)}
-                  className="min-w-0 flex-1 bg-transparent px-3 text-[14px] text-bone"
+                  className="min-w-0 flex-1 bg-transparent px-3 text-[14px] text-bone outline-none"
                 />
               </div>
-              {editErr("phone") ? (
-                <p className="mt-1 text-[12px] text-peach">{editErr("phone")}</p>
-              ) : null}
-            </div>
-            <div>
-              <label htmlFor="ce-tier" className="mb-1 block text-[12px] text-fog">
-                {t("cms.customer.fieldTier")}
-              </label>
+            </LabeledField>
+            <LabeledField
+              label={t("cms.customer.fieldTier")}
+              htmlFor="ce-tier"
+              required
+              width="select"
+            >
               <Combobox
                 id="ce-tier"
                 name="tier"
                 required
-                compact
                 defaultValue={customer.tier}
                 options={codeOptions("priceTier", locale)}
                 placeholder={t("cms.combobox.search")}
                 emptyText={t("cms.combobox.empty")}
                 clearLabel={t("cms.combobox.clear")}
               />
-            </div>
-            <div className="flex items-center gap-3 min-[721px]:col-span-2">
+            </LabeledField>
+            <div className="col-span-full flex flex-wrap items-center gap-3">
               <Button
                 type="submit"
-                size="sm"
                 loading={editPending}
                 loadingLabel={t("cms.form.saving")}
                 data-testid="cms-customer-edit-submit"
@@ -236,21 +245,17 @@ export function CustomerDetail({
               ) : null}
             </div>
           </form>
-        </section>
+        </Panel>
       ) : null}
 
       {canRequestAdjust ? (
-        <section className="mt-5 border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-3">{t("cms.customer.adjustTitle")}</h2>
+        <Panel title={t("cms.customer.adjustTitle")} className="max-w-[960px]">
           <form
             action={adjAction}
             data-testid="cms-wallet-adjust-form"
-            className="grid gap-3 min-[721px]:grid-cols-[200px_1fr_auto] min-[721px]:items-end"
+            className="grid gap-x-4 gap-y-5 min-[721px]:grid-cols-[200px_1fr_auto] min-[721px]:items-end"
           >
-            <div>
-              <label htmlFor="adj-amount" className="mb-1 block text-[12px] text-fog">
-                {t("cms.customer.adjustAmount")}
-              </label>
+            <LabeledField label={t("cms.customer.adjustAmount")} htmlFor="adj-amount" required>
               <input
                 id="adj-amount"
                 data-testid="cms-adjust-amount"
@@ -259,13 +264,10 @@ export function CustomerDetail({
                 inputMode="numeric"
                 required
                 placeholder="50000 / -25000"
-                className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+                className={inputCls(false, "num h-11")}
               />
-            </div>
-            <div>
-              <label htmlFor="adj-reason" className="mb-1 block text-[12px] text-fog">
-                {t("cms.customer.adjustReason")}
-              </label>
+            </LabeledField>
+            <LabeledField label={t("cms.customer.adjustReason")} htmlFor="adj-reason" required>
               <input
                 id="adj-reason"
                 data-testid="cms-adjust-reason"
@@ -273,12 +275,11 @@ export function CustomerDetail({
                 type="text"
                 required
                 maxLength={300}
-                className="h-10 w-full border border-steel bg-graphite px-3 text-[14px] text-bone"
+                className={inputCls(false, "h-11")}
               />
-            </div>
+            </LabeledField>
             <Button
               type="submit"
-              size="sm"
               data-testid="cms-adjust-submit"
               loading={adjPending}
               loadingLabel={t("cms.form.saving")}
@@ -287,102 +288,123 @@ export function CustomerDetail({
             </Button>
           </form>
           {adjState.status === "saved" ? (
-            <p className="mt-2 text-[13px] text-volt">{t("cms.customer.adjustRequested")}</p>
+            <p role="status" className="mt-3 text-[13px] text-volt">
+              {t("cms.customer.adjustRequested")}
+            </p>
           ) : adjState.status === "error" ? (
-            <p className="mt-2 text-[13px] text-peach">{t("cms.order.actions.actionFailed")}</p>
+            <p role="alert" className="mt-3 text-[13px] text-peach">
+              {t("cms.order.actions.actionFailed")}
+            </p>
           ) : null}
-        </section>
+        </Panel>
       ) : null}
 
-      <div className="mt-5 grid gap-5 min-[961px]:grid-cols-2">
-        <section className="border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-3">{t("cms.customer.walletHistory")}</h2>
+      <div className="grid items-start gap-4 min-[1180px]:grid-cols-2">
+        <Panel title={t("cms.customer.walletHistory")}>
           {customer.walletEntries.length === 0 ? (
             <p className="text-[13px] text-fog">–</p>
           ) : (
-            <ul className="divide-y divide-steel text-[13px]">
-              {customer.walletEntries.map((e) => {
-                const amt = BigInt(e.amount);
-                return (
-                  <li key={e.id} className="flex items-center justify-between gap-3 py-2">
-                    <div>
-                      <span className="font-mono text-[12px] text-fog">{e.type}</span> ·{" "}
-                      <span>{e.note || "–"}</span>
-                      <div className="text-[11px] text-fog">
-                        {formatDateTimeWib(new Date(e.createdAt))}
-                      </div>
-                    </div>
-                    <span className={amt >= 0n ? "num text-volt" : "num text-peach"}>
-                      {amt >= 0n ? "+" : "-"}
-                      {formatMoney(amt >= 0n ? amt : -amt, locale)}
+            <ul className="divide-y divide-steel text-[13.5px]">
+              {customer.walletEntries.map((e) => (
+                <li key={e.id} className="flex items-start justify-between gap-4 py-2.5">
+                  <div className="min-w-0">
+                    <span className="font-medium">
+                      {codeLabel("walletEntryType", e.type, locale)}
                     </span>
-                  </li>
-                );
-              })}
+                    {e.note ? (
+                      <span className="[overflow-wrap:anywhere] text-fog"> · {e.note}</span>
+                    ) : null}
+                    <div className="num text-[12px] text-fog">
+                      {formatDateTimeWib(new Date(e.createdAt))}
+                    </div>
+                  </div>
+                  <SignedMoney amount={BigInt(e.amount)} locale={locale} />
+                </li>
+              ))}
             </ul>
           )}
-        </section>
+        </Panel>
 
-        <section className="border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-3">{t("cms.customer.recentOrders")}</h2>
+        <Panel title={t("cms.customer.recentOrders")}>
           {customer.orders.length === 0 ? (
             <p className="text-[13px] text-fog">–</p>
           ) : (
-            <ul className="divide-y divide-steel text-[13px]">
+            <ul className="divide-y divide-steel text-[13.5px]">
               {customer.orders.map((o) => (
-                <li key={o.id} className="flex items-center justify-between gap-3 py-2">
-                  <div>
+                <li
+                  key={o.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5"
+                >
+                  <div className="min-w-0">
                     <Link
                       href={localePath(locale, `/cms/orders/${o.id}`)}
                       className="font-mono text-bone hover:text-volt"
                     >
                       {o.invoice}
                     </Link>
-                    <div className="text-[11px] text-fog">
+                    <div className="num text-[12px] text-fog">
                       {formatDateTimeWib(new Date(o.createdAt))}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <CodeLabel domain="orderStatus" code={o.status} locale={locale} />
-                    <span className="num">{formatMoney(BigInt(o.total), locale)}</span>
+                    <span className="num font-semibold whitespace-nowrap">
+                      {formatMoney(BigInt(o.total), locale)}
+                    </span>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       </div>
 
       {customer.adjustRequests.length > 0 ? (
-        <section className="mt-5 border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-3">{t("cms.items.walletAdjustments")}</h2>
-          <ul className="divide-y divide-steel text-[13px]">
-            {customer.adjustRequests.map((r) => {
-              const amt = BigInt(r.amount);
-              return (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <span className="font-medium">{r.reason}</span>
-                    <div className="text-[12px] text-fog">
-                      {r.requestedByName} · {formatDateTimeWib(new Date(r.createdAt))}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={amt >= 0n ? "num text-volt" : "num text-peach"}>
-                      {amt >= 0n ? "+" : "-"}
-                      {formatMoney(amt >= 0n ? amt : -amt, locale)}
-                    </span>
-                    <Tag tone={r.status === "APPROVED" ? "volt" : "fog"}>{r.status}</Tag>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <Panel title={t("cms.items.walletAdjustments")}>
+          <DataTable
+            label={t("cms.items.walletAdjustments")}
+            rows={customer.adjustRequests}
+            rowKey={(r) => r.id}
+            empty="–"
+            columns={[
+              {
+                key: "reason",
+                label: t("cms.customer.adjustReason"),
+                wrap: true,
+                cell: (r) => <span className="font-medium">{r.reason}</span>,
+              },
+              {
+                key: "requester",
+                label: t("cms.customer.requester"),
+                cell: (r) => r.requestedByName,
+              },
+              {
+                key: "time",
+                label: t("cms.dashboard.colTime"),
+                cell: (r) => (
+                  <span className="text-fog">{formatDateTimeWib(new Date(r.createdAt))}</span>
+                ),
+              },
+              {
+                key: "status",
+                label: t("cms.dashboard.colStatus"),
+                cell: (r) => (
+                  <CodeLabel domain="walletAdjustStatus" code={r.status} locale={locale} />
+                ),
+              },
+              {
+                key: "amount",
+                label: t("cms.customer.adjustAmount"),
+                align: "right",
+                cell: (r) => <SignedMoney amount={BigInt(r.amount)} locale={locale} />,
+              },
+            ]}
+          />
+        </Panel>
       ) : null}
 
-      {history ? <aside className="mt-6 border border-steel bg-carbon p-5">{history}</aside> : null}
-    </div>
+      {history ? <Panel>{history}</Panel> : null}
+    </CmsPage>
   );
 }
 

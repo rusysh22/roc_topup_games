@@ -2,6 +2,7 @@
 
 import type { FormState } from "@/components/cms/form-state";
 import { fromWibInputValue } from "@/lib/format";
+import { pctToBp } from "@/lib/percent";
 import { fieldErrors } from "@/server/catalog/schemas";
 import { actionActor } from "@/server/cms-auth";
 import { fail, finish, formObject, safeLocale, uploadImage } from "@/server/cms-actions";
@@ -22,6 +23,11 @@ export async function savePromoAction(
   raw.scopeGameIds = fd.getAll("scopeGameIds").map(String);
   raw.scopeMethodCodes = fd.getAll("scopeMethodCodes").map(String);
   raw.scopeTiers = fd.getAll("scopeTiers").map(String);
+
+  // Form memakai persen biasa (10 = 10%); yang disimpan basis poin.
+  const value = String(raw.value ?? "").trim();
+  raw.value =
+    raw.type === "PERCENT" ? String((value && pctToBp(value)) ?? "") : value.replace(/[^\d-]/g, "");
 
   const pre = promoCodeInput.safeParse(raw);
   if (!pre.success) return fail(fieldErrors(pre.error));

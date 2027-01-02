@@ -124,7 +124,8 @@ const accountLiveKo: AccountLiveMessages = {
     after: "거래 후 잔액: {amount}",
   },
   points: {
-    valueHint: "1포인트 = {value}. 결제 시 소계의 최대 {maxPct}%까지 사용할 수 있습니다.",
+    valueHint:
+      "1포인트 = {value}. 결제 시 소계의 최대 {maxPct}%까지 사용할 수 있습니다. 포인트를 사용한 주문은 새 포인트가 적립되지 않습니다.",
     expiringSoon: "일부 포인트가 {date} 전에 만료됩니다.",
     emptyTitle: "아직 포인트 내역이 없습니다",
     emptyMessage: "완료된 주문으로 적립한 포인트가 여기에 표시됩니다.",

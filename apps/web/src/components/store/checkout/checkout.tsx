@@ -911,6 +911,7 @@ export function Checkout({
                 netSubtotal ?? 0n,
                 pointsConfig.earnBp,
                 pointsConfig.valueIdr,
+                pointsUsed,
               )}
               signedIn={viewer !== null}
               locale={locale}
@@ -951,6 +952,14 @@ export function Checkout({
                             points: formatInteger(viewer.availablePoints ?? 0, locale),
                           })}
                     </span>
+                    {pointsConfig.earnBp > 0 ? (
+                      <span
+                        data-testid="points-no-earn"
+                        className="mt-0.5 block text-[12px] leading-4 text-fog"
+                      >
+                        {t("checkout.points.noEarn")}
+                      </span>
+                    ) : null}
                   </span>
                 </label>
               </div>

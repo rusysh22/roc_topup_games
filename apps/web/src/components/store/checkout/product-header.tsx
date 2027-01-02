@@ -1,14 +1,13 @@
-import { Building2, Clock, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
+import { Building2, Clock, Flame, Globe, RotateCcw, ShieldCheck, Star, Zap } from "lucide-react";
 import Link from "next/link";
 import { MetaItem, MetaRow } from "@/components/ui/meta";
 import { ScrollStrip } from "@/components/ui/scroll-strip";
 
 import { createTranslator, type Locale } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { formatInteger, formatScaled } from "@/lib/format";
+import { formatInteger, formatScaled, formatSoldCount } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 import { Flag, regionName } from "@/components/ui/flag";
-import { HotBadge } from "@/components/ui/hot-badge";
 import type { ProductDetail } from "@/server/catalog/product";
 
 import { GameCover } from "../game-card";
@@ -17,7 +16,7 @@ import { contentLocale } from "@/i18n/config";
 /**
  * Header produk — 02 §6.3, mockup `.ph`. Sampul 96px (3:4) terbuka dari kiri (C1, 360ms),
  * nama h1 28/36, publisher + badge pengiriman, 2 jaminan bergaris di kanan (disembunyikan
- * ≤960px seperti mockup). Rating dan badge total pesanan sukses hanya tampil bila ada datanya.
+ * ≤960px seperti mockup). Rating dan jumlah terjual (D-073) hanya tampil bila ada datanya.
  */
 export function ProductHeader({ product, locale }: { product: ProductDetail; locale: Locale }) {
   const t = createTranslator(locale);
@@ -99,15 +98,16 @@ export function ProductHeader({ product, locale }: { product: ProductDetail; loc
                 <span className="text-fog">({formatInteger(product.rating.count, locale)})</span>
               </span>
             ) : null}
+            {product.successCount > 0 ? (
+              <span
+                className="num inline-flex items-center gap-1.5 font-normal whitespace-nowrap text-orange max-[600px]:ml-0! max-[600px]:border-l-0! max-[600px]:pl-0!"
+                data-testid="product-sold"
+              >
+                <Flame size={14} strokeWidth={1.75} aria-hidden="true" />
+                {t("checkout.sold", { n: formatSoldCount(product.successCount) })}
+              </span>
+            ) : null}
           </MetaRow>
-          {product.successCount > 0 ? (
-            <HotBadge
-              label={t("gamesPage.successTotal", {
-                n: formatInteger(product.successCount, locale),
-              })}
-              className="mt-2"
-            />
-          ) : null}
         </div>
         <ul
           aria-label={t("checkout.guarantee.label")}

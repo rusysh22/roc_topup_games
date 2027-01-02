@@ -4,6 +4,7 @@ import {
   maxRedeemablePoints,
   PAYMENT_GROUPS,
   pointDiscountAmount,
+  pointsForNet,
   quoteMethod,
   quoteMethods,
   type PayMethod,
@@ -48,6 +49,11 @@ describe("wallet & points helpers (Batch 07)", () => {
     expect(pointDiscountAmount(1_500, 1)).toBe(1_500n);
     expect(pointDiscountAmount(250, 10)).toBe(2_500n);
     expect(pointDiscountAmount(-5, 1)).toBe(0n);
+  });
+
+  it("pesanan yang memakai poin tidak mendapat poin (D-073)", () => {
+    expect(pointsForNet(28_000n, 200, 1, 0)).toBe(560);
+    expect(pointsForNet(27_000n, 200, 1, 1_000)).toBe(0);
   });
 
   it("mengutip BALANCE tanpa biaya dan memilih BALANCE termurah pada net subtotal", () => {

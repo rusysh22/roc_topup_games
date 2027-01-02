@@ -304,7 +304,7 @@ Contoh microcopy inti:
 
 ### 7.6 Poin
 
-- Perolehan: persen dari subtotal per kategori (dari CMS), dikreditkan saat order `SUCCESS`.
+- Perolehan: persen dari subtotal setelah promo per kategori (dari CMS), dikreditkan saat order `SUCCESS`. Pesanan yang memakai poin tidak mendapat poin (D-073).
 - Penukaran: 1 poin = Rp 1 (dapat diubah), maks 50% dari subtotal.
 - Kedaluwarsa 12 bulan setelah diperoleh (FIFO).
 

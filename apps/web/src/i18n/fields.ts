@@ -819,9 +819,9 @@ export const FIELDS = {
   ),
   "promoCode.value": f(
     "Nilai diskon",
-    "Basis poin untuk % (1000 = 10%) atau Rupiah.",
+    "Tipe persen: isi 10 untuk 10%. Tipe rupiah: isi nominalnya, mis. 5000.",
     "Discount value",
-    "Basis points for % (1000 = 10%) or Rupiah.",
+    "Percent type: enter 10 for 10%. Rupiah type: enter the amount, e.g. 5000.",
   ),
   "promoCode.maxDiscount": f(
     "Maksimal diskon",
@@ -1336,6 +1336,96 @@ export const FIELDS = {
     "Reserved when the order is created, Used when paid, Released if cancelled.",
   ),
   "redemption.createdAt": f("Waktu", "Waktu kode dipakai.", "Time", "When the code was used."),
+  "storeSetting.resellerMode": f(
+    "Mode pengajuan Reseller",
+    "Bayar biaya aktivasi: level naik setelah pembayaran masuk. Ditinjau admin: menunggu persetujuan.",
+    "Reseller application mode",
+    "Paid activation: level goes up once payment arrives. Reviewed by admin: waits for approval.",
+  ),
+  "storeSetting.resellerActivationFee": f(
+    "Biaya aktivasi Reseller",
+    "Dibayar sekali saat mendaftar jadi Reseller.",
+    "Reseller activation fee",
+    "Paid once when applying to become a Reseller.",
+  ),
+  "storeSetting.csRefundThreshold": f(
+    "Batas refund oleh CS",
+    "Refund ke saldo di atas nominal ini harus lewat Finance atau Owner.",
+    "CS refund limit",
+    "Refunds to balance above this amount must go through Finance or the Owner.",
+  ),
+  "storeSetting.autoRefundFailed": f(
+    "Refund otomatis saat pesanan gagal",
+    "Dana langsung kembali ke saldo. Hanya untuk pembeli yang punya akun.",
+    "Automatic refund for failed orders",
+    "Money goes straight back to the balance. Only for buyers with an account.",
+  ),
+  "storeSetting.pointsRedeemMaxPct": f(
+    "Maksimal bayar dengan poin",
+    "Bagian terbesar dari total pesanan yang boleh dibayar dengan poin.",
+    "Maximum paid with points",
+    "The largest share of an order total that can be paid with points.",
+  ),
+  "storeSetting.pointsEarnEnabled": f(
+    "Pembeli mendapat poin",
+    "Poin masuk saat pesanan sukses.",
+    "Buyers earn points",
+    "Points are added when an order succeeds.",
+  ),
+  "storeSetting.fraudNewAccountThreshold": f(
+    "Batas pesanan besar akun baru",
+    "Pesanan akun baru di atas nominal ini ditahan untuk diperiksa.",
+    "Large order limit for new accounts",
+    "Orders from new accounts above this amount are held for review.",
+  ),
+  "storeSetting.homeTrustMinTransactions": f(
+    "Transaksi minimal untuk blok Fakta",
+    "Blok Fakta di beranda baru tampil setelah jumlah transaksi sukses ini tercapai.",
+    "Minimum orders for the Facts block",
+    "The Facts block on the home page appears only after this many successful orders.",
+  ),
+  "storeSetting.storeEffect": f(
+    "Efek musiman",
+    "Animasi hiasan di seluruh halaman toko. Otomatis mati untuk pembeli yang mematikan animasi di perangkatnya.",
+    "Seasonal effect",
+    "Decorative animation across the store. Automatically off for buyers who turned off animations on their device.",
+  ),
+  "storeSetting.storeEffectUntil": f(
+    "Matikan efek setelah tanggal",
+    "Kosongkan bila efek dimatikan sendiri.",
+    "Turn the effect off after",
+    "Leave empty to turn the effect off yourself.",
+  ),
+  "contentSetting.homeSeo": f(
+    "Teks SEO beranda",
+    "Paragraf di bagian bawah beranda, dibaca mesin pencari.",
+    "Home SEO text",
+    "Paragraph at the bottom of the home page, read by search engines.",
+  ),
+  "contentSetting.footerNote": f(
+    "Catatan footer",
+    "Kalimat singkat di bagian paling bawah toko.",
+    "Footer note",
+    "Short sentence at the very bottom of the store.",
+  ),
+  "contentSetting.csWhatsapp": f(
+    "WhatsApp CS",
+    "Nomor yang dihubungi pembeli, dengan kode negara. Contoh: 6281234567890.",
+    "Customer support WhatsApp",
+    "Number buyers contact, with country code. Example: 6281234567890.",
+  ),
+  "contentSetting.csEmail": f(
+    "Email CS",
+    "Ditampilkan di halaman Kontak dan Bantuan.",
+    "Customer support email",
+    "Shown on the Contact and Help pages.",
+  ),
+  "contentSetting.csHours": f(
+    "Jam operasional",
+    "Ditampilkan di sebelah kontak CS.",
+    "Operating hours",
+    "Shown next to the support contacts.",
+  ),
 } as const satisfies Record<string, Entry>;
 
 export type FieldKey = keyof typeof FIELDS;

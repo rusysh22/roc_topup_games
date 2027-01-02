@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -14,11 +13,21 @@ import Link from "next/link";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 
 import { Combobox } from "@/components/cms/combobox";
-import { CodeLabel } from "@/components/cms/code-label";
+import { CODE_FILL, CodeLabel } from "@/components/cms/code-label";
+import { fileCls, inputCls } from "@/components/cms/control";
+import { DataTable } from "@/components/cms/data-table";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
+import {
+  BackLink,
+  CmsPage,
+  DetailList,
+  LabeledField,
+  PageHeader,
+  Panel,
+} from "@/components/cms/page";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
-import { codeLabel } from "@/i18n/codes";
+import { codeEntry, codeLabel } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { fieldLabel } from "@/i18n/fields";
 import { cx } from "@/lib/cx";
@@ -188,85 +197,90 @@ export function OrderDetail({
   const canDoRefundManual = canRefundManual && refundableStatus;
 
   return (
-    <div className="px-6 py-5 max-[600px]:px-3">
+    <CmsPage width="detail">
       {/* Header record (09 §2.2) */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-steel pb-4">
-        <Link href={backHref} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-          <ArrowLeft size={15} aria-hidden="true" />
-          {t("cms.form.back")}
-        </Link>
-        <h1 className="font-mono text-[20px] font-semibold">{order.invoice}</h1>
-        <CodeLabel domain="orderStatus" code={order.status} locale={locale} />
-        {order.manualTask ? (
-          <Link
-            href={localePath(locale, "/cms/orders/manual")}
-            className="border border-steel px-2.5 py-1 text-[12px] text-bone hover:border-volt"
-          >
-            {t("cms.items.ordersManual")}
-          </Link>
-        ) : null}
-        {order.refund ? (
-          <Link
-            href={localePath(locale, `/cms/orders/refunds/${order.refund.id}`)}
-            className="border border-steel px-2.5 py-1 text-[12px] text-bone hover:border-volt"
-          >
-            {t("cms.items.ordersRefunds")}: {codeLabel("refundStatus", order.refund.status, locale)}
-          </Link>
-        ) : null}
-        {pager ? (
-          <div className="ml-auto flex items-center gap-2 text-[13px] text-fog">
-            <span>{t("cms.form.pager", { current: pager.current, total: pager.total })}</span>
-            {pager.prevHref ? (
-              <Link
-                href={pager.prevHref}
-                aria-label={t("cms.form.prevRecord")}
-                className="grid size-8 place-items-center border border-steel hover:border-bone"
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </Link>
-            ) : null}
-            {pager.nextHref ? (
-              <Link
-                href={pager.nextHref}
-                aria-label={t("cms.form.nextRecord")}
-                className="grid size-8 place-items-center border border-steel hover:border-bone"
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
+      <div className="border-b border-steel pb-4">
+        <BackLink href={backHref}>{t("cms.form.back")}</BackLink>
+        <PageHeader
+          mono
+          title={order.invoice}
+          badge={<CodeLabel domain="orderStatus" code={order.status} locale={locale} />}
+          actions={
+            <>
+              {order.manualTask ? (
+                <Link
+                  href={localePath(locale, "/cms/orders/manual")}
+                  className={buttonClasses({ variant: "secondary", size: "sm" })}
+                >
+                  {t("cms.items.ordersManual")}
+                </Link>
+              ) : null}
+              {order.refund ? (
+                <Link
+                  href={localePath(locale, `/cms/orders/refunds/${order.refund.id}`)}
+                  className={buttonClasses({ variant: "secondary", size: "sm" })}
+                >
+                  {t("cms.items.ordersRefunds")}:{" "}
+                  {codeLabel("refundStatus", order.refund.status, locale)}
+                </Link>
+              ) : null}
+              {pager ? (
+                <div className="flex items-center gap-1 text-[13px] text-fog">
+                  <span
+                    aria-label={t("cms.form.pager", { current: pager.current, total: pager.total })}
+                  >
+                    {pager.current}/{pager.total}
+                  </span>
+                  {pager.prevHref ? (
+                    <Link
+                      href={pager.prevHref}
+                      aria-label={t("cms.form.prevRecord")}
+                      className="grid size-9 place-items-center border border-steel text-bone hover:border-bone"
+                    >
+                      <ChevronLeft size={16} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                  {pager.nextHref ? (
+                    <Link
+                      href={pager.nextHref}
+                      aria-label={t("cms.form.nextRecord")}
+                      className="grid size-9 place-items-center border border-steel text-bone hover:border-bone"
+                    >
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          }
+        />
       </div>
 
-      {/* Status bar gaya Odoo + Tombol Aksi (Batch 06) */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {/* Langkah aktif = label isi penuh + bingkai tebal; langkah lain teks abu (tidak
-            berebut perhatian). */}
-        {STEPS.map((st) =>
-          order.status === st ? (
-            <div key={st} aria-current="step" className="border-2 border-bone p-0.5">
-              <CodeLabel
-                domain="orderStatus"
-                code={st}
-                locale={locale}
-                className="px-3 py-1.5 text-[12px]"
-              />
-            </div>
-          ) : (
-            <div
-              key={st}
-              className="border border-steel px-3 py-1.5 text-[12px] font-semibold text-fog uppercase"
-            >
-              {codeLabel("orderStatus", st, locale)}
-            </div>
-          ),
-        )}
-        {!STEPS.includes(order.status as (typeof STEPS)[number]) ? (
-          <div className="border border-peach px-3 py-1.5 text-[12px] font-semibold">
-            <CodeLabel domain="orderStatus" code={order.status} locale={locale} />
-          </div>
-        ) : null}
-        <div className="ml-auto flex flex-wrap gap-2">
+      {/* Status bar gaya Odoo (sama dengan FormPage) + tombol aksi */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <ol className="cms-scroll-x flex pl-px" aria-label={fieldLabel("order.status", locale)}>
+          {[
+            ...STEPS,
+            ...(STEPS.includes(order.status as (typeof STEPS)[number]) ? [] : [order.status]),
+          ].map((st) => {
+            const current = order.status === st;
+            return (
+              <li
+                key={st}
+                aria-current={current ? "step" : undefined}
+                className={cx(
+                  "relative -ml-px shrink-0 border px-3 py-1.5 text-[13px] whitespace-nowrap",
+                  current
+                    ? cx("z-10 font-semibold", CODE_FILL[codeEntry("orderStatus", st).tone])
+                    : "border-steel bg-carbon font-medium text-fog",
+                )}
+              >
+                {codeLabel("orderStatus", st, locale)}
+              </li>
+            );
+          })}
+        </ol>
+        <div className="ml-auto flex flex-wrap gap-2 max-[600px]:ml-0 max-[600px]:w-full max-[600px]:*:grow">
           {canDoReleaseHold ? (
             <Button
               size="sm"
@@ -365,7 +379,7 @@ export function OrderDetail({
       </div>
 
       {retryState.status === "error" ? (
-        <p className="mt-3 border border-peach bg-carbon px-3 py-2 text-[13px] text-peach">
+        <p role="alert" className="border border-peach bg-carbon px-3 py-2 text-[13px] text-peach">
           {t(
             retryState.errors._form === "stillProcessing"
               ? "cms.order.actions.stillProcessing"
@@ -379,17 +393,17 @@ export function OrderDetail({
         <form
           action={switchAction}
           data-testid="cms-switch-supplier-form"
-          className="mt-4 flex flex-wrap items-end gap-3 border border-steel bg-graphite p-4"
+          className="flex max-w-[720px] flex-wrap items-end gap-3 border border-steel bg-carbon p-5 max-[600px]:p-4"
         >
-          <div className="min-w-[240px] flex-1">
-            <label htmlFor="switch-supplier-select" className="mb-1.5 block text-[12px] text-fog">
-              {t("cms.order.actions.chooseSupplier")}
-            </label>
+          <LabeledField
+            label={t("cms.order.actions.chooseSupplier")}
+            htmlFor="switch-supplier-select"
+            className="min-w-0 flex-1 basis-[280px]"
+          >
             <Combobox
               id="switch-supplier-select"
               name="supplierId"
               required
-              compact
               defaultValue={order.availableSuppliers[0]?.id ?? ""}
               options={order.availableSuppliers.map((s) => ({
                 value: s.id,
@@ -399,10 +413,9 @@ export function OrderDetail({
               emptyText={t("cms.combobox.empty")}
               clearLabel={t("cms.combobox.clear")}
             />
-          </div>
+          </LabeledField>
           <Button
             type="submit"
-            size="sm"
             loading={switchPending}
             loadingLabel={t("cms.form.saving")}
             data-testid="cms-switch-submit"
@@ -426,44 +439,37 @@ export function OrderDetail({
         <form
           action={manualAction}
           data-testid="cms-manual-success-form"
-          className="mt-4 space-y-3 border border-volt bg-graphite p-4"
+          className="max-w-[720px] space-y-4 border border-volt bg-carbon p-5 max-[600px]:p-4"
         >
-          <div className="t-micro text-volt">{t("cms.order.actions.markSuccess")}</div>
+          <h2 className="t-h3">{t("cms.order.actions.markSuccess")}</h2>
           <p className="text-[13px] text-fog">{t("cms.order.actions.proofRequiredHint")}</p>
           {order.manualTask?.proofKey ? (
             <input type="hidden" name="existingProofKey" value={order.manualTask.proofKey} />
           ) : null}
-          <div>
-            <label htmlFor="manual-proof-file" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.proofFile")}
-            </label>
+          <LabeledField
+            label={t("cms.order.actions.proofFile")}
+            htmlFor="manual-proof-file"
+            error={manualState.errors.proof ? t("cms.order.actions.proofRequiredError") : undefined}
+          >
             <input
               id="manual-proof-file"
               data-testid="cms-manual-proof-input"
               type="file"
               name="proof"
               accept="image/png,image/jpeg,image/webp"
-              className="block w-full border border-steel bg-carbon px-3 py-2 text-[13px] text-bone"
+              className={fileCls}
             />
-            {manualState.errors.proof ? (
-              <p className="mt-1 text-[12px] text-peach">
-                {t("cms.order.actions.proofRequiredError")}
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <label htmlFor="manual-notes" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.notes")}
-            </label>
+          </LabeledField>
+          <LabeledField label={t("cms.order.actions.notes")} htmlFor="manual-notes">
             <input
               id="manual-notes"
               type="text"
               name="notes"
               maxLength={300}
               defaultValue={order.manualTask?.notes ?? ""}
-              className="h-10 w-full border border-steel bg-carbon px-3 text-[14px] text-bone"
+              className={inputCls(false, "h-11")}
             />
-          </div>
+          </LabeledField>
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -491,9 +497,9 @@ export function OrderDetail({
         <form
           action={refundBalAction}
           data-testid="cms-refund-balance-form"
-          className="mt-4 space-y-3 border border-peach bg-graphite p-4"
+          className="max-w-[720px] space-y-4 border border-peach bg-carbon p-5 max-[600px]:p-4"
         >
-          <div className="t-micro text-peach">{t("cms.order.actions.refundBalance")}</div>
+          <h2 className="t-h3">{t("cms.order.actions.refundBalance")}</h2>
           {csRefundThreshold ? (
             <p className="text-[12px] text-fog">
               {t("cms.order.actions.csLimitHint", {
@@ -501,10 +507,11 @@ export function OrderDetail({
               })}
             </p>
           ) : null}
-          <div>
-            <label htmlFor="refund-balance-reason" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.refundReason")}
-            </label>
+          <LabeledField
+            label={t("cms.order.actions.refundReason")}
+            htmlFor="refund-balance-reason"
+            required
+          >
             <input
               id="refund-balance-reason"
               data-testid="cms-refund-balance-reason"
@@ -512,9 +519,9 @@ export function OrderDetail({
               name="reason"
               required
               maxLength={300}
-              className="h-10 w-full border border-steel bg-carbon px-3 text-[14px] text-bone"
+              className={inputCls(false, "h-11")}
             />
-          </div>
+          </LabeledField>
           {refundBalState.status === "error" ? (
             <p className="text-[13px] text-peach">
               {refundBalState.errors._form === "refundThreshold"
@@ -550,34 +557,32 @@ export function OrderDetail({
         <form
           action={refundManAction}
           data-testid="cms-refund-manual-form"
-          className="mt-4 space-y-3 border border-peach bg-graphite p-4"
+          className="max-w-[720px] space-y-4 border border-peach bg-carbon p-5 max-[600px]:p-4"
         >
-          <div className="t-micro text-peach">{t("cms.order.actions.refundManual")}</div>
-          <div>
-            <label htmlFor="refund-manual-reason" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.refundReason")}
-            </label>
+          <h2 className="t-h3">{t("cms.order.actions.refundManual")}</h2>
+          <LabeledField
+            label={t("cms.order.actions.refundReason")}
+            htmlFor="refund-manual-reason"
+            required
+          >
             <input
               id="refund-manual-reason"
               type="text"
               name="reason"
               required
               maxLength={300}
-              className="h-10 w-full border border-steel bg-carbon px-3 text-[14px] text-bone"
+              className={inputCls(false, "h-11")}
             />
-          </div>
-          <div>
-            <label htmlFor="refund-manual-proof" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.proofFile")}
-            </label>
+          </LabeledField>
+          <LabeledField label={t("cms.order.actions.proofFile")} htmlFor="refund-manual-proof">
             <input
               id="refund-manual-proof"
               type="file"
               name="proof"
               accept="image/png,image/jpeg,image/webp"
-              className="block w-full border border-steel bg-carbon px-3 py-2 text-[13px] text-bone"
+              className={fileCls}
             />
-          </div>
+          </LabeledField>
           {refundManState.status === "error" ? (
             <p className="text-[13px] text-peach">{t("cms.order.actions.actionFailed")}</p>
           ) : null}
@@ -605,7 +610,7 @@ export function OrderDetail({
       ) : null}
 
       {/* Tabs */}
-      <div role="tablist" className="mt-5 flex overflow-x-auto border-b border-steel">
+      <div role="tablist" className="cms-scroll-x flex border-b border-steel">
         {(
           [
             ["summary", t("cms.order.tabs.summary")],
@@ -621,7 +626,7 @@ export function OrderDetail({
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={cx(
-              "h-10 shrink-0 border-b-2 px-4 text-[14px] font-medium transition-colors",
+              "min-h-11 shrink-0 border-b-2 px-4 text-[14px] font-semibold whitespace-nowrap transition-colors",
               tab === id ? "border-volt text-bone" : "border-transparent text-fog hover:text-bone",
             )}
           >
@@ -631,103 +636,110 @@ export function OrderDetail({
       </div>
 
       {tab === "summary" ? (
-        <div className="mt-5 space-y-6">
-          <section className="border border-steel bg-carbon p-5">
-            <h2 className="t-h3 mb-4">{t("cms.order.sections.buyer")}</h2>
-            <dl className="grid grid-cols-2 gap-4 text-[14px] max-[600px]:grid-cols-1">
-              <div>
-                <dt className="text-[12px] text-fog">{fieldLabel("order.phone", locale)}</dt>
-                <dd className="mt-1 font-mono">{order.phone}</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-fog">{fieldLabel("order.email", locale)}</dt>
-                <dd className="mt-1">{order.email || "–"}</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-fog">{fieldLabel("order.createdAt", locale)}</dt>
-                <dd className="mt-1">{formatDateTimeWib(new Date(order.createdAt))}</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-fog">{fieldLabel("order.expiresAt", locale)}</dt>
-                <dd className="mt-1">{formatDateTimeWib(new Date(order.expiresAt))}</dd>
-              </div>
-            </dl>
-          </section>
+        <>
+          <Panel title={t("cms.order.sections.buyer")}>
+            <DetailList
+              items={[
+                { label: fieldLabel("order.phone", locale), value: order.phone, mono: true },
+                { label: fieldLabel("order.email", locale), value: order.email || "–" },
+                {
+                  label: fieldLabel("order.createdAt", locale),
+                  value: formatDateTimeWib(new Date(order.createdAt)),
+                },
+                {
+                  label: fieldLabel("order.expiresAt", locale),
+                  value: formatDateTimeWib(new Date(order.expiresAt)),
+                },
+              ]}
+            />
+          </Panel>
 
-          <section className="border border-steel bg-carbon p-5">
-            <h2 className="t-h3 mb-4">{t("cms.order.sections.lines")}</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[13.5px]">
-                <thead>
-                  <tr className="border-b border-steel text-left text-fog">
-                    <th className="py-2 pr-3">{fieldLabel("order.product", locale)}</th>
-                    <th className="py-2 pr-3">{fieldLabel("order.account", locale)}</th>
-                    <th className="py-2 text-right">{fieldLabel("order.subtotal", locale)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.lines.map((l) => (
-                    <tr key={l.id} className="border-b border-steel">
-                      <td className="py-2.5 pr-3">
-                        <div className="font-medium">
-                          {l.gameName} · {l.skuName}
-                        </div>
-                        <div className="font-mono text-[12px] text-fog">
-                          {l.skuCode} · {l.deliveryType}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {l.nickname
-                          ? `${l.nickname} · ${l.accountSummary}`
-                          : l.accountSummary || "–"}
-                      </td>
-                      <td className="num py-2.5 text-right font-medium">
-                        {formatMoney(BigInt(l.unitPrice), locale)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <dl className="mt-4 ml-auto max-w-xs space-y-1.5 text-[14px]">
-              <div className="flex justify-between">
+          <Panel title={t("cms.order.sections.lines")}>
+            <DataTable
+              label={t("cms.order.sections.lines")}
+              rows={order.lines}
+              rowKey={(l) => l.id}
+              empty="–"
+              columns={[
+                {
+                  key: "product",
+                  label: fieldLabel("order.product", locale),
+                  wrap: true,
+                  cell: (l) => (
+                    <>
+                      <div className="font-medium">
+                        {l.gameName} · {l.skuName}
+                      </div>
+                      <div className="text-[12px] text-fog">
+                        <span className="font-mono">{l.skuCode}</span> ·{" "}
+                        {codeLabel("deliveryType", l.deliveryType, locale)}
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  key: "account",
+                  label: fieldLabel("order.account", locale),
+                  wrap: true,
+                  cell: (l) => [l.nickname, l.accountSummary].filter(Boolean).join(" · ") || "–",
+                },
+                {
+                  key: "price",
+                  label: fieldLabel("order.subtotal", locale),
+                  align: "right",
+                  cell: (l) => formatMoney(BigInt(l.unitPrice), locale),
+                },
+              ]}
+            />
+            <dl className="mt-4 ml-auto max-w-xs space-y-1.5 text-[14px] max-[600px]:max-w-none">
+              <div className="flex justify-between gap-4">
                 <dt className="text-fog">{fieldLabel("order.subtotal", locale)}</dt>
                 <dd className="num">{formatMoney(BigInt(order.subtotal), locale)}</dd>
               </div>
-              <div className="flex justify-between">
+              {BigInt(order.promoDiscount) > 0n ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-fog">{t("cms.order.promoDiscount")}</dt>
+                  <dd className="num">-{formatMoney(BigInt(order.promoDiscount), locale)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4">
                 <dt className="text-fog">{fieldLabel("order.fee", locale)}</dt>
                 <dd className="num">{formatMoney(BigInt(order.fee), locale)}</dd>
               </div>
-              <div className="flex justify-between border-t border-steel pt-2 font-bold">
+              <div className="flex justify-between gap-4 border-t border-steel pt-2 font-bold">
                 <dt>{fieldLabel("order.total", locale)}</dt>
                 <dd className="num">{formatMoney(BigInt(order.total), locale)}</dd>
               </div>
             </dl>
-          </section>
-        </div>
+          </Panel>
+        </>
       ) : tab === "fulfillment" ? (
-        <div className="mt-5 space-y-5">
+        <>
           {order.manualTask ? (
-            <section className="border border-steel bg-carbon p-5">
-              <h2 className="t-h3 mb-3">{t("cms.order.sections.manualTask")}</h2>
-              <dl className="grid grid-cols-2 gap-4 text-[13.5px] max-[600px]:grid-cols-1">
-                <div>
-                  <dt className="text-[12px] text-fog">{t("cms.order.actions.manualStatus")}</dt>
-                  <dd className="mt-1 font-mono">{order.manualTask.status}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] text-fog">SLA</dt>
-                  <dd className="mt-1">{formatDateTimeWib(new Date(order.manualTask.slaDueAt))}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] text-fog">{t("cms.order.actions.assignee")}</dt>
-                  <dd className="mt-1">{order.manualTask.assigneeName || "–"}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] text-fog">{t("cms.order.actions.notes")}</dt>
-                  <dd className="mt-1">{order.manualTask.notes || "–"}</dd>
-                </div>
-              </dl>
+            <Panel title={t("cms.order.sections.manualTask")}>
+              <DetailList
+                items={[
+                  {
+                    label: t("cms.order.actions.manualStatus"),
+                    value: (
+                      <CodeLabel
+                        domain="manualStatus"
+                        code={order.manualTask.status}
+                        locale={locale}
+                      />
+                    ),
+                  },
+                  {
+                    label: t("cms.order.slaDue"),
+                    value: formatDateTimeWib(new Date(order.manualTask.slaDueAt)),
+                  },
+                  {
+                    label: t("cms.order.actions.assignee"),
+                    value: order.manualTask.assigneeName || "–",
+                  },
+                  { label: t("cms.order.actions.notes"), value: order.manualTask.notes || "–" },
+                ]}
+              />
               {order.manualTask.proofUrl ? (
                 <div className="mt-4">
                   <div className="mb-1.5 text-[12px] text-fog">
@@ -737,118 +749,132 @@ export function OrderDetail({
                   <img
                     src={order.manualTask.proofUrl}
                     alt={order.invoice}
-                    className="max-h-64 border border-steel object-contain"
+                    className="max-h-64 max-w-full border border-steel object-contain"
                   />
                 </div>
               ) : null}
-            </section>
+            </Panel>
           ) : null}
 
-          <section className="border border-steel bg-carbon p-5">
-            <h2 className="t-h3 mb-4">{t("cms.order.sections.fulfillments")}</h2>
-            {order.fulfillments.length === 0 ? (
-              <p className="text-[14px] text-fog">{t("cms.order.noFulfillments")}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-[13.5px]">
-                  <thead>
-                    <tr className="border-b border-steel text-left text-fog">
-                      <th className="py-2 pr-3">#</th>
-                      <th className="py-2 pr-3">Supplier</th>
-                      <th className="py-2 pr-3">Ref</th>
-                      <th className="py-2 pr-3">{fieldLabel("order.status", locale)}</th>
-                      <th className="py-2 pr-3">SN / Error</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {order.fulfillments.map((f) => (
-                      <tr key={f.id} className="border-b border-steel">
-                        <td className="num py-2.5 pr-3">{f.attempt}</td>
-                        <td className="py-2.5 pr-3">
-                          <span className="font-mono text-[12px]">{f.supplierCode}</span>
-                        </td>
-                        <td className="py-2.5 pr-3 font-mono text-[12px] text-fog">
-                          {f.attemptRef}
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <CodeLabel domain="fulfillmentStatus" code={f.status} locale={locale} />
-                        </td>
-                        <td className="py-2.5 pr-3 text-[12px]">
-                          {f.serial ? (
-                            <span className="font-mono text-volt">{f.serial}</span>
-                          ) : f.lastError ? (
-                            <span className="text-peach">
-                              [{f.errorKind}] {f.lastError}
-                            </span>
-                          ) : (
-                            "–"
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
+          <Panel title={t("cms.order.sections.fulfillments")}>
+            <DataTable
+              label={t("cms.order.sections.fulfillments")}
+              rows={order.fulfillments}
+              rowKey={(f) => f.id}
+              empty={t("cms.order.noFulfillments")}
+              columns={[
+                {
+                  key: "supplier",
+                  label: t("cms.order.supplier"),
+                  cell: (f) => (
+                    <>
+                      <span className="num text-fog">#{f.attempt}</span>{" "}
+                      <span className="font-mono text-[12px]">{f.supplierCode}</span>
+                    </>
+                  ),
+                },
+                {
+                  key: "ref",
+                  label: t("cms.order.reference"),
+                  cell: (f) => (
+                    <span className="font-mono text-[12px] text-fog">{f.attemptRef}</span>
+                  ),
+                },
+                {
+                  key: "status",
+                  label: fieldLabel("order.status", locale),
+                  cell: (f) => (
+                    <CodeLabel domain="fulfillmentStatus" code={f.status} locale={locale} />
+                  ),
+                },
+                {
+                  key: "result",
+                  label: t("cms.order.supplierResult"),
+                  wrap: true,
+                  cell: (f) =>
+                    f.serial ? (
+                      <span className="font-mono text-[12px] text-volt">{f.serial}</span>
+                    ) : f.lastError ? (
+                      <span title={f.errorKind || undefined} className="text-[12px] text-peach">
+                        {f.lastError}
+                      </span>
+                    ) : (
+                      "–"
+                    ),
+                },
+              ]}
+            />
+          </Panel>
+        </>
       ) : tab === "payments" ? (
-        <section className="mt-5 border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-4">{t("cms.order.sections.payments")}</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[13.5px]">
-              <thead>
-                <tr className="border-b border-steel text-left text-fog">
-                  <th className="py-2 pr-3">{fieldLabel("order.method", locale)}</th>
-                  <th className="py-2 pr-3">Gateway</th>
-                  <th className="py-2 pr-3">Ref</th>
-                  <th className="py-2 pr-3">{fieldLabel("order.status", locale)}</th>
-                  <th className="py-2 text-right">{fieldLabel("order.total", locale)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.payments.map((p) => (
-                  <tr key={p.id} className="border-b border-steel">
-                    <td className="py-2.5 pr-3">{p.methodName}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[12px] text-fog">{p.gateway}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[12px] text-fog">
-                      {p.gatewayRef || "–"}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <CodeLabel domain="paymentStatus" code={p.status} locale={locale} />
-                    </td>
-                    <td className="num py-2.5 text-right">
-                      {formatMoney(BigInt(p.amount), locale)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <Panel title={t("cms.order.sections.payments")}>
+          <DataTable
+            label={t("cms.order.sections.payments")}
+            rows={order.payments}
+            rowKey={(p) => p.id}
+            empty="–"
+            columns={[
+              {
+                key: "method",
+                label: fieldLabel("order.method", locale),
+                cell: (p) => p.methodName,
+              },
+              {
+                key: "gateway",
+                label: t("cms.order.gateway"),
+                cell: (p) => <span className="font-mono text-[12px] text-fog">{p.gateway}</span>,
+              },
+              {
+                key: "ref",
+                label: t("cms.order.reference"),
+                wrap: true,
+                cell: (p) => (
+                  <span className="font-mono text-[12px] text-fog">{p.gatewayRef || "–"}</span>
+                ),
+              },
+              {
+                key: "status",
+                label: fieldLabel("order.status", locale),
+                cell: (p) => <CodeLabel domain="paymentStatus" code={p.status} locale={locale} />,
+              },
+              {
+                key: "amount",
+                label: fieldLabel("order.total", locale),
+                align: "right",
+                cell: (p) => formatMoney(BigInt(p.amount), locale),
+              },
+            ]}
+          />
+        </Panel>
       ) : (
-        <section className="mt-5 border border-steel bg-carbon p-5">
-          <h2 className="t-h3 mb-4">{t("cms.order.sections.events")}</h2>
+        <Panel title={t("cms.order.sections.events")}>
           {order.events.length === 0 ? (
             <p className="text-[14px] text-fog">{t("cms.order.noEvents")}</p>
           ) : (
             <ul className="divide-y divide-steel">
               {order.events.map((ev) => (
-                <li key={ev.id} className="flex flex-wrap items-center gap-3 py-3 text-[13.5px]">
-                  <span className="font-mono text-[12px] text-fog">
+                <li
+                  key={ev.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-[13.5px]"
+                >
+                  <time dateTime={ev.createdAt} className="num text-[12px] text-fog">
                     {formatDateTimeWib(new Date(ev.createdAt))}
+                  </time>
+                  <span className="font-medium" title={ev.type}>
+                    {codeLabel("orderEvent", ev.type, locale)}
                   </span>
-                  <span className="font-medium">{ev.type}</span>
                   <CodeLabel domain="orderStatus" code={ev.toStatus} locale={locale} />
-                  <span className="ml-auto font-mono text-[12px] text-fog">{ev.actor}</span>
+                  <span className="ml-auto text-[12px] [overflow-wrap:anywhere] text-fog">
+                    {ev.actor}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       )}
 
-      {history ? <div className="mt-6">{history}</div> : null}
-    </div>
+      {history ? <Panel>{history}</Panel> : null}
+    </CmsPage>
   );
 }

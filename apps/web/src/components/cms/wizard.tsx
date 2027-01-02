@@ -1,8 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +11,7 @@ import { cx } from "@/lib/cx";
 
 import { errorText, FormContextProvider } from "./form-page";
 import { INITIAL_FORM_STATE, type FormState } from "./form-state";
+import { BackLink, PAGE_CLS } from "./page";
 
 /**
  * Wizard — 09 §2.3. Langkah bernomor persegi, Kembali/Lanjut, ringkasan sebelum konfirmasi.
@@ -68,23 +67,17 @@ export function Wizard({
   const errors = state.status === "error" ? state.errors : {};
 
   return (
-    <main className="px-6 py-5 max-[600px]:px-3">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-[13px] text-fog hover:text-bone"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t("cms.form.back")}
-      </Link>
-      <h1 className="t-h1 mt-3">{title}</h1>
+    <main className={cx(PAGE_CLS, "max-[600px]:pb-24")}>
+      <BackLink href={backHref}>{t("cms.form.back")}</BackLink>
+      <h1 className="t-h1 mt-1">{title}</h1>
 
-      <ol className="mt-4 flex flex-wrap gap-2" aria-label={title}>
+      <ol className="cms-scroll-x mt-4 flex max-w-[960px] gap-2" aria-label={title}>
         {steps.map((s, i) => (
           <li
             key={s.id}
             aria-current={i === index ? "step" : undefined}
             className={cx(
-              "flex items-center gap-2 text-[14px] font-medium",
+              "flex shrink-0 items-center gap-2 text-[14px] font-medium whitespace-nowrap",
               i === index ? "text-bone" : "text-fog",
             )}
           >
@@ -100,7 +93,7 @@ export function Wizard({
             >
               {i + 1}
             </span>
-            {s.label}
+            <span className={cx(i !== index && "max-[600px]:sr-only")}>{s.label}</span>
             {i < steps.length - 1 ? (
               <span aria-hidden="true" className="mx-1 h-px w-6 bg-steel" />
             ) : null}
@@ -111,11 +104,11 @@ export function Wizard({
         {t("cms.wizard.step", { n: index + 1, total: steps.length })}
       </p>
 
-      <form ref={formRef} action={formAction} noValidate className="mt-2 max-w-[880px]">
+      <form ref={formRef} action={formAction} noValidate className="max-w-[960px]">
         <FormContextProvider value={{ editing: true, errors, locale, activeTab: steps[index]!.id }}>
           {children}
           {last ? (
-            <section className="mt-6">
+            <section className="mt-4 border border-steel bg-carbon p-5 max-[600px]:p-4">
               <h2 tabIndex={-1} className="t-h3 outline-none">
                 {t("cms.wizard.summary")}
               </h2>
@@ -125,7 +118,7 @@ export function Wizard({
           ) : null}
         </FormContextProvider>
 
-        <div className="mt-8 flex items-center gap-2 border-t border-steel pt-4">
+        <div className="mt-5 flex items-center gap-2 max-[600px]:fixed max-[600px]:inset-x-0 max-[600px]:bottom-0 max-[600px]:z-30 max-[600px]:border-t max-[600px]:border-steel max-[600px]:bg-carbon max-[600px]:px-3 max-[600px]:py-2.5">
           <Button
             type="button"
             variant="ghost"

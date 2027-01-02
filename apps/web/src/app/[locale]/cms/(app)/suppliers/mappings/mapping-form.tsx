@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import { useActionState } from "react";
 
 import { Combobox } from "@/components/cms/combobox";
-import { groupDigits } from "@/components/cms/fields";
+import { inputCls } from "@/components/cms/control";
+import { MoneyBox } from "@/components/cms/fields";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
+import { LabeledField } from "@/components/cms/page";
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -30,22 +32,18 @@ export function SkuSupplierForm({
     <form
       action={formAction}
       data-testid="sku-supplier-form"
-      className="border border-steel bg-carbon p-5"
+      className="border border-steel bg-carbon p-5 max-[600px]:p-4"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-4">
         <h2 className="t-h3">{t("cms.skuSuppliers.formTitle")}</h2>
-        <span className="text-[12px] text-fog">{t("cms.skuSuppliers.priorityHint")}</span>
+        <p className="mt-1 text-[13px] text-fog">{t("cms.skuSuppliers.priorityHint")}</p>
       </div>
-      <div className="grid grid-cols-5 gap-3 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
-        <div>
-          <label htmlFor="map-sku" className="mb-1 block text-[12px] text-fog">
-            {fieldLabel("skuSupplier.skuId", locale)}
-          </label>
+      <div className="grid max-w-[960px] grid-cols-2 gap-x-6 gap-y-5 max-[760px]:grid-cols-1">
+        <LabeledField label={fieldLabel("skuSupplier.skuId", locale)} htmlFor="map-sku" required>
           <Combobox
             id="map-sku"
             name="skuId"
             required
-            compact
             options={skus.map((s) => ({
               value: s.id,
               label: `${s.code} · ${s.game.nameId} — ${s.nameId}`,
@@ -54,58 +52,52 @@ export function SkuSupplierForm({
             emptyText={t("cms.combobox.empty")}
             clearLabel={t("cms.combobox.clear")}
           />
-        </div>
-        <div>
-          <label htmlFor="map-supplier" className="mb-1 block text-[12px] text-fog">
-            {fieldLabel("skuSupplier.supplierId", locale)}
-          </label>
+        </LabeledField>
+        <LabeledField
+          label={fieldLabel("skuSupplier.supplierId", locale)}
+          htmlFor="map-supplier"
+          required
+          width="select"
+        >
           <Combobox
             id="map-supplier"
             name="supplierId"
             required
-            compact
             defaultValue={suppliers.length === 1 ? suppliers[0]!.id : ""}
             options={suppliers.map((sp) => ({ value: sp.id, label: `${sp.code} — ${sp.name}` }))}
             placeholder={t("cms.combobox.search")}
             emptyText={t("cms.combobox.empty")}
             clearLabel={t("cms.combobox.clear")}
           />
-        </div>
-        <div>
-          <label htmlFor="map-code" className="mb-1 block text-[12px] text-fog">
-            {fieldLabel("skuSupplier.supplierCode", locale)}
-          </label>
+        </LabeledField>
+        <LabeledField
+          label={fieldLabel("skuSupplier.supplierCode", locale)}
+          htmlFor="map-code"
+          required
+          width="select"
+        >
           <input
             id="map-code"
             name="supplierCode"
             type="text"
             required
             placeholder="AL-DM-86"
-            className="h-10 w-full border border-steel bg-graphite px-3 font-mono text-[13px] text-bone"
+            className={inputCls(false, "h-11 font-mono")}
           />
-        </div>
-        <div>
-          <label htmlFor="map-cost" className="mb-1 block text-[12px] text-fog">
-            {fieldLabel("skuSupplier.costPrice", locale)}
-          </label>
-          <input
-            id="map-cost"
-            name="costPrice"
-            inputMode="numeric"
-            autoComplete="off"
+        </LabeledField>
+        <div className="grid grid-cols-2 gap-4">
+          <LabeledField
+            label={fieldLabel("skuSupplier.costPrice", locale)}
+            htmlFor="map-cost"
             required
-            defaultValue={groupDigits("20000", sep)}
-            onInput={(e) => {
-              e.currentTarget.value = groupDigits(e.currentTarget.value, sep);
-            }}
-            className="num h-10 w-full border border-steel bg-graphite px-3 text-right text-[13px] text-bone"
-          />
-        </div>
-        <div>
-          <label htmlFor="map-prio" className="mb-1 block text-[12px] text-fog">
-            {fieldLabel("skuSupplier.priority", locale)}
-          </label>
-          <div className="flex gap-2">
+          >
+            <MoneyBox id="map-cost" name="costPrice" sep={sep} defaultValue={20000n} />
+          </LabeledField>
+          <LabeledField
+            label={fieldLabel("skuSupplier.priority", locale)}
+            htmlFor="map-prio"
+            required
+          >
             <input
               id="map-prio"
               name="priority"
@@ -114,22 +106,21 @@ export function SkuSupplierForm({
               max={20}
               required
               defaultValue={2}
-              className="num h-10 w-20 border border-steel bg-graphite px-2.5 text-[13px] text-bone"
+              className={inputCls(false, "num h-11")}
             />
-            <input type="hidden" name="active" value="on" />
-            <Button
-              type="submit"
-              size="sm"
-              loading={pending}
-              loadingLabel={t("cms.form.saving")}
-              className="h-10 flex-1"
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t("cms.form.save")}
-            </Button>
-          </div>
+          </LabeledField>
         </div>
       </div>
+      <input type="hidden" name="active" value="on" />
+      <Button
+        type="submit"
+        loading={pending}
+        loadingLabel={t("cms.form.saving")}
+        className="mt-5 max-[600px]:w-full"
+      >
+        <Plus size={16} aria-hidden="true" />
+        {t("cms.form.save")}
+      </Button>
       {state.status === "saved" ? (
         <p className="mt-2.5 text-[13px] text-volt">{t("cms.form.saved")}</p>
       ) : null}

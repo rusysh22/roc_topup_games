@@ -125,12 +125,23 @@ const l10n = (id: string, en: string): L10n => ({ id, en: en || id });
 /** Maks 2 badge "Terlaris" per game (CHK-07): ambil 2 pertama sesuai urutan tampil. */
 const MAX_BEST_SELLER = 2;
 
+const liveGame = (slug: string) => ({
+  slug,
+  status: "ACTIVE" as const,
+  category: { active: true },
+});
+
+/** Game tampil di toko? Kueri ringan untuk layout halaman produk. */
+export async function isProductLive(slug: string): Promise<boolean> {
+  return (await db.game.findFirst({ where: liveGame(slug), select: { id: true } })) !== null;
+}
+
 export async function getProduct(
   slug: string,
   tier: Tier = "COMMON",
 ): Promise<ProductDetail | null> {
   const game = await db.game.findFirst({
-    where: { slug, status: "ACTIVE", category: { active: true } },
+    where: liveGame(slug),
     include: {
       accountSchema: true,
       category: {
