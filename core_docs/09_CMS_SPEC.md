@@ -23,7 +23,7 @@ Rute: `/[locale]/cms/...`. Bahasa ID/EN. Tema dark default, light opsional (togg
 
 - **Beranda modul** (`/cms`): grid ikon modul (persegi bersudut, ikon garis + label + angka badge mis. "12 perlu tindakan"). Hanya modul yang diizinkan peran pengguna.
 - **Navbar**: tombol grid (kembali ke beranda modul), breadcrumb, command palette (Cmd/Ctrl+K: cari order/invoice/nomor WA/menu), bahasa, tema, profil.
-- **Sidebar**: menu modul aktif; lipat ke ikon di desktop, drawer di mobile.
+- **Sidebar** (D-072): semua modul dan menunya tampil sekaligus sesuai izin peran. Tiap modul bisa ditutup/dibuka (tersimpan di browser), ada tombol sembunyikan/tampilkan semua dan kotak cari (Enter membuka hasil pertama). Lipat ke ikon di desktop, drawer di mobile dengan isi yang sama.
 - Registry modul tunggal `components/layout/modules.ts` (sama seperti roc_tax): `id, label, hint, icon, accent, href, items, permission`.
 
 ## 2. Kerangka view standar
@@ -79,6 +79,30 @@ Tambahan dari roc_tax: dipakai untuk **Antrean Manual** (kolom per status, drag 
 - Setiap enum tampil lewat registry kode `i18n/codes.ts` (`<CodeBadge domain code />`) — tidak ada nama teknis di UI.
 - Uang: input Rupiah dengan pemisah ribuan, disimpan integer.
 - Field bilingual (nama produk, deskripsi, S&K): tab kecil `ID | EN` di dalam field; indikator "Belum diterjemahkan".
+
+### 2.6 Fondasi tampilan (D-072)
+
+Layar CMS tidak membuat kotak, judul, tabel, atau isian sendiri. Pakai:
+
+| Kebutuhan | Komponen |
+|---|---|
+| Pembungkus, judul, tombol kembali | `CmsPage`, `PageHeader`, `BackLink` (`components/cms/page.tsx`) |
+| Kotak isi, angka ringkas, daftar label–nilai | `Panel`, `StatGrid` + `StatTile`, `DetailList` |
+| Tabel di luar ListPage | `DataTable` (`data-table.tsx`) |
+| Isian di dalam FormPage | `fields.tsx` dengan `width`: `number`, `money`, `date`, `select`, `full` |
+| Isian di luar FormPage | `LabeledField` + `inputCls()` (`control.ts`) |
+| Setujui/tolak | `ReviewDecision` |
+| Loading pindah halaman | `loading.tsx` berisi `export { default } from "@/components/cms/cms-loading"` di tiap folder yang punya anak (D-074) |
+
+- Lebar: form maks 960px, halaman detail maks 1240px, daftar dan laporan selebar layar. Kotak angka 200px, uang/tanggal 240px, pilihan 360px; di HP selebar layar.
+- Tabel mengikuti lebar wadahnya, bukan lebar layar: di wadah sempit tiap baris menjadi kartu berlabel. Halaman tidak boleh bergeser ke samping di lebar 320px ke atas.
+- Di HP tombol Edit/Simpan/Lanjut menempel di bawah layar; tinggi isian 44px dan teksnya 16px (iOS tidak memperbesar halaman).
+
+### 2.7 Data pelanggan (D-072)
+
+- Bukti kirim dan bukti refund (`proofs/`, `refunds/`) hanya lewat `mediaUrl()`: tautan bertanda tangan, berlaku 2–3 jam, tidak di-cache.
+- Nomor HP di log audit disimpan terenkripsi; peran tanpa `orders.viewFullPhone` melihat kontak tersamar.
+- Unduhan CSV berisi data pelanggan atau keuangan dicatat di log audit. Resource ekspor baru yang berisi data tersebut wajib didaftarkan di `AUDITED`.
 
 ## 3. Warna CMS
 
@@ -163,4 +187,5 @@ KPI tile (persegi, angka tebal `tabular-nums`, perbandingan vs kemarin dengan pa
 - [ ] List via `ListPage` (50 baris, facet, group-by, ekspor). Form via `FormPage` (header, status bar, tabs, section, chatter).
 - [ ] Izin dicek di server (route handler / server action), bukan hanya disembunyikan di UI.
 - [ ] Aksi sensitif masuk audit log.
+- [ ] Dibangun dari fondasi §2.6, dicek di 390px, 768px, dan 1440px.
 - [ ] Unit test + E2E memakai label fungsional.

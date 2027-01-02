@@ -179,7 +179,7 @@ export async function postPointEntry(
   return { duplicate: false, balanceAfter: next };
 }
 
-/** Kredit poin ketika order mencapai `SUCCESS` (jika order milik pengguna terdaftar). */
+/** Kredit poin ketika order mencapai `SUCCESS` (pengguna terdaftar, tanpa pemakaian poin). */
 export async function earnPointsForOrder(
   tx: Tx,
   orderId: string,
@@ -202,11 +202,8 @@ export async function earnPointsForOrder(
   const rateBp = order.lines[0]?.game.category.pointRateBp ?? 0;
   if (rateBp <= 0) return 0;
 
-  const netBase =
-    order.subtotal > order.promoDiscount + order.pointsDiscount
-      ? order.subtotal - order.promoDiscount - order.pointsDiscount
-      : 0n;
-  const pts = pointsForNet(netBase, rateBp, settings.pointsValueIdr);
+  const netBase = order.subtotal > order.promoDiscount ? order.subtotal - order.promoDiscount : 0n;
+  const pts = pointsForNet(netBase, rateBp, settings.pointsValueIdr, order.pointsUsed);
   if (!Number.isFinite(pts) || pts <= 0) return 0;
 
   const res = await postPointEntry(tx, {

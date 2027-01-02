@@ -5,9 +5,11 @@ import type { Route } from "next";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Combobox } from "@/components/cms/combobox";
+import { CONTROL_H, inputCls } from "@/components/cms/control";
 import { TextInput } from "@/components/cms/fields";
 import { errorText, FormPage, FormSection, useFormCtx } from "@/components/cms/form-page";
 import type { FormState } from "@/components/cms/form-state";
+import { LabeledField } from "@/components/cms/page";
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
@@ -118,116 +120,102 @@ function FieldLines({ initial }: { initial: AccountFieldRow[] }) {
   }
 
   const listError = errorText(locale, errors.fields);
-  const cols: { key: keyof AccountFieldRow; field: FieldKey; width: string }[] = [
-    { key: "key", field: "accountField.key", width: "w-[130px]" },
-    { key: "labelId", field: "accountField.label", width: "w-[150px]" },
-    { key: "labelEn", field: "accountField.label", width: "w-[150px]" },
-    { key: "type", field: "accountField.type", width: "w-[140px]" },
-    { key: "regex", field: "accountField.regex", width: "w-[170px]" },
-    { key: "placeholder", field: "accountField.placeholder", width: "w-[140px]" },
-    { key: "options", field: "accountField.options", width: "w-[180px]" },
+  const cols: { key: keyof AccountFieldRow; field: FieldKey; suffix?: string }[] = [
+    { key: "key", field: "accountField.key" },
+    { key: "type", field: "accountField.type" },
+    { key: "labelId", field: "accountField.label", suffix: " ID" },
+    { key: "labelEn", field: "accountField.label", suffix: " EN" },
+    { key: "placeholder", field: "accountField.placeholder" },
+    { key: "regex", field: "accountField.regex" },
+    { key: "options", field: "accountField.options" },
   ];
 
   return (
     <div>
       <input ref={hiddenRef} type="hidden" name="fields" value={JSON.stringify(rows)} />
-      <div className="overflow-x-auto border border-steel">
-        <table className="w-full border-collapse text-[13px]">
-          <thead className="bg-carbon">
-            <tr className="border-b border-steel text-left">
-              <th scope="col" className="t-micro w-10 px-2 py-2 text-fog">
-                #
-              </th>
-              {cols.map((c) => (
-                <th
-                  key={c.key}
-                  scope="col"
-                  title={fieldHelp(c.field, locale)}
-                  className={cx("t-micro px-2 py-2 font-semibold text-fog", c.width)}
-                >
-                  {fieldLabel(c.field, locale)}
-                  {c.key === "labelId" ? " ID" : c.key === "labelEn" ? " EN" : ""}
-                </th>
-              ))}
-              <th scope="col" className="w-[110px]">
-                <span className="sr-only">{t("cms.form.edit")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i} className="border-b border-steel align-top">
-                <td className="px-2 py-2 text-fog">{i + 1}</td>
-                {cols.map((c) => {
-                  const err = errors[`fields.${i}.${c.key}`];
-                  const label = `${fieldLabel(c.field, locale)}${c.key === "labelEn" ? " EN" : c.key === "labelId" ? " ID" : ""} ${i + 1}`;
-                  return (
-                    <td key={c.key} className="px-1.5 py-1.5">
-                      {c.key === "type" ? (
-                        <Combobox
-                          id={`f-${i}-type`}
-                          name={`_type_${i}`}
-                          options={codeOptions("accountFieldType", locale)}
-                          value={row.type}
-                          onValueChange={(v) => update(i, { type: v as AccountFieldRow["type"] })}
-                          placeholder={t("cms.combobox.placeholder")}
-                          emptyText={t("cms.combobox.empty")}
-                          clearLabel={t("cms.combobox.clear")}
-                          disabled={!editing}
-                          ariaLabel={label}
-                        />
-                      ) : (
-                        <input
-                          aria-label={label}
-                          value={row[c.key]}
-                          disabled={!editing || (c.key === "options" && row.type !== "select")}
-                          onChange={(e) => update(i, { [c.key]: e.target.value })}
-                          aria-invalid={err ? true : undefined}
-                          className={cx(
-                            "h-11 w-full rounded-xs border bg-graphite px-2 outline-none disabled:border-transparent disabled:bg-transparent",
-                            (c.key === "key" || c.key === "regex") && "font-mono",
-                            err ? "border-peach" : "border-steel focus:border-bone",
-                          )}
-                        />
-                      )}
-                      {err ? (
-                        <p className="mt-1 text-[12px] text-peach">{errorText(locale, err)}</p>
-                      ) : null}
-                    </td>
-                  );
-                })}
-                <td className="px-1.5 py-1.5">
-                  {editing ? (
-                    <div className="flex">
-                      <IconBtn
-                        label={t("cms.form.moveUp", { n: i + 1 })}
-                        disabled={i === 0}
-                        onClick={() => move(i, -1)}
-                      >
-                        <ArrowUp size={14} aria-hidden="true" />
-                      </IconBtn>
-                      <IconBtn
-                        label={t("cms.form.moveDown", { n: i + 1 })}
-                        disabled={i === rows.length - 1}
-                        onClick={() => move(i, 1)}
-                      >
-                        <ArrowDown size={14} aria-hidden="true" />
-                      </IconBtn>
-                      <IconBtn
-                        label={t("cms.form.removeRow", { n: i + 1 })}
-                        danger
-                        onClick={() => setRows((l) => l.filter((_, j) => j !== i))}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </IconBtn>
-                    </div>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ol className="space-y-3" aria-label={t("cms.accountSchema.sections.fields")}>
+        {rows.map((row, i) => (
+          <li key={i} className="border border-steel p-4 max-[600px]:p-3">
+            <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
+              <span className="min-w-0 truncate font-semibold">
+                {i + 1}. {(locale === "id" ? row.labelId : row.labelEn) || row.labelId || row.key}
+              </span>
+              {editing ? (
+                <div className="flex shrink-0">
+                  <IconBtn
+                    label={t("cms.form.moveUp", { n: i + 1 })}
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    <ArrowUp size={14} aria-hidden="true" />
+                  </IconBtn>
+                  <IconBtn
+                    label={t("cms.form.moveDown", { n: i + 1 })}
+                    disabled={i === rows.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <ArrowDown size={14} aria-hidden="true" />
+                  </IconBtn>
+                  <IconBtn
+                    label={t("cms.form.removeRow", { n: i + 1 })}
+                    danger
+                    onClick={() => setRows((l) => l.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </IconBtn>
+                </div>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-4 max-[720px]:grid-cols-1">
+              {cols.map((c) => {
+                // Pilihan hanya berlaku untuk tipe daftar; selain itu kolomnya tidak ditampilkan.
+                if (c.key === "options" && row.type !== "select") return null;
+                const err = errors[`fields.${i}.${c.key}`];
+                const text = `${fieldLabel(c.field, locale)}${c.suffix ?? ""}`;
+                const id = `f-${i}-${c.key}`;
+                return (
+                  <LabeledField
+                    key={c.key}
+                    label={text}
+                    htmlFor={id}
+                    help={editing ? fieldHelp(c.field, locale) : undefined}
+                    error={err ? errorText(locale, err) : undefined}
+                  >
+                    {c.key === "type" ? (
+                      <Combobox
+                        id={id}
+                        name={`_type_${i}`}
+                        options={codeOptions("accountFieldType", locale)}
+                        value={row.type}
+                        onValueChange={(v) => update(i, { type: v as AccountFieldRow["type"] })}
+                        placeholder={t("cms.combobox.placeholder")}
+                        emptyText={t("cms.combobox.empty")}
+                        clearLabel={t("cms.combobox.clear")}
+                        disabled={!editing}
+                        ariaLabel={`${text} ${i + 1}`}
+                      />
+                    ) : (
+                      <input
+                        id={id}
+                        aria-label={`${text} ${i + 1}`}
+                        value={row[c.key]}
+                        disabled={!editing}
+                        onChange={(e) => update(i, { [c.key]: e.target.value })}
+                        aria-invalid={err ? true : undefined}
+                        aria-describedby={err ? `${id}-err` : editing ? `${id}-help` : undefined}
+                        className={inputCls(
+                          Boolean(err),
+                          cx(CONTROL_H, (c.key === "key" || c.key === "regex") && "font-mono"),
+                        )}
+                      />
+                    )}
+                  </LabeledField>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ol>
       {listError ? <p className="mt-2 text-[13px] text-peach">{listError}</p> : null}
       {editing && rows.length < 5 ? (
         <Button

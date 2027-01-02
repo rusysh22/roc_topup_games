@@ -19,7 +19,7 @@ import { getAvailablePoints } from "@/server/points/ledger";
 import { requireUser } from "@/server/user-session";
 import { getWalletBalance } from "@/server/wallet/ledger";
 
-import { markNotificationsReadAction } from "./actions";
+import { markNotificationsReadAction } from "../actions";
 import { contentLocale } from "@/i18n/config";
 import { RESELLER_ENABLED } from "@/lib/features";
 

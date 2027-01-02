@@ -8,6 +8,9 @@ import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 
+import { inputCls } from "./control";
+import { CmsPage, LabeledField, PageHeader, StatGrid, StatTile } from "./page";
+
 export type ReportTabId = "sales" | "profit" | "methods" | "suppliers" | "manual";
 
 const REPORT_TABS: readonly {
@@ -68,23 +71,23 @@ export function ReportShell({
   const exportHref = `/api/cms/export/${exportResource}?locale=${locale}&${qs}`;
 
   return (
-    <div className="space-y-5 px-6 py-5 max-[600px]:px-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="t-h2">{t(`cms.items.${current.itemKey}`)}</h1>
-          <p className="mt-1 text-[13.5px] text-fog">{t(`cms.intro.${current.introKey}`)}</p>
-        </div>
-        <a href={exportHref} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-          <Download size={14} aria-hidden="true" />
-          {t("cms.list.exportCsv")}
-        </a>
-      </div>
+    <CmsPage className="space-y-5">
+      <PageHeader
+        title={t(`cms.items.${current.itemKey}`)}
+        intro={t(`cms.intro.${current.introKey}`)}
+        actions={
+          <a href={exportHref} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+            {t("cms.list.exportCsv")}
+          </a>
+        }
+      />
 
       {/* Sub-tabs laporan */}
       <nav
         data-testid="report-tabs"
         aria-label={t("cms.modules.reports.label")}
-        className="flex flex-wrap gap-2 border-b border-steel pb-3"
+        className="cms-scroll-x flex border-b border-steel"
       >
         {REPORT_TABS.map((tab) => {
           const active = tab.id === activeTab;
@@ -94,10 +97,8 @@ export function ReportShell({
               href={localePath(locale, `${tab.path}?${qs}`)}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "border px-3 py-1.5 text-[13px] font-medium transition-colors",
-                active
-                  ? "border-volt bg-volt text-volt-ink"
-                  : "border-steel bg-carbon text-fog hover:border-smoke hover:text-bone",
+                "flex min-h-11 shrink-0 items-center border-b-2 px-4 text-[14px] font-semibold whitespace-nowrap transition-colors",
+                active ? "border-volt text-bone" : "border-transparent text-fog hover:text-bone",
               )}
             >
               {t(`cms.items.${tab.itemKey}`)}
@@ -111,59 +112,41 @@ export function ReportShell({
         method="GET"
         className="flex flex-wrap items-end gap-3 border border-steel bg-carbon p-4"
       >
-        <div>
-          <label htmlFor="rep-from" className="mb-1 block text-[12px] font-medium text-fog">
-            {t("cms.reports.fromDate")}
-          </label>
-          <input
-            id="rep-from"
-            name="from"
-            type="date"
-            defaultValue={from}
-            className="h-9 border border-steel bg-graphite px-2.5 text-[13px] text-bone"
-          />
-        </div>
-        <div>
-          <label htmlFor="rep-to" className="mb-1 block text-[12px] font-medium text-fog">
-            {t("cms.reports.toDate")}
-          </label>
-          <input
-            id="rep-to"
-            name="to"
-            type="date"
-            defaultValue={to}
-            className="h-9 border border-steel bg-graphite px-2.5 text-[13px] text-bone"
-          />
-        </div>
-        <button type="submit" className={buttonClasses({ variant: "primary", size: "sm" })}>
+        {(
+          [
+            ["from", from, t("cms.reports.fromDate")],
+            ["to", to, t("cms.reports.toDate")],
+          ] as const
+        ).map(([name, value, label]) => (
+          <LabeledField
+            key={name}
+            label={label}
+            htmlFor={`rep-${name}`}
+            className="w-[180px] max-[480px]:w-full"
+          >
+            <input
+              id={`rep-${name}`}
+              name={name}
+              type="date"
+              defaultValue={value}
+              className={inputCls(false, "h-11")}
+            />
+          </LabeledField>
+        ))}
+        <button type="submit" className={buttonClasses({ className: "max-[480px]:w-full" })}>
           {t("cms.reports.applyFilter")}
         </button>
       </form>
 
-      {/* Kartu ringkasan */}
       {summary.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid>
           {summary.map((s) => (
-            <section key={s.label} className="border border-steel bg-carbon p-4">
-              <h2 className="text-[12px] text-fog">{s.label}</h2>
-              <p
-                className={cx(
-                  "t-num-lg num mt-1 font-bold",
-                  s.tone === "volt" ? "text-volt" : s.tone === "peach" ? "text-peach" : "text-bone",
-                )}
-              >
-                {s.value}
-              </p>
-            </section>
+            <StatTile key={s.label} label={s.label} value={s.value} tone={s.tone} />
           ))}
-        </div>
+        </StatGrid>
       ) : null}
 
-      <section className="min-w-0 border border-steel bg-carbon p-5">
-        <div className="overflow-x-auto" tabIndex={0}>
-          {children}
-        </div>
-      </section>
-    </div>
+      {children}
+    </CmsPage>
   );
 }

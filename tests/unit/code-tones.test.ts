@@ -7,9 +7,10 @@ import { CODES } from "../../apps/web/src/i18n/codes";
  * "Diproses" dulu sama-sama biru). Pengecualian sengaja:
  * - auditEntity: nama tabel, bukan status → netral.
  * - auditAction: 20+ aksi > jumlah warna; dikelompokkan per makna (lihat codes.ts).
+ * - orderEvent: isi linimasa pesanan (18 kejadian), bukan status; dikelompokkan per makna.
  * - announcementTone volt/fog: kode lama (sebelum R9) yang dibaca sebagai "info", tidak ditawarkan lagi.
  */
-const EXEMPT = new Set(["auditEntity", "auditAction"]);
+const EXEMPT = new Set(["auditEntity", "auditAction", "orderEvent"]);
 const LEGACY: Record<string, string[]> = { announcementTone: ["volt", "fog"] };
 
 describe("nada label status (D-044 rev.)", () => {

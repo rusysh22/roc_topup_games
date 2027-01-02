@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ReportShell } from "@/components/cms/report-shell";
 import { createTranslator } from "@/i18n";
@@ -52,46 +53,59 @@ export default async function SalesReportPage({
         },
       ]}
     >
-      {data.rows.length === 0 ? (
-        <p className="text-[13px] text-fog">{t("cms.reports.empty")}</p>
-      ) : (
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-steel text-fog">
-            <tr>
-              <th className="py-2 pr-3 font-medium">{t("cms.reports.colDate")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colOrders")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colSuccess")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colSubtotal")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colPromo")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colFee")}</th>
-              <th className="py-2 text-right font-medium">{t("cms.reports.colRevenue")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-steel">
-            {data.rows.map((r) => (
-              <tr key={r.date} className="hover:bg-graphite">
-                <td className="py-2.5 pr-3 font-mono">{r.date}</td>
-                <td className="num py-2.5 pr-3 text-right">
-                  {formatInteger(r.orderCount, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right text-volt">
-                  {formatInteger(r.successCount, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right">{formatMoney(r.subtotal, locale)}</td>
-                <td className="num py-2.5 pr-3 text-right text-fog">
-                  {formatMoney(r.promoDiscount + r.pointsDiscount, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right text-fog">
-                  {formatMoney(r.fee, locale)}
-                </td>
-                <td className="num py-2.5 text-right font-semibold">
-                  {formatMoney(r.revenue, locale)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        label={t("cms.items.reportsSales")}
+        rows={data.rows}
+        rowKey={(r) => r.date}
+        empty={t("cms.reports.empty")}
+        columns={[
+          {
+            key: "date",
+            label: t("cms.reports.colDate"),
+            cell: (r) => <span className="num font-semibold">{r.date}</span>,
+          },
+          {
+            key: "orders",
+            label: t("cms.reports.colOrders"),
+            align: "right",
+            cell: (r) => formatInteger(r.orderCount, locale),
+          },
+          {
+            key: "success",
+            label: t("cms.reports.colSuccess"),
+            align: "right",
+            cell: (r) => <span className="text-volt">{formatInteger(r.successCount, locale)}</span>,
+          },
+          {
+            key: "subtotal",
+            label: t("cms.reports.colSubtotal"),
+            align: "right",
+            cell: (r) => formatMoney(r.subtotal, locale),
+          },
+          {
+            key: "promo",
+            label: t("cms.reports.colPromo"),
+            align: "right",
+            cell: (r) => (
+              <span className="text-fog">
+                {formatMoney(r.promoDiscount + r.pointsDiscount, locale)}
+              </span>
+            ),
+          },
+          {
+            key: "fee",
+            label: t("cms.reports.colFee"),
+            align: "right",
+            cell: (r) => <span className="text-fog">{formatMoney(r.fee, locale)}</span>,
+          },
+          {
+            key: "revenue",
+            label: t("cms.reports.colRevenue"),
+            align: "right",
+            cell: (r) => <b className="font-semibold">{formatMoney(r.revenue, locale)}</b>,
+          },
+        ]}
+      />
     </ReportShell>
   );
 }

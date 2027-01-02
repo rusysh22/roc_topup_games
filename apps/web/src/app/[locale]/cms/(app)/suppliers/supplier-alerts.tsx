@@ -36,11 +36,8 @@ export function SupplierAlertsBar({
   const [, startResolve] = useTransition();
 
   return (
-    <section
-      aria-label={t("cms.suppliers.syncNow")}
-      className="space-y-3 px-6 pt-5 max-[600px]:px-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-steel bg-graphite px-4 py-3">
+    <section aria-label={t("cms.suppliers.syncNow")} className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-steel bg-carbon px-4 py-3">
         <p className="text-[13px] text-fog">{t("cms.suppliers.syncHint")}</p>
         <Button
           size="sm"
@@ -88,11 +85,8 @@ export function SupplierAlertsBar({
                 key={a.id}
                 className="flex flex-wrap items-start justify-between gap-3 border border-steel bg-graphite px-3 py-2 text-[13px]"
               >
-                <div>
-                  <div className="font-medium text-bone">
-                    <span className="mr-2 font-mono text-[11px] text-peach">[{a.type}]</span>
-                    {a.title}
-                  </div>
+                <div className="min-w-0 flex-1 basis-[220px]" title={a.type}>
+                  <div className="font-medium text-bone">{a.title}</div>
                   <p className="text-[12px] text-fog">
                     {a.message} · {formatDateTimeWib(new Date(a.createdAt))}
                   </p>

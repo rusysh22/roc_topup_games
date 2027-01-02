@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { isPrivateMedia, mediaSignature } from "@/lib/media-token";
+
 /**
  * Penyimpanan media (05 §1: S3-compatible). Batch 02 memakai adapter DISK lokal karena
  * MinIO/Docker belum tersedia di mesin dev (lihat 03_MEMORY); antarmuka `put/get` sama
@@ -99,7 +101,8 @@ export async function getObject(key: string): Promise<{ body: Uint8Array; type: 
   }
 }
 
-/** URL publik untuk kunci media. */
+/** URL untuk kunci media. Bukti kirim & refund mendapat tanda tangan yang kedaluwarsa (D-072). */
 export function mediaUrl(key: string | null | undefined): string | undefined {
-  return key ? `/api/media/${key}` : undefined;
+  if (!key) return undefined;
+  return isPrivateMedia(key) ? `/api/media/${key}?${mediaSignature(key)}` : `/api/media/${key}`;
 }

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { Forbidden } from "@/components/cms/forbidden";
 import { isLocale } from "@/i18n/config";
+import { bpToPct } from "@/lib/percent";
 import { actorWith } from "@/server/cms-auth";
 import { getStoreSettings } from "@/server/settings";
 
@@ -30,7 +31,7 @@ export default async function CmsStoreSettingsPage({
         csRefundThreshold: settings.csRefundThreshold.toString(),
         autoRefundFailed: settings.autoRefundFailed,
         pointsEarnEnabled: settings.pointsEarnEnabled,
-        pointsRedeemMaxBp: settings.pointsRedeemMaxBp,
+        pointsRedeemMaxPct: bpToPct(settings.pointsRedeemMaxBp, locale),
         fraudNewAccountThreshold: settings.fraudNewAccountThreshold.toString(),
         homeTrustMinTransactions: settings.homeTrustMinTransactions,
         storeEffect: settings.storeEffect,

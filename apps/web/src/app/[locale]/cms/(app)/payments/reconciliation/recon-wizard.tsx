@@ -5,9 +5,20 @@ import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { fileCls, inputCls } from "@/components/cms/control";
+import { DataTable } from "@/components/cms/data-table";
 import { INITIAL_FORM_STATE } from "@/components/cms/form-state";
+import {
+  CmsPage,
+  LabeledField,
+  PageHeader,
+  Panel,
+  StatGrid,
+  StatTile,
+} from "@/components/cms/page";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
+import { codeLabel } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatDateTimeWib, formatInteger, formatMoney } from "@/lib/format";
@@ -64,27 +75,27 @@ export function ReconWizard({
   const exportHref = `/api/cms/export/reconciliation?locale=${locale}&date=${encodeURIComponent(data.date)}`;
 
   return (
-    <div className="space-y-5 px-6 py-5 max-[600px]:px-3">
-      <div>
-        <h1 className="t-h2">{t("cms.items.paymentReconciliation")}</h1>
-        <p className="mt-1 text-[13.5px] text-fog">{t("cms.intro.paymentReconciliation")}</p>
-      </div>
+    <CmsPage className="space-y-4">
+      <PageHeader
+        title={t("cms.items.paymentReconciliation")}
+        intro={t("cms.intro.paymentReconciliation")}
+      />
 
       {/* Indikator 3 langkah wizard */}
-      <ol className="flex flex-wrap gap-2" aria-label={t("cms.items.paymentReconciliation")}>
+      <ol className="cms-scroll-x flex gap-5" aria-label={t("cms.items.paymentReconciliation")}>
         {steps.map((label, i) => (
           <li
             key={label}
             aria-current={i === step ? "step" : undefined}
             className={cx(
-              "flex items-center gap-2 text-[14px] font-medium",
+              "flex shrink-0 items-center gap-2 text-[14px] font-medium whitespace-nowrap",
               i === step ? "text-bone" : "text-fog",
             )}
           >
             <button
               type="button"
               onClick={() => setStep(i as 0 | 1 | 2)}
-              className="flex items-center gap-2 hover:text-bone"
+              className="flex min-h-10 items-center gap-2 hover:text-bone"
             >
               <span
                 className={cx(
@@ -98,7 +109,7 @@ export function ReconWizard({
               >
                 {i < step ? <Check size={14} aria-hidden="true" /> : i + 1}
               </span>
-              <span>{label}</span>
+              <span className={cx(i !== step && "max-[600px]:sr-only")}>{label}</span>
             </button>
           </li>
         ))}
@@ -106,31 +117,32 @@ export function ReconWizard({
 
       {/* Langkah 1: Pilih tanggal & unggah/tempel CSV gateway */}
       {step === 0 ? (
-        <section className="space-y-4 border border-steel bg-carbon p-5">
-          <h2 className="t-h3">{t("cms.reconciliation.step1Title")}</h2>
-          <div className="grid max-w-2xl gap-4">
-            <div>
-              <label htmlFor="recon-date" className="mb-1.5 block text-[13px] font-medium text-fog">
-                {t("cms.reconciliation.dateLabel")}
-              </label>
+        <Panel title={t("cms.reconciliation.step1Title")} className="max-w-[960px]">
+          <div className="space-y-5">
+            <LabeledField
+              label={t("cms.reconciliation.dateLabel")}
+              htmlFor="recon-date"
+              width="date"
+            >
               <input
                 id="recon-date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="h-10 border border-steel bg-graphite px-3 text-[14px] text-bone"
+                className={inputCls(false, "h-11")}
               />
-            </div>
-            <div>
-              <label htmlFor="recon-csv" className="mb-1.5 block text-[13px] font-medium text-fog">
-                {t("cms.reconciliation.csvLabel")}
-              </label>
-              <p className="mb-2 text-[12px] text-fog">{t("cms.reconciliation.csvHint")}</p>
+            </LabeledField>
+            <LabeledField
+              label={t("cms.reconciliation.csvLabel")}
+              htmlFor="recon-csv"
+              help={t("cms.reconciliation.csvHint")}
+            >
               <input
                 type="file"
                 accept=".csv,text/csv,text/plain"
+                aria-label={t("cms.reconciliation.csvLabel")}
                 onChange={(e) => handleCsvFile(e.target.files?.[0] ?? null)}
-                className="mb-2 block text-[12.5px] text-fog file:mr-3 file:border file:border-steel file:bg-graphite file:px-3 file:py-1.5 file:text-bone hover:file:border-volt"
+                className={cx(fileCls, "mb-3")}
               />
               <textarea
                 id="recon-csv"
@@ -138,22 +150,25 @@ export function ReconWizard({
                 value={gatewayCsv}
                 onChange={(e) => setGatewayCsv(e.target.value)}
                 placeholder="GW-UNMATCHED-01,25000,PAID"
-                className="w-full border border-steel bg-graphite p-3 font-mono text-[12.5px] text-bone"
+                className={inputCls(false, "py-2.5 font-mono leading-6")}
               />
-            </div>
-          </div>
-          <div className="flex items-center gap-3 pt-2">
-            <Button type="button" onClick={handleRunComparison} loading={previewPending}>
+            </LabeledField>
+            <Button
+              type="button"
+              onClick={handleRunComparison}
+              loading={previewPending}
+              className="max-[600px]:w-full"
+            >
               {t("cms.reconciliation.runCompare")}
               <ArrowRight size={15} aria-hidden="true" />
             </Button>
           </div>
-        </section>
+        </Panel>
       ) : null}
 
       {/* Langkah 2: Perbandingan 3 kolom + toggle baris cocok */}
       {step === 1 ? (
-        <section className="min-w-0 space-y-4 border border-steel bg-carbon p-5">
+        <section className="min-w-0 space-y-4 border border-steel bg-carbon p-5 max-[600px]:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="t-h3">
@@ -178,62 +193,69 @@ export function ReconWizard({
             </label>
           </div>
 
-          {visibleRows.length === 0 ? (
-            <p className="border border-steel bg-graphite p-4 text-[13px] text-volt">
-              {t("cms.reconciliation.noMismatch")}
-            </p>
-          ) : (
-            <div className="overflow-x-auto" tabIndex={0}>
-              <table className="w-full text-left text-[13px]">
-                <thead className="border-b border-steel text-fog">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">{t("cms.reconciliation.colCategory")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("cms.reconciliation.colGateway")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("cms.reconciliation.colOrder")}</th>
-                    <th className="py-2 font-medium">{t("cms.reconciliation.colSupplier")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-steel">
-                  {visibleRows.map((r) => (
-                    <tr key={r.key} className="hover:bg-graphite">
-                      <td className="py-2.5 pr-3 align-top">
-                        <CodeLabel domain="reconCategory" code={r.category} locale={locale} />
-                      </td>
-                      <td className="py-2.5 pr-3 align-top">
-                        <p className="font-mono text-[12px]">{r.gatewayRef}</p>
-                        <p className="text-[12px] text-fog">
-                          {r.gatewayStatus} ·{" "}
-                          {r.gatewayAmount !== null
-                            ? formatMoney(BigInt(r.gatewayAmount), locale)
-                            : "—"}
-                        </p>
-                      </td>
-                      <td className="py-2.5 pr-3 align-top">
-                        {r.orderId ? (
-                          <Link
-                            href={localePath(locale, `/cms/orders/${r.orderId}`)}
-                            className="font-mono text-volt hover:underline"
-                          >
-                            {r.invoice}
-                          </Link>
-                        ) : (
-                          <span className="font-mono text-peach">{r.invoice}</span>
-                        )}
-                        <p className="text-[12px] text-fog">
-                          {r.orderStatus} ·{" "}
-                          {r.orderTotal !== null ? formatMoney(BigInt(r.orderTotal), locale) : "—"}
-                        </p>
-                      </td>
-                      <td className="py-2.5 align-top">
-                        <p className="font-mono text-[12px]">{r.supplierRef}</p>
-                        <p className="text-[12px] text-fog">{r.supplierStatus}</p>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            label={t("cms.reconciliation.step2Title")}
+            rows={visibleRows}
+            rowKey={(r) => r.key}
+            empty={t("cms.reconciliation.noMismatch")}
+            columns={[
+              {
+                key: "category",
+                label: t("cms.reconciliation.colCategory"),
+                cell: (r) => <CodeLabel domain="reconCategory" code={r.category} locale={locale} />,
+              },
+              {
+                key: "gateway",
+                label: t("cms.reconciliation.colGateway"),
+                wrap: true,
+                cell: (r) => (
+                  <>
+                    <p className="font-mono text-[12px]">{r.gatewayRef}</p>
+                    <p className="text-[12px] text-fog">
+                      {r.gatewayStatus} ·{" "}
+                      {r.gatewayAmount !== null
+                        ? formatMoney(BigInt(r.gatewayAmount), locale)
+                        : "—"}
+                    </p>
+                  </>
+                ),
+              },
+              {
+                key: "order",
+                label: t("cms.reconciliation.colOrder"),
+                wrap: true,
+                cell: (r) => (
+                  <>
+                    {r.orderId ? (
+                      <Link
+                        href={localePath(locale, `/cms/orders/${r.orderId}`)}
+                        className="font-mono font-semibold hover:text-volt"
+                      >
+                        {r.invoice}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-peach">{r.invoice}</span>
+                    )}
+                    <p className="text-[12px] text-fog">
+                      {r.orderId ? codeLabel("orderStatus", r.orderStatus, locale) : r.orderStatus}{" "}
+                      · {r.orderTotal !== null ? formatMoney(BigInt(r.orderTotal), locale) : "—"}
+                    </p>
+                  </>
+                ),
+              },
+              {
+                key: "supplier",
+                label: t("cms.reconciliation.colSupplier"),
+                wrap: true,
+                cell: (r) => (
+                  <>
+                    <p className="font-mono text-[12px]">{r.supplierRef}</p>
+                    <p className="text-[12px] text-fog">{r.supplierStatus}</p>
+                  </>
+                ),
+              },
+            ]}
+          />
 
           <div className="flex flex-wrap justify-between gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setStep(0)}>
@@ -250,7 +272,7 @@ export function ReconWizard({
 
       {/* Langkah 3: Ringkasan, Ekspor CSV & Tandai Ditinjau */}
       {step === 2 ? (
-        <section className="space-y-4 border border-steel bg-carbon p-5">
+        <section className="space-y-4 border border-steel bg-carbon p-5 max-[600px]:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="t-h3">
               {t("cms.reconciliation.step3Title")} — <span className="font-mono">{data.date}</span>
@@ -261,37 +283,30 @@ export function ReconWizard({
             </a>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-steel bg-graphite p-3">
-              <p className="text-[12px] text-fog">{t("cms.reconciliation.statGateway")}</p>
-              <p className="t-num-lg num mt-1">
-                {formatInteger(data.summary.gatewayTotalCount, locale)}
-              </p>
-            </div>
-            <div className="border border-steel bg-graphite p-3">
-              <p className="text-[12px] text-fog">{t("cms.reconciliation.statOrders")}</p>
-              <p className="t-num-lg num mt-1">
-                {formatInteger(data.summary.orderPaidCount, locale)}
-              </p>
-            </div>
-            <div className="border border-steel bg-graphite p-3">
-              <p className="text-[12px] text-fog">{t("cms.reconciliation.statMatched")}</p>
-              <p className="t-num-lg num mt-1 text-volt">
-                {formatInteger(data.summary.matchedCount, locale)}
-              </p>
-            </div>
-            <div className="border border-steel bg-graphite p-3">
-              <p className="text-[12px] text-fog">{t("cms.reconciliation.statMismatch")}</p>
-              <p
-                className={cx(
-                  "t-num-lg num mt-1",
-                  data.summary.mismatchCount > 0 ? "text-peach" : "text-volt",
-                )}
-              >
-                {formatInteger(data.summary.mismatchCount, locale)}
-              </p>
-            </div>
-          </div>
+          <StatGrid>
+            <StatTile
+              as="h3"
+              label={t("cms.reconciliation.statGateway")}
+              value={formatInteger(data.summary.gatewayTotalCount, locale)}
+            />
+            <StatTile
+              as="h3"
+              label={t("cms.reconciliation.statOrders")}
+              value={formatInteger(data.summary.orderPaidCount, locale)}
+            />
+            <StatTile
+              as="h3"
+              label={t("cms.reconciliation.statMatched")}
+              value={formatInteger(data.summary.matchedCount, locale)}
+              tone="volt"
+            />
+            <StatTile
+              as="h3"
+              label={t("cms.reconciliation.statMismatch")}
+              value={formatInteger(data.summary.mismatchCount, locale)}
+              tone={data.summary.mismatchCount > 0 ? "peach" : "volt"}
+            />
+          </StatGrid>
 
           {data.lastRun ? (
             <div className="border border-volt/40 bg-graphite p-3 text-[13px]">
@@ -304,7 +319,7 @@ export function ReconWizard({
             </div>
           ) : null}
 
-          <form action={reviewAction} className="max-w-xl space-y-3 pt-2">
+          <form action={reviewAction} className="max-w-[720px] space-y-4 pt-2">
             <input type="hidden" name="date" value={data.date} />
             <input type="hidden" name="gatewayTotalCount" value={data.summary.gatewayTotalCount} />
             <input type="hidden" name="orderPaidCount" value={data.summary.orderPaidCount} />
@@ -316,19 +331,16 @@ export function ReconWizard({
             <input type="hidden" name="matchedCount" value={data.summary.matchedCount} />
             <input type="hidden" name="mismatchCount" value={data.summary.mismatchCount} />
 
-            <div>
-              <label htmlFor="recon-notes" className="mb-1 block text-[13px] font-medium text-fog">
-                {t("cms.reconciliation.notesLabel")}
-              </label>
+            <LabeledField label={t("cms.reconciliation.notesLabel")} htmlFor="recon-notes">
               <textarea
                 id="recon-notes"
                 name="notes"
                 rows={3}
                 defaultValue={data.lastRun?.notes ?? ""}
                 placeholder={t("cms.reconciliation.notesPlaceholder")}
-                className="w-full border border-steel bg-graphite p-3 text-[13.5px] text-bone"
+                className={inputCls(false, "py-2.5 leading-6")}
               />
-            </div>
+            </LabeledField>
 
             {reviewState.status === "saved" ? (
               <p className="text-[13px] text-volt">{t("cms.reconciliation.reviewedSaved")}</p>
@@ -347,6 +359,6 @@ export function ReconWizard({
           </form>
         </section>
       ) : null}
-    </div>
+    </CmsPage>
   );
 }

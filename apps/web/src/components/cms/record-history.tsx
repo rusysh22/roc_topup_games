@@ -1,4 +1,3 @@
-import type { AuditLog } from "@/generated/prisma/client";
 import { createTranslator } from "@/i18n";
 import { contentLocale, type Locale } from "@/i18n/config";
 import { FIELDS, type FieldKey } from "@/i18n/fields";
@@ -62,8 +61,18 @@ function changedLabels(entity: string, before: unknown, after: unknown, locale: 
   return [...labels];
 }
 
+type HistoryRow = {
+  id: string;
+  entity: string;
+  action: string;
+  actorName: string;
+  createdAt: Date;
+  before: unknown;
+  after: unknown;
+};
+
 /** Chatter FormPage — 09 §2.2: riwayat perubahan otomatis dari audit log (append-only). */
-export function RecordHistory({ locale, rows }: { locale: Locale; rows: readonly AuditLog[] }) {
+export function RecordHistory({ locale, rows }: { locale: Locale; rows: readonly HistoryRow[] }) {
   const t = createTranslator(locale);
   return (
     <>

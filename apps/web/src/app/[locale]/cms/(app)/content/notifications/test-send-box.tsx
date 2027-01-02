@@ -4,6 +4,8 @@ import { Send } from "lucide-react";
 import { useActionState } from "react";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { inputCls } from "@/components/cms/control";
+import { LabeledField } from "@/components/cms/page";
 import { Button } from "@/components/ui/button";
 import type { NotificationChannel } from "@/generated/prisma/enums";
 import { createTranslator } from "@/i18n";
@@ -30,30 +32,33 @@ export function TestSendBox({
     channel === "EMAIL" ? "uji@rusydani.demo" : channel === "WHATSAPP" ? "6281234567890" : "";
 
   return (
-    <div className="mb-8 border border-steel bg-graphite p-5">
+    <div className="mb-6 border-b border-steel pb-6">
       <h2 className="t-h3">{t("cms.notifications.testTitle")}</h2>
       <p className="mt-1 text-[13px] text-fog">{t("cms.notifications.testHint")}</p>
       <form action={formAction} className="mt-4 flex flex-wrap items-end gap-3">
         {channel !== "IN_APP" ? (
-          <div className="min-w-[240px] flex-1">
-            <label htmlFor="test-target" className="mb-1 block text-[12px] text-fog">
-              {channel === "EMAIL"
-                ? t("cms.notifications.targetEmail")
-                : t("cms.notifications.targetPhone")}
-            </label>
+          <LabeledField
+            label={t(
+              channel === "EMAIL"
+                ? "cms.notifications.targetEmail"
+                : "cms.notifications.targetPhone",
+            )}
+            htmlFor="test-target"
+            className="max-w-[360px] flex-1 basis-[220px]"
+          >
             <input
               id="test-target"
               name="target"
               type={channel === "EMAIL" ? "email" : "text"}
               defaultValue={defaultTarget}
               required
-              className="h-10 w-full border border-steel bg-void px-3 text-[13px] text-bone outline-none focus:border-volt"
+              className={inputCls(false, "h-11")}
             />
-          </div>
+          </LabeledField>
         ) : (
           <input type="hidden" name="target" value="self" />
         )}
-        <Button type="submit" variant="secondary" size="sm" disabled={pending} className="gap-1.5">
+        <Button type="submit" variant="secondary" disabled={pending}>
           <Send size={14} aria-hidden="true" />
           {pending ? t("cms.notifications.sending") : t("cms.notifications.sendBtn")}
         </Button>

@@ -11,19 +11,23 @@ import { cx } from "@/lib/cx";
 /** Kotak "pilih semua" — mencentang semua checkbox `ids` milik form aksi massal. */
 export function SelectAll({ formId, label }: { formId: string; label: string }) {
   return (
-    <input
-      type="checkbox"
-      aria-label={label}
-      className="size-4 accent-[var(--volt)]"
-      data-select-all={formId}
-      onChange={(e) => {
-        const boxes = document.querySelectorAll<HTMLInputElement>(idsSelector(formId));
-        boxes.forEach((box) => {
-          box.checked = e.currentTarget.checked;
-        });
-        notifySelection(formId);
-      }}
-    />
+    <label>
+      <input
+        type="checkbox"
+        aria-label={label}
+        className="size-4 accent-[var(--volt)]"
+        data-select-all={formId}
+        onChange={(e) => {
+          const boxes = document.querySelectorAll<HTMLInputElement>(idsSelector(formId));
+          boxes.forEach((box) => {
+            box.checked = e.currentTarget.checked;
+          });
+          notifySelection(formId);
+        }}
+      />
+      {/* Hanya tampil saat daftar berbentuk kartu (globals.css). */}
+      <span className="cms-select-text">{label}</span>
+    </label>
   );
 }
 
@@ -101,7 +105,7 @@ export function BulkBar({
       aria-label={label}
       aria-live="polite"
       className={cx(
-        "absolute inset-0 z-20 flex-wrap items-center gap-2 border border-volt bg-carbon px-3",
+        "absolute inset-x-0 top-0 z-20 min-h-full flex-wrap items-center gap-2 border border-volt bg-carbon px-3 py-1.5",
         count === 0 ? "hidden" : "flex",
       )}
     >
@@ -177,6 +181,9 @@ export function ToolbarMenu({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Panel tetap terpasang setelah dibuka sekali, supaya tautan yang diklik bisa memberi tahu
+  // bahwa datanya sedang dimuat (`NavPending`) walau menunya sudah tertutup.
+  const [mounted, setMounted] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
@@ -197,12 +204,15 @@ export function ToolbarMenu({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative max-[600px]:static">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setMounted(true);
+          setOpen((v) => !v);
+        }}
         className={cx(
           "flex h-10 items-center gap-2 border px-3 text-[13px] font-semibold transition-colors duration-[140ms]",
           open || count > 0
@@ -224,15 +234,17 @@ export function ToolbarMenu({
           className={cx("transition-transform duration-[140ms]", open && "rotate-180")}
         />
       </button>
-      {open ? (
+      {mounted ? (
         <div
           id={panelId}
+          hidden={!open}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setOpen(false);
           }}
           className={cx(
             "absolute top-[calc(100%+4px)] z-30 max-h-[min(70dvh,520px)] w-[300px] max-w-[calc(100vw-24px)] overflow-y-auto border border-steel bg-carbon py-1",
             align === "right" ? "right-0" : "left-0",
+            "max-[600px]:inset-x-0 max-[600px]:w-auto max-[600px]:max-w-none",
           )}
         >
           {children}

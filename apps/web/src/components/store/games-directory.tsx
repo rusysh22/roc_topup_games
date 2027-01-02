@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
@@ -31,6 +31,7 @@ export function GamesDirectory({
   const t = createTranslator(locale);
   const router = useRouter();
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [pending, startTransition] = useTransition();
 
   const visible = items.slice(0, limit);
 
@@ -39,7 +40,9 @@ export function GamesDirectory({
     if (cat) sp.set("category", cat);
     if (sort !== "az") sp.set("sort", sort);
     const qs = sp.toString();
-    router.push(localePath(locale, qs ? `games?${qs}` : "games") as never);
+    startTransition(() => {
+      router.push(localePath(locale, qs ? `games?${qs}` : "games") as never);
+    });
   }
 
   const sorts: { key: GameSort; label: string }[] = [
@@ -113,7 +116,11 @@ export function GamesDirectory({
         {t("gamesPage.count", { shown: visible.length, total: items.length })}
       </p>
 
-      <div className="mt-4 grid grid-cols-6 gap-4 max-[960px]:grid-cols-4 max-[600px]:grid-cols-3 max-[600px]:gap-2.5">
+      {pending ? <span hidden data-nav-pending="" /> : null}
+      <div
+        data-nav-dim=""
+        className="mt-4 grid grid-cols-6 gap-4 max-[960px]:grid-cols-4 max-[600px]:grid-cols-3 max-[600px]:gap-2.5"
+      >
         {visible.map((product, index) => (
           <GameCard key={product.slug} product={product} locale={locale} index={index} />
         ))}

@@ -143,7 +143,10 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     await page.fill("#acc-userId", "12345678");
     await page.fill("#acc-zoneId", "1234");
     await page.locator("[data-sku]").first().click();
+    await expect(page.getByTestId("points-no-earn")).toBeVisible();
+    await expect(page.getByText(/^Cashback \+/).first()).toBeAttached();
     await page.getByTestId("checkout-use-points").check();
+    await expect(page.getByText(/^Cashback \+/)).toHaveCount(0);
     await page.locator('[data-method="BALANCE"]').click();
     await checkA11yAndOverflow(page);
     await shot(page, "checkout-points");
@@ -235,7 +238,7 @@ test.describe("Batch 07 — Aset, Dompet, Poin, Tier & CMS", () => {
     const pendingRow = page.locator("tr", { hasText: email }).first();
     await expect(pendingRow).toBeVisible();
     await pendingRow.locator("button", { hasText: "Setujui" }).click();
-    await expect(pendingRow.getByText("APPROVED")).toBeVisible({ timeout: 15_000 });
+    await expect(pendingRow.getByText("Disetujui")).toBeVisible({ timeout: 15_000 });
 
     // Cek halaman pengaturan toko & pengajuan reseller di CMS
     await page.goto("/id/cms/settings/store");

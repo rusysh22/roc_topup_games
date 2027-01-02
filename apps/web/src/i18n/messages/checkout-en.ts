@@ -100,10 +100,12 @@ const checkoutEn = {
       RETAIL: "Retail store",
     },
   },
+  sold: "{n} Sold",
   points: {
     use: "Use points for a discount",
     available: "{points} points available",
     partial: "{used} of {points} points can be used",
+    noEarn: "Orders paid with points don't earn new points.",
   },
   promo: {
     label: "Promo code",

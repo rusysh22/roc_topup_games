@@ -103,10 +103,12 @@ const checkoutId = {
       RETAIL: "Gerai retail",
     },
   },
+  sold: "{n} terjual",
   points: {
     use: "Pakai poin untuk potongan harga",
     available: "{points} poin tersedia",
     partial: "Bisa dipakai {used} dari {points} poin",
+    noEarn: "Pesanan yang memakai poin tidak mendapat poin baru.",
   },
   promo: {
     label: "Kode promo",

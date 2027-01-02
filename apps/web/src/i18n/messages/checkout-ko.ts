@@ -100,10 +100,12 @@ const checkoutKo = {
       RETAIL: "편의점",
     },
   },
+  sold: "{n} 판매",
   points: {
     use: "포인트로 할인받기",
     available: "사용 가능 포인트 {points}",
     partial: "{points}포인트 중 {used} 사용 가능",
+    noEarn: "포인트를 사용한 주문은 새 포인트가 적립되지 않습니다.",
   },
   promo: {
     label: "프로모션 코드",

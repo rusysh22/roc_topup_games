@@ -125,7 +125,8 @@ const accountLiveId = {
     after: "Saldo sesudah: {amount}",
   },
   points: {
-    valueHint: "1 poin = {value}. Tukar di checkout maksimal {maxPct}% dari subtotal.",
+    valueHint:
+      "1 poin = {value}. Tukar di checkout maksimal {maxPct}% dari subtotal. Pesanan yang memakai poin tidak mendapat poin baru.",
     expiringSoon: "Sebagian poinmu akan kedaluwarsa sebelum {date}.",
     emptyTitle: "Belum ada mutasi poin",
     emptyMessage: "Poin dari transaksi berhasil akan tercatat di sini.",

@@ -4,7 +4,9 @@ import { CheckCircle2, Clock, ExternalLink, Upload } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
+import { fileCls, inputCls } from "@/components/cms/control";
 import { INITIAL_FORM_STATE, type FormState } from "@/components/cms/form-state";
+import { LabeledField } from "@/components/cms/page";
 import { Button } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -85,7 +87,7 @@ export function ManualKanban({
         <form
           action={formAction}
           data-testid="kanban-complete-form"
-          className="space-y-3 border border-volt bg-graphite p-5"
+          className="max-w-[720px] space-y-4 border border-volt bg-carbon p-5 max-[600px]:p-4"
         >
           <input type="hidden" name="taskId" value={completingTask.id} />
           <input type="hidden" name="toStatus" value="DONE" />
@@ -95,7 +97,7 @@ export function ManualKanban({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="t-micro text-volt">{t("cms.manual.completeTitle")}</span>
-              <h2 className="font-mono text-[16px] font-semibold">
+              <h2 className="font-mono text-[16px] font-semibold [overflow-wrap:anywhere]">
                 {completingTask.invoice} · {completingTask.skuName}
               </h2>
             </div>
@@ -108,32 +110,26 @@ export function ManualKanban({
               {t("cms.form.discard")}
             </Button>
           </div>
-          <div>
-            <label htmlFor="kanban-proof-input" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.proofFile")}
-            </label>
+          <LabeledField label={t("cms.order.actions.proofFile")} htmlFor="kanban-proof-input">
             <input
               id="kanban-proof-input"
               data-testid="kanban-proof-input"
               type="file"
               name="proof"
               accept="image/png,image/jpeg,image/webp"
-              className="block w-full border border-steel bg-carbon px-3 py-2 text-[13px] text-bone"
+              className={fileCls}
             />
-          </div>
-          <div>
-            <label htmlFor="kanban-notes-input" className="mb-1 block text-[13px] text-bone">
-              {t("cms.order.actions.notes")}
-            </label>
+          </LabeledField>
+          <LabeledField label={t("cms.order.actions.notes")} htmlFor="kanban-notes-input">
             <input
               id="kanban-notes-input"
               type="text"
               name="notes"
               maxLength={300}
               defaultValue={completingTask.notes}
-              className="h-10 w-full border border-steel bg-carbon px-3 text-[14px] text-bone"
+              className={inputCls(false, "h-11")}
             />
-          </div>
+          </LabeledField>
           <Button
             type="submit"
             size="sm"
@@ -148,7 +144,7 @@ export function ManualKanban({
       ) : null}
 
       {/* Papan 5 kolom Kanban (09 §2.4) */}
-      <div className="grid grid-cols-5 gap-3 overflow-x-auto pb-2 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
+      <div className="cms-board">
         {COLUMNS.map((col) => {
           const colTasks = tasks.filter((item) => item.status === col);
           return (
@@ -156,7 +152,7 @@ export function ManualKanban({
               key={col}
               data-testid={`kanban-col-${col}`}
               className={cx(
-                "flex min-w-[230px] flex-col border border-t-2 border-steel bg-carbon",
+                "flex min-w-0 flex-col border border-t-2 border-steel bg-carbon",
                 COLUMN_TONE[col],
               )}
             >
@@ -168,7 +164,9 @@ export function ManualKanban({
               </header>
               <div className="flex-1 space-y-2.5 p-2.5">
                 {colTasks.length === 0 ? (
-                  <p className="py-4 text-center text-[12px] text-fog">{t("cms.manual.empty")}</p>
+                  <p className="py-4 text-center text-[12px] text-fog max-[700px]:py-1">
+                    {t("cms.manual.empty")}
+                  </p>
                 ) : (
                   colTasks.map((task) => (
                     <article
@@ -195,7 +193,7 @@ export function ManualKanban({
                           {task.skuName} × {task.qty}
                         </div>
                         {task.accountSummary ? (
-                          <div className="mt-0.5 font-mono text-[12px] text-bone">
+                          <div className="mt-0.5 font-mono text-[12px] [overflow-wrap:anywhere] text-bone">
                             {task.nickname
                               ? `${task.nickname} · ${task.accountSummary}`
                               : task.accountSummary}

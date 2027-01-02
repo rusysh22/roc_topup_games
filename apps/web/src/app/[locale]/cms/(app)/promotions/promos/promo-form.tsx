@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { CodeLabel } from "@/components/cms/code-label";
 import {
+  CheckGroup,
   BilingualInput,
   DateTimeInput,
   ImageInput,
@@ -19,7 +20,7 @@ import type { FormState } from "@/components/cms/form-state";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
 import type { Locale } from "@/i18n/config";
-import { fieldLabel } from "@/i18n/fields";
+import { bpToPct } from "@/lib/percent";
 import { TIERS, type Tier } from "@/server/catalog/pricing";
 
 export type PromoValues = {
@@ -127,7 +128,13 @@ export function PromoForm({
             options={codeOptions("promoType", locale)}
             required
           />
-          <NumberInput field="promoCode.value" name="value" defaultValue={v.value} required />
+          <TextInput
+            field="promoCode.value"
+            name="value"
+            width="number"
+            defaultValue={v.type === "PERCENT" ? bpToPct(Number(v.value), locale) : String(v.value)}
+            required
+          />
           <MoneyInput
             field="promoCode.maxDiscount"
             name="maxDiscount"
@@ -191,85 +198,33 @@ export function PromoForm({
           <div className="col-span-full space-y-4 border-t border-steel pt-4">
             <p className="text-[12px] text-fog">{t("cms.promoForm.allHint")}</p>
 
-            <div>
-              <div className="mb-2 text-[13px] font-medium text-fog">
-                {fieldLabel("promoCode.scopeTiers", locale)}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {TIERS.map((tier) => (
-                  <label key={tier} className="inline-flex items-center gap-2 text-[13px]">
-                    <input
-                      type="checkbox"
-                      name="scopeTiers"
-                      value={tier}
-                      defaultChecked={v.scopeTiers.includes(tier)}
-                      className="size-4 accent-volt"
-                    />
-                    <CodeLabel domain="priceTier" code={tier} locale={locale} />
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 text-[13px] font-medium text-fog">
-                {fieldLabel("promoCode.scopeCategories", locale)}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {choices.categories.map((c) => (
-                  <label key={c.id} className="inline-flex items-center gap-2 text-[13px]">
-                    <input
-                      type="checkbox"
-                      name="scopeCategoryIds"
-                      value={c.id}
-                      defaultChecked={v.scopeCategoryIds.includes(c.id)}
-                      className="size-4 accent-volt"
-                    />
-                    <span>{c.nameId}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 text-[13px] font-medium text-fog">
-                {fieldLabel("promoCode.scopeGames", locale)}
-              </div>
-              <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto border border-steel bg-graphite p-3 sm:grid-cols-3">
-                {choices.games.map((g) => (
-                  <label key={g.id} className="inline-flex items-center gap-2 text-[13px]">
-                    <input
-                      type="checkbox"
-                      name="scopeGameIds"
-                      value={g.id}
-                      defaultChecked={v.scopeGameIds.includes(g.id)}
-                      className="size-4 accent-volt"
-                    />
-                    <span className="truncate">{g.nameId}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 text-[13px] font-medium text-fog">
-                {fieldLabel("promoCode.scopeMethods", locale)}
-              </div>
-              <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto border border-steel bg-graphite p-3 sm:grid-cols-3">
-                {choices.methods.map((m) => (
-                  <label key={m.code} className="inline-flex items-center gap-2 text-[13px]">
-                    <input
-                      type="checkbox"
-                      name="scopeMethodCodes"
-                      value={m.code}
-                      defaultChecked={v.scopeMethodCodes.includes(m.code)}
-                      className="size-4 accent-volt"
-                    />
-                    <span className="truncate">{m.nameId}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            <CheckGroup
+              field="promoCode.scopeTiers"
+              name="scopeTiers"
+              values={v.scopeTiers}
+              options={TIERS.map((tier) => ({
+                value: tier,
+                label: <CodeLabel domain="priceTier" code={tier} locale={locale} />,
+              }))}
+            />
+            <CheckGroup
+              field="promoCode.scopeCategories"
+              name="scopeCategoryIds"
+              values={v.scopeCategoryIds}
+              options={choices.categories.map((c) => ({ value: c.id, label: c.nameId }))}
+            />
+            <CheckGroup
+              field="promoCode.scopeGames"
+              name="scopeGameIds"
+              values={v.scopeGameIds}
+              options={choices.games.map((g) => ({ value: g.id, label: g.nameId }))}
+            />
+            <CheckGroup
+              field="promoCode.scopeMethods"
+              name="scopeMethodCodes"
+              values={v.scopeMethodCodes}
+              options={choices.methods.map((m) => ({ value: m.code, label: m.nameId }))}
+            />
           </div>
         </FormSection>
       </FormTab>

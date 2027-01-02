@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
 import { ReportShell } from "@/components/cms/report-shell";
 import { createTranslator } from "@/i18n";
@@ -51,42 +52,57 @@ export default async function ProfitReportPage({
         },
       ]}
     >
-      {data.rows.length === 0 ? (
-        <p className="text-[13px] text-fog">{t("cms.reports.empty")}</p>
-      ) : (
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-steel text-fog">
-            <tr>
-              <th className="py-2 pr-3 font-medium">SKU</th>
-              <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colProduct")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colSold")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colRevenue")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colCost")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("cms.reports.colProfit")}</th>
-              <th className="py-2 text-right font-medium">{t("cms.reports.colMargin")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-steel">
-            {data.rows.map((r) => (
-              <tr key={r.skuId} className="hover:bg-graphite">
-                <td className="py-2.5 pr-3 font-mono text-[12px] text-fog">{r.skuCode}</td>
-                <td className="py-2.5 pr-3">
-                  {r.gameName} · <span className="text-fog">{r.skuName}</span>
-                </td>
-                <td className="num py-2.5 pr-3 text-right">{formatInteger(r.soldQty, locale)}</td>
-                <td className="num py-2.5 pr-3 text-right">{formatMoney(r.revenue, locale)}</td>
-                <td className="num py-2.5 pr-3 text-right text-fog">
-                  {formatMoney(r.cost, locale)}
-                </td>
-                <td className="num py-2.5 pr-3 text-right font-semibold text-volt">
-                  {formatMoney(r.profit, locale)}
-                </td>
-                <td className="num py-2.5 text-right">{(r.marginBp / 100).toFixed(1)}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        label={t("cms.items.reportsProfit")}
+        rows={data.rows}
+        rowKey={(r) => r.skuId}
+        empty={t("cms.reports.empty")}
+        columns={[
+          {
+            key: "product",
+            label: t("cms.dashboard.colProduct"),
+            wrap: true,
+            cell: (r) => (
+              <>
+                <span className="font-medium">
+                  {r.gameName} · {r.skuName}
+                </span>
+                <div className="font-mono text-[12px] text-fog">{r.skuCode}</div>
+              </>
+            ),
+          },
+          {
+            key: "sold",
+            label: t("cms.reports.colSold"),
+            align: "right",
+            cell: (r) => formatInteger(r.soldQty, locale),
+          },
+          {
+            key: "revenue",
+            label: t("cms.reports.colRevenue"),
+            align: "right",
+            cell: (r) => formatMoney(r.revenue, locale),
+          },
+          {
+            key: "cost",
+            label: t("cms.reports.colCost"),
+            align: "right",
+            cell: (r) => <span className="text-fog">{formatMoney(r.cost, locale)}</span>,
+          },
+          {
+            key: "profit",
+            label: t("cms.reports.colProfit"),
+            align: "right",
+            cell: (r) => <b className="font-semibold text-volt">{formatMoney(r.profit, locale)}</b>,
+          },
+          {
+            key: "margin",
+            label: t("cms.reports.colMargin"),
+            align: "right",
+            cell: (r) => `${(r.marginBp / 100).toFixed(1)}%`,
+          },
+        ]}
+      />
     </ReportShell>
   );
 }

@@ -10,6 +10,7 @@ import { useFormReset } from "@/lib/hooks";
 import { cx } from "@/lib/cx";
 
 import { Combobox, type ComboOption } from "./combobox";
+import { CONTROL_WIDTH, fileCls, inputCls, type ControlWidth } from "./control";
 import { errorText, useFormCtx } from "./form-page";
 import { ImageGuidePanel } from "./image-guide";
 
@@ -24,6 +25,7 @@ export function FormField({
   required,
   error,
   wide,
+  width = "full",
   children,
   extra,
 }: {
@@ -32,6 +34,8 @@ export function FormField({
   required?: boolean;
   error?: string;
   wide?: boolean;
+  /** Lebar maksimum kontrol sesuai jenis isian (labelnya tetap selebar kolom). */
+  width?: ControlWidth;
   children: ReactNode;
   extra?: ReactNode;
 }) {
@@ -44,7 +48,7 @@ export function FormField({
   const guide = IMAGE_GUIDES[field];
   return (
     <div className={cx("min-w-0", wide && "col-span-full")}>
-      <div className="mb-1.5 flex items-center gap-1.5">
+      <div className="mb-1.5 flex min-h-6 items-center gap-1.5">
         <label htmlFor={htmlFor} className="text-[13px] leading-5 font-medium">
           {label}
         </label>
@@ -77,7 +81,7 @@ export function FormField({
           </span>
         </div>
       ) : null}
-      {children}
+      {width === "full" ? children : <div className={CONTROL_WIDTH[width]}>{children}</div>}
       {error ? (
         <p id={errId} className="mt-1.5 text-[13px] leading-5 text-peach">
           {error}
@@ -87,20 +91,13 @@ export function FormField({
   );
 }
 
-const inputCls = (invalid: boolean, extra?: string) =>
-  cx(
-    "w-full rounded-xs border bg-graphite px-3 text-[14px] outline-none transition-colors duration-[140ms] placeholder:text-ash",
-    "disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:px-0 disabled:text-bone",
-    invalid ? "border-peach" : "border-steel focus:border-bone",
-    extra,
-  );
-
 function useFieldError(name: string) {
   const { errors, locale } = useFormCtx();
   return errorText(locale, errors[name]);
 }
 
 export function TextInput({
+  id: fixedId,
   field,
   name,
   defaultValue,
@@ -111,35 +108,57 @@ export function TextInput({
   inputMode,
   maxLength,
   placeholder,
+  width,
+  suffix,
 }: {
+  /** ID tetap bila elemen dirujuk dari luar (tautan, uji). */
+  id?: string;
   field: FieldKey;
   name: string;
   defaultValue?: string | number | null;
   required?: boolean;
   wide?: boolean;
   mono?: boolean;
-  type?: "text" | "number";
+  type?: "text" | "number" | "email" | "tel";
   inputMode?: "numeric" | "text";
   maxLength?: number;
   placeholder?: string;
+  width?: ControlWidth;
+  /** Satuan di belakang isian, mis. "%". */
+  suffix?: string;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = fixedId ?? autoId;
   const error = useFieldError(name);
   return (
-    <FormField field={field} htmlFor={id} required={required} error={error} wide={wide}>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        inputMode={inputMode}
-        defaultValue={defaultValue ?? ""}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
-        aria-required={required || undefined}
-        className={inputCls(Boolean(error), cx("h-11", mono && "font-mono"))}
-      />
+    <FormField
+      field={field}
+      htmlFor={id}
+      required={required}
+      error={error}
+      wide={wide}
+      width={width}
+    >
+      <div className={cx(suffix && "flex items-center gap-2")}>
+        <input
+          id={id}
+          name={name}
+          type={type}
+          inputMode={inputMode}
+          defaultValue={defaultValue ?? ""}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-err` : undefined}
+          aria-required={required || undefined}
+          className={inputCls(Boolean(error), cx("h-11", mono && "font-mono"))}
+        />
+        {suffix ? (
+          <span className="text-[14px] text-fog" aria-hidden="true">
+            {suffix}
+          </span>
+        ) : null}
+      </div>
     </FormField>
   );
 }
@@ -184,6 +203,7 @@ export function groupDigits(digits: string, sep: string): string {
 
 /** Input Rupiah — 09 §2.5: pemisah ribuan saat mengetik, disimpan integer di server. */
 export function MoneyInput({
+  id: fixedId,
   field,
   name,
   defaultValue,
@@ -191,6 +211,8 @@ export function MoneyInput({
   onAmountChange,
   errorName,
 }: {
+  /** ID tetap bila elemen dirujuk dari luar (tautan, uji). */
+  id?: string;
   field: FieldKey;
   name: string;
   defaultValue?: bigint | null;
@@ -198,12 +220,13 @@ export function MoneyInput({
   onAmountChange?: (value: bigint | null) => void;
   errorName?: string;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = fixedId ?? autoId;
   const { locale } = useFormCtx();
   const sep = locale === "id" ? "." : ",";
   const error = useFieldError(errorName ?? name);
   return (
-    <FormField field={field} htmlFor={id} required={required} error={error}>
+    <FormField width="money" field={field} htmlFor={id} required={required} error={error}>
       <MoneyBox
         id={id}
         name={name}
@@ -218,19 +241,23 @@ export function MoneyInput({
 
 /** Input jumlah/kuantitas bulat dengan pemisah ribuan saat mengetik (server membuang pemisah). */
 export function NumberInput({
+  id: fixedId,
   field,
   name,
   defaultValue,
   required,
   suffix,
 }: {
+  /** ID tetap bila elemen dirujuk dari luar (tautan, uji). */
+  id?: string;
   field: FieldKey;
   name: string;
   defaultValue?: number | string | null;
   required?: boolean;
   suffix?: string;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = fixedId ?? autoId;
   const { locale } = useFormCtx();
   const sep = locale === "id" ? "." : ",";
   const error = useFieldError(name);
@@ -239,10 +266,10 @@ export function NumberInput({
       ? ""
       : groupDigits(String(defaultValue), sep);
   return (
-    <FormField field={field} htmlFor={id} required={required} error={error}>
+    <FormField width="number" field={field} htmlFor={id} required={required} error={error}>
       <div
         className={cx(
-          "flex h-11 items-center rounded-xs border bg-graphite",
+          "flex h-11 items-center rounded-xs border bg-graphite has-[:disabled]:border-transparent has-[:disabled]:bg-transparent",
           error ? "border-peach" : "border-steel focus-within:border-bone",
         )}
       >
@@ -259,10 +286,10 @@ export function NumberInput({
             const el = e.currentTarget;
             el.value = groupDigits(el.value, sep);
           }}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-right text-[14px] tabular-nums outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[14px] tabular-nums outline-none disabled:px-0"
         />
         {suffix ? (
-          <span className="pr-3 text-[13px] text-fog" aria-hidden="true">
+          <span className="px-3 text-[13px] text-fog" aria-hidden="true">
             {suffix}
           </span>
         ) : null}
@@ -300,7 +327,7 @@ export function MoneyBox({
         invalid ? "border-peach" : "border-steel focus-within:border-bone",
       )}
     >
-      <span className="pl-3 text-[13px] text-fog" aria-hidden="true">
+      <span className="pl-3 text-[13px] text-fog in-[:disabled]:pl-0" aria-hidden="true">
         Rp
       </span>
       <input
@@ -318,7 +345,7 @@ export function MoneyBox({
           const digits = grouped.replace(/\D/g, "");
           onAmountChange?.(digits ? BigInt(digits) : null);
         }}
-        className="h-full min-w-0 flex-1 bg-transparent px-2 text-right text-[14px] outline-none disabled:text-bone"
+        className="h-full min-w-0 flex-1 bg-transparent px-2 text-[14px] tabular-nums outline-none disabled:text-bone"
       />
     </div>
   );
@@ -360,6 +387,7 @@ export function Toggle({
 }
 
 export function SelectInput({
+  id: fixedId,
   field,
   name,
   options,
@@ -369,6 +397,8 @@ export function SelectInput({
   onValueChange,
   value,
 }: {
+  /** ID tetap bila elemen dirujuk dari luar (tautan, uji). */
+  id?: string;
   field: FieldKey;
   name: string;
   options: readonly ComboOption[];
@@ -378,12 +408,13 @@ export function SelectInput({
   onValueChange?: (value: string) => void;
   value?: string;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = fixedId ?? autoId;
   const { locale, editing } = useFormCtx();
   const t = createTranslator(locale);
   const error = useFieldError(name);
   return (
-    <FormField field={field} htmlFor={id} required={required} error={error}>
+    <FormField width="select" field={field} htmlFor={id} required={required} error={error}>
       <Combobox
         id={id}
         name={name}
@@ -580,7 +611,7 @@ export function ImageInput({
               setTooBig(Boolean(file && file.size > 2 * 1024 * 1024));
               setPreview(file ? URL.createObjectURL(file) : undefined);
             }}
-            className="block w-full text-[13px] text-fog file:mr-3 file:h-9 file:cursor-pointer file:border file:border-steel file:bg-transparent file:px-3 file:font-semibold file:text-bone hover:file:border-bone"
+            className={fileCls}
           />
           <p className="mt-1.5 text-[12px] text-fog">
             {guide ? (
@@ -601,26 +632,72 @@ export function ImageInput({
 }
 
 export function DateTimeInput({
+  id: fixedId,
   field,
   name,
   defaultValue,
+  dateOnly,
 }: {
+  /** ID tetap bila elemen dirujuk dari luar (tautan, uji). */
+  id?: string;
   field: FieldKey;
   name: string;
   defaultValue?: string;
+  /** Hanya tanggal, tanpa jam. */
+  dateOnly?: boolean;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = fixedId ?? autoId;
   const error = useFieldError(name);
   return (
-    <FormField field={field} htmlFor={id} error={error}>
+    <FormField width="date" field={field} htmlFor={id} error={error}>
       <input
         id={id}
-        type="datetime-local"
+        type={dateOnly ? "date" : "datetime-local"}
         name={name}
         defaultValue={defaultValue ?? ""}
         aria-invalid={error ? true : undefined}
-        className={inputCls(Boolean(error), "h-11 [color-scheme:dark]")}
+        className={inputCls(Boolean(error), "h-11")}
       />
     </FormField>
+  );
+}
+
+/** Pilihan banyak (kotak centang) dalam kisi rapi; daftar panjang bergulir di dalam kotaknya. */
+export function CheckGroup({
+  field,
+  name,
+  options,
+  values,
+}: {
+  field: FieldKey;
+  name: string;
+  options: readonly { value: string; label: ReactNode }[];
+  values: readonly string[];
+}) {
+  const { locale } = useFormCtx();
+  return (
+    <fieldset className="col-span-full min-w-0">
+      <legend className="mb-1.5 text-[13px] leading-5 font-medium">
+        {fieldLabel(field, locale)}
+      </legend>
+      <div className="grid max-h-48 grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4 overflow-y-auto border border-steel bg-graphite px-3 py-1.5 max-[600px]:max-h-60">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2.5 text-[14px]"
+          >
+            <input
+              type="checkbox"
+              name={name}
+              value={o.value}
+              defaultChecked={values.includes(o.value)}
+              className="size-4 shrink-0 accent-volt"
+            />
+            <span className="min-w-0 truncate">{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

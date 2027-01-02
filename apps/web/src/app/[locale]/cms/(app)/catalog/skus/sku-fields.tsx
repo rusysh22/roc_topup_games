@@ -17,25 +17,15 @@ import { IconImageFields } from "@/components/cms/icon-fields";
 import { errorText, FormSection, useFormCtx } from "@/components/cms/form-page";
 import { createTranslator } from "@/i18n";
 import { codeOptions } from "@/i18n/codes";
-import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/format";
+import { bpToPct, pctToBp } from "@/lib/percent";
 import { itemThemeFor } from "@/lib/item-theme";
 import { markupPrice, ROUND_OPTIONS, TIERS, type Tier } from "@/server/catalog/pricing";
 
 import type { SkuOptions, SkuValues } from "./sku-values";
 
 export type { SkuOptions, SkuValues, TierValues } from "./sku-values";
-
-/** Basis poin → teks persen (750 → "7.5" / "7,5"). */
-function bpToPct(bp: number, locale: Locale): string {
-  const s = (bp / 100).toString();
-  return locale === "id" ? s.replace(".", ",") : s;
-}
-function pctToBp(text: string): number | null {
-  const n = Number(text.replace(",", ".").trim() || "0");
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
-}
 
 /** State harga bersama (dipakai FormPage edit & Wizard baru). */
 export function useSkuState(values: SkuValues) {
@@ -281,40 +271,31 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
         {state.mode === "MARKUP" ? (
           <p className="mb-2 text-[13px] text-fog">{t("cms.sku.computed")}</p>
         ) : null}
-        <div className="overflow-x-auto border border-steel">
-          <table className="w-full border-collapse text-[14px]">
-            <thead className="bg-carbon">
-              <tr className="border-b border-steel text-left">
-                <th scope="col" className="t-micro px-3 py-2 text-fog">
+        <div className="cms-table-wrap">
+          <table role="table" aria-label={t("cms.sku.sections.pricing")} className="cms-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
                   {t("cms.sku.tier")}
                 </th>
-                <th
-                  scope="col"
-                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MANUAL" && "hidden")}
-                >
+                <th role="columnheader" scope="col" hidden={state.mode !== "MANUAL"}>
                   {t("cms.sku.price")}
                 </th>
-                <th
-                  scope="col"
-                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}
-                >
+                <th role="columnheader" scope="col" hidden={state.mode !== "MARKUP"}>
                   {t("cms.sku.markupBp")}
                 </th>
-                <th
-                  scope="col"
-                  className={cx("t-micro px-3 py-2 text-fog", state.mode !== "MARKUP" && "hidden")}
-                >
+                <th role="columnheader" scope="col" hidden={state.mode !== "MARKUP"}>
                   {t("cms.sku.markupFlat")}
                 </th>
-                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">
+                <th role="columnheader" scope="col" data-align="right">
                   {t("cms.sku.result")}
                 </th>
-                <th scope="col" className="t-micro px-3 py-2 text-right text-fog">
+                <th role="columnheader" scope="col" data-align="right">
                   {t("cms.sku.margin")}
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {TIERS.map((tier, i) => {
                 const price = result(tier);
                 const margin = price !== null && state.cost !== null ? price - state.cost : null;
@@ -324,11 +305,15 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                   errors[`tiers.${i}.markupFlat`];
                 const loss = margin !== null && margin < 0n;
                 return (
-                  <tr key={tier} className="border-b border-steel align-top">
-                    <th scope="row" className="px-3 py-2.5 text-left">
+                  <tr key={tier} role="row">
+                    <th role="rowheader" scope="row">
                       <CodeLabel domain="priceTier" code={tier} locale={locale} />
                     </th>
-                    <td className={cx("px-2 py-1.5", state.mode !== "MANUAL" && "hidden")}>
+                    <td
+                      role="cell"
+                      data-label={t("cms.sku.price")}
+                      hidden={state.mode !== "MANUAL"}
+                    >
                       <MoneyBox
                         name={`tiers.${i}.price`}
                         sep={sep}
@@ -338,7 +323,11 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                         onAmountChange={(v) => setManual((m) => ({ ...m, [tier]: v }))}
                       />
                     </td>
-                    <td className={cx("px-2 py-1.5", state.mode !== "MARKUP" && "hidden")}>
+                    <td
+                      role="cell"
+                      data-label={t("cms.sku.markupBp")}
+                      hidden={state.mode !== "MARKUP"}
+                    >
                       <div className="flex h-11 w-28 items-center rounded-xs border border-steel bg-graphite focus-within:border-bone has-[:disabled]:border-transparent has-[:disabled]:bg-transparent">
                         <input
                           name={`tiers.${i}.markupPct`}
@@ -353,14 +342,18 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                               [tier]: e.target.value.replace(/[^\d.,]/g, ""),
                             }))
                           }
-                          className="h-full w-full min-w-0 bg-transparent px-2 text-right outline-none"
+                          className="h-full w-full min-w-0 bg-transparent px-2 text-[14px] outline-none"
                         />
                         <span className="pr-2 text-fog" aria-hidden="true">
                           %
                         </span>
                       </div>
                     </td>
-                    <td className={cx("px-2 py-1.5", state.mode !== "MARKUP" && "hidden")}>
+                    <td
+                      role="cell"
+                      data-label={t("cms.sku.markupFlat")}
+                      hidden={state.mode !== "MARKUP"}
+                    >
                       <MoneyBox
                         name={`tiers.${i}.markupFlat`}
                         sep={sep}
@@ -369,19 +362,26 @@ export function SkuPricingSection({ values, state }: { values: SkuValues; state:
                         onAmountChange={(v) => setFlat((f) => ({ ...f, [tier]: v }))}
                       />
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold whitespace-nowrap">
-                      {price !== null ? formatMoney(price, locale) : "—"}
-                      {err ? (
-                        <p className="mt-1 text-left text-[12px] font-normal text-peach">
-                          {errorText(locale, err)}
-                        </p>
-                      ) : null}
+                    <td
+                      role="cell"
+                      data-label={t("cms.sku.result")}
+                      data-align="right"
+                      className="font-bold whitespace-nowrap"
+                    >
+                      <div className="cms-cell">
+                        {price !== null ? formatMoney(price, locale) : "—"}
+                        {err ? (
+                          <p className="mt-1 text-left text-[12px] font-normal text-peach">
+                            {errorText(locale, err)}
+                          </p>
+                        ) : null}
+                      </div>
                     </td>
                     <td
-                      className={cx(
-                        "px-3 py-2.5 text-right whitespace-nowrap",
-                        loss ? "text-peach" : "text-fog",
-                      )}
+                      role="cell"
+                      data-label={t("cms.sku.margin")}
+                      data-align="right"
+                      className={cx("whitespace-nowrap", loss ? "text-peach" : "text-fog")}
                     >
                       {margin !== null
                         ? `${margin < 0n ? "−" : ""}${groupDigits((margin < 0n ? -margin : margin).toString(), sep)}`

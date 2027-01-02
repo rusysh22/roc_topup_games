@@ -24,6 +24,17 @@ export function formatInteger(value: bigint | number, locale: Locale): string {
   return `${negative ? "-" : ""}${groupDigits(digits, GROUP[locale])}`;
 }
 
+/**
+ * Jumlah penjualan ringkas: di bawah 1.000 angka asli, lalu dibulatkan ke bawah per ribu/juta
+ * ("1k+", "45k+", "1M+"), sama di semua bahasa (D-073).
+ */
+export function formatSoldCount(count: number): string {
+  const n = Math.max(0, Math.trunc(count));
+  if (n < 1_000) return String(n);
+  if (n < 1_000_000) return `${Math.trunc(n / 1_000)}k+`;
+  return `${Math.trunc(n / 1_000_000)}M+`;
+}
+
 /** Nominal Rupiah. Negatif ditulis dengan tanda minus tipografis (−Rp 2.000). */
 export function formatMoney(amount: bigint, locale: Locale): string {
   // Feedback klien Maple: "Rp" di semua bahasa (pembeli mengenal simbol Rupiah).

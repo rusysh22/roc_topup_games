@@ -50,8 +50,10 @@ test.describe("halaman produk", () => {
       await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("heading", { name: "Top up game lainnya" })).toBeVisible();
-    // Tanpa angka karangan: tidak ada rating/terjual di header.
-    await expect(page.getByText("terjual")).toHaveCount(0);
+    // Jumlah terjual hanya dari pesanan sukses nyata: tidak pernah "0 terjual" (D-073).
+    const sold = page.getByTestId("product-sold");
+    if (await sold.count())
+      await expect(sold).toHaveText(/^([1-9]\d{0,2}|[1-9]\d{0,2}[kM]\+) terjual$/);
   });
 
   test("slug tidak ada atau game draft → 404", async ({ page }) => {

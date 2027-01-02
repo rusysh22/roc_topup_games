@@ -80,10 +80,17 @@ export function maxRedeemablePoints(
 }
 
 /**
- * Poin yang didapat dari harga bersih (setelah promo & potongan poin, tanpa biaya metode).
- * Satu rumus untuk tampilan checkout dan pencatatan poin di server.
+ * Poin yang didapat dari harga bersih (setelah promo, tanpa biaya metode).
+ * Satu rumus untuk tampilan checkout dan pencatatan poin di server. Pesanan yang memakai poin
+ * tidak mendapat poin; dengan atau tanpa kode promo tetap mendapat (D-073).
  */
-export function pointsForNet(netSubtotal: bigint, rateBp: number, valueIdr = 1): number {
+export function pointsForNet(
+  netSubtotal: bigint,
+  rateBp: number,
+  valueIdr = 1,
+  pointsUsed = 0,
+): number {
+  if (pointsUsed > 0) return 0;
   if (netSubtotal <= 0n || rateBp <= 0 || valueIdr <= 0) return 0;
   return Number((netSubtotal * BigInt(rateBp)) / (BP * BigInt(valueIdr)));
 }

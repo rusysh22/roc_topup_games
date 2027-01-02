@@ -93,6 +93,8 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
       expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 
       await page.goto(formUrl);
+      // Nilai promo ditulis dalam persen biasa, bukan basis poin.
+      await expect(page.locator("input[name='value']")).toHaveValue("10");
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await page.locator("label:has(input[name='showStock'])").click();
       await page.locator("label:has(input[name='removeImage'])").click();

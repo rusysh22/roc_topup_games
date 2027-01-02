@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
 
-import type { FormState } from "@/components/cms/form-state";
-import { Button } from "@/components/ui/button";
-import { Tag } from "@/components/ui/tag";
+import { CodeLabel } from "@/components/cms/code-label";
+import { DataTable } from "@/components/cms/data-table";
+import { INITIAL_FORM_STATE } from "@/components/cms/form-state";
+import { CmsPage, PageHeader } from "@/components/cms/page";
+import { ReviewDecision } from "@/components/cms/review-decision";
 import { createTranslator, type Locale } from "@/i18n";
+import { codeLabel } from "@/i18n/codes";
 import { formatDateTimeWib, formatMoney } from "@/lib/format";
 import { localePath } from "@/lib/routes";
 
@@ -28,144 +30,95 @@ export type ResellerAppRow = {
   createdAt: string;
 };
 
-function ResellerDecision({ row, locale }: { row: ResellerAppRow; locale: Locale }) {
-  const t = createTranslator(locale);
-  const [note, setNote] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  if (row.status !== "PENDING") {
-    return (
-      <div className="text-[12px] text-fog">
-        {row.reviewedByName || "–"}
-        {row.reviewNote ? ` · ${row.reviewNote}` : ""}
-      </div>
-    );
-  }
-
-  function submit(decision: "APPROVED" | "REJECTED") {
-    setErr(null);
-    const fd = new FormData();
-    fd.set("reviewNote", note);
-    startTransition(async () => {
-      const res: FormState = await reviewResellerAction(
-        row.id,
-        decision,
-        locale,
-        { status: "idle", errors: {} },
-        fd,
-      );
-      if (res.status === "error") setErr(res.errors._form ?? "failed");
-    });
-  }
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <input
-          type="text"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={t("cms.customer.reviewNotePlaceholder")}
-          className="h-8 w-36 border border-steel bg-graphite px-2 text-[12px] text-bone"
-        />
-        <Button
-          type="button"
-          size="sm"
-          data-testid={`reseller-approve-${row.id}`}
-          disabled={pending}
-          loading={pending}
-          loadingLabel={t("cms.form.saving")}
-          onClick={() => submit("APPROVED")}
-        >
-          {t("cms.customer.approve")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="danger"
-          data-testid={`reseller-reject-${row.id}`}
-          disabled={pending}
-          loading={pending}
-          loadingLabel={t("cms.form.saving")}
-          onClick={() => submit("REJECTED")}
-        >
-          {t("cms.customer.reject")}
-        </Button>
-      </div>
-      {err ? <p className="text-[12px] text-peach">{err}</p> : null}
-    </div>
-  );
-}
-
 export function ResellerReviewTable({ locale, rows }: { locale: Locale; rows: ResellerAppRow[] }) {
   const t = createTranslator(locale);
 
   return (
-    <div className="px-6 py-5 max-[600px]:px-3">
-      <div className="mb-4">
-        <h1 className="t-h2">{t("cms.items.resellerApps")}</h1>
-        <p className="mt-1 text-[13.5px] text-fog">{t("cms.intro.resellerApps")}</p>
-      </div>
-
-      {rows.length === 0 ? (
-        <div className="border border-steel bg-carbon p-6 text-[14px] text-fog">
-          {t("cms.list.emptyTitle")}
-        </div>
-      ) : (
-        <div className="overflow-x-auto border border-steel bg-carbon">
-          <table className="w-full border-collapse text-[13.5px]">
-            <thead>
-              <tr className="border-b border-steel text-left text-fog">
-                <th className="px-4 py-3">{t("cms.customer.colUser")}</th>
-                <th className="px-4 py-3">Mode</th>
-                <th className="px-4 py-3 text-right">{t("cms.customer.fee")}</th>
-                <th className="px-4 py-3">{t("cms.customer.note")}</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">{t("cms.customer.actions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr
-                  key={r.id}
-                  data-testid={`reseller-row-${r.id}`}
-                  className="border-b border-steel last:border-b-0"
+    <CmsPage className="space-y-4">
+      <PageHeader title={t("cms.items.resellerApps")} intro={t("cms.intro.resellerApps")} />
+      <DataTable
+        label={t("cms.items.resellerApps")}
+        rows={rows}
+        rowKey={(r) => r.id}
+        rowProps={(r) => ({ "data-testid": `reseller-row-${r.id}` })}
+        empty={t("cms.list.emptyTitle")}
+        columns={[
+          {
+            key: "user",
+            label: t("cms.customer.colUser"),
+            cell: (r) => (
+              <>
+                <Link
+                  href={localePath(locale, `/cms/customers/${r.userId}`)}
+                  className="font-semibold hover:text-volt"
                 >
-                  <td className="px-4 py-3">
-                    <Link
-                      href={localePath(locale, `/cms/customers/${r.userId}`)}
-                      className="font-medium hover:text-volt"
-                    >
-                      {r.userName || r.userEmail}
-                    </Link>
-                    <div className="font-mono text-[11px] text-fog">
-                      {r.userEmail} · {r.userTier}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[12px]">
-                    {r.mode}
-                    {r.invoice ? <div className="text-fog">{r.invoice}</div> : null}
-                  </td>
-                  <td className="num px-4 py-3 text-right">
-                    {BigInt(r.feeAmount) > 0n ? formatMoney(BigInt(r.feeAmount), locale) : "–"}
-                  </td>
-                  <td className="px-4 py-3 text-fog">
-                    <div>{r.note || "–"}</div>
-                    <div className="text-[11px]">{formatDateTimeWib(new Date(r.createdAt))}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Tag tone={r.status === "APPROVED" ? "volt" : "fog"}>{r.status}</Tag>
-                  </td>
-                  <td className="px-4 py-3">
-                    <ResellerDecision row={r} locale={locale} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+                  {r.userName || r.userEmail}
+                </Link>
+                <div className="text-[12px] text-fog">
+                  {r.userEmail} · {codeLabel("priceTier", r.userTier, locale)}
+                </div>
+              </>
+            ),
+          },
+          {
+            key: "mode",
+            label: t("cms.customer.mode"),
+            cell: (r) => (
+              <>
+                {codeLabel("resellerMode", r.mode, locale)}
+                {r.invoice ? (
+                  <div className="font-mono text-[12px] text-fog">{r.invoice}</div>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            key: "fee",
+            label: t("cms.customer.fee"),
+            align: "right",
+            cell: (r) =>
+              BigInt(r.feeAmount) > 0n ? formatMoney(BigInt(r.feeAmount), locale) : "–",
+          },
+          {
+            key: "note",
+            label: t("cms.customer.note"),
+            wrap: true,
+            cell: (r) => (
+              <>
+                {r.note || "–"}
+                <div className="num text-[12px] text-fog">
+                  {formatDateTimeWib(new Date(r.createdAt))}
+                </div>
+              </>
+            ),
+          },
+          {
+            key: "status",
+            label: t("cms.dashboard.colStatus"),
+            cell: (r) => <CodeLabel domain="resellerAppStatus" code={r.status} locale={locale} />,
+          },
+          {
+            key: "actions",
+            label: t("cms.customer.actions"),
+            block: true,
+            cell: (r) =>
+              r.status === "PENDING" ? (
+                <ReviewDecision
+                  id={r.id}
+                  prefix="reseller"
+                  locale={locale}
+                  onDecide={(decision, fd) =>
+                    reviewResellerAction(r.id, decision, locale, INITIAL_FORM_STATE, fd)
+                  }
+                />
+              ) : (
+                <span className="text-[13px] text-fog">
+                  {[r.reviewedByName || "–", r.reviewNote].filter(Boolean).join(" · ")}
+                </span>
+              ),
+          },
+        ]}
+      />
+    </CmsPage>
   );
 }

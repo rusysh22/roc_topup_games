@@ -458,6 +458,39 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
     expect(await getWalletBalance(user.id)).toBe(45_000n);
   });
 
+  it("pesanan yang memakai poin tidak mendapat poin; pesanan biasa tetap mendapat (D-073)", async () => {
+    const user = await makeUser({ balance: 100_000n, points: 1_000 });
+    const buyWith = async (pointsUsed: number) => {
+      const res = await createOrder({
+        pin: TEST_PIN,
+        pinConfirm: TEST_PIN,
+        gameSlug,
+        skuCode: sku30kCode,
+        methodCode: balanceCode,
+        account: { userId: "123456" },
+        whatsapp: "6281234567890",
+        locale: "id",
+        idempotencyKey: `noearn-${randomUUID()}`,
+        ip: "10.7.0.9",
+        userId: user.id,
+        pointsUsed,
+      });
+      if (!res.ok) throw new Error(`gagal buat order: ${res.code}`);
+      const id = await orderIdOf(res.invoice);
+      createdOrderIds.push(id);
+      await fulfillOrder(id);
+      return db.order.findUniqueOrThrow({ where: { id } });
+    };
+
+    const redeemed = await buyWith(1_000);
+    expect(redeemed).toMatchObject({ status: "SUCCESS", pointsUsed: 1_000, pointsEarned: 0 });
+    expect(await getAvailablePoints(user.id)).toBe(0);
+
+    const normal = await buyWith(0);
+    expect(normal).toMatchObject({ status: "SUCCESS", pointsUsed: 0, pointsEarned: 560 });
+    expect(await getAvailablePoints(user.id)).toBe(560);
+  });
+
   it("auto-refund FAILED ke saldo untuk user login, tidak untuk tamu, dan refund manual unik per order", async () => {
     const user = await makeUser({ tier: "COMMON", balance: 40_000n });
     const ordRes = await createOrder({
@@ -676,7 +709,7 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
       expect(await getAvailablePoints(user.id)).toBe(20_000);
     }
 
-    // Order BALANCE sukses + dapat poin (2% dari total: (28.000 - 10.000) * 200 / 10.000 = 360 poin)
+    // Order BALANCE sukses yang memakai poin: tidak mendapat poin baru (D-073)
     const okOrd = await createOrder({
       // PIN transaksi wajib untuk bayar saldo (D-039); diabaikan untuk metode lain.
       pin: TEST_PIN,
@@ -699,8 +732,8 @@ describe("Batch 07 — Dompet, Poin, Tier, & Reseller", () => {
       await fulfillOrder(okOrdId);
       const doneOrd = await db.order.findUniqueOrThrow({ where: { id: okOrdId } });
       expect(doneOrd.status).toBe("SUCCESS");
-      expect(doneOrd.pointsEarned).toBe(360);
-      expect(await getAvailablePoints(user.id)).toBe(10_360);
+      expect(doneOrd.pointsEarned).toBe(0); // memakai poin → tidak mendapat poin (D-073)
+      expect(await getAvailablePoints(user.id)).toBe(10_000);
     }
 
     // Uji kedaluwarsa FIFO pada user bersih: batch lama 500 (sudah lewat), batch baru 300 (masih aktif), redeem 200 -> sisa 600 (300 lama kadaluarsa, 300 baru tetap utuh!)

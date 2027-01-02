@@ -116,10 +116,17 @@ export function Combobox({
       )}
       <div
         className={cx(
-          "flex items-center rounded-xs border bg-graphite transition-colors duration-[140ms]",
+          cx(
+            "flex items-center rounded-xs border transition-colors duration-[140ms]",
+            !disabled && "bg-graphite",
+          ),
           compact ? "h-10" : "h-11",
-          invalid ? "border-peach" : "border-steel focus-within:border-bone",
-          disabled && "opacity-60",
+          // Mode baca: tampil sebagai teks biasa, sama dengan isian lain.
+          disabled
+            ? "border-transparent bg-transparent"
+            : invalid
+              ? "border-peach"
+              : "border-steel focus-within:border-bone",
         )}
       >
         <input
@@ -169,7 +176,7 @@ export function Combobox({
             }
           }}
           className={cx(
-            "h-full min-w-0 flex-1 truncate bg-transparent px-3 outline-none placeholder:text-ash disabled:cursor-not-allowed",
+            "h-full min-w-0 flex-1 truncate bg-transparent px-3 text-bone outline-none placeholder:text-ash disabled:cursor-default disabled:px-0",
             compact ? "text-[13px]" : "text-[14px]",
           )}
         />
@@ -186,7 +193,7 @@ export function Combobox({
         <ChevronDown
           size={16}
           strokeWidth={1.5}
-          className="mr-3 shrink-0 text-fog"
+          className={cx("mr-3 shrink-0 text-fog", disabled && "hidden")}
           aria-hidden="true"
         />
       </div>

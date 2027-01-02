@@ -360,7 +360,6 @@ const en = {
   },
   gamesPage: {
     regionCount: "{n} regions",
-    successTotal: "{n} successful orders",
     title: "All games & vouchers",
     subtitle: "Pick a category or sort order to find your favorite product.",
     allCategories: "All categories",

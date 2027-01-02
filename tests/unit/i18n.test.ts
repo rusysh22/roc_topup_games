@@ -152,6 +152,13 @@ describe("kamus id & en", () => {
       "order.details.game",
       "order.details.subtotal",
       "order.details.total",
+      // CMS: istilah serapan yang sama di kedua bahasa (Supplier, Gateway, Mode, Reseller, Invoice, Total).
+      "cms.order.supplier",
+      "cms.order.gateway",
+      "cms.customer.mode",
+      "cms.storeSettings.resellerSection",
+      "cms.dashboard.colInvoice",
+      "cms.dashboard.colTotal",
     ]);
     const identical = [...idFlat.keys()].filter(
       (key) => !sharedByDesign.has(key) && idFlat.get(key) === enFlat.get(key),

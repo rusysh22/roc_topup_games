@@ -123,7 +123,8 @@ const accountLiveEn: AccountLiveMessages = {
     after: "Balance after: {amount}",
   },
   points: {
-    valueHint: "1 point = {value}. Redeem at checkout up to {maxPct}% of subtotal.",
+    valueHint:
+      "1 point = {value}. Redeem at checkout up to {maxPct}% of subtotal. Orders paid with points don't earn new points.",
     expiringSoon: "Some of your points will expire before {date}.",
     emptyTitle: "No point entries yet",
     emptyMessage: "Points earned from completed orders will appear here.",

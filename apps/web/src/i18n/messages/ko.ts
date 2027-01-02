@@ -358,7 +358,6 @@ const ko = {
   },
   gamesPage: {
     regionCount: "{n}개 지역",
-    successTotal: "성공 주문 {n}건",
     title: "모든 게임 & 상품권",
     subtitle: "카테고리나 정렬 순서를 선택해 원하는 상품을 찾으세요.",
     allCategories: "모든 카테고리",

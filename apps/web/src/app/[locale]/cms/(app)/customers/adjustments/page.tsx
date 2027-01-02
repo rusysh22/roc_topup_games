@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { Forbidden } from "@/components/cms/forbidden";
+import { codeLabel } from "@/i18n/codes";
 import { isLocale } from "@/i18n/config";
 import { readListParams } from "@/lib/cms-url";
 import { requireActor } from "@/server/cms-auth";
@@ -40,7 +41,7 @@ export default async function CmsWalletAdjustmentsPage({
         reason: r.reason,
         status: r.status,
         requestedById: r.requestedById,
-        requestedByName: `${r.requestedBy.name} (${r.requestedBy.role})`,
+        requestedByName: `${r.requestedBy.name} (${codeLabel("cmsRole", r.requestedBy.role, locale)})`,
         reviewedByName: r.reviewedBy ? r.reviewedBy.name : "",
         reviewNote: r.reviewNote,
         createdAt: r.createdAt.toISOString(),

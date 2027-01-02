@@ -196,6 +196,13 @@ test.describe("manual queue PAY-09 & CMS Kanban / Suppliers / Order Actions", ()
     await page.goto(`/id/order/${invoice}?t=${token}`, { waitUntil: "networkidle" });
     await expect(page.getByTestId("order-status-title")).toHaveText("Berhasil! Item sudah masuk");
     await expect(page.getByTestId("order-proof")).toBeVisible();
+
+    // Bukti kirim hanya terbuka lewat tautan bertanda tangan (D-072)
+    const src = await page.locator('img[src*="/api/media/proofs/"]').first().getAttribute("src");
+    const signed = await request.get(src!);
+    expect(signed.status()).toBe(200);
+    expect(signed.headers()["cache-control"]).toContain("no-store");
+    expect((await request.get(src!.split("?")[0]!)).status()).toBe(404);
   });
 
   test("CMS RBAC CS: tidak melihat tombol retry/markSuccess dan ditolak di /cms/suppliers", async ({

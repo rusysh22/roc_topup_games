@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CodeLabel } from "@/components/cms/code-label";
+import { DataTable } from "@/components/cms/data-table";
 import { Forbidden } from "@/components/cms/forbidden";
+import { CmsPage, PageHeader, Panel, StatGrid, StatTile } from "@/components/cms/page";
+import { buttonClasses } from "@/components/ui/button";
 import { createTranslator } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
@@ -60,107 +63,109 @@ export default async function CmsDashboardPage({
   }).format(month.monthStart);
 
   return (
-    <div className="min-w-0 space-y-6 px-6 py-5 max-[600px]:px-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="t-h2">{t("cms.items.dashboardOverview")}</h1>
-          <p className="mt-1 text-[13.5px] text-fog">{t("cms.intro.dashboardOverview")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <CmsPage className="space-y-6">
+      <PageHeader
+        title={t("cms.items.dashboardOverview")}
+        intro={t("cms.intro.dashboardOverview")}
+        actions={(
+          [
+            ["/cms/orders/action", t("cms.items.ordersAction"), data.kpis.needsActionCount],
+            ["/cms/orders/refunds", t("cms.items.ordersRefunds"), openRefunds],
+          ] as const
+        ).map(([href, label, count]) => (
           <Link
-            href={localePath(locale, "/cms/orders/action")}
-            className="border border-steel bg-carbon px-3 py-1.5 text-[13px] font-medium text-bone hover:border-volt"
+            key={href}
+            href={localePath(locale, href)}
+            className={buttonClasses({ variant: "secondary", size: "sm" })}
           >
-            {t("cms.items.ordersAction")} ({data.kpis.needsActionCount})
+            {label} ({count})
           </Link>
-          <Link
-            href={localePath(locale, "/cms/orders/refunds")}
-            className="border border-steel bg-carbon px-3 py-1.5 text-[13px] font-medium text-bone hover:border-volt"
-          >
-            {t("cms.items.ordersRefunds")} ({openRefunds})
-          </Link>
-        </div>
-      </div>
+        ))}
+      />
 
       {/* Ringkasan bulan berjalan (feedback klien) */}
       <section aria-labelledby="month-title">
         <h2 id="month-title" className="t-micro mb-2 text-fog">
           {t("cms.dashboard.monthTitle", { month: monthName })}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="border border-steel bg-carbon p-4">
-            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthOrders")}</h3>
-            <p className="t-num-xl num mt-1">{formatInteger(month.orders, locale)}</p>
+        <StatGrid>
+          <StatTile
+            as="h3"
+            label={t("cms.dashboard.monthOrders")}
+            value={formatInteger(month.orders, locale)}
+          >
             <DeltaBadge pct={month.ordersDeltaPct} label={t("cms.dashboard.vsLastMonth")} />
-          </div>
-          <div className="border border-steel bg-carbon p-4">
-            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthRevenue")}</h3>
-            <p className="t-num-xl num mt-1">{formatMoney(month.revenue, locale)}</p>
+          </StatTile>
+          <StatTile
+            as="h3"
+            label={t("cms.dashboard.monthRevenue")}
+            value={formatMoney(month.revenue, locale)}
+          >
             <DeltaBadge pct={month.revenueDeltaPct} label={t("cms.dashboard.vsLastMonth")} />
-          </div>
-          <div className="border border-steel bg-carbon p-4">
-            <h3 className="text-[12px] text-fog">{t("cms.dashboard.monthCost")}</h3>
-            <p className="t-num-xl num mt-1">{formatMoney(month.cost, locale)}</p>
+          </StatTile>
+          <StatTile
+            as="h3"
+            label={t("cms.dashboard.monthCost")}
+            value={formatMoney(month.cost, locale)}
+          >
             <p className="mt-1.5 text-[12px] text-fog">
               {t("cms.dashboard.monthGross", { amount: formatMoney(month.grossProfit, locale) })}
             </p>
-          </div>
-          <div className="border border-steel bg-carbon p-4">
-            <h3 className="text-[12px] text-fog">{t("cms.dashboard.totalUsers")}</h3>
-            <p className="t-num-xl num mt-1">{formatInteger(month.users, locale)}</p>
+          </StatTile>
+          <StatTile
+            as="h3"
+            label={t("cms.dashboard.totalUsers")}
+            value={formatInteger(month.users, locale)}
+          >
             <p className="mt-1.5 text-[12px] text-fog">
               {t("cms.dashboard.newUsers", { count: formatInteger(month.newUsers, locale) })}
             </p>
-          </div>
-        </div>
+          </StatTile>
+        </StatGrid>
       </section>
 
       {/* 4 KPI Tile hari ini (09 §7) */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <section className="border border-steel bg-carbon p-4">
-          <h2 className="text-[12px] text-fog">{t("cms.dashboard.kpiRevenue")}</h2>
-          <p className="t-num-xl num mt-1">{formatMoney(data.kpis.todayRevenue, locale)}</p>
+      <StatGrid>
+        <StatTile
+          label={t("cms.dashboard.kpiRevenue")}
+          value={formatMoney(data.kpis.todayRevenue, locale)}
+        >
           <DeltaBadge pct={data.kpis.revenueDeltaPct} label={t("cms.dashboard.vsYesterday")} />
-        </section>
-
-        <section className="border border-steel bg-carbon p-4">
-          <h2 className="text-[12px] text-fog">{t("cms.dashboard.kpiProfit")}</h2>
-          <p className="t-num-xl num mt-1">{formatMoney(data.kpis.todayProfit, locale)}</p>
+        </StatTile>
+        <StatTile
+          label={t("cms.dashboard.kpiProfit")}
+          value={formatMoney(data.kpis.todayProfit, locale)}
+        >
           <DeltaBadge pct={data.kpis.profitDeltaPct} label={t("cms.dashboard.vsYesterday")} />
-        </section>
-
-        <section className="border border-steel bg-carbon p-4">
-          <h2 className="text-[12px] text-fog">{t("cms.dashboard.kpiOrders")}</h2>
-          <p className="t-num-xl num mt-1">
-            {formatInteger(data.kpis.todaySuccess, locale)}{" "}
-            <span className="text-[14px] font-normal text-peach">
-              / {formatInteger(data.kpis.todayFailed, locale)} {t("cms.dashboard.failedWord")}
-            </span>
-          </p>
+        </StatTile>
+        <StatTile
+          label={t("cms.dashboard.kpiOrders")}
+          value={
+            <>
+              {formatInteger(data.kpis.todaySuccess, locale)}{" "}
+              <span className="text-[14px] font-normal text-peach">
+                / {formatInteger(data.kpis.todayFailed, locale)} {t("cms.dashboard.failedWord")}
+              </span>
+            </>
+          }
+        >
           <p className="mt-1.5 text-[12px] text-fog">
             {t("cms.dashboard.avgDelivery", { sec: data.kpis.avgDeliverySeconds })}
           </p>
-        </section>
-
-        <section className="border border-steel bg-carbon p-4">
-          <h2 className="text-[12px] text-fog">{t("cms.dashboard.kpiAttention")}</h2>
-          <p
-            className={cx(
-              "t-num-xl num mt-1",
-              data.kpis.needsActionCount > 0 ? "text-peach" : "text-volt",
-            )}
-          >
-            {formatInteger(data.kpis.needsActionCount, locale)}
-          </p>
+        </StatTile>
+        <StatTile
+          label={t("cms.dashboard.kpiAttention")}
+          value={formatInteger(data.kpis.needsActionCount, locale)}
+          tone={data.kpis.needsActionCount > 0 ? "peach" : "volt"}
+        >
           <p className="mt-1.5 text-[12px] text-fog">
             {t("cms.dashboard.activeAlerts", { count: data.kpis.unresolvedAlertsCount })}
           </p>
-        </section>
-      </div>
+        </StatTile>
+      </StatGrid>
 
       {/* Grafik omzet 30 hari */}
-      <section className="min-w-0 border border-steel bg-carbon p-5">
-        <h2 className="t-h3 mb-4">{t("cms.dashboard.chartTitle")}</h2>
+      <Panel title={t("cms.dashboard.chartTitle")}>
         <RevenueLineChart
           series={data.series30d}
           locale={locale}
@@ -168,63 +173,72 @@ export default async function CmsDashboardPage({
           currentLabel={t("cms.dashboard.chartCurrent")}
           previousLabel={t("cms.dashboard.chartPrevious")}
         />
-      </section>
+      </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 min-[1180px]:grid-cols-3">
         {/* Top 10 Perlu tindakan */}
-        <section className="min-w-0 border border-steel bg-carbon p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="t-h3">{t("cms.dashboard.needsActionTitle")}</h2>
+        <Panel
+          title={t("cms.dashboard.needsActionTitle")}
+          className="min-[1180px]:col-span-2"
+          actions={
             <Link
               href={localePath(locale, "/cms/orders/action")}
               className="text-[13px] text-fog hover:text-volt"
             >
               {t("home.seeAll")}
             </Link>
-          </div>
-          {data.needsActionRows.length === 0 ? (
-            <p className="text-[13px] text-fog">{t("cms.dashboard.needsActionEmpty")}</p>
-          ) : (
-            <div className="overflow-x-auto" tabIndex={0}>
-              <table className="w-full text-left text-[13px]">
-                <thead className="border-b border-steel text-fog">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">Invoice</th>
-                    <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colProduct")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("cms.dashboard.colStatus")}</th>
-                    <th className="py-2 pr-3 text-right font-medium">Total</th>
-                    <th className="py-2 font-medium">{t("cms.dashboard.colTime")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-steel">
-                  {data.needsActionRows.map((o) => (
-                    <tr key={o.id} className="hover:bg-graphite">
-                      <td className="py-2.5 pr-3 font-mono">
-                        <Link
-                          href={localePath(locale, `/cms/orders/${o.id}`)}
-                          className="text-volt hover:underline"
-                        >
-                          {o.invoice}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {o.gameName} · <span className="text-fog">{o.skuName}</span>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <CodeLabel domain="orderStatus" code={o.status} locale={locale} />
-                      </td>
-                      <td className="num py-2.5 pr-3 text-right">{formatMoney(o.total, locale)}</td>
-                      <td className="py-2.5 text-fog">{formatDateTimeWib(o.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+          }
+        >
+          <DataTable
+            label={t("cms.dashboard.needsActionTitle")}
+            rows={data.needsActionRows}
+            rowKey={(o) => o.id}
+            empty={t("cms.dashboard.needsActionEmpty")}
+            columns={[
+              {
+                key: "invoice",
+                label: t("cms.dashboard.colInvoice"),
+                cell: (o) => (
+                  <Link
+                    href={localePath(locale, `/cms/orders/${o.id}`)}
+                    className="font-mono text-[13px] font-semibold hover:text-volt"
+                  >
+                    {o.invoice}
+                  </Link>
+                ),
+              },
+              {
+                key: "product",
+                label: t("cms.dashboard.colProduct"),
+                wrap: true,
+                cell: (o) => (
+                  <>
+                    {o.gameName} · <span className="text-fog">{o.skuName}</span>
+                  </>
+                ),
+              },
+              {
+                key: "status",
+                label: t("cms.dashboard.colStatus"),
+                cell: (o) => <CodeLabel domain="orderStatus" code={o.status} locale={locale} />,
+              },
+              {
+                key: "total",
+                label: t("cms.dashboard.colTotal"),
+                align: "right",
+                cell: (o) => formatMoney(o.total, locale),
+              },
+              {
+                key: "time",
+                label: t("cms.dashboard.colTime"),
+                cell: (o) => <span className="text-fog">{formatDateTimeWib(o.createdAt)}</span>,
+              },
+            ]}
+          />
+        </Panel>
 
         {/* Saldo supplier + alert */}
-        <section className="min-w-0 space-y-4 border border-steel bg-carbon p-5">
+        <Panel className="space-y-4">
           <div>
             <h2 className="t-h3 mb-3">{t("cms.dashboard.supplierBalancesTitle")}</h2>
             {data.suppliers.length === 0 ? (
@@ -278,8 +292,8 @@ export default async function CmsDashboardPage({
               </ul>
             </div>
           ) : null}
-        </section>
+        </Panel>
       </div>
-    </div>
+    </CmsPage>
   );
 }
