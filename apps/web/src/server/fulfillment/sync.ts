@@ -4,9 +4,9 @@ import type { Actor } from "../audit";
 import { writeAudit } from "../audit";
 import { LOSS_GUARD } from "../catalog/skus";
 import { lossTiers, resolveTierPrices, TIERS, type Tier } from "../catalog/pricing";
+import { ensureAdminAlert } from "../alerts";
 import { db } from "../db";
 
-import { ensureAdminAlert } from "./engine";
 import { getSupplierAdapter } from "./registry";
 import type { SupplierProduct } from "./types";
 

@@ -40,6 +40,33 @@ async function lockUserPoints(tx: Tx, userId: string): Promise<number> {
   return rows[0].pointBalance;
 }
 
+const RELEASE_GRACE_MS = 7 * 86_400_000;
+
+/** Pesanan yang poinnya sudah kembali dan tidak lagi dalam masa tenggang. */
+async function releasedOrderIds(
+  tx: Tx,
+  entries: readonly { refType: string; refId: string; createdAt: Date }[],
+  now: Date,
+): Promise<Set<string>> {
+  const releases = entries.filter((e) => e.refType === "ORDER_RELEASE");
+  if (releases.length === 0) return new Set();
+  const refunded = new Set(
+    (
+      await tx.order.findMany({
+        where: { id: { in: releases.map((e) => e.refId) }, status: { in: ["REFUNDED", "FAILED"] } },
+        select: { id: true },
+      })
+    ).map((o) => o.id),
+  );
+  return new Set(
+    releases
+      .filter(
+        (e) => !refunded.has(e.refId) || now.getTime() - e.createdAt.getTime() > RELEASE_GRACE_MS,
+      )
+      .map((e) => e.refId),
+  );
+}
+
 /**
  * Kedaluwarsa poin FIFO untuk satu pengguna di dalam transaksi ber-row-lock `User`.
  * Menghitung sisa tiap batch `EARN` secara berurutan terhadap total `REDEEM` + `EXPIRE` +
@@ -61,29 +88,38 @@ export async function expireDuePointsForUserTx(
     .filter((e) => e.type === "EARN" && e.points > 0)
     .map((e) => ({ id: e.id, points: e.points, expiresAt: e.expiresAt }));
 
+  // Poin yang ditukar lalu dikembalikan tidak lagi dihitung "terpakai", jadi masa berlaku aslinya
+  // tetap jalan: memesan tanpa membayar tidak bisa memperpanjang umur poin (D-075). Pesanan yang
+  // sempat dibayar lalu direfund mendapat masa tenggang.
+  const released = await releasedOrderIds(tx, entries, now);
   let totalConsumed = entries
-    .filter((e) => e.points < 0)
+    .filter((e) => e.points < 0 && e.type !== "EXPIRE")
+    .filter((e) => !(e.type === "REDEEM" && e.refType === "ORDER" && released.has(e.refId)))
     .reduce((sum, e) => sum + Math.abs(e.points), 0);
 
-  // Batch yang sudah pernah menerima `EXPIRE` tidak di-expire ulang.
-  const alreadyExpiredBatchIds = new Set(
-    entries.filter((e) => e.type === "EXPIRE").map((e) => e.refId),
-  );
+  // `EXPIRE` dicatat per batch; kedaluwarsa susulan memakai akhiran `:n`.
+  const expiredByBatch = new Map<string, { points: number; times: number }>();
+  for (const e of entries) {
+    if (e.type !== "EXPIRE") continue;
+    const batchId = e.refId.split(":")[0]!;
+    const cur = expiredByBatch.get(batchId) ?? { points: 0, times: 0 };
+    expiredByBatch.set(batchId, {
+      points: cur.points + Math.abs(e.points),
+      times: cur.times + 1,
+    });
+  }
 
   let expiredNow = 0;
   let runningBalance = currentBalance;
 
   for (const batch of earnBatches) {
-    const usedFromBatch = Math.min(batch.points, totalConsumed);
+    const before = expiredByBatch.get(batch.id) ?? { points: 0, times: 0 };
+    const capacity = Math.max(0, batch.points - before.points);
+    const usedFromBatch = Math.min(capacity, totalConsumed);
     totalConsumed -= usedFromBatch;
-    const remaining = batch.points - usedFromBatch;
+    const remaining = capacity - usedFromBatch;
 
-    if (
-      remaining > 0 &&
-      batch.expiresAt &&
-      batch.expiresAt <= now &&
-      !alreadyExpiredBatchIds.has(batch.id)
-    ) {
+    if (remaining > 0 && batch.expiresAt && batch.expiresAt <= now) {
       const deduct = Math.min(remaining, runningBalance);
       if (deduct > 0) {
         await tx.pointEntry.create({
@@ -92,7 +128,7 @@ export async function expireDuePointsForUserTx(
             type: "EXPIRE",
             points: -deduct,
             refType: "EXPIRE",
-            refId: batch.id,
+            refId: before.times === 0 ? batch.id : `${batch.id}:${before.times}`,
             note: "Kedaluwarsa FIFO",
           },
         });

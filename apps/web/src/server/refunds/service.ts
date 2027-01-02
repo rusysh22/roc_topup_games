@@ -23,6 +23,7 @@ import {
   enqueueOrderNotificationTx,
   enqueueWalletNotificationTx,
 } from "../notifications/order-events";
+import { receivedAmount } from "../orders/paid";
 import { transitionOrder } from "../orders/state-machine";
 import { verifyOrderToken } from "../orders/tokens";
 import { assertCan, can } from "../policy";
@@ -42,7 +43,8 @@ export type RefundRequestErrorCode =
   | "NOTE_TOO_LONG"
   | "PAYOUT_REQUIRED"
   | "PAYOUT_NUMBER"
-  | "PHONE_MISMATCH";
+  | "PHONE_MISMATCH"
+  | "EMAIL_MISMATCH";
 
 export class RefundRequestError extends Error {
   constructor(readonly code: RefundRequestErrorCode) {
@@ -61,6 +63,8 @@ export type SubmitRefundInput = {
   payoutNumber?: string;
   /** Pembeli tanpa akun: nomor WhatsApp pesanan, bukti bahwa ia pembelinya. */
   phone?: string;
+  /** Pengganti nomor WhatsApp bila pesanan hanya memakai email. */
+  email?: string;
 };
 
 const clean = (v: string | undefined, max: number) => (v ?? "").trim().slice(0, max);
@@ -78,6 +82,7 @@ export async function submitRefundRequest(input: SubmitRefundInput, now = new Da
       publicTokenHash: true,
       userId: true,
       phone: true,
+      email: true,
       status: true,
       paidAt: true,
       completedAt: true,
@@ -102,9 +107,12 @@ export async function submitRefundRequest(input: SubmitRefundInput, now = new Da
   const destination: RefundDestination = order.userId ? "BALANCE" : "TRANSFER";
   let payout = { payoutChannel: "", payoutName: "", payoutNumber: "" };
   if (destination === "TRANSFER") {
-    if (normalizePhoneIntl(countryCodeOf(order.phone), input.phone ?? "") !== order.phone) {
-      throw new RefundRequestError("PHONE_MISMATCH");
-    }
+    // WhatsApp opsional untuk tamu: tanpa nomor, buktinya email pesanan (D-075).
+    const proven = order.phone
+      ? normalizePhoneIntl(countryCodeOf(order.phone), input.phone ?? "") === order.phone
+      : order.email !== "" &&
+        (input.email ?? "").trim().toLowerCase() === order.email.trim().toLowerCase();
+    if (!proven) throw new RefundRequestError(order.phone ? "PHONE_MISMATCH" : "EMAIL_MISMATCH");
     const payoutChannel = clean(input.payoutChannel, 60);
     const payoutName = clean(input.payoutName, 100);
     const digits = (input.payoutNumber ?? "").replace(/[\s.-]/g, "");
@@ -112,6 +120,10 @@ export async function submitRefundRequest(input: SubmitRefundInput, now = new Da
     if (!/^\d{6,24}$/.test(digits)) throw new RefundRequestError("PAYOUT_NUMBER");
     payout = { payoutChannel, payoutName, payoutNumber: encryptPii(digits) };
   }
+
+  // Belum pasti = pesanan sudah diloloskan Finance/Owner setelah dicek manual → pakai tagihannya.
+  const amount = (await receivedAmount(db, order.id)) ?? order.total;
+  if (amount <= 0n) throw new RefundRequestError("NOT_ELIGIBLE");
 
   const file = input.evidence;
   const evidenceKey = file && file.size > 0 ? await putImage("refunds", file) : null;
@@ -125,7 +137,7 @@ export async function submitRefundRequest(input: SubmitRefundInput, now = new Da
           reason,
           note,
           evidenceKey,
-          amount: order.total,
+          amount,
           destination,
           ...payout,
         },
@@ -138,7 +150,7 @@ export async function submitRefundRequest(input: SubmitRefundInput, now = new Da
           entity: "RefundRequest",
           entityId: row.id,
           title: `Permintaan refund ${order.invoice}`,
-          message: `${codeLabel("refundReason", reason, "id")} · ${formatMoney(order.total, "id")}`,
+          message: `${codeLabel("refundReason", reason, "id")} · ${formatMoney(amount, "id")}`,
         },
       });
       await notifyRefundTx(tx, order.id, row.id, "REQUESTED", "", now);
@@ -263,7 +275,7 @@ export async function getRefundSummary(actor: Actor, now = new Date()) {
         createdAt: { gte: monthStart, lte: now },
         order: { internal: false },
       },
-      select: { type: true, order: { select: { total: true } } },
+      select: { type: true, data: true, order: { select: { total: true } } },
     }),
     db.refundRequest.groupBy({
       by: ["reason"],
@@ -276,8 +288,10 @@ export async function getRefundSummary(actor: Actor, now = new Date()) {
   let balance = 0n;
   let transfer = 0n;
   for (const e of events) {
-    if (e.type === "MANUAL_REFUND_BANK") transfer += e.order.total;
-    else balance += e.order.total;
+    const paid = (e.data as { amount?: unknown } | null)?.amount;
+    const amount = typeof paid === "string" && /^\d+$/.test(paid) ? BigInt(paid) : e.order.total;
+    if (e.type === "MANUAL_REFUND_BANK") transfer += amount;
+    else balance += amount;
   }
   return {
     openCount: open._count._all,

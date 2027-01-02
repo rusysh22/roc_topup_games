@@ -2,14 +2,17 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import type { ResellerAppStatus } from "@/generated/prisma/enums";
+import { Prisma } from "@/generated/prisma/client";
+import type { PriceTier, ResellerAppStatus } from "@/generated/prisma/enums";
 import { quoteMethod, type PayMethod } from "@/lib/checkout/totals";
+import { formatMoney } from "@/lib/format";
 
+import { ensureAdminAlert } from "../alerts";
 import { writeAudit, type Actor } from "../audit";
 import { NotFoundError } from "../catalog/common";
 import { db, type Tx } from "../db";
+import type { PaymentEvent } from "../orders/webhook";
 import { getPaymentGateway } from "../payments/registry";
-import type { VerifiedWebhookEvent } from "../payments/types";
 import { assertCan } from "../policy";
 import { getStoreSettings } from "../settings";
 import { InsufficientBalanceError, postWalletEntry } from "../wallet/ledger";
@@ -48,11 +51,49 @@ export type ApplyResellerResult =
         | "GATEWAY_ERROR";
     };
 
+class PendingApplicationError extends Error {}
+class AlreadyResellerError extends Error {}
+
+/**
+ * Buat pengajuan dengan baris `User` terkunci: dua klik bersamaan tidak boleh membuat dua
+ * pengajuan atau memotong biaya dua kali (D-075).
+ */
+async function createApplicationTx(tx: Tx, data: Prisma.ResellerApplicationUncheckedCreateInput) {
+  const schema = process.env.DATABASE_SCHEMA || "public";
+  if (!/^[a-zA-Z0-9_]+$/.test(schema)) throw new Error("DATABASE_SCHEMA tidak valid");
+  const rows = await tx.$queryRaw<{ tier: PriceTier }[]>(
+    Prisma.sql`SELECT "tier" FROM ${Prisma.raw(`"${schema}"."User"`)} WHERE "id" = ${data.userId} FOR UPDATE`,
+  );
+  if (rows[0]?.tier === "RESELLER") throw new AlreadyResellerError();
+  const open = await tx.resellerApplication.findFirst({
+    where: { userId: data.userId, status: { in: ["PENDING", "AWAITING_PAYMENT"] } },
+    select: { id: true },
+  });
+  if (open) throw new PendingApplicationError();
+  return tx.resellerApplication.create({ data });
+}
+
+export async function applyForReseller(
+  input: Parameters<typeof submitApplication>[0],
+): Promise<ApplyResellerResult> {
+  try {
+    return await submitApplication(input);
+  } catch (err) {
+    if (err instanceof AlreadyResellerError) {
+      return { ok: false, httpStatus: 409, code: "ALREADY_RESELLER" };
+    }
+    if (err instanceof PendingApplicationError) {
+      return { ok: false, httpStatus: 409, code: "PENDING_APPLICATION" };
+    }
+    throw err;
+  }
+}
+
 /**
  * Ajukan upgrade akun ke tier Reseller (PRD §6.7 RSL-01).
  * Mode FEE: bayar via saldo (instan) atau gateway (menunggu webhook). Mode MANUAL: tunggu persetujuan CMS.
  */
-export async function applyForReseller(input: {
+async function submitApplication(input: {
   userId: string;
   methodCode?: string;
   note?: string;
@@ -81,15 +122,15 @@ export async function applyForReseller(input: {
   const now = input.now ?? new Date();
 
   if (settings.resellerMode === "MANUAL" || settings.resellerActivationFee <= 0n) {
-    const app = await db.resellerApplication.create({
-      data: {
+    const app = await db.$transaction((tx) =>
+      createApplicationTx(tx, {
         userId: user.id,
         mode: "MANUAL",
         feeAmount: 0n,
         status: "PENDING",
         note,
-      },
-    });
+      }),
+    );
     return { ok: true, id: app.id, status: app.status, upgraded: false };
   }
 
@@ -100,15 +141,13 @@ export async function applyForReseller(input: {
   if (methodCode === "BALANCE") {
     try {
       const created = await db.$transaction(async (tx) => {
-        const app = await tx.resellerApplication.create({
-          data: {
-            userId: user.id,
-            mode: "FEE",
-            feeAmount: fee,
-            status: "APPROVED",
-            note,
-            reviewedAt: now,
-          },
+        const app = await createApplicationTx(tx, {
+          userId: user.id,
+          mode: "FEE",
+          feeAmount: fee,
+          status: "APPROVED",
+          note,
+          reviewedAt: now,
         });
         await postWalletEntry(tx, {
           userId: user.id,
@@ -155,8 +194,8 @@ export async function applyForReseller(input: {
 
   const invoice = resellerInvoice(now);
   const expiresAt = new Date(now.getTime() + Math.max(1, methodRow.expiryMinutes) * 60_000);
-  const app = await db.resellerApplication.create({
-    data: {
+  const app = await db.$transaction((tx) =>
+    createApplicationTx(tx, {
       userId: user.id,
       mode: "FEE",
       feeAmount: quote.total,
@@ -165,8 +204,8 @@ export async function applyForReseller(input: {
       invoice,
       gateway: methodRow.gateway,
       expiresAt,
-    },
-  });
+    }),
+  );
 
   try {
     const charge = await gateway.createCharge({
@@ -211,18 +250,35 @@ export async function applyForReseller(input: {
 
 export async function applyResellerWebhookTx(
   tx: Tx,
-  event: VerifiedWebhookEvent,
+  event: PaymentEvent,
   now = new Date(),
 ): Promise<{ result: string } | null> {
   const app = await tx.resellerApplication.findUnique({
     where: { gatewayRef: event.gatewayRef },
   });
   if (!app) return null;
-  if (app.status !== "AWAITING_PAYMENT") return { result: `IGNORED_RESELLER_${app.status}` };
+  if (app.status === "APPROVED") return { result: "IGNORED_RESELLER_APPROVED" };
+  if (app.status !== "AWAITING_PAYMENT" && event.status !== "PAID") {
+    return { result: `IGNORED_RESELLER_${app.status}` };
+  }
 
   if (event.status === "PAID") {
-    if (event.paidAmount !== app.feeAmount) {
-      return { result: "IGNORED_RESELLER_AMOUNT_MISMATCH" };
+    // Nominal beda, atau dibayar setelah tagihan ditutup → admin yang memutuskan (D-075).
+    const late = app.status !== "AWAITING_PAYMENT";
+    if (late || event.paidAmount !== app.feeAmount) {
+      const paid =
+        event.paidAmount === null ? "belum diketahui" : formatMoney(event.paidAmount, "id");
+      await ensureAdminAlert(tx, {
+        type: "RESELLER_FEE_REVIEW",
+        severity: "CRITICAL",
+        entity: "ResellerApplication",
+        entityId: app.id,
+        title: `Biaya reseller perlu dicek: ${app.invoice ?? app.id}`,
+        message: late
+          ? `${paid} diterima setelah tagihan ditutup. Aktifkan reseller atau kembalikan dana.`
+          : `Tagihan ${formatMoney(app.feeAmount, "id")}, diterima ${paid}.`,
+      });
+      return { result: late ? "RESELLER_LATE_PAYMENT" : "RESELLER_AMOUNT_MISMATCH" };
     }
     await tx.resellerApplication.update({
       where: { id: app.id },

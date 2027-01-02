@@ -17,7 +17,7 @@ const PREFIX = "enc:v1:";
 const DEV_MASTER = "rd-dev-only-pii-master-key-not-for-production";
 const BUILD_PHASE = "phase-production-build";
 
-type Keys = { enc: Buffer; mac: Buffer };
+type Keys = { enc: Buffer; mac: Buffer; seal: Buffer; visitor: Buffer };
 let cached: { source: string; keys: Keys } | null = null;
 
 function parseMaster(raw: string): Buffer {
@@ -38,7 +38,12 @@ function keys(env: NodeJS.ProcessEnv = process.env): Keys {
   else master = Buffer.from(DEV_MASTER);
   const derive = (info: string) =>
     Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), info, 32));
-  const k = { enc: derive("maple-pii-enc-v1"), mac: derive("maple-pii-mac-v1") };
+  const k = {
+    enc: derive("maple-pii-enc-v1"),
+    mac: derive("maple-pii-mac-v1"),
+    seal: derive("maple-integrity-v1"),
+    visitor: derive("maple-visitor-v1"),
+  };
   cached = { source: raw, keys: k };
   return k;
 }
@@ -72,6 +77,19 @@ export function phoneLookupHash(phone: string): string {
   const v = phone.trim();
   if (!v) return "";
   return createHmac("sha256", keys().mac).update(`phone:${v}`).digest("hex");
+}
+
+/**
+ * Segel keutuhan data (D-076). Kuncinya hanya ada di server aplikasi, jadi orang yang bisa
+ * mengubah isi database tetap tidak bisa membuat segel yang cocok.
+ */
+export function sealMac(data: string): string {
+  return createHmac("sha256", keys().seal).update(data).digest("hex");
+}
+
+/** Sidik pengunjung harian untuk analitik: tidak bisa dibalik menjadi IP (D-077). */
+export function visitorMac(data: string): string {
+  return createHmac("sha256", keys().visitor).update(data).digest("base64url").slice(0, 22);
 }
 
 /** Untuk tes: lupakan kunci tersimpan (mis. setelah mengubah env). */

@@ -105,6 +105,8 @@ describe("kamus id & en", () => {
       "category.live",
       // CMS: istilah yang sama di kedua bahasa (Menu, Edit, Total, Item, Status, Tier, Margin, Markup).
       "cms.brand",
+      "cms.security.colDevice",
+      "cms.security.colSource",
       "cms.menu",
       "cms.palette.shortcut",
       "cms.list.total",

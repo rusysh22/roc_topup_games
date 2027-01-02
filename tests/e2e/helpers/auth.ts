@@ -15,18 +15,21 @@ export const PASSWORD = "Rahasia-Uji-123";
 
 /** Kode 6 digit terbaru yang dikirim ke `email` (menunggu sampai 10 dtk). */
 export async function readOtp(email: string, after = 0): Promise<string> {
+  const oldest = new Date(Math.max(0, after - 5_000)).toISOString().replace(/[:.]/g, "-");
   for (let i = 0; i < 40; i++) {
     if (existsSync(MAIL_DIR)) {
       const files = readdirSync(MAIL_DIR)
-        .filter((f) => f.endsWith(".json"))
+        // Nama berkas diawali waktu ISO: email lama (atau rusak) tidak ikut dibaca.
+        .filter((f) => f.endsWith(".json") && f.slice(0, 23) >= oldest)
         .sort()
         .reverse();
       for (const f of files) {
-        const m = JSON.parse(readFileSync(path.join(MAIL_DIR, f), "utf8")) as {
-          to: string;
-          subject: string;
-          sentAt: string;
-        };
+        let m: { to: string; subject: string; sentAt: string };
+        try {
+          m = JSON.parse(readFileSync(path.join(MAIL_DIR, f), "utf8"));
+        } catch {
+          continue; // masih ditulis server; dibaca lagi di putaran berikutnya
+        }
         if (m.to === email && Date.parse(m.sentAt) >= after) {
           const code = /(\d{6})/.exec(m.subject)?.[1];
           if (code) return code;

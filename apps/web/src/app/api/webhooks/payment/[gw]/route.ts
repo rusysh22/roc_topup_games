@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { processPaymentWebhook } from "@/server/orders/webhook";
+import { reportRequest } from "@/server/security/events";
 
 /**
  * Webhook payment gateway (05 §5, 10 §1.3).
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ gw: string
   const rawBody = Buffer.from(await req.arrayBuffer());
   const result = await processPaymentWebhook(gw, rawBody, req.headers);
   if (!result.ok) {
+    reportRequest("WEBHOOK_REJECTED", req.headers, `webhook:payment:${gw}`, result.code);
     return NextResponse.json(
       { status: result.code },
       { status: result.httpStatus, headers: NO_STORE },

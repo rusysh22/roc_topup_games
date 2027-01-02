@@ -13,6 +13,7 @@ import {
   authHeaders,
   checkCaptcha,
   limitAuth,
+  reportAuth,
   type AuthFormState,
 } from "@/server/auth-actions";
 import { safeLocale } from "@/server/cms-actions";
@@ -117,7 +118,10 @@ export async function cmsSignInAction(
         ),
       );
     }
+    await reportAuth("CMS_LOGIN_FAILED", "cms", values.email);
     return authFailure(error, values);
   }
+  // Dengan 2FA, masuk baru selesai setelah kode diterima (dicatat di aksi 2FA).
+  if (!target.includes("/auth/two-factor")) await reportAuth("CMS_LOGIN", "cms", values.email);
   redirect(toRoute(target));
 }

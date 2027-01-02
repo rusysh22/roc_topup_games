@@ -153,6 +153,10 @@ test("?next tidak bisa dipakai untuk redirect ke situs lain", async ({ page }) =
 test("halaman auth tanpa pelanggaran aksesibilitas & tanpa overflow", async ({ page }) => {
   for (const path of ["/id/auth/sign-in", "/id/auth/forgot", "/en/auth/sign-up"]) {
     await page.goto(path);
+    // Salinan kartu berjalan keluar dari urutan Tab begitu JavaScript halaman terpasang.
+    await expect(
+      page.locator("[data-marquee-copy] :is(a, button):not([tabindex='-1'])"),
+    ).toHaveCount(0);
     expect(await axe(page), path).toEqual([]);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

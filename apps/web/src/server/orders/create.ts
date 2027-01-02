@@ -286,6 +286,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       tier,
       userId: input.userId,
       phone: input.whatsapp,
+      email: input.email,
       hasFlashSale,
       now,
     });
@@ -481,6 +482,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
             gatewayRef: `WAL-${invoice}`,
             amount: quote.total,
             status: "PAID",
+            paidAmount: quote.total,
             paidAt: now,
             expiresAt,
           },

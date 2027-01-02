@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { getPublicOrderByInvoiceAndToken } from "@/server/orders/queries";
+import { reportRequest } from "@/server/security/events";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ invoice: st
   const token = req.nextUrl.searchParams.get("t") ?? "";
   const initial = await getPublicOrderByInvoiceAndToken(invoice, token);
   if (!initial) {
+    reportRequest("ORDER_TOKEN_INVALID", req.headers, "order", "", "GET");
     return new Response("Not found", { status: 404 });
   }
 

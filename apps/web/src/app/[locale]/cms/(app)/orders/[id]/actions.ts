@@ -12,6 +12,7 @@ import {
   retryCmsOrderFulfillment,
   switchCmsOrderSupplier,
 } from "@/server/cms/fulfillment-actions";
+import { PaymentIncompleteError } from "@/server/orders/paid";
 import { ForbiddenError } from "@/server/policy";
 import {
   refundOrderManual,
@@ -38,6 +39,7 @@ export async function retryOrderAction(orderId: string, locale: string): Promise
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
+    if (err instanceof PaymentIncompleteError) return fail({ _form: "paymentIncomplete" });
     return fail({ _form: "failed" });
   }
 }
@@ -51,6 +53,7 @@ export async function releaseOrderHoldAction(orderId: string, locale: string): P
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
+    if (err instanceof PaymentIncompleteError) return fail({ _form: "paymentIncomplete" });
     return fail({ _form: "failed" });
   }
 }
@@ -73,6 +76,7 @@ export async function switchSupplierAction(
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
     if (err instanceof FieldError) return fail(err.errors);
+    if (err instanceof PaymentIncompleteError) return fail({ _form: "paymentIncomplete" });
     return fail({ _form: "failed" });
   }
 }
@@ -100,6 +104,7 @@ export async function markOrderManualSuccessAction(
     return { status: "saved", errors: {}, at: Date.now() };
   } catch (err) {
     if (err instanceof ForbiddenError) return fail({ _form: "forbidden" });
+    if (err instanceof PaymentIncompleteError) return fail({ _form: "paymentIncomplete" });
     return fail({ _form: "failed" });
   }
 }

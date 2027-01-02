@@ -73,29 +73,35 @@ export async function checkTransactionPin(
   }
   if (!/^\d{6}$/.test(clean)) return { ok: false, code: "PIN_REQUIRED" };
 
-  if (await verifyPinHash(clean, user.pinHash)) {
-    if (user.pinFailedCount > 0 || user.pinLockedUntil) {
-      await db.user.update({
-        where: { id: userId },
-        data: { pinFailedCount: 0, pinLockedUntil: null },
-      });
-    }
+  // Kunci lama sudah lewat → hitungan mulai dari nol lagi.
+  if (user.pinLockedUntil) {
+    await db.user.updateMany({
+      where: { id: userId, pinLockedUntil: user.pinLockedUntil },
+      data: { pinFailedCount: 0, pinLockedUntil: null },
+    });
+  }
+  // Percobaan dihitung SEBELUM dicek: puluhan tebakan bersamaan tidak bisa berbagi satu hitungan.
+  const { pinFailedCount: attempt } = await db.user.update({
+    where: { id: userId },
+    data: { pinFailedCount: { increment: 1 } },
+    select: { pinFailedCount: true },
+  });
+  if (attempt <= PIN_MAX_ATTEMPTS && (await verifyPinHash(clean, user.pinHash))) {
+    await db.user.update({
+      where: { id: userId },
+      data: { pinFailedCount: 0, pinLockedUntil: null },
+    });
     return { ok: true };
   }
-
-  // Kunci lama sudah lewat → hitungan mulai dari nol lagi.
-  const base = user.pinLockedUntil && user.pinLockedUntil <= now ? 0 : user.pinFailedCount;
-  const failed = base + 1;
-  const lock = failed >= PIN_MAX_ATTEMPTS;
-  const lockedUntil = lock ? new Date(now.getTime() + PIN_LOCK_MINUTES * 60_000) : null;
-  await db.user.update({
-    where: { id: userId },
-    data: { pinFailedCount: lock ? 0 : failed, pinLockedUntil: lockedUntil },
-  });
-  if (lockedUntil) {
+  if (attempt >= PIN_MAX_ATTEMPTS) {
+    const lockedUntil = new Date(now.getTime() + PIN_LOCK_MINUTES * 60_000);
+    await db.user.update({
+      where: { id: userId },
+      data: { pinFailedCount: 0, pinLockedUntil: lockedUntil },
+    });
     return { ok: false, code: "PIN_LOCKED", lockedUntil: lockedUntil.toISOString() };
   }
-  return { ok: false, code: "PIN_WRONG", attemptsLeft: PIN_MAX_ATTEMPTS - failed };
+  return { ok: false, code: "PIN_WRONG", attemptsLeft: PIN_MAX_ATTEMPTS - attempt };
 }
 
 /** Cocokkan password akun (akun kredensial) — dipakai sebelum membuat/mengganti PIN. */

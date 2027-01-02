@@ -1,13 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { searchStoreGames } from "@/server/catalog/search";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const ip = clientIp(req.headers);
-  const limit = rateLimit(`search:${ip}`, 60, 60_000);
+  const limit = limitRequest(req, "search", 60, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { status: "RATE_LIMITED" },

@@ -9,7 +9,8 @@ import { createOrder } from "@/server/orders/create";
 import { db } from "@/server/db";
 import { checkOrderRateLimits } from "@/server/orders/rate-limit";
 import { verifyOrderToken } from "@/server/orders/tokens";
-import { clientIp } from "@/server/rate-limit";
+import { clientIp } from "@/server/client-ip";
+import { reportRequest } from "@/server/security/events";
 
 /**
  * POST /api/orders/[invoice]/repay — bayar ulang order yang kedaluwarsa (feedback R11).
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ invoice: s
     },
   });
   if (!order || !verifyOrderToken(parsed.data.token, order.publicTokenHash)) {
+    reportRequest("ORDER_TOKEN_INVALID", req.headers, "order");
     return NextResponse.json({ status: "NOT_FOUND" }, { status: 404, headers: NO_STORE });
   }
   const line = order.lines[0];

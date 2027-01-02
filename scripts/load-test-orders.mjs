@@ -141,6 +141,12 @@ async function main() {
           `DELETE FROM "${schema}"."OutboxJob" WHERE "idempotencyKey" IN (SELECT 'expire:' || id FROM "${schema}"."Order" WHERE invoice = ANY($1)) OR "idempotencyKey" IN (SELECT 'order:' || id || ':created' FROM "${schema}"."Order" WHERE invoice = ANY($1))`,
           [createdInvoices],
         );
+        // Status dan jejaknya ditulis bersama, seperti state machine. Tanpa jejak, pemeriksaan
+        // keutuhan data (D-076) akan melaporkannya sebagai perubahan di luar aplikasi.
+        await client.query(
+          `INSERT INTO "${schema}"."OrderEvent" (id, "orderId", type, "fromStatus", "toStatus", actor) SELECT gen_random_uuid()::text, id, 'ORDER_EXPIRED', status, 'CANCELLED', 'job:load-test' FROM "${schema}"."Order" WHERE invoice = ANY($1) AND status = 'AWAITING_PAYMENT'`,
+          [createdInvoices],
+        );
         await client.query(
           `UPDATE "${schema}"."Order" SET status = 'CANCELLED' WHERE invoice = ANY($1) AND status = 'AWAITING_PAYMENT'`,
           [createdInvoices],

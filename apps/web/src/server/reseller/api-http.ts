@@ -2,7 +2,8 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 
-import { clientIp } from "../rate-limit";
+import { clientIp } from "../client-ip";
+import { reportRequest } from "../security/events";
 
 import { authenticateApi, type ApiCaller } from "./api";
 
@@ -23,6 +24,13 @@ export async function withApiCaller(
   const ip = clientIp(req.headers);
   const auth = await authenticateApi(req.headers, ip);
   if (!auth.ok) {
+    reportRequest(
+      auth.code === "RATE_LIMITED" ? "RATE_LIMITED" : "API_KEY_REJECTED",
+      req.headers,
+      "api:reseller",
+      auth.code,
+      req.method,
+    );
     return {
       response: apiJson(
         { success: false, error: { code: auth.code } },

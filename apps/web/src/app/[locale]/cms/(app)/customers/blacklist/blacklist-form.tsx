@@ -22,6 +22,7 @@ export type BlacklistValues = {
 export function BlacklistForm({
   locale,
   values,
+  initial,
   action,
   backHref,
   pager,
@@ -29,6 +30,8 @@ export function BlacklistForm({
 }: {
   locale: Locale;
   values: BlacklistValues | null;
+  /** Isi awal entri baru, mis. IP dari riwayat serangan. */
+  initial?: Partial<BlacklistValues>;
   action: (state: FormState, fd: FormData) => Promise<FormState>;
   backHref: Route;
   pager?: { current: number; total: number; prevHref?: Route; nextHref?: Route };
@@ -40,6 +43,7 @@ export function BlacklistForm({
     value: "",
     reason: "",
     active: true,
+    ...initial,
   };
   const title = values
     ? values.value

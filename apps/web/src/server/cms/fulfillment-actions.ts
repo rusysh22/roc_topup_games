@@ -8,6 +8,7 @@ import { FieldError, NotFoundError } from "../catalog/common";
 import { db } from "../db";
 import { fulfillOrder, settleInFlight, type FulfillOutcome } from "../fulfillment/engine";
 import { enqueueOrderNotificationTx } from "../notifications/order-events";
+import { assertPaymentComplete } from "../orders/paid";
 import { transitionOrder } from "../orders/state-machine";
 import { earnPointsForOrder } from "../points/ledger";
 import { assertCan, can } from "../policy";
@@ -110,7 +111,7 @@ export async function updateCmsManualTaskStatus(
       include: {
         orderLine: {
           include: {
-            order: { select: { id: true, status: true, invoice: true } },
+            order: { select: { id: true, status: true, invoice: true, total: true } },
           },
         },
       },
@@ -118,6 +119,7 @@ export async function updateCmsManualTaskStatus(
     if (!task) throw new NotFoundError();
 
     if (input.toStatus !== "FAILED") await assertNoApprovedRefund(tx, task.orderLine.order.id);
+    if (input.toStatus === "DONE") await assertPaymentComplete(tx, actor, task.orderLine.order);
 
     const effectiveProofKey = input.proofKey?.trim() || task.proofKey || "";
     if (input.toStatus === "DONE" && !effectiveProofKey) {
@@ -253,11 +255,12 @@ export async function retryCmsOrderFulfillment(
   assertCan(actor.role, "orders.retry");
   const order = await db.order.findUnique({
     where: { id: orderId },
-    select: { id: true, invoice: true, status: true },
+    select: { id: true, invoice: true, status: true, total: true },
   });
   if (!order) throw new NotFoundError();
 
   await assertNoApprovedRefund(db, order.id);
+  await assertPaymentComplete(db, actor, order);
   const outcome =
     (await settleInFlight(order.id)) ??
     (await fulfillOrder(order.id, { forceRetry: true, actor: actorString(actor) }));
@@ -307,6 +310,7 @@ export async function switchCmsOrderSupplier(
   }
 
   await assertNoApprovedRefund(db, order.id);
+  await assertPaymentComplete(db, actor, order);
   const outcome =
     (await settleInFlight(order.id)) ??
     (await fulfillOrder(order.id, {
@@ -351,6 +355,7 @@ export async function markCmsOrderManualSuccess(
     if (!order) throw new NotFoundError();
     if (order.status === "SUCCESS") return { ok: true };
     await assertNoApprovedRefund(tx, order.id);
+    await assertPaymentComplete(tx, actor, order);
     if (
       order.status !== "FAILED" &&
       order.status !== "ON_HOLD" &&
@@ -420,11 +425,12 @@ export async function releaseCmsOrderHold(
   await db.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, total: true },
     });
     if (!order) throw new NotFoundError();
     if (order.status !== "ON_HOLD") return;
     await assertNoApprovedRefund(tx, order.id);
+    await assertPaymentComplete(tx, actor, order);
 
     await transitionOrder(tx, order.id, "PAID", actorString(actor), {
       type: "HOLD_RELEASED",

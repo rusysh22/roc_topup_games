@@ -19,6 +19,7 @@ const FIELD_ERRORS = [
   "PAYOUT_REQUIRED",
   "PAYOUT_NUMBER",
   "PHONE_MISMATCH",
+  "EMAIL_MISMATCH",
   "ALREADY_REQUESTED",
   "NOT_ELIGIBLE",
   "RATE_LIMITED",
@@ -318,15 +319,27 @@ function RefundForm({
               maxLength={100}
               required
             />
-            <TextField
-              name="phone"
-              label={t("order.refund.phoneLabel")}
-              hint={t("order.refund.phoneHint")}
-              type="tel"
-              autoComplete="tel"
-              maxLength={24}
-              required
-            />
+            {order.refundProof === "PHONE" ? (
+              <TextField
+                name="phone"
+                label={t("order.refund.phoneLabel")}
+                hint={t("order.refund.phoneHint")}
+                type="tel"
+                autoComplete="tel"
+                maxLength={24}
+                required
+              />
+            ) : (
+              <TextField
+                name="email"
+                label={t("order.refund.emailLabel")}
+                hint={t("order.refund.phoneHint")}
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+            )}
           </div>
         </fieldset>
       ) : null}

@@ -7,9 +7,11 @@ import type { Locale } from "@/i18n/config";
 import { authErrorKey } from "@/lib/auth/schemas";
 
 import { LOCALE_HEADER } from "./auth";
+import { clientIp } from "./client-ip";
 import { verifyTurnstile } from "./fraud/turnstile";
 import { MailNotConfiguredError } from "./mail/transport";
 import { rateLimit } from "./rate-limit";
+import { maskLogin, recordSecurityEvent, type SecurityEventType } from "./security/events";
 
 /**
  * Bantuan server action auth. `auth.api.*` yang dipanggil langsung TIDAK melewati rate
@@ -28,8 +30,7 @@ export type AuthFormState = {
 };
 
 export async function clientIpFromHeaders(): Promise<string> {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+  return clientIp(await headers(), "local");
 }
 
 /** Header untuk `auth.api.*`: header request asli + bahasa email. */
@@ -37,6 +38,22 @@ export async function authHeaders(locale: Locale): Promise<Headers> {
   const h = new Headers(await headers());
   h.set(LOCALE_HEADER, locale);
   return h;
+}
+
+/** Catat kejadian masuk akun ke riwayat keamanan; `login` disamarkan. */
+export async function reportAuth(
+  type: SecurityEventType,
+  action: string,
+  login = "",
+): Promise<void> {
+  const h = await headers();
+  recordSecurityEvent(type, {
+    ip: clientIp(h, "local"),
+    path: `auth:${action}`,
+    method: "POST",
+    userAgent: h.get("user-agent"),
+    detail: login ? maskLogin(login) : "",
+  });
 }
 
 /** Batas per IP + kunci (email, dsb.). `null` = boleh lanjut. */
@@ -50,6 +67,7 @@ export async function limitAuth(
   for (const bucket of [`auth:${action}:ip:${ip}`, `auth:${action}:key:${key}`]) {
     const r = rateLimit(bucket, bucket.includes(":ip:") ? limit * 3 : limit, windowMs);
     if (!r.ok) {
+      await reportAuth("RATE_LIMITED", action);
       return { error: "auth.errors.rateLimited", errorVars: { seconds: r.retryAfterSec } };
     }
   }
@@ -66,7 +84,9 @@ export async function checkCaptcha(
     typeof token === "string" ? token : undefined,
     await clientIpFromHeaders(),
   );
-  return res.ok ? null : { error: "auth.errors.captcha", values };
+  if (res.ok) return null;
+  await reportAuth("CAPTCHA_FAILED", "captcha");
+  return { error: "auth.errors.captcha", values };
 }
 
 /** Kode error dari APIError Better Auth (body.code), atau undefined. */

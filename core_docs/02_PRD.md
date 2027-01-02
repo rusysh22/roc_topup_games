@@ -350,6 +350,8 @@ Label tampilan (bukan nama teknis): lihat registry kode di `09_CMS_SPEC.md` §6.
 
 `view_home`, `search`, `view_product`, `id_check_result{ok}`, `select_item`, `select_payment`, `apply_promo{ok}`, `begin_checkout`, `order_created`, `payment_success`, `fulfillment_success`, `fulfillment_failed`, `review_submitted`. Tanpa PII; nilai uang dalam IDR integer.
 
+Terwujud (D-077): kunjungan halaman dicatat sendiri dan tampil di CMS › Analitik web. Angka pesanan dan pembayaran diambil dari data pesanan, bukan dari event browser.
+
 ## 11. Kepatuhan & risiko
 
 | Risiko | Mitigasi |

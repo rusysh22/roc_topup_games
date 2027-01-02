@@ -40,13 +40,6 @@ function sweep(now: number) {
   }
 }
 
-/** IP klien dari header proxy (hosting di belakang reverse proxy — OI-09). */
-export function clientIp(headers: Headers): string {
-  const fwd = headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]!.trim() || "unknown";
-  return headers.get("x-real-ip")?.trim() || "unknown";
-}
-
 /** Hanya untuk tes. */
 export function resetRateLimits() {
   buckets.clear();

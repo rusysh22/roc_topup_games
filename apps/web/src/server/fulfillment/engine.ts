@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
-import { CHECK_STATUS_DELAYS_MS, RETRY_DELAYS_MS } from "@/lib/orders/rules";
+import { ALLOWED_TRANSITIONS, CHECK_STATUS_DELAYS_MS, RETRY_DELAYS_MS } from "@/lib/orders/rules";
 
+import { ensureAdminAlert } from "../alerts";
 import { db, type Tx } from "../db";
 import { enqueueOrderNotificationTx } from "../notifications/order-events";
 import { dispatchNotificationPayload } from "../notifications/service";
@@ -67,36 +68,6 @@ function redactedAccount(account: Record<string, string>): Record<string, string
   return out;
 }
 
-export async function ensureAdminAlert(
-  tx: Tx,
-  input: {
-    type: string;
-    severity: "INFO" | "WARNING" | "CRITICAL";
-    entity: string;
-    entityId: string;
-    title: string;
-    message: string;
-  },
-) {
-  const existing = await tx.adminAlert.findFirst({
-    where: {
-      type: input.type,
-      entity: input.entity,
-      entityId: input.entityId,
-      resolvedAt: null,
-    },
-    select: { id: true },
-  });
-  if (existing) {
-    await tx.adminAlert.update({
-      where: { id: existing.id },
-      data: { severity: input.severity, title: input.title, message: input.message },
-    });
-    return;
-  }
-  await tx.adminAlert.create({ data: input });
-}
-
 async function lockOrder(
   tx: Tx,
   orderId: string,
@@ -108,6 +79,57 @@ async function lockOrder(
     Prisma.sql`SELECT id, status FROM ${tableRef} WHERE id = ${orderId} FOR UPDATE`,
   );
   return rows[0] ?? null;
+}
+
+const canCheckStatus = (adapterCode: string | undefined) =>
+  Boolean(adapterCode && getSupplierAdapter(adapterCode));
+
+/** Jadwalkan cek status pertama (idempoten per percobaan). */
+async function scheduleFirstCheck(tx: Tx, fulfillmentId: string, now: Date): Promise<void> {
+  await tx.outboxJob.upsert({
+    where: { idempotencyKey: `chk:${fulfillmentId}:0` },
+    update: {},
+    create: {
+      jobName: "check-fulfillment",
+      idempotencyKey: `chk:${fulfillmentId}:0`,
+      payload: { fulfillmentId, step: 0 },
+      runAt: new Date(now.getTime() + CHECK_STATUS_DELAYS_MS[0]),
+    },
+  });
+}
+
+/**
+ * Supplier mengirim barang untuk pesanan yang sudah ditutup (direfund / percobaan dianggap gagal).
+ * Status tidak diubah otomatis: admin memutuskan, tetapi tidak boleh lewat tanpa jejak (D-075).
+ */
+async function recordLateSuccess(
+  tx: Tx,
+  input: {
+    orderId: string;
+    status: OrderStatus;
+    attemptRef: string;
+    serial: string;
+    actor: string;
+  },
+): Promise<void> {
+  await tx.orderEvent.create({
+    data: {
+      orderId: input.orderId,
+      type: "FULFILL_LATE_SUCCESS",
+      fromStatus: input.status,
+      toStatus: input.status,
+      actor: input.actor,
+      data: { attemptRef: input.attemptRef, serial: input.serial },
+    },
+  });
+  await ensureAdminAlert(tx, {
+    type: "SUPPLIER_LATE_SUCCESS",
+    severity: "CRITICAL",
+    entity: "Order",
+    entityId: input.orderId,
+    title: "Item terkirim setelah pesanan ditutup",
+    message: `Ref ${input.attemptRef}: supplier menyatakan sukses. Cek sebelum mengirim ulang atau mengembalikan dana.`,
+  });
 }
 
 /**
@@ -182,7 +204,10 @@ export async function fulfillOrder(
         game: { select: { loginViaWhatsapp: true } },
         order: { select: { ip: true } },
         manualTask: true,
-        fulfillments: { orderBy: { attempt: "desc" } },
+        fulfillments: {
+          orderBy: { attempt: "desc" },
+          include: { supplier: { select: { adapter: true } } },
+        },
       },
     });
 
@@ -239,8 +264,12 @@ export async function fulfillOrder(
       };
     }
 
-    const inFlight = line.fulfillments.find((f) => f.status === "SENT");
-    if (inFlight && !opts.forceRetry) {
+    // Masih berjalan di supplier → tidak pernah dibeli lagi, termasuk saat dua admin menekan
+    // "Proses ulang" bersamaan (`settleInFlight` sudah menutup yang terbukti gagal).
+    const inFlight = line.fulfillments.find(
+      (f) => f.status === "SENT" && (!opts.forceRetry || canCheckStatus(f.supplier?.adapter)),
+    );
+    if (inFlight) {
       return {
         kind: "done",
         outcome: {
@@ -339,6 +368,9 @@ export async function fulfillOrder(
         },
       },
     });
+    // Dijadwalkan SEBELUM memanggil supplier: bila server mati di tengah pembelian, percobaan ini
+    // tetap dicek dan pesanan tidak menggantung (D-075).
+    await scheduleFirstCheck(tx, fulfillment.id, now);
 
     return {
       kind: "call",
@@ -374,11 +406,12 @@ export async function fulfillOrder(
       customerIp: call.customerIp || undefined,
     });
   } catch (err) {
-    res = {
-      status: "FAILED",
-      errorKind: "TEMPORARY",
-      message: err instanceof Error ? err.message : "Supplier request failed",
-    };
+    const message = err instanceof Error ? err.message : "Supplier request failed";
+    // Hasil pembelian tidak diketahui (koneksi putus): barang mungkin sudah terkirim, jadi dicek
+    // lewat status, bukan dibeli ulang. Hanya adapter yang hilang yang pasti belum membeli.
+    res = adapter
+      ? { status: "PENDING", message, rawSummary: { status: "UNKNOWN", message } }
+      : { status: "FAILED", errorKind: "TEMPORARY", message };
   }
 
   return applyPurchaseOutcome({
@@ -418,6 +451,15 @@ export async function applyPurchaseOutcome(input: {
 
     // Idempotensi: abaikan jika percobaan ini sudah berakhir SUCCESS/FAILED.
     if (f.status === "SUCCESS" || f.status === "FAILED") {
+      if (f.status === "FAILED" && input.result.status === "SUCCESS") {
+        await recordLateSuccess(tx, {
+          orderId: input.orderId,
+          status: locked.status,
+          attemptRef: f.attemptRef,
+          serial: input.result.serial ?? "",
+          actor: input.actor,
+        });
+      }
       return {
         ok: true,
         status: "SKIPPED",
@@ -468,6 +510,22 @@ export async function applyPurchaseOutcome(input: {
         }
       }
 
+      if (locked.status !== "SUCCESS" && !ALLOWED_TRANSITIONS[locked.status].includes("SUCCESS")) {
+        await recordLateSuccess(tx, {
+          orderId: input.orderId,
+          status: locked.status,
+          attemptRef: f.attemptRef,
+          serial: r.serial ?? "",
+          actor: input.actor,
+        });
+        return {
+          ok: true,
+          status: "SKIPPED",
+          orderStatus: locked.status,
+          fulfillmentId: f.id,
+          attemptRef: f.attemptRef,
+        };
+      }
       if (locked.status !== "SUCCESS") {
         await transitionOrder(tx, input.orderId, "SUCCESS", input.actor, {
           type: "FULFILL_SUCCESS",
@@ -515,17 +573,7 @@ export async function applyPurchaseOutcome(input: {
           data: { attemptRef: f.attemptRef, supplierRef: r.supplierRef ?? "" },
         },
       });
-      const firstDelay = CHECK_STATUS_DELAYS_MS[0];
-      await tx.outboxJob.upsert({
-        where: { idempotencyKey: `chk:${f.id}:0` },
-        update: {},
-        create: {
-          jobName: "check-fulfillment",
-          idempotencyKey: `chk:${f.id}:0`,
-          payload: { fulfillmentId: f.id, step: 0 },
-          runAt: new Date(now.getTime() + firstDelay),
-        },
-      });
+      await scheduleFirstCheck(tx, f.id, now);
       return {
         ok: true,
         status: "PENDING",
@@ -628,7 +676,8 @@ export async function applyPurchaseOutcome(input: {
       }
     }
 
-    if (locked.status !== "FAILED") {
+    // Pesanan sudah ditutup admin (refund / sukses manual) → cukup catat percobaannya.
+    if (ALLOWED_TRANSITIONS[locked.status].includes("FAILED")) {
       await ensureAdminAlert(tx, {
         type: "FULFILL_FAILED",
         severity: kind === "BALANCE" ? "CRITICAL" : "WARNING",
@@ -698,19 +747,30 @@ export async function processSupplierCallback(
     });
     webhookId = created.id;
   } catch (err) {
-    if (isUniqueViolation(err)) return { ok: true, duplicate: true };
-    throw err;
+    if (!isUniqueViolation(err)) throw err;
+    // Kiriman ulang setelah percobaan pertama gagal di tengah jalan → proses lagi.
+    const seen = await db.webhookEvent.findUnique({
+      where: { source_eventId: { source, eventId: verified.eventId } },
+      select: { id: true, processedAt: true },
+    });
+    if (!seen || seen.processedAt) return { ok: true, duplicate: true };
+    webhookId = seen.id;
   }
 
-  const f = await db.fulfillment.findFirst({
-    where: {
-      OR: [
-        { attemptRef: verified.ref },
-        ...(verified.supplierRef ? [{ supplierRef: verified.supplierRef }] : []),
-      ],
-    },
-    include: { orderLine: { select: { orderId: true } } },
-  });
+  // Nomor referensi bisa sama antar supplier: cari hanya di transaksi milik pengirim callback.
+  const fromSender = { supplier: { adapter: adapter.code } };
+  const include = { orderLine: { select: { orderId: true } } };
+  const f =
+    (await db.fulfillment.findFirst({
+      where: { attemptRef: verified.ref, ...fromSender },
+      include,
+    })) ??
+    (verified.supplierRef
+      ? await db.fulfillment.findFirst({
+          where: { supplierRef: verified.supplierRef, ...fromSender },
+          include,
+        })
+      : null);
 
   let resultLabel = "FULFILLMENT_NOT_FOUND";
   if (f) {
@@ -744,8 +804,8 @@ export async function processSupplierCallback(
     }
   }
 
-  await db.webhookEvent.update({
-    where: { id: webhookId },
+  await db.webhookEvent.updateMany({
+    where: { id: webhookId, processedAt: null },
     data: { processedAt: new Date(), result: resultLabel },
   });
 
@@ -772,7 +832,10 @@ export async function checkFulfillmentById(
   const adapter = getSupplierAdapter(f.supplier.adapter);
   if (!adapter) return { status: "ADAPTER_UNAVAILABLE" };
 
-  const statusRes = await adapter.getStatus(f.attemptRef, f.supplierRef || undefined);
+  // Supplier tidak bisa dihubungi = belum tahu; jadwal cek berikutnya tetap dibuat.
+  const statusRes: PurchaseResult = await adapter
+    .getStatus(f.attemptRef, f.supplierRef || undefined)
+    .catch(() => ({ status: "PENDING" as const }));
   if (statusRes.status !== "PENDING") {
     const out = await applyPurchaseOutcome({
       fulfillmentId: f.id,
@@ -801,6 +864,10 @@ export async function checkFulfillmentById(
   }
 
   await db.$transaction(async (tx) => {
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: f.orderLine.orderId },
+      select: { status: true },
+    });
     await ensureAdminAlert(tx, {
       type: "FULFILL_TIMEOUT",
       severity: "WARNING",
@@ -813,8 +880,8 @@ export async function checkFulfillmentById(
       data: {
         orderId: f.orderLine.orderId,
         type: "FULFILL_TIMEOUT_ALERT",
-        fromStatus: "PROCESSING",
-        toStatus: "PROCESSING",
+        fromStatus: order.status,
+        toStatus: order.status,
         actor: "job:check-fulfillment",
         data: { attemptRef: f.attemptRef },
       },
@@ -838,7 +905,9 @@ export async function settleInFlight(orderId: string): Promise<FulfillOutcome | 
   const adapter = f.supplier ? getSupplierAdapter(f.supplier.adapter) : null;
   if (!adapter) return null;
 
-  const result = await adapter.getStatus(f.attemptRef, f.supplierRef || undefined);
+  const result: PurchaseResult = await adapter
+    .getStatus(f.attemptRef, f.supplierRef || undefined)
+    .catch(() => ({ status: "PENDING" as const }));
   // Order yang baru dikirim bisa belum tercatat di supplier: jangan dianggap gagal dulu.
   const justSent = Date.now() - (f.startedAt ?? f.createdAt).getTime() < 60_000;
   if (result.status === "FAILED" && !justSent) {
@@ -859,6 +928,9 @@ export async function settleInFlight(orderId: string): Promise<FulfillOutcome | 
   }
   return { ok: true, status: "ALREADY_PENDING", fulfillmentId: f.id, attemptRef: f.attemptRef };
 }
+
+/** Jeda sebelum job pengiriman yang gagal karena gangguan internal dijalankan lagi. */
+const FULFILL_RETRY_DELAYS_MS = [15_000, 60_000, 240_000, 540_000];
 
 /**
  * Dispatcher outbox untuk job fulfillment (`fulfill`, `fulfill-retry`, `check-fulfillment`)
@@ -910,10 +982,14 @@ export async function dispatchDueOutboxJobs(
       }
     } catch (err) {
       errors += 1;
+      // Gangguan sesaat (mis. database penuh) tidak boleh menghentikan pesanan yang sudah dibayar.
+      // Mengulang aman: pembelian yang masih berjalan atau sudah sukses tidak dibeli lagi (D-075).
+      const delayMs = FULFILL_RETRY_DELAYS_MS[job.attempts];
       await db.outboxJob.update({
         where: { id: job.id },
         data: {
-          status: "FAILED",
+          status: delayMs === undefined ? "FAILED" : "PENDING",
+          runAt: delayMs === undefined ? job.runAt : new Date(now.getTime() + delayMs),
           lastError: err instanceof Error ? err.message.slice(0, 200) : "dispatch error",
         },
       });

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ensureAdminAlert } from "../alerts";
 import { writeAudit, type Actor } from "../audit";
 import { NotFoundError } from "../catalog/common";
 import { db, type Tx } from "../db";
@@ -7,6 +8,7 @@ import {
   enqueueOrderNotificationTx,
   enqueueWalletNotificationTx,
 } from "../notifications/order-events";
+import { receivedAmount } from "../orders/paid";
 import { transitionOrder } from "../orders/state-machine";
 import { assertCan } from "../policy";
 import { settleRefundTx } from "../refunds/settle";
@@ -19,15 +21,17 @@ export class RefundThresholdError extends Error {
 }
 
 export class RefundNotEligibleError extends Error {
-  readonly code:
-    "NO_USER_ACCOUNT" | "INVALID_ORDER_STATUS" | "REASON_REQUIRED" | "ALREADY_REFUNDED";
-  constructor(
-    code: "NO_USER_ACCOUNT" | "INVALID_ORDER_STATUS" | "REASON_REQUIRED" | "ALREADY_REFUNDED",
-  ) {
+  constructor(readonly code: RefundNotEligibleCode) {
     super(code);
-    this.code = code;
   }
 }
+
+type RefundNotEligibleCode =
+  | "NO_USER_ACCOUNT"
+  | "INVALID_ORDER_STATUS"
+  | "REASON_REQUIRED"
+  | "ALREADY_REFUNDED"
+  | "AMOUNT_UNKNOWN";
 
 const REFUNDABLE_STATUSES = new Set(["FAILED", "ON_HOLD", "PAID", "MANUAL_QUEUE"]);
 
@@ -48,35 +52,50 @@ export async function maybeAutoRefundFailedOrder(
     where: { id: orderId },
     select: { id: true, invoice: true, status: true, userId: true, total: true, pointsUsed: true },
   });
-  if (!order || order.status !== "FAILED" || !order.userId || order.total <= 0n) {
+  if (!order || order.status !== "FAILED" || !order.userId) return false;
+
+  // Yang dikembalikan adalah dana yang diterima, bukan total tagihan (D-075). Pesanan Rp 0
+  // (lunas oleh poin/promo) tetap diselesaikan agar poin & kuota promonya kembali.
+  const amount = order.total <= 0n ? 0n : await receivedAmount(tx, order.id);
+  if (amount === null || (amount <= 0n && order.total > 0n)) {
+    await ensureAdminAlert(tx, {
+      type: "REFUND_AMOUNT_UNKNOWN",
+      severity: "CRITICAL",
+      entity: "Order",
+      entityId: order.id,
+      title: `Refund perlu dicek: ${order.invoice}`,
+      message: "Nominal yang diterima belum pasti, jadi dana tidak dikembalikan otomatis.",
+    });
     return false;
   }
 
-  const posted = await postWalletEntry(tx, {
-    userId: order.userId,
-    type: "REFUND",
-    amount: order.total,
-    refType: "ORDER",
-    refId: order.id,
-    note: `Auto-refund ${order.invoice}`,
-  });
+  const posted =
+    amount > 0n
+      ? await postWalletEntry(tx, {
+          userId: order.userId,
+          type: "REFUND",
+          amount,
+          refType: "ORDER",
+          refId: order.id,
+          note: `Auto-refund ${order.invoice}`,
+        })
+      : null;
   await settleRefundTx(tx, order.id, { destination: "BALANCE", now });
 
   await transitionOrder(tx, order.id, "REFUNDED", actor, {
     type: "AUTO_REFUND_BALANCE",
     data: {
-      amount: order.total.toString(),
-      entryId: posted.entryId,
-      duplicate: posted.duplicate,
+      amount: amount.toString(),
+      ...(posted && { entryId: posted.entryId, duplicate: posted.duplicate }),
     },
   });
 
-  if (!posted.duplicate) {
+  if (posted && !posted.duplicate) {
     await enqueueWalletNotificationTx(tx, {
       userId: order.userId,
       jobKey: `wallet:auto-refund:${order.id}`,
       status: "REFUND",
-      amount: order.total,
+      amount,
       balanceAfter: posted.balanceAfter,
     });
   }
@@ -93,7 +112,7 @@ export async function refundOrderToBalance(
   orderId: string,
   reasonInput: string,
   now = new Date(),
-): Promise<{ entryId: string; balanceAfter: bigint }> {
+): Promise<{ entryId: string | null; balanceAfter: bigint }> {
   assertCan(actor.role, "orders.refundBalance");
   const reason = reasonInput.trim();
   if (!reason) throw new RefundNotEligibleError("REASON_REQUIRED");
@@ -113,21 +132,28 @@ export async function refundOrderToBalance(
     if (!order.userId) {
       throw new RefundNotEligibleError("NO_USER_ACCOUNT");
     }
-    if (actor.role === "CS" && order.total > settings.csRefundThreshold) {
+    const amount = order.total <= 0n ? 0n : await receivedAmount(tx, order.id);
+    if (amount === null || (amount <= 0n && order.total > 0n)) {
+      throw new RefundNotEligibleError("AMOUNT_UNKNOWN");
+    }
+    if (actor.role === "CS" && amount > settings.csRefundThreshold) {
       throw new RefundThresholdError(
-        `Nominal ${order.total} melebihi batas CS (${settings.csRefundThreshold})`,
+        `Nominal ${amount} melebihi batas CS (${settings.csRefundThreshold})`,
       );
     }
 
-    const posted = await postWalletEntry(tx, {
-      userId: order.userId,
-      type: "REFUND",
-      amount: order.total,
-      refType: "ORDER",
-      refId: order.id,
-      note: `${order.invoice}: ${reason}`,
-    });
-    if (posted.duplicate) {
+    const posted =
+      amount > 0n
+        ? await postWalletEntry(tx, {
+            userId: order.userId,
+            type: "REFUND",
+            amount,
+            refType: "ORDER",
+            refId: order.id,
+            note: `${order.invoice}: ${reason}`,
+          })
+        : null;
+    if (posted?.duplicate) {
       throw new RefundNotEligibleError("ALREADY_REFUNDED");
     }
 
@@ -135,7 +161,7 @@ export async function refundOrderToBalance(
 
     await transitionOrder(tx, order.id, "REFUNDED", `cms:${actor.id}`, {
       type: "MANUAL_REFUND_BALANCE",
-      data: { amount: order.total.toString(), reason, entryId: posted.entryId },
+      data: { amount: amount.toString(), reason, ...(posted && { entryId: posted.entryId }) },
     });
 
     await writeAudit(tx, actor, {
@@ -145,19 +171,21 @@ export async function refundOrderToBalance(
       before: { status: order.status },
       after: {
         status: "REFUNDED",
-        amount: order.total.toString(),
-        balanceAfter: posted.balanceAfter.toString(),
+        amount: amount.toString(),
+        ...(posted && { balanceAfter: posted.balanceAfter.toString() }),
       },
       reason,
     });
 
-    await enqueueWalletNotificationTx(tx, {
-      userId: order.userId,
-      jobKey: `wallet:refund:${order.id}`,
-      status: "REFUND",
-      amount: order.total,
-      balanceAfter: posted.balanceAfter,
-    });
+    if (posted) {
+      await enqueueWalletNotificationTx(tx, {
+        userId: order.userId,
+        jobKey: `wallet:refund:${order.id}`,
+        status: "REFUND",
+        amount,
+        balanceAfter: posted.balanceAfter,
+      });
+    }
     await enqueueOrderNotificationTx(tx, {
       orderId: order.id,
       event: "ORDER_FAILED",
@@ -165,7 +193,12 @@ export async function refundOrderToBalance(
       extraVars: { status: "REFUNDED" },
     });
 
-    return { entryId: posted.entryId, balanceAfter: posted.balanceAfter };
+    if (posted) return { entryId: posted.entryId, balanceAfter: posted.balanceAfter };
+    const acct = await tx.walletAccount.findUnique({
+      where: { userId: order.userId },
+      select: { balance: true },
+    });
+    return { entryId: null, balanceAfter: acct?.balance ?? 0n };
   });
 }
 
@@ -195,6 +228,8 @@ export async function refundOrderManual(
       throw new RefundNotEligibleError("INVALID_ORDER_STATUS");
     }
 
+    // Nominal yang belum pasti boleh diselesaikan Finance setelah mengecek dashboard gateway.
+    const amount = order.total <= 0n ? 0n : await receivedAmount(tx, order.id);
     await settleRefundTx(tx, order.id, {
       destination: "TRANSFER",
       now,
@@ -203,7 +238,11 @@ export async function refundOrderManual(
     });
     await transitionOrder(tx, order.id, "REFUNDED", `cms:${actor.id}`, {
       type: "MANUAL_REFUND_BANK",
-      data: { amount: order.total.toString(), reason, ...(proofKey && { proofKey }) },
+      data: {
+        ...(amount !== null && { amount: amount.toString() }),
+        reason,
+        ...(proofKey && { proofKey }),
+      },
     });
 
     await writeAudit(tx, actor, {
@@ -211,7 +250,11 @@ export async function refundOrderManual(
       entity: "Order",
       entityId: order.id,
       before: { status: order.status },
-      after: { status: "REFUNDED", ...(proofKey && { proofKey }) },
+      after: {
+        status: "REFUNDED",
+        ...(amount !== null && { amount: amount.toString() }),
+        ...(proofKey && { proofKey }),
+      },
       reason,
     });
 

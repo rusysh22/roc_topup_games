@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { RESELLER_ENABLED } from "@/lib/features";
-import { clientIp, rateLimit } from "@/server/rate-limit";
+import { limitRequest } from "@/server/security/limit-request";
 import { applyForReseller } from "@/server/reseller/service";
 import { currentSession } from "@/server/user-session";
 
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: "UNAUTHORIZED" }, { status: 401, headers: NO_STORE });
   }
 
-  const limit = rateLimit(`reseller-apply:${session.user.id}:${clientIp(req.headers)}`, 10, 60_000);
+  const limit = limitRequest(req, "reseller-apply", 10, 60_000, session.user.id);
   if (!limit.ok) {
     return NextResponse.json({ status: "RATE_LIMITED" }, { status: 429, headers: NO_STORE });
   }

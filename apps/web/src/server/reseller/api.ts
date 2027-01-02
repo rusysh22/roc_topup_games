@@ -4,6 +4,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import type { OrderStatus } from "@/generated/prisma/enums";
 
+import { decryptPii, encryptPii } from "@/lib/pii/crypto";
 import { API_KEY_PREFIX, hashApiKey, readApiKey, signCallback } from "@/lib/reseller/api-utils";
 
 import { db } from "../db";
@@ -42,12 +43,12 @@ export async function issueApiKey(
       userId,
       keyPrefix: key.slice(0, 12),
       keyHash: hashApiKey(key),
-      callbackSecret,
+      callbackSecret: encryptPii(callbackSecret),
     },
     update: {
       keyPrefix: key.slice(0, 12),
       keyHash: hashApiKey(key),
-      callbackSecret,
+      callbackSecret: encryptPii(callbackSecret),
       lastUsedAt: null,
     },
   });
@@ -182,7 +183,7 @@ export async function deliverResellerCallback(
     headers: {
       "content-type": "application/json",
       "x-rd-timestamp": timestamp,
-      "x-rd-signature": signCallback(cfg.callbackSecret, timestamp, body),
+      "x-rd-signature": signCallback(decryptPii(cfg.callbackSecret), timestamp, body),
       "user-agent": "MapleTopUp-Callback/1",
     },
     body,

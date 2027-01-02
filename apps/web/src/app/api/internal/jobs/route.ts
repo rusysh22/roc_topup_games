@@ -6,8 +6,16 @@ import { resolveAuthSecret } from "@/lib/auth/secret";
 import { dispatchDueOutboxJobs } from "@/server/fulfillment/engine";
 import { runPaymentReminders } from "@/server/notifications/service";
 import { syncAllSupplierPrices } from "@/server/fulfillment/sync";
-import { expireDueOrders, reconcilePendingPayments } from "@/server/orders/jobs";
+import { runIntegrityCheck } from "@/server/integrity/verify";
+import { sealNewRows } from "@/server/integrity/seal";
+import {
+  expireDueOrders,
+  reconcilePendingPayments,
+  recoverStuckOrders,
+} from "@/server/orders/jobs";
 import { expireDuePoints } from "@/server/points/ledger";
+import { cleanOldHistory } from "@/server/security/retention";
+import { reportRequest } from "@/server/security/events";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +27,10 @@ const bodySchema = z.object({
     "sync-prices",
     "expire-points",
     "payment-reminder",
+    "seal-data",
+    "verify-data",
+    "recover-orders",
+    "clean-history",
   ]),
 });
 
@@ -32,6 +44,7 @@ function authorized(req: NextRequest): boolean {
 
 export async function POST(req: NextRequest) {
   if (!authorized(req)) {
+    reportRequest("WORKER_SECRET_REJECTED", req.headers, "internal:jobs");
     return NextResponse.json({ status: "UNAUTHORIZED" }, { status: 401 });
   }
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
@@ -52,6 +65,25 @@ export async function POST(req: NextRequest) {
   }
   if (parsed.data.job === "payment-reminder") {
     return NextResponse.json({ ok: true, ...(await runPaymentReminders()) });
+  }
+  if (parsed.data.job === "recover-orders") {
+    return NextResponse.json({ ok: true, ...(await recoverStuckOrders()) });
+  }
+  if (parsed.data.job === "seal-data") {
+    return NextResponse.json({ ok: true, ...(await sealNewRows()) });
+  }
+  if (parsed.data.job === "verify-data") {
+    const check = await runIntegrityCheck("job:verify-data");
+    return NextResponse.json({
+      ok: true,
+      passed: check.ok,
+      issues: check.issueCount,
+      headSeq: check.headSeq,
+      headHash: check.headHash,
+    });
+  }
+  if (parsed.data.job === "clean-history") {
+    return NextResponse.json({ ok: true, ...(await cleanOldHistory()) });
   }
   return NextResponse.json({ ok: true, ...(await reconcilePendingPayments()) });
 }

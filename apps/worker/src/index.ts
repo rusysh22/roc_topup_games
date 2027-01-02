@@ -27,7 +27,7 @@ export type WorkerJob = {
 };
 
 export function describeWorker(): string {
-  return "rd-worker: pg-boss active (expire-order, reconcile-payment, dispatch-outbox, sync-prices, expire-points, payment-reminder)";
+  return "rd-worker: pg-boss active (expire-order, reconcile-payment, dispatch-outbox, sync-prices, expire-points, payment-reminder, seal-data, recover-orders, verify-data, clean-history)";
 }
 
 async function runInternalJob(
@@ -37,7 +37,11 @@ async function runInternalJob(
     | "dispatch-outbox"
     | "sync-prices"
     | "expire-points"
-    | "payment-reminder",
+    | "payment-reminder"
+    | "seal-data"
+    | "verify-data"
+    | "recover-orders"
+    | "clean-history",
 ): Promise<void> {
   const baseUrl = process.env.APP_URL || "http://127.0.0.1:3000";
   const authSecret =
@@ -50,11 +54,13 @@ async function runInternalJob(
       "x-worker-secret": secret,
     },
     body: JSON.stringify({ job }),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(job === "verify-data" ? 300_000 : 20_000),
   });
   if (!res.ok) {
     throw new Error(`internal job ${job} failed: ${res.status}`);
   }
+  // Kepala rantai dicatat di log server: bukti di luar database bila segelnya ikut dibuang.
+  if (job === "verify-data") console.log("integrity", JSON.stringify(await res.json()));
 }
 
 async function main(): Promise<void> {
@@ -84,6 +90,20 @@ async function main(): Promise<void> {
   await boss.schedule("sync-prices", "*/30 * * * *", {}, { tz: "Asia/Jakarta" });
   await boss.schedule("expire-points", "0 2 * * *", {}, { tz: "Asia/Jakarta" });
   await boss.schedule("payment-reminder", "*/5 * * * *", {}, { tz: "Asia/Jakarta" });
+
+  // Jejak audit, pesanan macet, dan kebersihan riwayat (D-075..D-077).
+  for (const [name, cron] of [
+    ["seal-data", "* * * * *"],
+    ["recover-orders", "*/5 * * * *"],
+    ["verify-data", "0 3 * * *"],
+    ["clean-history", "30 3 * * *"],
+  ] as const) {
+    await boss.createQueue(name);
+    await boss.schedule(name, cron, {}, { tz: "Asia/Jakarta" });
+    await boss.work(name, async () => {
+      await runInternalJob(name);
+    });
+  }
 
   await boss.work("expire-order", async () => {
     await runInternalJob("expire-order");

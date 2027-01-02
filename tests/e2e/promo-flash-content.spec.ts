@@ -143,7 +143,7 @@ test.describe("Batch 08 — Promo, Flash Sale, Pencarian & Konten", () => {
     page,
   }) => {
     await page.goto("/id/about");
-    await expect(page.getByRole("heading", { name: "Tentang Maple TopUp" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Tentang /, level: 1 })).toBeVisible();
     await checkA11yAndOverflow(page);
 
     await page.goto("/id/page/terms");

@@ -10,6 +10,8 @@ import {
   Package,
   ReceiptText,
   Settings,
+  ShieldCheck,
+  TrendingUp,
   Truck,
   Users,
   type LucideIcon,
@@ -62,6 +64,11 @@ export type CmsItemId =
   | "reportsMethods"
   | "reportsSuppliers"
   | "reportsManual"
+  | "webAnalytics"
+  | "securityOverview"
+  | "securityEvents"
+  | "securityIntegrity"
+  | "securityTrail"
   | "cmsUsers"
   | "storeSettings"
   | "audit";
@@ -77,6 +84,8 @@ export type CmsModuleId =
   | "content"
   | "reviews"
   | "reports"
+  | "analytics"
+  | "security"
   | "settings";
 
 export type CmsItem = { id: CmsItemId; href: string; permission: Permission };
@@ -220,6 +229,25 @@ export const CMS_MODULES: readonly CmsModule[] = [
       { id: "reportsMethods", href: "/cms/reports/methods", permission: "reports.view" },
       { id: "reportsSuppliers", href: "/cms/reports/suppliers", permission: "reports.view" },
       { id: "reportsManual", href: "/cms/reports/manual", permission: "reports.view" },
+    ],
+  },
+  {
+    id: "analytics",
+    icon: TrendingUp,
+    accent: "volt",
+    href: "/cms/analytics",
+    items: [{ id: "webAnalytics", href: "/cms/analytics", permission: "analytics.view" }],
+  },
+  {
+    id: "security",
+    icon: ShieldCheck,
+    accent: "peach",
+    href: "/cms/security",
+    items: [
+      { id: "securityOverview", href: "/cms/security", permission: "security.view" },
+      { id: "securityEvents", href: "/cms/security/events", permission: "security.view" },
+      { id: "securityIntegrity", href: "/cms/security/integrity", permission: "security.view" },
+      { id: "securityTrail", href: "/cms/security/trail", permission: "audit.view" },
     ],
   },
   {

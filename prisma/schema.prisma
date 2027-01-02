@@ -710,6 +710,8 @@ model Payment {
   gateway     String
   gatewayRef  String?       @unique
   amount      BigInt
+  /// Nominal yang benar-benar diterima. `null` pada pembayaran PAID = gateway tidak menyebutkannya.
+  paidAmount  BigInt?
   status      PaymentStatus @default(PENDING)
   qrString    String        @default("")
   vaNumber    String        @default("")
@@ -1291,4 +1293,70 @@ model ReconciliationRun {
   reviewedBy           CmsUser? @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
   reviewedAt           DateTime @default(now())
   createdAt            DateTime @default(now())
+}
+
+/// Segel rantai HMAC (append-only) atas baris keuangan & jejak audit: mengubah, menghapus,
+/// atau menyisipkan baris langsung di database akan memutus rantai (D-076).
+model IntegritySeal {
+  seq       Int      @id @default(autoincrement())
+  source    String
+  rowId     String
+  rowHash   String
+  prevHash  String   @unique
+  hash      String   @unique
+  createdAt DateTime @default(now())
+
+  @@unique([source, rowId])
+}
+
+/// Hasil pemeriksaan keutuhan data (append-only). Kepala rantai ikut dicatat sebagai jangkar.
+model IntegrityCheck {
+  id         String   @id @default(cuid())
+  ok         Boolean
+  scanned    Int
+  issueCount Int      @default(0)
+  issues     Json
+  headSeq    Int      @default(0)
+  headHash   String   @default("")
+  actor      String
+  startedAt  DateTime
+  finishedAt DateTime @default(now())
+
+  @@index([finishedAt])
+}
+
+/// Kunjungan halaman toko tanpa cookie & tanpa IP (D-077). Disimpan 90 hari.
+model PageView {
+  id          String   @id @default(cuid())
+  path        String
+  kind        String
+  locale      String
+  /// HMAC(IP + browser + tanggal WIB): berganti tiap hari, tidak bisa dilacak balik.
+  visitorHash String
+  source      String   @default("")
+  device      String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+}
+
+/// Kejadian keamanan, digabung per jenis + IP + sasaran + jam (D-077).
+model SecurityEvent {
+  id        String        @id @default(cuid())
+  type      String
+  severity  AlertSeverity
+  ip        String
+  path      String
+  method    String        @default("")
+  userAgent String        @default("")
+  detail    String        @default("")
+  hour      DateTime
+  count     Int           @default(1)
+  firstSeen DateTime      @default(now())
+  lastSeen  DateTime      @default(now())
+
+  @@unique([type, ip, path, hour])
+  @@index([lastSeen])
+  @@index([ip, lastSeen])
 }

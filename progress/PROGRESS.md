@@ -22,6 +22,7 @@ Legenda status: `⬜ Belum` · `🟨 Berjalan` · `🟥 Terblokir` · `✅ Seles
 | 11 | Hardening & launch readiness | ✅ | 2026-12-20 | [11](batch_reports/11_BATCH_REPORT.md) | Unit 140/140, integrasi 61/61, E2E hardening 8/8; CSP/header, rate limit §7.8, sitemap/robots/OG/hreflang, skip link WCAG, `db:verify-backup`, load test 524/mnt, runbook (`15_LAUNCH_AND_RUNBOOK.md`) |
 | 12A | Feedback klien tahap 1 | ✅ | 2026-12-20 | [12A](batch_reports/12A_BATCH_REPORT.md) | Unit 144/144, integrasi 59/61 (2 gagal sudah ada sebelumnya); biaya metode, Email wajib + WA opsional berkode negara, menu profil ringkas, setup 2FA CMS (QR/kunci langsung), toolbar daftar CMS |
 | 13 | Fitur paket 360X + persiapan migrasi MapleCGG | 🟨 | – | – | Password lama (D-051, D-052), level Common/Reseller, akun internal, game login, dan batas beli (D-053..D-056) selesai; skrip migrasi lolos gladi penuh (D-050); menunggu dump terakhir dan peninjauan harga Reseller |
+| 13A | Alur negatif, segel data, analitik & keamanan | 🟨 | – | – | D-075..D-077; unit 373/373, integrasi 121/121, E2E 259 lulus (+5 dilewati by design); pemantauan VPS belum ada |
 
 ## Berikutnya
 

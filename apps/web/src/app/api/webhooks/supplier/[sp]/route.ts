@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { processSupplierCallback } from "@/server/fulfillment/engine";
+import { reportRequest } from "@/server/security/events";
 
 /**
  * Webhook callback dari supplier (05 §5, 10 §2.3).
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ sp: string
   const rawBody = Buffer.from(await req.arrayBuffer());
   const result = await processSupplierCallback(sp, rawBody, req.headers);
   if (!result.ok) {
+    reportRequest("WEBHOOK_REJECTED", req.headers, `webhook:supplier:${sp}`, result.code);
     return NextResponse.json(
       { status: result.code },
       { status: result.httpStatus, headers: NO_STORE },

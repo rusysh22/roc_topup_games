@@ -856,6 +856,22 @@ describe("Pengajuan refund (D-068)", () => {
             }),
           },
         },
+        ...(paid && {
+          payments: {
+            create: {
+              methodId: (await db.paymentMethod.findUniqueOrThrow({ where: { code: qrisCode } }))
+                .id,
+              methodCode: qrisCode,
+              methodGroup: "QRIS",
+              gateway: "SANDBOX_FAKE",
+              amount: total,
+              paidAmount: total,
+              status: "PAID",
+              paidAt: new Date(Date.now() - 60_000),
+              expiresAt: new Date(Date.now() + 3600_000),
+            },
+          },
+        }),
       },
     });
     createdOrderIds.push(row.id);

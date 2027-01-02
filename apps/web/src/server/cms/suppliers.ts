@@ -165,6 +165,9 @@ export async function runCmsSupplierSync(actor: Actor, supplierId?: string) {
   return syncAllSupplierPrices({ supplierId, actor });
 }
 
+/** Dana masuk yang tidak cocok: urusan Finance & Owner (D-075). */
+const MONEY_ALERTS = ["Payment", "WalletTopup", "ResellerApplication"];
+
 export async function listActiveAdminAlerts(actor: Actor, take = 20) {
   if (!can(actor.role, "suppliers.manage") && !can(actor.role, "orders.view")) {
     return [];
@@ -177,7 +180,11 @@ export async function listActiveAdminAlerts(actor: Actor, take = 20) {
       ...(canSupplier && !canOrder
         ? { entity: { in: ["Supplier", "Sku"] } }
         : !canSupplier && canOrder
-          ? { entity: "Order" }
+          ? {
+              entity: {
+                in: ["Order", ...(can(actor.role, "orders.refundManual") ? MONEY_ALERTS : [])],
+              },
+            }
           : {}),
     },
     orderBy: [{ severity: "desc" }, { createdAt: "desc" }],
@@ -190,6 +197,8 @@ export async function resolveAdminAlertById(actor: Actor, alertId: string): Prom
   if (!alert) throw new NotFoundError();
   if (alert.entity === "Order") {
     assertCan(actor.role, "orders.retry");
+  } else if (MONEY_ALERTS.includes(alert.entity)) {
+    assertCan(actor.role, "orders.refundManual");
   } else {
     assertCan(actor.role, "suppliers.manage");
   }

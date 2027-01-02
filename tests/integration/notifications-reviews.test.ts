@@ -38,6 +38,8 @@ import {
 } from "@/server/reviews/service";
 import { postWalletEntry } from "@/server/wallet/ledger";
 
+import { withoutGuard } from "./guards";
+
 let seq = 0;
 const uid = () => `b9${Date.now().toString(36)}${(seq++).toString(36)}`;
 const tag = uid();
@@ -519,10 +521,12 @@ describe("Batch 09 — Notifications, payment reminders, reviews & account filte
     expect(counts.all).toBe((await listUserOrders(userId, "id", { gameSlug })).length);
     const before = await getAccountTotals(userId);
     const soon = await db.order.findUniqueOrThrow({ where: { invoice: soonOrder.invoice } });
-    await db.order.update({
-      where: { id: soon.id },
-      data: { status: "SUCCESS", promoDiscount: 1_500n, pointsDiscount: 500n },
-    });
+    await withoutGuard("Order", (tx) =>
+      tx.order.update({
+        where: { id: soon.id },
+        data: { status: "SUCCESS", promoDiscount: 1_500n, pointsDiscount: 500n },
+      }),
+    );
     const after = await getAccountTotals(userId);
     expect(after.spent - before.spent).toBe(soon.total);
     expect(after.saved - before.saved).toBe(2_000n);
@@ -535,14 +539,16 @@ describe("Batch 09 — Notifications, payment reminders, reviews & account filte
     expect(
       (await listUserOrders(userId, "id", { status: "pending", savedOnly: true })).length,
     ).toBe(0);
-    await db.order.update({
-      where: { id: soon.id },
-      data: {
-        status: soon.status,
-        promoDiscount: soon.promoDiscount,
-        pointsDiscount: soon.pointsDiscount,
-      },
-    });
+    await withoutGuard("Order", (tx) =>
+      tx.order.update({
+        where: { id: soon.id },
+        data: {
+          status: soon.status,
+          promoDiscount: soon.promoDiscount,
+          pointsDiscount: soon.pointsDiscount,
+        },
+      }),
+    );
 
     const gamesOpts = await listUserOrderGameOptions(userId, "id");
     expect(gamesOpts.some((g) => g.slug === gameSlug)).toBe(true);
